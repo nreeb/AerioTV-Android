@@ -104,6 +104,7 @@ fun LiveTvSettingsScreen(
     val roundedArtworkGuide by viewModel.roundedArtworkGuide.collectAsStateWithLifecycle(initialValue = false)
     val roundedProgramCells by viewModel.roundedProgramCells.collectAsStateWithLifecycle(initialValue = false)
     val guideStyle by viewModel.guideStyle.collectAsStateWithLifecycle(initialValue = com.aeriotv.android.core.preferences.GuideStyle.CLASSIC)
+    val guideColors by viewModel.guideColors.collectAsStateWithLifecycle(initialValue = com.aeriotv.android.core.preferences.GuideColors.AUTO)
     val defaultLiveTVView by viewModel.defaultLiveTVView.collectAsStateWithLifecycle(initialValue = "")
     val liveTvLayout by viewModel.liveTvLayout.collectAsStateWithLifecycle(initialValue = "basic")
     val phoneGroupSelector by viewModel.phoneGroupSelector.collectAsStateWithLifecycle(initialValue = "sidebar")
@@ -233,6 +234,17 @@ fun LiveTvSettingsScreen(
                             ),
                             selected = guideStyle,
                             onSelect = viewModel::setGuideStyle,
+                        )
+                        SettingsPickerRow(
+                            title = "Guide Colors",
+                            inlineTitle = true,
+                            options = listOf(
+                                SettingsPickerOption(com.aeriotv.android.core.preferences.GuideColors.AUTO, "Auto", icon = Icons.Filled.GridOn),
+                                SettingsPickerOption(com.aeriotv.android.core.preferences.GuideColors.THEME, "App Theme", icon = Icons.Filled.GridOn),
+                                SettingsPickerOption(com.aeriotv.android.core.preferences.GuideColors.STUDIO, "Studio", icon = Icons.Filled.RoundedCorner),
+                            ),
+                            selected = guideColors,
+                            onSelect = viewModel::setGuideColors,
                         )
                         SettingsToggleRow(
                             title = "Rounded Guide Logos",

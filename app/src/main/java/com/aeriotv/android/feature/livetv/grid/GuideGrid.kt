@@ -862,6 +862,15 @@ private fun GridRow(
     val broadcast = com.aeriotv.android.core.ui.LocalGuideStyle.current ==
         com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
     val roundedCells = broadcast || com.aeriotv.android.core.ui.LocalRoundedArtwork.current.programCells
+    // Live TV > Guide Colors: the Studio palette (lifted rail / cell / airing /
+    // focus layers derived from the theme), Auto = Studio with Broadcast.
+    val studio = com.aeriotv.android.core.ui.guideStudioActive(
+        com.aeriotv.android.core.ui.LocalGuideColors.current,
+        com.aeriotv.android.core.ui.LocalGuideStyle.current,
+        com.aeriotv.android.ui.theme.LocalIsDarkTheme.current,
+    ).let { on ->
+        if (on) com.aeriotv.android.core.ui.guideStudioPalette(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary) else null
+    }
     val shortFmt = remember(clockMode) { ClockFormat.guideShort(clockMode) }
     val catchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
     val starPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Filled.Star)
@@ -970,7 +979,7 @@ private fun GridRow(
         Trace.beginSection("GuideGrid.row")
         // Rail: number, logo, name. Drawn here so a row is ONE draw node and
         // composing a newly visible row costs nothing measurable.
-        drawRect(surface, topLeft = Offset.Zero, size = Size(railWidthPx, size.height))
+        drawRect(studio?.rail ?: surface, topLeft = Offset.Zero, size = Size(railWidthPx, size.height))
         // TV RAIL BAND (Logan 2026-09-16, final Apple TV layout). Every TV rail
         // cell opens with a dedicated band of [GUIDE_TV_RAIL_BAND]: the channel
         // number at the start, the favorite star and the catch-up clock at the
@@ -1277,7 +1286,7 @@ private fun GridRow(
             }.title
             val pad = 2.dp.toPx()
             val top = (size.height - match.size.height - pad).coerceAtLeast(0f)
-            drawRect(surface.copy(alpha = 0.92f), topLeft = Offset(0f, top - pad), size = Size(railWidthPx, size.height - top + pad))
+            drawRect((studio?.rail ?: surface).copy(alpha = 0.92f), topLeft = Offset(0f, top - pad), size = Size(railWidthPx, size.height - top + pad))
             drawText(match, topLeft = Offset(railStart, top))
         }
         drawLine(if (isTv) Color.White.copy(alpha = 0.08f) else accent.copy(alpha = 0.2f), Offset(railWidthPx - 0.5f, 0f), Offset(railWidthPx - 0.5f, size.height), strokeWidth = 1.dp.toPx())
@@ -1338,6 +1347,12 @@ private fun GridRow(
                 // iOS = accentPrimary 0.25 airing, cardBackground otherwise.
                 val catBase = if (cell.isPlaceholder) null else palette?.resolveBaseColor(cell.category)
                 val fill = when {
+                    studio != null && catBase == null -> when {
+                        focused -> studio.focus
+                        cell.isPlaceholder -> studio.cell.copy(alpha = 0.5f)
+                        airing -> studio.airing
+                        else -> studio.cell
+                    }
                     catBase != null && isTv -> catBase.copy(alpha = (if (focused) 0.55f else if (airing) 0.35f else 0.22f) * tintScale)
                     focused -> Color.White.copy(alpha = 0.3f)
                     catBase != null -> catBase.copy(alpha = (if (airing) 0.45f else 0.28f) * tintScale)
@@ -1475,9 +1490,14 @@ private fun GridRow(
                             titleX += iconPx + 4.dp.toPx()
                         }
                         // Only the title line moves over for the badge.
-                        drawText(text.title, topLeft = Offset(titleX, y)); y += text.title.size.height - 1.dp.toPx()
-                        text.sub?.let { drawText(it, topLeft = Offset(x, y)); y += it.size.height - 1.dp.toPx() }
-                        text.desc?.let { drawText(it, topLeft = Offset(x, y)); y += it.size.height - 1.dp.toPx() }
+                        // Studio's near-white focus cell needs dark ink; every other
+                        // state keeps the layouts' own colors (Unspecified).
+                        val focusInk = studio != null && focused && catBase == null
+                        val inkMain = if (focusInk) studio!!.ink else Color.Unspecified
+                        val inkSub = if (focusInk) studio!!.inkSecondary else Color.Unspecified
+                        drawText(text.title, color = inkMain, topLeft = Offset(titleX, y)); y += text.title.size.height - 1.dp.toPx()
+                        text.sub?.let { drawText(it, color = inkSub, topLeft = Offset(x, y)); y += it.size.height - 1.dp.toPx() }
+                        text.desc?.let { drawText(it, color = inkSub, topLeft = Offset(x, y)); y += it.size.height - 1.dp.toPx() }
                         if (text.range == null && text.badges.isNotEmpty()) {
                             // Compact cell: chips alone on the row floor.
                             val chipH = text.title.size.height - 4.dp.toPx()
@@ -1500,7 +1520,7 @@ private fun GridRow(
                             val ty = if (stacked) maxOf(y, size.height - 3.dp.toPx() - chipH - 3.dp.toPx() - time.size.height)
                                 else maxOf(y, size.height - 3.dp.toPx() - time.size.height)
                             var bx = x
-                            drawText(time, topLeft = Offset(bx, ty))
+                            drawText(time, color = if (studio != null && focused && catBase == null) studio.inkSecondary else Color.Unspecified, topLeft = Offset(bx, ty))
                             if (stacked) bx = x else bx += time.size.width + 5.dp.toPx()
                             val chipY = if (stacked) ty + time.size.height + 3.dp.toPx() else ty + (time.size.height - chipH) / 2f
                             // S/E first, then the flags (Apple compactBadgeRow).

@@ -421,6 +421,12 @@ class AppPreferences @Inject constructor(
     /** Live TV > Guide Style ("classic" | "broadcast"). Device-local, not synced. */
     val guideStyle: Flow<String> =
         scopedData.map { GuideStyle.normalize(it[KEY_GUIDE_STYLE.s()]) }
+    /** Live TV > Guide Colors ("auto" | "theme" | "studio"). Device-local, not synced. */
+    val guideColors: Flow<String> =
+        scopedData.map { GuideColors.normalize(it[KEY_GUIDE_COLORS.s()]) }
+    suspend fun setGuideColors(value: String) {
+        store.edit { it[KEY_GUIDE_COLORS.s()] = GuideColors.normalize(value) }
+    }
     suspend fun setGuideStyle(value: String) {
         store.edit { it[KEY_GUIDE_STYLE.s()] = GuideStyle.normalize(value) }
     }
@@ -3072,6 +3078,7 @@ class AppPreferences @Inject constructor(
         val KEY_ROUNDED_ARTWORK_GUIDE = booleanPreferencesKey("ui_rounded_artwork_guide")
         val KEY_ROUNDED_PROGRAM_CELLS = booleanPreferencesKey("guide_rounded_program_cells")
         val KEY_GUIDE_STYLE = stringPreferencesKey("guide_style")
+        val KEY_GUIDE_COLORS = stringPreferencesKey("guide_colors")
         val KEY_APPEARANCE_TRUE_BLACK = booleanPreferencesKey("appearance_true_black")
         val KEY_TIME_FORMAT = stringPreferencesKey("ui_time_format")
         val KEY_HIDDEN_EPG_BADGES = stringPreferencesKey("ui_hidden_epg_badges")
@@ -3281,6 +3288,7 @@ class AppPreferences @Inject constructor(
             KEY_ROUNDED_ARTWORK_GUIDE,
             KEY_ROUNDED_PROGRAM_CELLS,
             KEY_GUIDE_STYLE,
+            KEY_GUIDE_COLORS,
             KEY_DISPLAY_SCALE_LIVE_TV,
             KEY_GUIDE_SCALE,
             KEY_CATEGORY_MASTER_ENABLE,
@@ -3353,6 +3361,17 @@ const val PLAYER_EDGE_RIGHT = "right"
  * [BROADCAST] is the traditional TV-listings look: rounded, gapped, glossy
  * cells with a lit "on now" cell and a now-line.
  */
+object GuideColors {
+    /** Studio with the Broadcast style, the app theme with Classic. */
+    const val AUTO = "auto"
+    const val THEME = "theme"
+    const val STUDIO = "studio"
+    val VALUES = setOf(AUTO, THEME, STUDIO)
+
+    /** Unknown or absent stored values fall back to [AUTO]. */
+    fun normalize(raw: String?): String = if (raw in VALUES) raw!! else AUTO
+}
+
 object GuideStyle {
     const val CLASSIC = "classic"
     const val BROADCAST = "broadcast"

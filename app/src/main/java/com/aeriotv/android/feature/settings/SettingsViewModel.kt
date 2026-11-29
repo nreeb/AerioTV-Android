@@ -127,6 +127,11 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val guideStyle: StateFlow<String> = prefs.guideStyle
         .stateIn(viewModelScope, SharingStarted.Eagerly, com.aeriotv.android.core.preferences.GuideStyle.CLASSIC)
+    val guideColors: StateFlow<String> = prefs.guideColors
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.aeriotv.android.core.preferences.GuideColors.AUTO)
+    fun setGuideColors(value: String) {
+        viewModelScope.launch { prefs.setGuideColors(value) }
+    }
     fun setGuideStyle(value: String) {
         viewModelScope.launch { prefs.setGuideStyle(value) }
     }
