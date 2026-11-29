@@ -103,6 +103,7 @@ fun LiveTvSettingsScreen(
     val roundedArtwork by viewModel.roundedArtwork.collectAsStateWithLifecycle(initialValue = true)
     val roundedArtworkGuide by viewModel.roundedArtworkGuide.collectAsStateWithLifecycle(initialValue = false)
     val roundedProgramCells by viewModel.roundedProgramCells.collectAsStateWithLifecycle(initialValue = false)
+    val guideStyle by viewModel.guideStyle.collectAsStateWithLifecycle(initialValue = com.aeriotv.android.core.preferences.GuideStyle.CLASSIC)
     val defaultLiveTVView by viewModel.defaultLiveTVView.collectAsStateWithLifecycle(initialValue = "")
     val liveTvLayout by viewModel.liveTvLayout.collectAsStateWithLifecycle(initialValue = "basic")
     val phoneGroupSelector by viewModel.phoneGroupSelector.collectAsStateWithLifecycle(initialValue = "sidebar")
@@ -222,6 +223,16 @@ fun LiveTvSettingsScreen(
                             leadingIcon = if (isTv) Icons.AutoMirrored.Filled.Subject else null,
                             checked = showProgramSubtitles,
                             onCheckedChange = viewModel::setShowProgramSubtitles,
+                        )
+                        SettingsPickerRow(
+                            title = "Guide Style",
+                            inlineTitle = true,
+                            options = listOf(
+                                SettingsPickerOption(com.aeriotv.android.core.preferences.GuideStyle.CLASSIC, "Classic", icon = Icons.Filled.GridOn),
+                                SettingsPickerOption(com.aeriotv.android.core.preferences.GuideStyle.BROADCAST, "Broadcast", icon = Icons.Filled.RoundedCorner),
+                            ),
+                            selected = guideStyle,
+                            onSelect = viewModel::setGuideStyle,
                         )
                         SettingsToggleRow(
                             title = "Rounded Guide Logos",

@@ -418,6 +418,12 @@ class AppPreferences @Inject constructor(
      */
     val roundedProgramCells: Flow<Boolean> =
         scopedData.map { it[KEY_ROUNDED_PROGRAM_CELLS.s()] ?: false }
+    /** Live TV > Guide Style ("classic" | "broadcast"). Device-local, not synced. */
+    val guideStyle: Flow<String> =
+        scopedData.map { GuideStyle.normalize(it[KEY_GUIDE_STYLE.s()]) }
+    suspend fun setGuideStyle(value: String) {
+        store.edit { it[KEY_GUIDE_STYLE.s()] = GuideStyle.normalize(value) }
+    }
     suspend fun setRoundedProgramCells(value: Boolean) {
         store.edit { it[KEY_ROUNDED_PROGRAM_CELLS.s()] = value }
     }
@@ -3065,6 +3071,7 @@ class AppPreferences @Inject constructor(
         val KEY_ROUNDED_ARTWORK = booleanPreferencesKey("ui_rounded_artwork")
         val KEY_ROUNDED_ARTWORK_GUIDE = booleanPreferencesKey("ui_rounded_artwork_guide")
         val KEY_ROUNDED_PROGRAM_CELLS = booleanPreferencesKey("guide_rounded_program_cells")
+        val KEY_GUIDE_STYLE = stringPreferencesKey("guide_style")
         val KEY_APPEARANCE_TRUE_BLACK = booleanPreferencesKey("appearance_true_black")
         val KEY_TIME_FORMAT = stringPreferencesKey("ui_time_format")
         val KEY_HIDDEN_EPG_BADGES = stringPreferencesKey("ui_hidden_epg_badges")
@@ -3273,6 +3280,7 @@ class AppPreferences @Inject constructor(
             KEY_ROUNDED_ARTWORK,
             KEY_ROUNDED_ARTWORK_GUIDE,
             KEY_ROUNDED_PROGRAM_CELLS,
+            KEY_GUIDE_STYLE,
             KEY_DISPLAY_SCALE_LIVE_TV,
             KEY_GUIDE_SCALE,
             KEY_CATEGORY_MASTER_ENABLE,
@@ -3338,6 +3346,21 @@ const val PLAYER_EDGE_LEFT = "left"
 
 /** Brightness slides on the right edge of the player; volume on the left. */
 const val PLAYER_EDGE_RIGHT = "right"
+
+/**
+ * Settings > Live TV > Guide Style: the look of the guide grid.
+ * [CLASSIC] is the original flat grid (the default, unchanged on upgrade);
+ * [BROADCAST] is the traditional TV-listings look: rounded, gapped, glossy
+ * cells with a lit "on now" cell and a now-line.
+ */
+object GuideStyle {
+    const val CLASSIC = "classic"
+    const val BROADCAST = "broadcast"
+    val VALUES = setOf(CLASSIC, BROADCAST)
+
+    /** Unknown or absent stored values fall back to [CLASSIC]. */
+    fun normalize(raw: String?): String = if (raw in VALUES) raw!! else CLASSIC
+}
 
 /**
  * Settings > Live TV > Program Info Button values (Apple GuideProgramInfoButton,

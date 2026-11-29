@@ -125,6 +125,11 @@ class SettingsViewModel @Inject constructor(
     /** Live TV > Rounded Program Cells (default OFF). */
     val roundedProgramCells: StateFlow<Boolean> = prefs.roundedProgramCells
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val guideStyle: StateFlow<String> = prefs.guideStyle
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.aeriotv.android.core.preferences.GuideStyle.CLASSIC)
+    fun setGuideStyle(value: String) {
+        viewModelScope.launch { prefs.setGuideStyle(value) }
+    }
     fun setRoundedProgramCells(value: Boolean) {
         viewModelScope.launch { prefs.setRoundedProgramCells(value) }
     }

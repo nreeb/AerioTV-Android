@@ -1446,10 +1446,12 @@ class MainActivity : ComponentActivity() {
             val roundedArtwork by appPreferences.roundedArtwork.collectAsState(initial = true)
             val roundedArtworkGuide by appPreferences.roundedArtworkGuide.collectAsState(initial = false)
             val roundedProgramCells by appPreferences.roundedProgramCells.collectAsState(initial = false)
+            val guideStyle by appPreferences.guideStyle.collectAsState(initial = com.aeriotv.android.core.preferences.GuideStyle.CLASSIC)
             CompositionLocalProvider(
                 LocalAppTextScale provides textScale,
                 com.aeriotv.android.ui.scale.LocalSubtextScale provides subtextScale,
                 com.aeriotv.android.ui.theme.LocalTextContrast provides textContrast,
+                com.aeriotv.android.core.ui.LocalGuideStyle provides guideStyle,
                 com.aeriotv.android.core.ui.LocalRoundedArtwork provides
                     com.aeriotv.android.core.ui.RoundedArtwork(
                         list = roundedArtwork,

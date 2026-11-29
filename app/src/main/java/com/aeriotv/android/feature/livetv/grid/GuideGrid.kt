@@ -48,6 +48,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -661,6 +662,9 @@ private fun TimeHeader(
     val cornerFill = if (isTv) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface
     val clockMode = rememberClockMode()
     val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
+    val broadcast = com.aeriotv.android.core.ui.LocalGuideStyle.current ==
+        com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
+    val tickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
     Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
         // Clock / date cell: a plain tap (or Select on TV) opens Jump To Day,
         // and so does the long press that used to be the only way in (Roman
@@ -676,9 +680,13 @@ private fun TimeHeader(
                 .background(cornerFill)
                 .padding(4.dp)
                 // tvOS: the clock draws its own accent ring when focused.
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                .then(if (focused) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)) else Modifier)
-                .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(if (broadcast) 12.dp else 6.dp))
+                .then(
+                    if (focused) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                    else if (broadcast) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                    else Modifier,
+                )
+                .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(if (broadcast) 12.dp else 6.dp))
                 // Touch only. combinedClickable() is focusable, so on TV the
                 // clock cell became a REAL focus target sitting above row 0
                 // with no D-pad handling of its own: focus could land on it
@@ -727,6 +735,9 @@ private fun TimeHeader(
                 while (t < ve) {
                     val x = (t - vs) * pxPerMs
                     if (isTv) drawLine(rule, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+                    // Broadcast: a short tick under each slot mark, like a
+                    // printed listings grid's time ruler.
+                    else if (broadcast && x >= 0f) drawLine(tickColor, Offset(x, size.height - 8.dp.toPx()), Offset(x, size.height), strokeWidth = 1.5f)
                     val label = fmt.format(Date(t)).lowercase(Locale.getDefault())
                     // The edge sits at now (Logan 2026-10-08), so the first slot is
                     // partial and its mark is left of the edge. It used to be culled
@@ -845,7 +856,12 @@ private fun GridRow(
     val roundedArtwork = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.guide
     // Live TV > "Rounded Program Cells" (default OFF): the program cell shape
     // has its own flag so logos and cells round independently.
-    val roundedCells = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.programCells
+    // Live TV > Guide Style. Broadcast = the traditional TV-listings look:
+    // always-rounded cells with a visible gap, a vertical sheen, and a lit
+    // "on now" cell. Classic is the original flat grid, byte-for-byte.
+    val broadcast = com.aeriotv.android.core.ui.LocalGuideStyle.current ==
+        com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
+    val roundedCells = broadcast || com.aeriotv.android.core.ui.LocalRoundedArtwork.current.programCells
     val shortFmt = remember(clockMode) { ClockFormat.guideShort(clockMode) }
     val catchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
     val starPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Filled.Star)
@@ -861,8 +877,8 @@ private fun GridRow(
     val stripCatchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
     val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
     // tvOS: a 1 pt hairline gap between cells and rows, nothing wider.
-    val seam = 1f
-    val padH = 8f
+    val seam = if (broadcast) 4f else 1f
+    val padH = if (broadcast) 10f else 8f
     val appTextScale = com.aeriotv.android.ui.scale.LocalAppTextScale.current
     // Same growth GuideScreen applies to the phone row height.
     val subRowGrowth = 1f + (com.aeriotv.android.ui.scale.LocalSubtextScale.current - 1f).coerceAtLeast(0f) * GUIDE_PHONE_SUBTEXT_SHARE
@@ -1334,16 +1350,38 @@ private fun GridRow(
                 // Logan 2026-09-02: the ring follows the cell's own shape.
                 // GH #87: "Rounded Program Cells" rounds the program cells at
                 // the rail's radius, separate from the logo toggle.
-                val radius = if (roundedCells) CornerRadius(GUIDE_RAIL_CORNER.toPx()) else CornerRadius.Zero
-                drawRoundRect(fill, topLeft = Offset(x0, 0f), size = Size(w, size.height - 1f), cornerRadius = radius)
+                val radius = if (broadcast) CornerRadius(GUIDE_BROADCAST_CORNER.toPx())
+                    else if (roundedCells) CornerRadius(GUIDE_RAIL_CORNER.toPx()) else CornerRadius.Zero
+                // Broadcast leaves a gutter above and below every cell so the
+                // rows read as separate rounded tiles, not one striped table.
+                val cellTop = if (broadcast) 2f else 0f
+                val cellH = if (broadcast) size.height - 4f else size.height - 1f
+                drawRoundRect(fill, topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius)
+                if (broadcast && !cell.isPlaceholder) {
+                    // Glossy sheen: light at the top edge fading out, plus a
+                    // hairline rim. The airing cell gets an accent rim and a
+                    // brighter sheen so "on now" is obvious at a glance.
+                    drawRoundRect(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = if (airing) 0.16f else 0.08f), Color.Transparent),
+                            startY = cellTop, endY = cellTop + cellH * 0.7f,
+                        ),
+                        topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius,
+                    )
+                    drawRoundRect(
+                        if (airing) accent.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.10f),
+                        topLeft = Offset(x0 + 0.5f, cellTop + 0.5f), size = Size(w - 1f, cellH - 1f),
+                        cornerRadius = radius, style = Stroke(width = if (airing) 1.5.dp.toPx() else 1f),
+                    )
+                }
                 if (focused) {
                     // Apple TV draws a 4pt ring at 1080p (about 4px); Android TV
                     // density is 2x, so 2dp is the same visual weight (Logan 2026-09-01).
                     val bw = 2.dp.toPx()
                     drawRoundRect(
                         Color.White,
-                        topLeft = Offset(x0 + bw / 2, bw / 2),
-                        size = Size(w - bw, size.height - 1f - bw),
+                        topLeft = Offset(x0 + bw / 2, cellTop + bw / 2),
+                        size = Size(w - bw, cellH - bw),
                         cornerRadius = if (roundedCells) CornerRadius((radius.x - bw / 2).coerceAtLeast(0f)) else radius,
                         style = Stroke(width = bw),
                     )
@@ -1669,6 +1707,8 @@ internal val GUIDE_PHONE_ROW_BAND_GROWTH = 4.dp
  * so a rail logo and a list row logo round the same way (Logan 2026-09-16).
  */
 private val GUIDE_RAIL_CORNER = 6.dp
+/** Cell corner radius in the Broadcast guide style. */
+private val GUIDE_BROADCAST_CORNER = 12.dp
 private val NOW_RED = Color(0xFFFF4757)
 
 private class CellText(
