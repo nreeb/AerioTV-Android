@@ -108,6 +108,18 @@ object DsyncSettingsValidator {
         return false
     }
 
+    /**
+     * Enum settings in [lane] whose stored value is a string this build does not
+     * know, such as a theme added by a newer app. A build must not push its own
+     * value over one of these: it cannot read the value, so overwriting it would
+     * silently undo a newer device's choice. Wrong-typed values are not listed;
+     * those are corrupt, and the next push is allowed to repair them.
+     */
+    fun unknownEnumNames(lane: Map<String, JsonPrimitive>): Set<String> =
+        lane.filter { (name, value) ->
+            ENUMS[name]?.let { allowed -> value.isString && value.content !in allowed } == true
+        }.keys
+
     data class Result(val accepted: Map<String, JsonPrimitive>, val ignored: List<String>)
 
     /** Splits [v] into the values to apply and "<key>=<value>" lines to log. */
