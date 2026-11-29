@@ -272,7 +272,10 @@ fun GuideScreen(
     // with the app Text Size (not the system font size, unchanged from before).
     val appTextScale = com.aeriotv.android.ui.scale.LocalAppTextScale.current
     val hourWidth = if (isTv) 300.dp * guideScale * tvComfortScale else 320.dp * guideScale
-    val railWidth = if (isTv) 120.dp * tvComfortScale else 78.dp
+    // Broadcast widens the TV rail (150 dp vs 120 dp, about 300 px vs 240 px) for a
+    // bigger logo and full channel names; the time grid gives up the difference.
+    val broadcastRail = com.aeriotv.android.core.ui.LocalGuideStyle.current == com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
+    val railWidth = if (isTv) (if (broadcastRail) 150.dp else 120.dp) * tvComfortScale else 78.dp
     // Phone cells carry the subtitle and two description lines (Logan
     // 2026-09-05, EPGGuideView.swift:3415: 98pt on the phone idiom, 72 on
     // the iPad), so they are taller. Phone = smallest width under 600dp,
