@@ -2474,6 +2474,16 @@ class AppPreferences @Inject constructor(
         return out
     }
 
+    /**
+     * Whether this build can read the Drive wire [value] of [driveKey]. A key the
+     * settings table does not own is passed through (readable); an owned one is
+     * readable only when its value passes the same validation a pull applies.
+     */
+    fun driveValueReadable(driveKey: String, value: String): Boolean {
+        val r = registry.firstOrNull { it.drive == driveKey } ?: return true
+        return r.driveToWire(value)?.let { DsyncSettingsValidator.accepts(r.name, it) } ?: false
+    }
+
     /** Current values of the owned settings names in the active profile's scope. */
     fun dsyncSettings(playlistId: String?): Flow<Map<String, kotlinx.serialization.json.JsonPrimitive>> =
         scopedData.map { dsyncSettingsOf(it, playlistId, ProfileScope.current()) }
