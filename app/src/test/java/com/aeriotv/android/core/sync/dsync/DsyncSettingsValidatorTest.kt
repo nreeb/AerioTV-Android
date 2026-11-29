@@ -24,6 +24,8 @@ class DsyncSettingsValidatorTest {
         listOf("off", "current", "all").forEach { assertTrue(ok("guideProgramInfoButton", JsonPrimitive(it))) }
         assertFalse(ok("guideProgramInfoButton", JsonPrimitive("on")))
         assertTrue(ok("selectedTheme", JsonPrimitive("Midnight")))
+        assertTrue(ok("selectedTheme", JsonPrimitive("Primetime")))
+        assertFalse(ok("selectedTheme", JsonPrimitive("primetime")))
         assertFalse(ok("selectedTheme", JsonPrimitive("midnight")))
     }
 

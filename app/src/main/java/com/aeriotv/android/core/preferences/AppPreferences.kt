@@ -428,7 +428,18 @@ class AppPreferences @Inject constructor(
         store.edit { it[KEY_GUIDE_COLORS.s()] = GuideColors.normalize(value) }
     }
     suspend fun setGuideStyle(value: String) {
-        store.edit { it[KEY_GUIDE_STYLE.s()] = GuideStyle.normalize(value) }
+        val style = GuideStyle.normalize(value)
+        store.edit {
+            it[KEY_GUIDE_STYLE.s()] = style
+            // Broadcast defaults to the Primetime theme, but never overrides a
+            // theme the user picked: only the untouched AerioTV default moves.
+            if (style == GuideStyle.BROADCAST) {
+                val current = it[KEY_SELECTED_THEME.s()]
+                if (current == null || current == AppTheme.Aerio.name) {
+                    it[KEY_SELECTED_THEME.s()] = AppTheme.Primetime.name
+                }
+            }
+        }
     }
     suspend fun setRoundedProgramCells(value: Boolean) {
         store.edit { it[KEY_ROUNDED_PROGRAM_CELLS.s()] = value }

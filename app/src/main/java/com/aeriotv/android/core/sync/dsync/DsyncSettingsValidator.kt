@@ -13,7 +13,7 @@ import kotlinx.serialization.json.doubleOrNull
 object DsyncSettingsValidator {
 
     private val ENUMS: Map<String, Set<String>> = mapOf(
-        "selectedTheme" to setOf("Aerio", "Midnight", "Sunset", "Forest", "Lavender", "Monochrome", "Light", "Custom"),
+        "selectedTheme" to setOf("Aerio", "Midnight", "Sunset", "Forest", "Lavender", "Monochrome", "Light", "Primetime", "Custom"),
         "appearanceMode" to setOf("dark", "light", "system"),
         "defaultTab" to setOf("", "LiveTV", "DVR", "Movies", "TVShows", "Settings"),
         "timeFormat" to setOf("system", "12", "24"),
