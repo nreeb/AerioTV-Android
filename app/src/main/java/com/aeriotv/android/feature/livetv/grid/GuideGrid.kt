@@ -856,9 +856,9 @@ private fun GridRow(
     val roundedArtwork = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.guide
     // Live TV > "Rounded Program Cells" (default OFF): the program cell shape
     // has its own flag so logos and cells round independently.
-    // Live TV > Guide Style. Broadcast = the traditional TV-listings look:
-    // always-rounded cells with a visible gap, a vertical sheen, and a lit
-    // "on now" cell. Classic is the original flat grid, byte-for-byte.
+    // Live TV > Guide Style. Broadcast = a clean, flat TV-listings look:
+    // always-rounded cells with a thin gap and a lighter "on now" fill, no
+    // gloss and no outlines. Classic is the original flat grid, unchanged.
     val broadcast = com.aeriotv.android.core.ui.LocalGuideStyle.current ==
         com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
     val roundedCells = broadcast || com.aeriotv.android.core.ui.LocalRoundedArtwork.current.programCells
@@ -877,7 +877,7 @@ private fun GridRow(
     val stripCatchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
     val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
     // tvOS: a 1 pt hairline gap between cells and rows, nothing wider.
-    val seam = if (broadcast) 4f else 1f
+    val seam = if (broadcast) 3f else 1f
     val padH = if (broadcast) 10f else 8f
     val appTextScale = com.aeriotv.android.ui.scale.LocalAppTextScale.current
     // Same growth GuideScreen applies to the phone row height.
@@ -1352,28 +1352,11 @@ private fun GridRow(
                 // the rail's radius, separate from the logo toggle.
                 val radius = if (broadcast) CornerRadius(GUIDE_BROADCAST_CORNER.toPx())
                     else if (roundedCells) CornerRadius(GUIDE_RAIL_CORNER.toPx()) else CornerRadius.Zero
-                // Broadcast leaves a gutter above and below every cell so the
-                // rows read as separate rounded tiles, not one striped table.
-                val cellTop = if (broadcast) 2f else 0f
-                val cellH = if (broadcast) size.height - 4f else size.height - 1f
+                // Broadcast leaves a thin gutter around every cell so the rows
+                // read as separate rounded tiles, not one striped table.
+                val cellTop = if (broadcast) 3f else 0f
+                val cellH = if (broadcast) size.height - 6f else size.height - 1f
                 drawRoundRect(fill, topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius)
-                if (broadcast && !cell.isPlaceholder) {
-                    // Glossy sheen: light at the top edge fading out, plus a
-                    // hairline rim. The airing cell gets an accent rim and a
-                    // brighter sheen so "on now" is obvious at a glance.
-                    drawRoundRect(
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = if (airing) 0.16f else 0.08f), Color.Transparent),
-                            startY = cellTop, endY = cellTop + cellH * 0.7f,
-                        ),
-                        topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius,
-                    )
-                    drawRoundRect(
-                        if (airing) accent.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.10f),
-                        topLeft = Offset(x0 + 0.5f, cellTop + 0.5f), size = Size(w - 1f, cellH - 1f),
-                        cornerRadius = radius, style = Stroke(width = if (airing) 1.5.dp.toPx() else 1f),
-                    )
-                }
                 if (focused) {
                     // Apple TV draws a 4pt ring at 1080p (about 4px); Android TV
                     // density is 2x, so 2dp is the same visual weight (Logan 2026-09-01).
@@ -1708,7 +1691,7 @@ internal val GUIDE_PHONE_ROW_BAND_GROWTH = 4.dp
  */
 private val GUIDE_RAIL_CORNER = 6.dp
 /** Cell corner radius in the Broadcast guide style. */
-private val GUIDE_BROADCAST_CORNER = 12.dp
+private val GUIDE_BROADCAST_CORNER = 10.dp
 private val NOW_RED = Color(0xFFFF4757)
 
 private class CellText(
