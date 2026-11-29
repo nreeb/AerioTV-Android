@@ -765,6 +765,11 @@ private fun TimeHeader(
                 }
             }
             drawLine(rule, Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), strokeWidth = 1f)
+            // Broadcast: a dot on the now line at the foot of the header marks "now".
+            if (broadcast && nowMs > vs) {
+                val nowX = (nowMs - vs) * pxPerMs
+                if (nowX < size.width) drawCircle(NOW_RED, radius = 4.dp.toPx(), center = Offset(nowX, size.height - 4.dp.toPx()))
+            }
         }
     }
 }
@@ -1350,16 +1355,16 @@ private fun GridRow(
                     studio != null && catBase == null -> when {
                         focused -> studio.focus
                         cell.isPlaceholder -> studio.cell.copy(alpha = 0.5f)
-                        airing -> studio.airing
+                        airing && !broadcast -> studio.airing
                         else -> studio.cell
                     }
                     catBase != null && isTv -> catBase.copy(alpha = (if (focused) 0.55f else if (airing) 0.35f else 0.22f) * tintScale)
                     focused -> Color.White.copy(alpha = 0.3f)
                     catBase != null -> catBase.copy(alpha = (if (airing) 0.45f else 0.28f) * tintScale)
                     cell.isPlaceholder -> Color.White.copy(alpha = 0.03f)
-                    !isTv && airing -> accent.copy(alpha = 0.25f)
+                    !isTv && airing && !broadcast -> accent.copy(alpha = 0.25f)
                     !isTv -> surface
-                    airing -> Color.White.copy(alpha = 0.12f)
+                    airing && !broadcast -> Color.White.copy(alpha = 0.12f)
                     else -> Color.White.copy(alpha = 0.05f)
                 }
                 // Logan 2026-09-02: the ring follows the cell's own shape.
@@ -1410,8 +1415,8 @@ private fun GridRow(
                     // existing layout is drawn (clipped by the cell rect), and
                     // once the viewport settles a width change re-measures, so
                     // the resting guide looks exactly as before.
-                    val key = ((cell.startMillis * 4 + descLines) * 2 + (if (compact) 1 else 0)) * 2 +
-                        (if (showBadges) 1 else 0)
+                    val key = (((cell.startMillis * 4 + descLines) * 2 + (if (compact) 1 else 0)) * 2 +
+                        (if (showBadges) 1 else 0)) * 2 + (if (broadcast) 1 else 0)
                     // Clipped = the cell runs past either strip edge, so textW
                     // is only its visible slice. A layout measured clipped is
                     // never final: it is reused mid-pan only while the cell is
@@ -1437,7 +1442,17 @@ private fun GridRow(
                         fun pill(c: EPGProgramme) = if (!showBadges) null else c.seasonEpisodeLabel()
                             ?.let { measure(it, pillStyle, 12.sp.toPx(), maxW = textW / 3) }
                         val title = measure(cell.title, if (cell.isPlaceholder) titleDimStyle else titleStyle, 20.sp.toPx())
-                        if (cell.isPlaceholder || !tall) CellText(title, null) else if (compact) {
+                        if (broadcast && !cell.isPlaceholder) {
+                            // Broadcast: one line per cell. The title, the episode after
+                            // it, and only a NEW / LIVE flag at the right edge. The time
+                            // lives in the header and the program banner, not in every cell.
+                            val flags = if (showBadges) cell.epgFlags().filter { it.label == "NEW" || it.label == "LIVE" }
+                                .map { measure(it.label, badgeStyle, 12.sp.toPx(), ellipsis = false) to it.color } else emptyList()
+                            val reserved = if (textW >= 110.dp.toPx()) flags.sumOf { (it.first.size.width + 12.dp.toPx() + 4.dp.toPx()).toInt() } else 0
+                            val shown = cell.seasonEpisodeLabel()?.takeIf { showBadges }?.let { "${cell.title}   $it" } ?: cell.title
+                            val oneTitle = measure(shown, titleStyle, 20.sp.toPx(), maxW = (textW - reserved).coerceAtLeast(1))
+                            CellText(oneTitle, null, null, null, if (reserved > 0) flags else emptyList())
+                        } else if (cell.isPlaceholder || !tall) CellText(title, null) else if (compact) {
                             // Channel Preview (tvOS): title, the subtitle
                             // line, then the S/E pill and flag badges on the
                             // bottom line; the banner carries the time and
@@ -1474,7 +1489,7 @@ private fun GridRow(
                     }
                     clipRect(x0, 0f, x0 + w, size.height) {
                         val x = x0 + padH
-                        var y = 3.dp.toPx()
+                        var y = if (broadcast && !cell.isPlaceholder) (size.height - text.title.size.height) / 2f else 3.dp.toPx()
                         // Per-program catch-up badge (iPhone EPGGuideView cell,
                         // ChannelListView.canReplay): aired, and still inside the
                         // channel's archive window (capped at 30 days). Drawn
@@ -1498,7 +1513,19 @@ private fun GridRow(
                         drawText(text.title, color = inkMain, topLeft = Offset(titleX, y)); y += text.title.size.height - 1.dp.toPx()
                         text.sub?.let { drawText(it, color = inkSub, topLeft = Offset(x, y)); y += it.size.height - 1.dp.toPx() }
                         text.desc?.let { drawText(it, color = inkSub, topLeft = Offset(x, y)); y += it.size.height - 1.dp.toPx() }
-                        if (text.range == null && text.badges.isNotEmpty()) {
+                        if (broadcast && text.badges.isNotEmpty()) {
+                            // Broadcast: NEW / LIVE chips right-aligned and vertically centered.
+                            var bx = x0 + w - padH
+                            for ((badge, color) in text.badges.asReversed()) {
+                                val cw = badge.size.width + 12.dp.toPx()
+                                val ch = badge.size.height + 4.dp.toPx()
+                                bx -= cw
+                                drawRoundRect(color, topLeft = Offset(bx, (size.height - ch) / 2f), size = Size(cw, ch), cornerRadius = CornerRadius(ch / 2f))
+                                drawText(badge, topLeft = Offset(bx + 6.dp.toPx(), (size.height - badge.size.height) / 2f))
+                                bx -= 4.dp.toPx()
+                            }
+                        }
+                        if (!broadcast && text.range == null && text.badges.isNotEmpty()) {
                             // Compact cell: chips alone on the row floor.
                             val chipH = text.title.size.height - 4.dp.toPx()
                             val chipY = size.height - 3.dp.toPx() - chipH

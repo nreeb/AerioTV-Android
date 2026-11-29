@@ -307,7 +307,11 @@ fun GuideScreen(
     // more of it), so the row count, not the row height, is what has to match.
     // The phone / tablet column still takes its small net growth: there the
     // band replaces a number line that used to sit under the logo.
-    val rowHeight = (if (isTv) (if (previewMode) 48.dp else 66.dp) * tvComfortScale * fontScale else if (isPhoneIdiom) 98.dp * appTextScale else 72.dp * appTextScale) * subtextGrowth +
+    // Broadcast shows one line per cell, so its rows are shorter (more channels fit).
+    val broadcastRows = com.aeriotv.android.core.ui.LocalGuideStyle.current == com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
+    val rowHeight = (if (isTv) (if (previewMode) 48.dp else if (broadcastRows) 56.dp else 66.dp) * tvComfortScale * fontScale
+        else if (isPhoneIdiom) (if (broadcastRows) 64.dp else 98.dp) * appTextScale
+        else (if (broadcastRows) 56.dp else 72.dp) * appTextScale) * subtextGrowth +
         (if (isTv) 0.dp else com.aeriotv.android.feature.livetv.grid.GUIDE_PHONE_ROW_BAND_GROWTH)
     val headerHeight = if (isTv) 25.dp * tvComfortScale * fontScale else 32.dp * appTextScale
 
