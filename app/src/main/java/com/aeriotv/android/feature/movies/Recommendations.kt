@@ -10,7 +10,7 @@ import kotlin.math.sqrt
  * data and nothing leaves the device; it only re-ranks titles already in the
  * loaded catalog by how much they overlap with what this profile watched.
  *
- * The same rules run on Apple and Roku (docs: Recommended for You), so a
+ * The same rules run on Apple (Recommendations.swift) and Roku (vodRecoRank), so a
  * change here needs the same change there.
  */
 data class RecoTitle(
