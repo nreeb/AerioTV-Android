@@ -49,6 +49,8 @@ internal fun TvMediaTab(
      *  The mid-load hero hold may only keep pages still in this set. */
     progressKeys: Set<String> = emptySet(),
     watchlistPages: List<MediaHeroPage>,
+    /** Recommended for You shelf (empty hides it). */
+    recommendedPages: List<MediaHeroPage> = emptyList(),
     backdrops: Map<String, String?>,
     /** Resolved poster per item: the cached TMDB art first, the provider's
      *  otherwise. Re-created by the tab on each art-cache version bump. */
@@ -209,6 +211,25 @@ internal fun TvMediaTab(
             ),
         )
     }
+    val recommendedShelf = TvShelf(
+        title = "Recommended for You",
+        items = recommendedPages,
+        key = { it.key },
+        cardWidth = TV_POSTER_WIDTH,
+    ) { page, modifier ->
+        val item = page.item
+        TvPosterCard(
+            title = page.title, year = item?.let { metaFor(it).year } ?: page.year,
+            posterUrl = item?.let(posterUrlFor) ?: page.artUrl,
+            rating = formatRating(item?.let { metaFor(it).rating } ?: page.rating),
+            onClick = { item?.let(open) }, modifier = modifier,
+            longPressActions = listOfNotNull(
+                item?.let { TvMenuAction("Details") { open(it) } },
+                item?.let { TvMenuAction(if (it.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(it) } },
+                item?.let { TvMenuAction("Not interested", destructive = true) { onToggleHidden(it) } },
+            ),
+        )
+    }
     val sortActions = MediaSortOrder.entries.map { order ->
         TvMenuAction(if (order == sortOrder) order.label + "  ✓" else order.label) { onSort(order) }
     }
@@ -235,7 +256,7 @@ internal fun TvMediaTab(
         heroPages = tvHero,
         // The hero is always the Continue Watching carousel.
         heroSectionTitle = if (tvHero.isNotEmpty()) "Continue Watching" else null,
-        shelves = listOf(watchlistShelf),
+        shelves = listOf(watchlistShelf, recommendedShelf),
         headerTitle = if (isSearching) "Results" else kind.libraryTitle,
         headerCount = gridItems.size,
         columns = 7,
