@@ -44,6 +44,15 @@ val keystoreProps = Properties().apply {
 }
 val hasReleaseSigning = keystoreProps.getProperty("storeFile") != null
 
+// The release workflow reads these two lines, then passes its own values back
+// through CI_VERSION_CODE / CI_VERSION_NAME so every CI build can update the last.
+val baseVersionCode = 75
+val baseVersionName = "0.5.15"
+
+// -PsideloadBuild: a release APK that installs next to the official app
+// (application ID suffix ".enhanced", label "AerioTV Enhanced").
+val sideloadBuild = project.hasProperty("sideloadBuild")
+
 android {
     namespace = "com.aeriotv.android"
     compileSdk = 36
@@ -52,8 +61,8 @@ android {
         applicationId = "com.aeriotv.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 75
-        versionName = "0.5.15"
+        versionCode = System.getenv("CI_VERSION_CODE")?.toInt() ?: baseVersionCode
+        versionName = System.getenv("CI_VERSION_NAME") ?: baseVersionName
         vectorDrawables { useSupportLibrary = true }
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -108,7 +117,14 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            if (sideloadBuild) {
+                applicationIdSuffix = ".enhanced"
+            }
         }
+    }
+
+    if (sideloadBuild) {
+        sourceSets.getByName("release").res.srcDir("src/sideload/res")
     }
 
     // Distribution split (in-app updater). The GitHub/sideload channel carries

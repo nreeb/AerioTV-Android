@@ -1,0 +1,73 @@
+# Builds a signed, side-by-side "AerioTV Enhanced" APK on every push to EnhancedMain and
+# publishes it as a GitHub release, which Obtainium can track.
+#
+# Repository secrets:
+#   KEYSTORE_BASE64      the release keystore file, base64 encoded
+#   KEYSTORE_PROPERTIES  the contents of keystore.properties
+name: Release APK
+
+on:
+  push:
+    branches: [EnhancedMain]
+    paths-ignore: ['**.md', 'docs/**', '.github/ISSUE_TEMPLATE/**', '.github/FUNDING.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/EnhancedMain'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set version
+        run: |
+          base_name=$(sed -n 's/^ *val baseVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          base_code=$(sed -n 's/^ *val baseVersionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
+          test -n "$base_name" && test -n "$base_code"
+          # versionCode must only ever go up, or Android refuses the update.
+          echo "CI_VERSION_CODE=$((base_code * 10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "CI_VERSION_NAME=$base_name-$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PROPERTIES: ${{ secrets.KEYSTORE_PROPERTIES }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PROPERTIES" ]; then
+            echo "::error::Set the KEYSTORE_BASE64 and KEYSTORE_PROPERTIES repository secrets."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -di > release.keystore
+          printf '%s\n' "$KEYSTORE_PROPERTIES" | sed 's|^storeFile=.*|storeFile=release.keystore|' > keystore.properties
+
+      - name: Build
+        run: ./gradlew :app:assembleGithubRelease -PsideloadBuild
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="AerioTV-Enhanced-$CI_VERSION_NAME.apk"
+          cp app/build/outputs/apk/github/release/app-github-release.apk "$apk"
+          gh release create "v$CI_VERSION_NAME" "$apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "AerioTV Enhanced $CI_VERSION_NAME" --generate-notes --latest
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f release.keystore keystore.properties
