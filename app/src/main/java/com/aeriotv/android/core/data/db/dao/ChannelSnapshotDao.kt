@@ -83,7 +83,7 @@ interface ChannelSnapshotDao {
     @Query("SELECT channelId, url, catchupDays FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
     suspend fun historyKeyRowsAllProfiles(playlistId: String): List<SnapshotHistoryRow>
 
-    @Query("SELECT channelId, url, name FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
+    @Query("SELECT channelId, url, name, tvgID FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
     suspend fun nameKeyRowsAllProfiles(playlistId: String): List<SnapshotNameRow>
 
     /** Playlist delete: the default snapshot and every profile's. */
@@ -100,4 +100,4 @@ interface ChannelSnapshotDao {
 /** Projection for [ChannelSnapshotDao.historyKeyRowsAllProfiles]. */
 data class SnapshotHistoryRow(val channelId: String, val url: String, val catchupDays: Int)
 
-data class SnapshotNameRow(val channelId: String, val url: String, val name: String)
+data class SnapshotNameRow(val channelId: String, val url: String, val name: String, val tvgID: String)
