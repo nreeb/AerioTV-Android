@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.update
 
+import com.aeriotv.android.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -141,14 +142,20 @@ class UpdateChecker @Inject constructor() {
     )
 
     companion object {
-        private const val LATEST_RELEASE_URL =
-            "https://api.github.com/repos/jonzey231/AerioTV-Android/releases/latest"
+        private val LATEST_RELEASE_URL =
+            "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest"
+
+        /** The running version in release-name form: CI builds carry their
+         *  build number (0.5.15-14), local builds are the bare version. */
+        fun localVersion(versionName: String, buildNumber: Int): String =
+            if (buildNumber > 0) "$versionName-$buildNumber" else versionName
 
         /**
-         * Semver-ish compare for our vX.Y.Z tags. Numeric triple compare; a
-         * bare version outranks the same triple with a suffix (0.3.0-beta1 <
-         * 0.3.0). Advisory only: the authoritative gate is the downloaded
-         * APK's versionCode in ApkVerifier.
+         * Semver-ish compare for release tags. Numeric triple first. At the
+         * same triple a numeric suffix is a build number (0.5.15-14 >
+         * 0.5.15-11); otherwise a bare version outranks a suffixed one
+         * (0.3.0-beta1 < 0.3.0). Advisory only: ApkVerifier and Android still
+         * check the downloaded APK.
          */
         fun isNewer(remote: String, local: String): Boolean {
             fun split(v: String): Pair<List<Int>, String> {
@@ -162,6 +169,8 @@ class UpdateChecker @Inject constructor() {
             for (i in 0..2) {
                 if (r[i] != l[i]) return r[i] > l[i]
             }
+            val localBuild = lSuf.toIntOrNull()
+            if (localBuild != null) return (rSuf.toIntOrNull() ?: 0) > localBuild
             // Same triple: only "remote bare vs local suffixed" counts as newer.
             return rSuf.isEmpty() && lSuf.isNotEmpty()
         }
