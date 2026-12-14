@@ -31,6 +31,22 @@ bash scripts/device-logs.sh -s SERIAL -g 'AerioTrace|AerioFpsMatch'
 
 GC count: `adb -s SERIAL logcat -d --pid=$(adb -s SERIAL shell pidof com.aeriotv.android) | grep -c "GC freed"`.
 
+## Guide loading
+```bash
+adb -s SERIAL logcat -d | grep -E "\[STARTUP\] refresh|\[GUIDE\] first paint"
+```
+A channel and guide refresh can run right after launch and compete with the stored guide read, so
+note whether one was running and take at least three runs before comparing.
+
+## Memory and crashes
+`adb -s SERIAL shell dumpsys meminfo com.aeriotv.android`, and count `OutOfMemoryError` in the
+app's log. Low-memory TVs can finish a session with no crash and still be throwing it.
+
+## Keep the device's data
+Install with `adb install -r` and never uninstall without asking: that erases the playlists and
+settings on someone's TV. Instrumented tests can uninstall the app too. A screenshot taken during
+playback can show black blocks where the video is; ask the person watching before calling it a fault.
+
 ## Cold start
 Fresh `adb install -r`, wait 30 s, then 10 runs of
 `adb shell am force-stop com.aeriotv.android` and

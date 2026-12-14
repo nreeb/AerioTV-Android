@@ -1,5 +1,6 @@
-# Builds a signed, side-by-side "AerioTV Enhanced" APK on every push to EnhancedMain and
-# publishes it as a GitHub release, which Obtainium can track.
+# Builds the same signed APK as a local assembleGithubRelease on every push to
+# EnhancedMain and publishes it as a GitHub release. Same application ID and
+# version code, so it and a local build install over each other and keep data.
 #
 # Repository secrets:
 #   KEYSTORE_BASE64      the release keystore file, base64 encoded
@@ -34,14 +35,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Set version
+      # Names the release only. It is not passed into the build.
+      - name: Set release name
         run: |
           base_name=$(sed -n 's/^ *val baseVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
-          base_code=$(sed -n 's/^ *val baseVersionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
-          test -n "$base_name" && test -n "$base_code"
-          # versionCode must only ever go up, or Android refuses the update.
-          echo "CI_VERSION_CODE=$((base_code * 10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "CI_VERSION_NAME=$base_name-$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          test -n "$base_name"
+          echo "RELEASE_VERSION=$base_name-$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
       - name: Restore signing key
         env:
@@ -56,17 +55,17 @@ jobs:
           printf '%s\n' "$KEYSTORE_PROPERTIES" | sed 's|^storeFile=.*|storeFile=release.keystore|' > keystore.properties
 
       - name: Build
-        run: ./gradlew :app:assembleGithubRelease -PsideloadBuild
+        run: ./gradlew :app:assembleGithubRelease
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="AerioTV-Enhanced-$CI_VERSION_NAME.apk"
+          apk="AerioTV-$RELEASE_VERSION.apk"
           cp app/build/outputs/apk/github/release/app-github-release.apk "$apk"
-          gh release create "v$CI_VERSION_NAME" "$apk" \
+          gh release create "v$RELEASE_VERSION" "$apk" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "AerioTV Enhanced $CI_VERSION_NAME" --generate-notes --latest
+            --title "AerioTV $RELEASE_VERSION" --generate-notes --latest
 
       - name: Remove signing key
         if: always()

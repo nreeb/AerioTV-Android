@@ -93,13 +93,18 @@ interface EpgProgrammeDao {
     ): List<EpgPaintRow>
 
     /** [paintRowsInWindow] for some channels only: the launch guide's first
-     *  batches. Keep [channelIds] under SQLite's bind limit. */
+     *  batches. Keep [channelIds] under SQLite's bind limit.
+     *
+     *  The `+` in `+endMillis` keeps SQLite off the time-window index, which it
+     *  otherwise picks: each batch then walked the whole window to keep a few
+     *  channels (16 s for 60 channels, 178 rows, in an 862 MB cache on a
+     *  Chromecast HD, 2026-12-14). With it the channel index is used. */
     @Transaction
     @Query(
         "SELECT id, channelId, title, startMillis, endMillis, category, dispatcharrProgramId, " +
             "subTitle, season, episode, isNew, isLiveBroadcast, isPremiere, isFinale, isRepeat, iconUrl " +
             "FROM epg_programme WHERE playlistId = :playlistId AND channelId IN (:channelIds) " +
-            "AND endMillis > :fromMillis AND startMillis < :toMillis"
+            "AND +endMillis > :fromMillis AND startMillis < :toMillis"
     )
     suspend fun paintRowsForChannels(
         playlistId: String,
@@ -143,6 +148,17 @@ interface EpgProgrammeDao {
 
     @Query("DELETE FROM epg_programme WHERE playlistId = :playlistId")
     suspend fun deleteForPlaylist(playlistId: String)
+
+    /** Stored server filler for one channel; real Dispatcharr programmes have an id. */
+    @Query(
+        "DELETE FROM epg_programme WHERE playlistId = :playlistId AND channelId = :channelId " +
+            "AND dispatcharrProgramId IS NULL AND title = :title AND endMillis - startMillis = :lengthMillis"
+    )
+    suspend fun deleteFiller(playlistId: String, channelId: String, title: String, lengthMillis: Long): Int
+
+    @androidx.room.Transaction
+    suspend fun deleteFillerBatch(playlistId: String, channels: List<Pair<String, String>>, lengthMillis: Long): Int =
+        channels.sumOf { (channelId, title) -> deleteFiller(playlistId, channelId, title, lengthMillis) }
 
     /** REKEYED identity purge (2026-10-27): only the re-keyed channels' rows. */
     @Query("DELETE FROM epg_programme WHERE playlistId = :playlistId AND channelId IN (:channelIds)")
