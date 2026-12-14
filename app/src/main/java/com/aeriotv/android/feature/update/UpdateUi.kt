@@ -57,8 +57,8 @@ import com.aeriotv.android.ui.settings.rememberIsTvDevice
  * Sequencing rules: prompts only on the main tabs (never over the player,
  * multiview, or onboarding), only after the current version's What's New was
  * dismissed/seeded (no stacked sheets), at most once per session for a
- * version the user hasn't engaged with, and never for a version they chose
- * "Later" on. Engaged states (downloading, ready, installing) stay visible.
+ * version the user hasn't engaged with, and not again this launch for a
+ * version they chose "Later" on. Engaged states (downloading, ready, installing) stay visible.
  */
 @Composable
 fun UpdateGate(currentRoute: String?) {

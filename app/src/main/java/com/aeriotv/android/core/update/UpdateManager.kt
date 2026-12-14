@@ -41,7 +41,7 @@ interface UpdateManager {
      */
     fun install()
 
-    /** "Later": snooze the currently-available version for launch prompts.
+    /** "Later": stop offering this version until the app is next launched.
      *  Manual checks in Settings still offer it. */
     fun skipAvailableVersion()
 

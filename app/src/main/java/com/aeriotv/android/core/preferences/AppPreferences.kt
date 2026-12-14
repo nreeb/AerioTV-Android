@@ -2660,18 +2660,6 @@ class AppPreferences @Inject constructor(
     }
     suspend fun updateLastCheckAtOnce(): Long = store.data.first()[KEY_UPDATE_LAST_CHECK_AT] ?: 0L
 
-    /** versionName the user chose "Later" on; the launch prompt skips it.
-     *  Manual checks in Settings ignore the skip. */
-    val updateSkippedVersion: Flow<String> = scopedData.map { it[KEY_UPDATE_SKIPPED_VERSION] ?: "" }
-    suspend fun setUpdateSkippedVersion(value: String) {
-        store.edit { prefs ->
-            if (value.isBlank()) prefs.remove(KEY_UPDATE_SKIPPED_VERSION)
-            else prefs[KEY_UPDATE_SKIPPED_VERSION] = value
-        }
-    }
-    suspend fun updateSkippedVersionOnce(): String =
-        store.data.first()[KEY_UPDATE_SKIPPED_VERSION].orEmpty()
-
     /** JSON-encoded PendingUpdate (staged APK path + expected version). Written
      *  BEFORE the unknown-sources Settings trip and BEFORE the install-session
      *  commit, because both can kill this process; the next launch resumes from
@@ -3217,7 +3205,6 @@ class AppPreferences @Inject constructor(
         val KEY_UPDATE_LAST_CHECK_AT = longPreferencesKey("update_last_check_at")
         val KEY_DSYNC_UPGRADE_EVALUATED_VC = intPreferencesKey("dsync_upgrade_offer_evaluated_vc")
         val KEY_DSYNC_UPGRADE_DECLINED = booleanPreferencesKey("dsync_upgrade_offer_declined")
-        val KEY_UPDATE_SKIPPED_VERSION = stringPreferencesKey("update_skipped_version")
         val KEY_UPDATE_PENDING = stringPreferencesKey("update_pending")
         val KEY_UPDATE_COMPLETED_VERSION = stringPreferencesKey("update_completed_version")
         val KEY_AUTO_RESUME_LAST_CHANNEL = booleanPreferencesKey("app_behaviors_auto_resume_last_channel")

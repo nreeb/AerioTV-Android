@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -44,6 +46,24 @@ val keystoreProps = Properties().apply {
 }
 val hasReleaseSigning = keystoreProps.getProperty("storeFile") != null
 
+// In-app updater (github flavor). A build takes updates from the repository
+// that built it, and only when it is signed with this build's release key.
+// Without keystore.properties the digest is empty and the updater stays off.
+val updateRepo: String = System.getenv("GITHUB_REPOSITORY") ?: "nreeb/AerioTV-Android"
+val updateSignerSha256: String = if (hasReleaseSigning) {
+    val keyStore = KeyStore.getInstance(
+        rootProject.file(keystoreProps.getProperty("storeFile")),
+        keystoreProps.getProperty("storePassword").toCharArray(),
+    )
+    val cert = keyStore.getCertificate(keystoreProps.getProperty("keyAlias"))
+    MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString("") { "%02x".format(it) }
+} else {
+    ""
+}
+// The N in the release name X.Y.Z-N (see .github/workflows/release.yml).
+// 0 for local builds, which are only offered a newer X.Y.Z.
+val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0
+
 // The release workflow reads baseVersionName to name its release. Its APK keeps
 // these values, so it matches a local build.
 val baseVersionCode = 75
@@ -77,6 +97,9 @@ android {
             "CAST_RECEIVER_APP_ID",
             "\"$castReceiverAppId\"",
         )
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"$updateSignerSha256\"")
+        buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
     }
 
     if (hasReleaseSigning) {
