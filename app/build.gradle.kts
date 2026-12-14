@@ -44,8 +44,8 @@ val keystoreProps = Properties().apply {
 }
 val hasReleaseSigning = keystoreProps.getProperty("storeFile") != null
 
-// The release workflow reads these two lines, then passes its own values back
-// through CI_VERSION_CODE / CI_VERSION_NAME so every CI build can update the last.
+// The release workflow reads baseVersionName to name its release. Its APK keeps
+// these values, so it matches a local build.
 val baseVersionCode = 75
 val baseVersionName = "0.5.15"
 
