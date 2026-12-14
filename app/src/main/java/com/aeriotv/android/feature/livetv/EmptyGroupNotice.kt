@@ -218,7 +218,7 @@ fun GuideLoadingNotice(modifier: Modifier = Modifier) {
     }
 }
 
-/** Sits over the foot of the guide while more channels are still being built. */
+/** Sits in the guide's time header while more channels are still being built. */
 @Composable
 fun GuideLoadingMoreNotice(modifier: Modifier = Modifier) {
     androidx.compose.material3.Surface(
