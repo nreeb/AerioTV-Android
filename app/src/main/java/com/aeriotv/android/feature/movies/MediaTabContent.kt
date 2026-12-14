@@ -424,6 +424,66 @@ fun MediaTabContent(
             onToggleHidden = page.item?.let { item -> { viewModel.toggleHidden(item.key) } },
         )
     }
+    // Recommended for You: re-ranks the loaded catalog by genre / category /
+    // decade overlap with what this profile watched (finished, in progress,
+    // watchlisted). Local only; hidden while there is too little history.
+    val recommendedPages: List<MediaHeroPage> = remember(recentProgress, watchlistEntries, state.catalogMovies, state.catalogSeries, kind, hiddenTitles) {
+        val movies = kind == MediaKind.Movies
+        val now = System.currentTimeMillis()
+        fun movieTitle(m: com.aeriotv.android.core.network.DispatcharrVODMovie) = RecoTitle(
+            "m:" + m.uuid, Recommendations.tokens(m.genre, m.categoryName), m.year, m.rating?.trim()?.toDoubleOrNull())
+        fun seriesTitle(s: com.aeriotv.android.core.network.DispatcharrVODSeries) = RecoTitle(
+            "s:" + s.id, Recommendations.tokens(s.genre, s.categoryName), s.year, s.rating?.trim()?.toDoubleOrNull())
+        val signals = ArrayList<RecoSignal>()
+        val seen = HashSet<String>()
+        for (r in recentProgress) {
+            val ageDays = ((now - r.updatedAt) / 86_400_000.0).coerceAtLeast(0.0)
+            val w = Recommendations.watchWeight(r.positionMs, r.durationMs, r.isFinished)
+            val t = if (movies && r.vodType == "movie") state.catalogMovies[r.videoId]?.let(::movieTitle)
+            else if (!movies && r.vodType == "episode") r.seriesId?.toIntOrNull()?.let { state.catalogSeries[it] }?.let(::seriesTitle)
+            else null
+            if (t != null) { seen += t.key; signals += RecoSignal(t, w, ageDays) }
+        }
+        val exclude = HashSet<String>(seen).apply { addAll(hiddenTitles); watchlistEntries.forEach { add(it.key) } }
+        for (e in watchlistEntries) {
+            if (e.isMovie != movies) continue
+            val t = if (movies) state.catalogMovies[e.key.removePrefix("m:")]?.let(::movieTitle)
+            else e.key.removePrefix("s:").toIntOrNull()?.let { state.catalogSeries[it] }?.let(::seriesTitle)
+            if (t != null) signals += RecoSignal(t, Recommendations.WATCHLIST_WEIGHT, 0.0)
+        }
+        val candidates = if (movies) state.catalogMovies.values.map(::movieTitle) else state.catalogSeries.values.map(::seriesTitle)
+        Recommendations.rank(signals, candidates, exclude).mapNotNull { c ->
+            if (movies) state.catalogMovies[c.key.removePrefix("m:")]?.let { m ->
+                MediaHeroPage(
+                    key = "rec:" + c.key, title = displayTitle(m.displayName, m.year), artUrl = m.posterUrl, year = m.year,
+                    season = null, episode = null, durationSecs = m.durationSeconds, genre = m.genre, rating = m.rating,
+                    positionMs = 0L, durationMs = 0L, item = m.toMediaItem(), tmdbId = m.tmdbId, isMovie = true, plot = m.plot,
+                )
+            } else c.key.removePrefix("s:").toIntOrNull()?.let { state.catalogSeries[it] }?.let { sr ->
+                MediaHeroPage(
+                    key = "rec:" + c.key, title = displayTitle(sr.displayName, sr.year), artUrl = sr.posterUrl, year = sr.year,
+                    season = null, episode = null, durationSecs = null, genre = sr.genre, rating = sr.rating,
+                    positionMs = 0L, durationMs = 0L, item = sr.toMediaItem(), tmdbId = sr.tmdbId, isMovie = false, plot = sr.plot,
+                )
+            }
+        }
+    }
+    val recCard: @Composable (MediaHeroPage) -> Unit = { page ->
+        val item = page.item
+        MediaHeroCard(
+            page = heroMetaFor(backdrops[page.key]?.let { page.copy(artUrl = it) } ?: page),
+            onPrimary = {
+                item?.movieUuid?.let { u -> viewModel.noteMovieTitle(u, page.title); onPlayMovie(u) } ?: item?.seriesId?.let(onSeriesClick)
+            },
+            onPlayFromStart = {},
+            onDetails = { item?.movieUuid?.let { u -> viewModel.noteMovieTitle(u, page.title); onMovieClick(u) } ?: item?.seriesId?.let(onSeriesClick) },
+            // "Not interested" reuses Hide: a hidden title leaves every row.
+            onRemove = { item?.let { viewModel.toggleHidden(it.key) } },
+            removeLabel = "Not interested",
+            isHidden = item?.key in hiddenTitles,
+            onToggleHidden = item?.let { m -> { viewModel.toggleHidden(m.key) } },
+        )
+    }
     val wlCard: @Composable (MediaHeroPage) -> Unit = { page ->
         val item = page.item
         MediaHeroCard(
@@ -492,6 +552,7 @@ fun MediaTabContent(
     if (isTv) {
         com.aeriotv.android.feature.movies.tv.TvMediaTab(
             kind = kind, gridState = gridState, heroPages = heroPages, progressKeys = progressKeys, watchlistPages = watchlistPages,
+            recommendedPages = recommendedPages,
             backdrops = backdrops, library = library, gridItems = gridItems, available = available,
             railIndexOf = libraryBuilt.indexOfLetter,
             // Search hits are a plain list; only the catalog window needs the
@@ -556,6 +617,7 @@ fun MediaTabContent(
         decks = listOf(
             PageDeck("Continue Watching", heroPages, { it.key }, heroCard),
             PageDeck("Watchlist", watchlistPages, { it.key }, wlCard),
+            PageDeck("Recommended for You", recommendedPages, { it.key }, recCard),
         ),
         headerTitle = if (isSearching) "Results" else kind.libraryTitle,
         headerCount = gridItems.size,
