@@ -346,3 +346,21 @@ and look for `Content-Encoding: gzip`.
   (`PlaylistViewModel.refreshPlaylist` -> `loadEpgIfConfigured(forceRefresh = true)`).
   Probably the largest cost on big playlists; take a baseline with the
   `[PERF-REFRESH]` lines before changing it.
+
+# Playback and UI performance
+
+## Compose stability configuration (build report, no device)
+
+`./gradlew :app:compileGithubReleaseKotlin -PcomposeReports --rerun-tasks`, before at
+62347ac3, after with `app/compose_stability.conf` plus the lazy list content types.
+
+| Metric | Before | After |
+| --- | --- | --- |
+| `unstable` parameters in `app-composables.txt` | 442 | 255 |
+| `knownUnstableArguments` | 1913 | 1544 |
+| `inferredUnstableClasses` | 607 | 488 |
+| `skippableComposables` / `totalComposables` | 1804 / 3161 | 1804 / 3161 |
+
+Skippable counts do not move because strong skipping is already on. The change is that
+these parameters are now compared with `equals()` instead of by instance. Scrolling and
+recomposition counts were not measured on a device.
