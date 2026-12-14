@@ -454,7 +454,10 @@ fun GuideScreen(
     // CACHE holds, not from what happens to be loaded; jumping to one of those
     // days widens the catalog through ensureGuideRange below.
     val epgDaysAheadOffered = guideDaysOffered ?: maxOf(epgDaysAhead, state.epgCachedDaysAhead)
-    val epgDaysBackOffered = guideDaysOffered ?: maxOf(epgDaysBack, state.epgCachedDaysBack)
+    // Catch-up History removes older rows, so Jump To must not offer them.
+    val catchupHistoryDays by settingsVm.catchupHistoryDays.collectAsStateWithLifecycle(initialValue = 0)
+    val epgDaysBackOffered = (guideDaysOffered ?: maxOf(epgDaysBack, state.epgCachedDaysBack))
+        .let { if (catchupHistoryDays > 0) minOf(it, catchupHistoryDays) else it }
     // Extent: a fixed Guide Days setting drives both directions from the
     // setting; All Available (and non-Dispatcharr sources) follow the guide
     // that is actually loaded.
@@ -563,6 +566,15 @@ fun GuideScreen(
     val shownChannels = remember(displayChannels, state.guideReadyIds) {
         val ready = state.guideReadyIds
         if (ready == null) displayChannels else displayChannels.filter { it.id in ready }
+    }
+    // The launch load reads the rows around the viewport first.
+    LaunchedEffect(shownChannels, gridListState) {
+        androidx.compose.runtime.snapshotFlow { gridListState.firstVisibleItemIndex / 10 }
+            .collect { block ->
+                val from = (block * 10 - 10).coerceIn(0, shownChannels.size)
+                val to = (from + 40).coerceAtMost(shownChannels.size)
+                viewModel.onGuideRowsVisible(shownChannels.subList(from, to).map { it.guideMatchKey })
+            }
     }
     // The hold below must not keep the channels off screen for good when the
     // stored guide is slow to arrive (a re-download) or never does.
@@ -1749,10 +1761,9 @@ fun GuideScreen(
             ) { gridContent() }
         }
         if (state.guideReadyIds != null && !rows.isEmpty) {
+            // Over the far end of the time header, where it hides no channel or program.
             com.aeriotv.android.feature.livetv.GuideLoadingMoreNotice(
-                Modifier.align(Alignment.BottomCenter).padding(
-                    bottom = com.aeriotv.android.ui.adaptive.LocalTabBarBottomInset.current + 8.dp,
-                ),
+                Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 8.dp),
             )
         }
         }
