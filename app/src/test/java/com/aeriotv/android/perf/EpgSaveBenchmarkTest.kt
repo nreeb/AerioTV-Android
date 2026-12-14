@@ -63,6 +63,16 @@ class EpgSaveBenchmarkTest {
         }
     }
 
+    /** The launch guide's per-channel batches must seek by channel, not walk the time window. */
+    @Test
+    fun channelBatchReadUsesTheChannelIndex() {
+        RefreshHarness().use { h ->
+            val sql = "EXPLAIN QUERY PLAN SELECT title FROM epg_programme WHERE playlistId = 'p' AND channelId IN ('a','b','c') AND +endMillis > 1 AND startMillis < 2"
+            val plan = h.db.openHelper.readableDatabase.query(sql).use { c -> buildList { while (c.moveToNext()) add(c.getString(3)) } }
+            assertTrue(plan.toString(), plan.all { "playlistId_channelId_startMillis" in it })
+        }
+    }
+
     /**
      * Always on, and machine-independent because it is a RATIO: the same lineup merged with
      * whole-second timestamps (many channels share a span, so small delete groups) must not cost
