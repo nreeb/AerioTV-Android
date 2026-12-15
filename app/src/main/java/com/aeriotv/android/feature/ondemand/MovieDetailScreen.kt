@@ -412,7 +412,7 @@ fun MovieDetailScreen(
                                     onClick = { open(PlexRoutes.play(ratingKey)) },
                                 )
                             }
-                            RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { label, route ->
+                            RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
                                 val open = LocalOpenPlexRoute.current
                                 TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
                             }
@@ -477,7 +477,7 @@ fun MovieDetailScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                         ) { Text("Play from Plex") }
                     }
-                    RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { label, route ->
+                    RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
                         val open = LocalOpenPlexRoute.current
                         androidx.compose.material3.OutlinedButton(
                             onClick = { open(route) },

@@ -9,27 +9,48 @@ import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.seerr.SeerrRepository
 import com.aeriotv.android.core.media.state.TitleAction
 import com.aeriotv.android.core.media.state.TitleActions
+import com.aeriotv.android.feature.movies.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
+
+private val TRAILING_YEAR = Regex("""\s*\(\d{4}\)\s*$""")
 
 @HiltViewModel
 class RequestCopyViewModel @Inject constructor(
     private val repository: SeerrRepository,
     private val library: MediaServerLibrary,
 ) : ViewModel() {
-    /** Null when there is nothing to offer: no request server, or the media server has the title. */
-    suspend fun label(kind: String, itemKey: String, tmdbId: Int): String? {
+    /** The button to show and the request page it opens. */
+    data class Offer(val label: String, val tmdbId: Int)
+
+    /**
+     * Null when there is nothing to offer: no request server, or the media server has the title.
+     * A playlist often carries no TMDB id, so the request server is searched by title and year then.
+     */
+    suspend fun offer(kind: String, itemKey: String, tmdbId: Int?, title: String, year: Int?): Offer? {
         if (repository.store.setup.first() == null) return null
         if (library.ratingKeyFor(kind, itemKey) != null) return null
-        if (library.copiesOf(kind, tmdbId).serverRatingKey != null) return null
-        val detail = repository.detail(tmdbId, kind == "m") ?: return null
-        return when (val action = TitleActions.of(false, detail.title.status, detail.title.download)) {
+        val id = tmdbId ?: findId(kind == "m", title, year) ?: return null
+        if (library.copiesOf(kind, id).serverRatingKey != null) return null
+        val detail = repository.detail(id, kind == "m") ?: return null
+        val label = when (val action = TitleActions.of(false, detail.title.status, detail.title.download)) {
             TitleAction.Request -> "Request for Plex"
             TitleAction.Requested -> "Requested for Plex"
             is TitleAction.Downloading -> "Downloading ${action.percent}%"
-            is TitleAction.Play, TitleAction.NotInLibraryYet, TitleAction.Unavailable -> null
+            is TitleAction.Play, TitleAction.NotInLibraryYet, TitleAction.Unavailable -> return null
         }
+        return Offer(label, id)
+    }
+
+    private suspend fun findId(isMovie: Boolean, title: String, year: Int?): Int? {
+        val name = title.replace(TRAILING_YEAR, "").trim()
+        if (name.isBlank()) return null
+        val wanted = MediaItem(key = "", title = name, year = year, rating = null, posterUrl = null, category = null).sortKey
+        return repository.search(name)?.items.orEmpty()
+            .filter { it.isMovie == isMovie && year != null && it.year == year }
+            .firstOrNull { MediaItem(key = "", title = it.title, year = it.year, rating = null, posterUrl = null, category = null).sortKey == wanted }
+            ?.tmdbId
     }
 }
 
@@ -42,10 +63,14 @@ fun RequestCopy(
     kind: String,
     itemKey: String,
     tmdbId: String?,
+    title: String,
+    year: Int?,
     content: @Composable (label: String, route: String) -> Unit,
 ) {
-    val id = tmdbId?.toIntOrNull() ?: return
+    val id = tmdbId?.toIntOrNull()
     val viewModel: RequestCopyViewModel = hiltViewModel()
-    val label by produceState<String?>(null, kind, itemKey, id) { value = viewModel.label(kind, itemKey, id) }
-    label?.let { content(it, SeerrRoutes.title(id, kind == "m")) }
+    val offer by produceState<RequestCopyViewModel.Offer?>(null, kind, itemKey, id, title, year) {
+        value = viewModel.offer(kind, itemKey, id, title, year)
+    }
+    offer?.let { content(it.label, SeerrRoutes.title(it.tmdbId, kind == "m")) }
 }

@@ -595,7 +595,7 @@ fun SeriesDetailScreen(
                                     onClick = { open(PlexRoutes.item(ratingKey)) },
                                 )
                             }
-                            RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { label, route ->
+                            RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
                                 val open = LocalOpenPlexRoute.current
                                 TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
                             }
@@ -642,7 +642,7 @@ fun SeriesDetailScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                         ) { Text("Episodes on Plex") }
                     }
-                    RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { label, route ->
+                    RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
                         val open = LocalOpenPlexRoute.current
                         androidx.compose.material3.OutlinedButton(
                             onClick = { open(route) },
