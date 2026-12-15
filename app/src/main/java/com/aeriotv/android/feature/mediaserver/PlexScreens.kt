@@ -151,10 +151,16 @@ fun PlexBrowseScreen(onOpen: (PlexItem) -> Unit, viewModel: PlexBrowseViewModel 
 }
 
 @Composable
-fun PlexDetailScreen(onPlay: (PlexItem) -> Unit, viewModel: PlexDetailViewModel = hiltViewModel()) {
+fun PlexDetailScreen(
+    onPlay: (PlexItem) -> Unit,
+    onPlayFromStart: (PlexItem) -> Unit = onPlay,
+    viewModel: PlexDetailViewModel = hiltViewModel(),
+    continueVm: PlexContinueViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isTv = rememberIsTvDevice()
     val firstAction = remember { FocusRequester() }
+    val rowKeys by continueVm.rowKeys.collectAsStateWithLifecycle()
     var lastPlayed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(state.loading) {
         if (isTv && !state.loading && state.error == null) {
@@ -180,16 +186,38 @@ fun PlexDetailScreen(onPlay: (PlexItem) -> Unit, viewModel: PlexDetailViewModel 
                     Text(it, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (item.type == PlexItemType.MOVIE) {
+                    val resuming = item.viewOffsetMs > 0 && item.viewCount == 0
                     Button(
                         onClick = { onPlay(item) },
                         modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
-                    ) { Text("Play") }
+                    ) { Text(if (resuming) "Resume" else "Play") }
+                    if (resuming) {
+                        Button(
+                            onClick = { onPlayFromStart(item) },
+                            modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
+                        ) { Text("Play from Beginning") }
+                    }
                 }
                 next?.takeIf { item.type == PlexItemType.SHOW }?.let { (episode, resuming) ->
                     Button(
                         onClick = { lastPlayed = episode.ratingKey; onPlay(episode) },
                         modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
                     ) { Text("${if (resuming) "Resume" else "Play"} S${episode.season ?: 0} E${episode.episode ?: 0}") }
+                    if (resuming) {
+                        Button(
+                            onClick = { lastPlayed = episode.ratingKey; onPlayFromStart(episode) },
+                            modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
+                        ) { Text("Play from Beginning") }
+                    }
+                }
+                if (item.ratingKey in rowKeys) {
+                    Button(
+                        onClick = {
+                            continueVm.hideRating(item.ratingKey)
+                            runCatching { firstAction.requestFocus() }
+                        },
+                        modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
+                    ) { Text("Remove from Continue Watching") }
                 }
             }
         }

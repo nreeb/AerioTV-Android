@@ -3,6 +3,10 @@ package com.aeriotv.android.feature.movies.tv
 import com.aeriotv.android.feature.mediaserver.RequestNote
 import com.aeriotv.android.ui.scale.subtext
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,9 +50,6 @@ internal fun TvMediaTab(
     kind: MediaKind,
     gridState: LazyGridState,
     heroPages: List<MediaHeroPage>,
-    /** Keys of the underlying Continue Watching progress rows (unresolved).
-     *  The mid-load hero hold may only keep pages still in this set. */
-    progressKeys: Set<String> = emptySet(),
     watchlistPages: List<MediaHeroPage>,
     backdrops: Map<String, String?>,
     /** Resolved poster per item: the cached TMDB art first, the provider's
@@ -122,76 +123,49 @@ internal fun TvMediaTab(
         onOpen(item)
     }
 
-    fun heroFor(rawPage: MediaHeroPage, watchlist: Boolean): TvHeroPage {
+    // Continue Watching is a poster shelf like Watchlist (Nick 2026-12-15): the
+    // old banner took a whole screen per title. A click opens Details, where
+    // Resume and Play from Beginning live; nothing starts by itself.
+    val continueShelf = TvShelf(
+        title = "Continue Watching",
+        items = heroPages,
+        key = { it.key },
+        cardWidth = TV_POSTER_WIDTH,
+    ) { rawPage, modifier ->
         val page = heroMetaFor(rawPage)
         val item = page.item
         val videoId = page.key.removePrefix("cw:")
-        // A watchlisted SERIES has no movieUuid: play its target episode
-        // rather than falling through to Details.
-        val play: () -> Unit = if (watchlist) ({
-            armHero()
-            item?.movieUuid?.let { onPlay(it, page.title) }
-                ?: item?.let { if (it.seriesId != null) onPlaySeries(it) else open(it) }
-        }) else ({ armHero(); onPlay(videoId, page.title) })
-        val details: () -> Unit = { item?.let(open) }
-        val meta = buildList {
-            page.year?.let { add(it.toString()) }
-            if ((page.season ?: 0) > 0) add("S${page.season} E${page.episode ?: 0}")
-            // tvOS: VODSeries.durationText is always empty, so a TV Shows
-            // hero never carries a runtime (VODModels.swift:1288).
-            if (kind != MediaKind.TVShows) {
-                page.durationSecs?.takeIf { it > 0 }?.let { s -> add(if (s >= 3600) "${s / 3600} h ${(s % 3600) / 60} min" else "${s / 60} min") }
-            }
-            page.genre?.split(',', '/', '|')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
-        }
-        val seriesLabel = item?.takeIf { it.movieUuid == null && it.seriesId != null }?.let(seriesPlayLabel)
-        val buttons = buildList {
-            // A series hero always carries the season / episode of the
-            // target ("Resume S1 E1"), on the Continue Watching hero as well
-            // as the watchlist one; bare "Resume" hid which episode would
-            // play (Logan 2026-09-11). Movies keep Play / Resume.
-            val primaryLabel = when {
-                seriesLabel != null -> seriesLabel
-                page.hasProgress -> "Resume"
-                else -> "Play"
-            }
-            add(TvHeroButton(primaryLabel, Icons.Filled.PlayArrow, primary = true, id = "Primary", onClick = play))
-            // tvOS plays at 0 and LEAVES WatchProgress intact
-            // (MoviesView.swift:1507-1511): the row must survive.
-            if (page.hasProgress) {
-                add(TvHeroButton("Play from Beginning", Icons.Filled.Replay, id = "FromStart") { armHero(); onPlayFromStart(videoId, page.title) })
-            }
-            add(TvHeroButton("Details", Icons.Outlined.Info, id = "Details", onClick = details))
-        }
-        val longPress = buildList {
-            if (item != null) add(TvMenuAction(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(item) })
-            if (item != null) add(TvMenuAction(if (item.key in hiddenKeys) "Unhide" else "Hide") { onToggleHidden(item) })
-            if (!watchlist) add(TvMenuAction("Remove from Continue Watching", destructive = true) { onRemoveProgress(videoId) })
-            else if (item != null) add(TvMenuAction("Remove from Watchlist", destructive = true) { onRemoveWatchlist(item.key) })
-        }
-        return TvHeroPage(
-            key = page.key, title = page.title, artUrl = backdrops[page.key] ?: page.artUrl,
-            buttons = buttons, meta = meta, rating = formatRating(page.rating).ifEmpty { null },
-            plot = page.plot, longPressActions = longPress,
+        val fraction = if (page.durationMs > 0L) (page.positionMs.toFloat() / page.durationMs).coerceIn(0f, 1f) else 0f
+        TvPosterCard(
+            title = page.title, year = page.year,
+            posterUrl = item?.let(posterUrlFor) ?: page.artUrl,
+            rating = "",
+            onClick = { item?.let(open) },
+            modifier = modifier,
+            overlay = if (fraction > 0f) ({
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .align(androidx.compose.ui.Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .background(Color.Black.copy(alpha = 0.6f)),
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(fraction)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
+            }) else null,
+            longPressActions = listOfNotNull(
+                item?.let { TvMenuAction("Details") { open(it) } },
+                TvMenuAction(if (page.hasProgress) "Resume" else "Play") { armHero(); onPlay(videoId, page.title) },
+                if (page.hasProgress) TvMenuAction("Play from Beginning") { armHero(); onPlayFromStart(videoId, page.title) } else null,
+                item?.let { TvMenuAction(if (it.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(it) } },
+                TvMenuAction("Remove from Continue Watching", destructive = true) { onRemoveProgress(videoId) },
+            ),
         )
-    }
-
-    // The hero exists ONLY for Continue Watching (Logan 2026-09-14): with
-    // nothing resumable there is no fallback hero and no reserved space, the
-    // page starts at the first shelf. The mid-sweep hold stays: while the
-    // library is still loading, KEEP the pages already on screen instead of
-    // swapping the carousel while the progress rows are still resolving.
-    val heldHero = remember { mutableStateOf(emptyList<TvHeroPage>()) }
-    val tvHero = remember(heroPages, backdrops, watchlistKeys, hiddenKeys, isLoading, progressKeys) {
-        // Drop held pages whose progress row is gone: "Remove from Continue
-        // Watching" on the LAST item empties heroPages, and without this the
-        // hold kept the removed hero on screen whenever a library sweep
-        // happened to be running (Logan 2026-09-14).
-        val stillValid = heldHero.value.filter { it.key in progressKeys }
-        heldHero.value = if (!isLoading || heroPages.isNotEmpty() || stillValid.isEmpty()) {
-            heroPages.map { heroFor(it, watchlist = false) }
-        } else stillValid
-        heldHero.value
     }
     val watchlistShelf = TvShelf(
         title = "Watchlist",
@@ -235,10 +209,9 @@ internal fun TvMediaTab(
 
     TvMediaPage(
         gridState = gridState,
-        heroPages = tvHero,
-        // The hero is always the Continue Watching carousel.
-        heroSectionTitle = if (tvHero.isNotEmpty()) "Continue Watching" else null,
-        shelves = listOf(watchlistShelf) + extraShelves,
+        heroPages = emptyList(),
+        heroSectionTitle = null,
+        shelves = listOf(continueShelf, watchlistShelf).filter { it.items.isNotEmpty() } + extraShelves,
         headerTitle = if (isSearching) "Results" else kind.libraryTitle,
         headerCount = if (isSearching) gridItems.count { it.note == null } else gridItems.size,
         columns = 7,

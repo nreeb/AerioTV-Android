@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.QrCode
@@ -127,6 +128,7 @@ fun MovieDetailScreen(
     viewModel: OnDemandViewModel = hiltViewModel(),
     watchVm: WatchProgressViewModel = hiltViewModel(),
     watchlistVm: com.aeriotv.android.feature.movies.WatchlistViewModel = hiltViewModel(),
+    plexContinue: com.aeriotv.android.feature.mediaserver.PlexContinueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movie = viewModel.movieByUuid(movieUuid)
@@ -147,6 +149,8 @@ fun MovieDetailScreen(
         !it.isFinished && it.positionMs > 0L &&
             (it.durationMs <= 0L || it.positionMs < it.durationMs - 5 * 60_000L)
     } == true
+    val plexEntryIds by plexContinue.entryIds.collectAsStateWithLifecycle()
+    val onContinueRow = hasResume || movieUuid in plexEntryIds
     val info = movie?.id?.let { state.movieProviderInfo[it] }
 
     LaunchedEffect(movie?.id) {
@@ -402,6 +406,17 @@ fun MovieDetailScreen(
                                     title = "Play from Beginning",
                                     icon = Icons.Filled.Replay,
                                     onClick = { onPlay(true) },
+                                )
+                            }
+                            if (onContinueRow) {
+                                TvHeroActionButton(
+                                    title = "Remove from Continue Watching",
+                                    icon = Icons.Filled.Close,
+                                    onClick = {
+                                        watchVm.delete(movieUuid)
+                                        plexContinue.hide(movieUuid)
+                                        runCatching { playFocus.requestFocus() }
+                                    },
                                 )
                             }
                             ServerCopy("m", movie.uuid) { ratingKey ->

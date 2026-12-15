@@ -32,6 +32,29 @@ class PlexContinueViewModel @Inject constructor(
         list.filter { ContinueHide.visible(it.lastViewedAt, hidden[ContinueHide.showKey(it.showKey)]) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList<PlexStartedEpisode>())
 
+    /** Ids, as the screens name them, of every server entry now on the row. */
+    val entryIds = combine(movies, episodes) { m, e ->
+        m.map { it.linkedItemKey ?: ServerKeys.movieId(it.ratingKey) }.toSet() +
+            e.map { ServerKeys.movieId(it.episodeKey) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet<String>())
+
+    /** Rating keys of the movies and shows now on the row. */
+    val rowKeys = combine(movies, episodes) { m, e -> m.map { it.ratingKey }.toSet() + e.map { it.showKey } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet<String>())
+
+    /** Takes the movie or show with this Plex rating key off the row. Nothing is sent to Plex. */
+    fun hideRating(ratingKey: String) {
+        viewModelScope.launch {
+            val movie = movies.value.firstOrNull { it.ratingKey == ratingKey }
+            if (movie != null) {
+                store.hide(ContinueHide.movieKey(movie.ratingKey), movie.lastViewedAt)
+                return@launch
+            }
+            val episode = episodes.value.firstOrNull { it.showKey == ratingKey }
+            if (episode != null) store.hide(ContinueHide.showKey(episode.showKey), episode.lastViewedAt)
+        }
+    }
+
     /** The TV Shows tab is on screen. */
     fun showsTabShown() = shows.refreshIfStale()
 

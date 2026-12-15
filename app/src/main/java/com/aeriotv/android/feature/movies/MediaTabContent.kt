@@ -209,30 +209,6 @@ fun MediaTabContent(
                 }
         }
     }
-    // The keys the TV hero hold is allowed to keep alive: the Continue
-    // Watching progress rows themselves, before the library resolves them.
-    // A row the user removes leaves this set at once, so the held hero
-    // cannot outlive it (removal is a user action, not a load transition).
-    val progressKeys: Set<String> = remember(recentProgress, plexStarted, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
-        val rows = recentProgress.filter { r ->
-            r.positionMs > 0L && !r.isFinished && (r.durationMs <= 0L || r.positionMs < r.durationMs - 5 * 60_000L)
-        }
-        if (kind == MediaKind.Movies) {
-            rows.filter { it.vodType == "movie" }
-                .filterNot { r -> (viewModel.movieByUuid(r.videoId)?.toMediaItem()?.key ?: ("m:" + r.videoId)) in hiddenTitles }
-                .map { "cw:" + it.videoId }.toSet() +
-                heroPages.map { it.key }.filter { it.startsWith("cw:plex:") }
-        } else {
-            rows.filter { it.vodType == "episode" && it.seriesId != null }
-                .distinctBy { it.seriesId }
-                .filterNot { r ->
-                    val s = r.seriesId?.toIntOrNull()?.let { viewModel.seriesById(it) }
-                    s != null && s.toMediaItem().key in hiddenTitles
-                }
-                .map { "cw:" + it.videoId }.toSet() +
-                heroPages.map { it.key }.filter { it.startsWith("cw:plex:") }
-        }
-    }
     LaunchedEffect(Unit) { viewModel.ensureLoaded() }
     // Tell the sweep the library is on screen: a foreground sweep then runs
     // unpaced with a few pages in flight, and falls back to the paced walk as
@@ -554,7 +530,7 @@ fun MediaTabContent(
     }
     if (isTv) {
         com.aeriotv.android.feature.movies.tv.TvMediaTab(
-            kind = kind, gridState = gridState, heroPages = heroPages, progressKeys = progressKeys, watchlistPages = watchlistPages,
+            kind = kind, gridState = gridState, heroPages = heroPages, watchlistPages = watchlistPages,
             backdrops = backdrops, library = library, gridItems = gridItems, available = available,
             railIndexOf = libraryBuilt.indexOfLetter,
             // Search hits are a plain list; only the catalog window needs the

@@ -151,6 +151,7 @@ class PlexPlayViewModel @Inject constructor(
     savedState: SavedStateHandle,
 ) : ViewModel() {
     private val ratingKey: String = savedState.get<String>(PlexRoutes.KEY).orEmpty()
+    private val fromStart: Boolean = savedState.get<Boolean>("fromStart") == true
     private val _state = MutableStateFlow(PlexPlayState())
     val state = _state.asStateFlow()
     private var registered: String? = null
@@ -181,7 +182,7 @@ class PlexPlayViewModel @Inject constructor(
                     url = original,
                     headers = session.client.playbackHeaders(session.token),
                     title = item.title,
-                    videoId = watch.opening(ratingKey, item.viewOffsetMs, item.durationMs),
+                    videoId = watch.opening(ratingKey, if (fromStart) 0L else item.viewOffsetMs, item.durationMs),
                 )
             } else {
                 PlexPlayState(error = if (item == null) UNREACHABLE else "Plex has no file to play for this title.")

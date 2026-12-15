@@ -23,12 +23,15 @@ object PlexRoutes {
     const val KEY = "ratingKey"
     const val BROWSE = "media/plex"
     private const val DETAIL = "media/plex/item/{$KEY}"
-    private const val PLAY = "media/plex/play/{$KEY}"
+    private const val FROM_START = "fromStart"
+    private const val PLAY = "media/plex/play/{$KEY}?$FROM_START={$FROM_START}"
 
     /** One title's screen. */
     fun item(key: String) = "media/plex/item/${Uri.encode(key)}"
     /** Plays one title straight away. */
     fun play(key: String) = "media/plex/play/${Uri.encode(key)}"
+    /** Plays one title from the start, whatever Plex remembers. */
+    fun playFromStart(key: String) = "media/plex/play/${Uri.encode(key)}?$FROM_START=true"
 
     /** [beforePlayback] stops whatever else is playing, as the other players do. */
     fun register(graph: NavGraphBuilder, navController: NavController, beforePlayback: @Composable () -> Unit) {
@@ -37,9 +40,15 @@ object PlexRoutes {
             PlexBrowseScreen(onOpen = { navController.navigate(item(it.ratingKey)) })
         }
         graph.composable(DETAIL) {
-            PlexDetailScreen(onPlay = { navController.navigate(play(it.ratingKey)) })
+            PlexDetailScreen(
+                onPlay = { navController.navigate(play(it.ratingKey)) },
+                onPlayFromStart = { navController.navigate(playFromStart(it.ratingKey)) },
+            )
         }
-        graph.composable(PLAY) {
+        graph.composable(
+            PLAY,
+            arguments = listOf(androidx.navigation.navArgument(FROM_START) { type = androidx.navigation.NavType.BoolType; defaultValue = false }),
+        ) {
             beforePlayback()
             val viewModel: PlexPlayViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()

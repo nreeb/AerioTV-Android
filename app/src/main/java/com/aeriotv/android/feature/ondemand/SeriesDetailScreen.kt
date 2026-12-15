@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.QrCode
@@ -137,6 +138,7 @@ fun SeriesDetailScreen(
     viewModel: OnDemandViewModel = hiltViewModel(),
     watchVm: WatchProgressViewModel = hiltViewModel(),
     watchlistVm: com.aeriotv.android.feature.movies.WatchlistViewModel = hiltViewModel(),
+    plexContinue: com.aeriotv.android.feature.mediaserver.PlexContinueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val series = viewModel.seriesById(seriesId)
@@ -585,6 +587,19 @@ fun SeriesDetailScreen(
                                     title = "Play from Beginning",
                                     icon = Icons.Filled.Replay,
                                     onClick = { playEpisode(target.episode, true) },
+                                )
+                            }
+                            if (episodeProgress.any { !it.isFinished }) {
+                                TvHeroActionButton(
+                                    title = "Remove from Continue Watching",
+                                    icon = Icons.Filled.Close,
+                                    onClick = {
+                                        episodeProgress.forEach { row ->
+                                            watchVm.delete(row.videoId)
+                                            plexContinue.hide(row.videoId)
+                                        }
+                                        runCatching { firstActionFocus.requestFocus() }
+                                    },
                                 )
                             }
                             ServerCopy("s", series.id.toString()) { ratingKey ->
