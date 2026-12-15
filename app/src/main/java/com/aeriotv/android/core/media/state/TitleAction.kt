@@ -10,6 +10,8 @@ sealed interface TitleAction {
     data object Request : TitleAction
     data object Requested : TitleAction
     data class Downloading(val percent: Int) : TitleAction
+    /** The request server has it, but it is not in the library yet. */
+    data object NotInLibraryYet : TitleAction
     data object Unavailable : TitleAction
 }
 
@@ -25,7 +27,7 @@ object TitleActions {
         status == SeerrStatus.PROCESSING ->
             download?.let { TitleAction.Downloading(it.percent) } ?: TitleAction.Requested
         // Available on the server but not found here yet: the library has not been read since.
-        status == SeerrStatus.AVAILABLE -> TitleAction.Unavailable
+        status == SeerrStatus.AVAILABLE -> TitleAction.NotInLibraryYet
         else -> TitleAction.Request
     }
 }

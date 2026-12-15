@@ -46,6 +46,7 @@ fun seerrPosterUrl(path: String?): String? = path?.let { "https://image.tmdb.org
 fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val arrived by viewModel.arrived.collectAsStateWithLifecycle()
+    val clearable by viewModel.clearable.collectAsStateWithLifecycle()
     val isTv = rememberIsTvDevice()
     val firstAction = remember { FocusRequester() }
     LaunchedEffect(state.loading, state.action, state.libraryRoute) {
@@ -108,6 +109,7 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
                         else -> statusLabel(state.action)?.let { Action(it, focusFirst()) {} }
                     }
                     if (arrived) Action("Remove from Ready to Watch") { viewModel.dismissArrival() }
+                    if (clearable) Action("Remove from My Requests") { viewModel.dismissArrival() }
                 }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
             }
@@ -134,6 +136,7 @@ private fun statusLabel(action: TitleAction): String? = when (action) {
     TitleAction.Request -> "Nothing Left to Request"
     TitleAction.Requested -> "Requested"
     is TitleAction.Downloading -> "Downloading ${action.percent}%"
+    TitleAction.NotInLibraryYet -> "Not in Plex Yet"
     TitleAction.Unavailable -> "Not Available"
 }
 

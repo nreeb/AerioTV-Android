@@ -1,6 +1,7 @@
 package com.aeriotv.android.feature.mediaserver
 
 import com.aeriotv.android.core.media.requests.RequestRepository
+import com.aeriotv.android.core.media.requests.RequestRules
 import com.aeriotv.android.core.media.requests.RequestStore
 import com.aeriotv.android.core.media.requests.RequestWatcher
 import com.aeriotv.android.core.media.requests.requestKey
@@ -140,7 +141,7 @@ class DiscoverViewModel @Inject constructor(
         searching = viewModelScope.launch {
             delay(TYPING_PAUSE_MS)
             val found = repository.search(text)?.items.orEmpty()
-                .filter { it.isMovie == movies && TitleActions.of(false, it.status, it.download) != TitleAction.Unavailable }
+                .filter { it.isMovie == movies && TitleActions.of(false, it.status, it.download).let { a -> a != TitleAction.Unavailable && a != TitleAction.NotInLibraryYet } }
             _results.update { it + (movies to found) }
         }
     }
@@ -186,6 +187,11 @@ class SeerrTitleViewModel @Inject constructor(
     /** This title is in Ready to Watch. */
     val arrived = requests.board.map { board -> board.ready.any { it.key == requestKey(tmdbId, isMovie) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** This title's request ended without arriving (declined or failed), so it can be cleared. */
+    val clearable = requests.all.map { all ->
+        all.any { it.title.key == requestKey(tmdbId, isMovie) && RequestRules.isClearable(it.state) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun dismissArrival() {
         viewModelScope.launch { watcher.dismiss(requestKey(tmdbId, isMovie)) }

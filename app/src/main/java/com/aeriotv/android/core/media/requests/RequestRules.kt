@@ -54,6 +54,18 @@ object RequestRules {
         )
     }
 
+    /**
+     * What "My Requests" shows: everything that has not arrived, except a declined or failed request
+     * the person has cleared.
+     */
+    fun visibleOpen(requests: List<OpenRequest>, dismissed: Set<String>): List<OpenRequest> =
+        requests.filter { it.state != RequestState.READY }
+            .filterNot { (it.state == RequestState.DECLINED || it.state == RequestState.FAILED) && it.title.key in dismissed }
+            .distinctBy { it.title.key }
+
+    /** A request that ended without arriving, which the person can clear. */
+    fun isClearable(state: RequestState): Boolean = state == RequestState.DECLINED || state == RequestState.FAILED
+
     fun dismiss(board: ReadyBoard, key: String): ReadyBoard = board.copy(
         ready = board.ready.filter { it.key != key },
         dismissed = (board.dismissed + key).toList().takeLast(MAX_DISMISSED).toSet(),

@@ -27,9 +27,13 @@ class RequestRepository @Inject constructor(
     private val lock = Mutex()
     private val names = ConcurrentHashMap<String, RequestedTitle>()
 
+    private var latest = emptyList<OpenRequest>()
     private val _open = MutableStateFlow<List<OpenRequest>>(emptyList())
-    /** Requests that have not arrived, newest first. */
+    /** Requests that have not arrived, newest first, less any declined or failed one that was cleared. */
     val open = _open.asStateFlow()
+    /** Every request as of the last check, cleared or not. */
+    private val _all = MutableStateFlow<List<OpenRequest>>(emptyList())
+    val all = _all.asStateFlow()
 
     val board = store.board
 
@@ -57,16 +61,23 @@ class RequestRepository @Inject constructor(
         store.edit { board ->
             RequestRules.update(board, requests, played, System.currentTimeMillis()).also { newly = it.newlyReady }.board
         }
-        _open.value = requests.filter { it.state != RequestState.READY }.distinctBy { it.title.key }
+        latest = requests
+        _all.value = requests
+        _open.value = RequestRules.visibleOpen(requests, store.board.first().dismissed)
         checkedAtMs = System.currentTimeMillis()
         newly
     }
 
-    suspend fun dismiss(key: String) = store.edit { RequestRules.dismiss(it, key) }
+    suspend fun dismiss(key: String) {
+        store.edit { RequestRules.dismiss(it, key) }
+        _open.value = RequestRules.visibleOpen(latest, store.board.first().dismissed)
+    }
 
     /** The request server was removed. */
     suspend fun forget() = lock.withLock {
         _open.value = emptyList()
+        _all.value = emptyList()
+        latest = emptyList()
         names.clear()
         checkedAtMs = 0L
         store.clearBoard()

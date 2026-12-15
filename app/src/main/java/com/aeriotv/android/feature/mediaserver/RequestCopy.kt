@@ -28,7 +28,7 @@ class RequestCopyViewModel @Inject constructor(
             TitleAction.Request -> "Request for Plex"
             TitleAction.Requested -> "Requested for Plex"
             is TitleAction.Downloading -> "Downloading ${action.percent}%"
-            is TitleAction.Play, TitleAction.Unavailable -> null
+            is TitleAction.Play, TitleAction.NotInLibraryYet, TitleAction.Unavailable -> null
         }
     }
 }

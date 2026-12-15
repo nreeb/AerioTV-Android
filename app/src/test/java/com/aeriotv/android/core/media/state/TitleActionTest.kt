@@ -27,4 +27,9 @@ class TitleActionTest {
         assertEquals(TitleAction.Downloading(75), of(SeerrStatus.PROCESSING, download = SeerrDownload(100, 25)))
         assertEquals(TitleAction.Unavailable, of(SeerrStatus.BLOCKLISTED))
     }
+
+    @Test
+    fun availableOnTheRequestServerButNotInTheLibrary() {
+        assertEquals(TitleAction.NotInLibraryYet, TitleActions.of(false, SeerrStatus.AVAILABLE, null))
+    }
 }
