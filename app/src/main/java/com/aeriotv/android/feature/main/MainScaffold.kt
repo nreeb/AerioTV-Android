@@ -430,6 +430,8 @@ fun MainScaffold(
     val hasSeriesContent = vodSourceOk && !seriesDenied &&
         (onDemandState.hasSeries || onDemandState.isLoadingSeries || onDemandState.hasDeferredXtreamContent)
     val stickyTabs = remember(capsPlaylist?.id ?: state.playlist?.id) { mutableSetOf<AppTab>() }
+    val hasDiscover by hiltViewModel<com.aeriotv.android.feature.mediaserver.DiscoverTabViewModel>()
+        .available.collectAsStateWithLifecycle()
     val tabs = run {
         val live = visibleTabs(
             // Phone/tablet: Favorites is a pinned Live TV group, not a tab (Apple parity).
@@ -462,6 +464,7 @@ fun MainScaffold(
             splitVod = splitVod,
             hasMovies = AppTab.Movies in stickyTabs,
             hasSeries = AppTab.TVShows in stickyTabs,
+            hasDiscover = hasDiscover,
         )
     }
     // One line per change of the inputs, so "why is the tab hidden" is provable
@@ -2699,6 +2702,9 @@ private fun MainTabContent(
                     onEpisodeResumeFromStart = onEpisodeResumeFromStart,
                 )
             }
+            AppTab.Discover -> {
+                com.aeriotv.android.feature.mediaserver.DiscoverTabContent()
+            }
             AppTab.OnDemand -> {
     OnDemandTabContent(
                     onMovieClick = { movie -> onMovieClick(movie.uuid) },
@@ -3823,6 +3829,8 @@ internal fun visibleTabs(
     splitVod: Boolean = false,
     hasMovies: Boolean = hasVod,
     hasSeries: Boolean = hasVod,
+    /** A request server is set up. */
+    hasDiscover: Boolean = false,
 ): List<AppTab> = buildList {
     add(AppTab.LiveTV)
     if (hasFavorites) add(AppTab.Favorites)
@@ -3831,6 +3839,7 @@ internal fun visibleTabs(
         if (hasMovies) add(AppTab.Movies)
         if (hasSeries) add(AppTab.TVShows)
     } else if (hasVod) add(AppTab.OnDemand)
+    if (hasDiscover) add(AppTab.Discover)
     add(AppTab.Settings)
     // AppTab.Search is deliberately NOT a pill: on TV it renders as the
     // floating circle LEFT of Live TV inside TvTopTabBar (Logan 2026-08-06:

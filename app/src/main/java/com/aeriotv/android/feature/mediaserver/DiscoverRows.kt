@@ -32,8 +32,9 @@ import com.aeriotv.android.feature.movies.tv.TvPosterCard
 import com.aeriotv.android.feature.movies.tv.TvShelf
 
 /**
- * The request server's rows for one tab: trending, popular and upcoming, or while searching the
- * titles that can be requested. Empty when no request server is set up.
+ * The request server's rows on the Movies or TV Shows tab: what has arrived and what is waiting,
+ * or while searching the titles that can be requested. Trending, popular and upcoming are on the
+ * Discover tab. Empty when no request server is set up.
  */
 @Composable
 fun rememberDiscoverRows(
@@ -42,12 +43,11 @@ fun rememberDiscoverRows(
     query: String,
     viewModel: DiscoverViewModel = hiltViewModel(),
 ): List<DiscoverRow> {
-    val rows by viewModel.rows.collectAsStateWithLifecycle()
     val mine by viewModel.mine.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
-    LaunchedEffect(movies) { viewModel.load(movies) }
+    LaunchedEffect(movies) { viewModel.checkRequests() }
     LaunchedEffect(movies, query) { viewModel.search(movies, query) }
-    if (!searching) return mine[movies].orEmpty() + rows[movies].orEmpty()
+    if (!searching) return mine[movies].orEmpty()
     val found = results[movies].orEmpty()
     return if (found.isEmpty()) emptyList() else listOf(DiscoverRow("Available to Request", found))
 }
@@ -88,7 +88,7 @@ fun discoverPageRows(rows: List<DiscoverRow>, open: (String) -> Unit): List<Page
 }
 
 @Composable
-private fun PhoneRow(row: DiscoverRow, open: (String) -> Unit) {
+internal fun PhoneRow(row: DiscoverRow, open: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         com.aeriotv.android.feature.movies.PageSectionTitle(row.title)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 8.dp)) {
