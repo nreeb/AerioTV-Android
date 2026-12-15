@@ -66,6 +66,10 @@ class SeerrClient(private val transport: SeerrTransport, private val baseUrl: St
         return withContext(Dispatchers.Default) { SeerrParser.requests(response.body) }
     }
 
+    /** Whether this address answers at all, quickly. Used to choose between the two addresses. */
+    suspend fun reachable(): Boolean =
+        send("GET", "/status", null, null, REACH_TIMEOUT_MS)?.status in 200..299
+
     suspend fun signedOut(session: String): Boolean {
         val status = send("GET", "/auth/me", session, null)?.status
         return status == 401 || status == 403
@@ -97,16 +101,19 @@ class SeerrClient(private val transport: SeerrTransport, private val baseUrl: St
         return withContext(Dispatchers.Default) { SeerrParser.page(response.body) }
     }
 
-    private suspend fun send(method: String, path: String, session: String?, body: String?): SeerrResponse? {
+    private suspend fun send(
+        method: String, path: String, session: String?, body: String?, timeoutMs: Long = TIMEOUT_MS,
+    ): SeerrResponse? {
         val headers = buildMap {
             put("Accept", "application/json")
             if (session != null) put("Cookie", session)
         }
-        return transport.send(method, "$baseUrl/api/v1$path", headers, body, TIMEOUT_MS)
+        return transport.send(method, "$baseUrl/api/v1$path", headers, body, timeoutMs)
     }
 
     private companion object {
         const val TIMEOUT_MS = 15_000L
+        const val REACH_TIMEOUT_MS = 2_500L
         const val REQUESTS = 30
     }
 }

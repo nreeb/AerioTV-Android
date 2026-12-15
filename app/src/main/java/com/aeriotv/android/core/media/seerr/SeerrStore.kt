@@ -19,7 +19,12 @@ import javax.inject.Singleton
 private val Context.seerrDataStore: DataStore<Preferences> by preferencesDataStore(name = "aerio_seerr")
 
 /** [session] is null when the sign-in has ended and has to be done again. */
-data class SeerrSetup(val baseUrl: String, val session: String?)
+data class SeerrSetup(
+    val baseUrl: String,
+    val session: String?,
+    /** An optional second address for the same server on the home network, tried first. */
+    val localUrl: String? = null,
+)
 
 /** The request server on this device. Address and sign-in are encrypted at rest. */
 @Singleton
@@ -29,14 +34,20 @@ class SeerrStore @Inject constructor(
 ) {
     val setup: Flow<SeerrSetup?> = context.seerrDataStore.data.map { prefs ->
         val url = cipher.decrypt(prefs[URL]) ?: return@map null
-        SeerrSetup(url, cipher.decrypt(prefs[SESSION]))
+        SeerrSetup(url, cipher.decrypt(prefs[SESSION]), cipher.decrypt(prefs[LOCAL_URL]))
     }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
-    suspend fun connect(baseUrl: String, session: String) {
+    suspend fun connect(baseUrl: String, session: String, localUrl: String? = null) {
         context.seerrDataStore.edit {
             it[URL] = cipher.encrypt(baseUrl).orEmpty()
             it[SESSION] = cipher.encrypt(session).orEmpty()
+            if (localUrl != null) it[LOCAL_URL] = cipher.encrypt(localUrl).orEmpty() else it.remove(LOCAL_URL)
         }
+    }
+
+    /** A new sign-in to the same server; the addresses stay as they were. */
+    suspend fun renewSession(session: String) {
+        context.seerrDataStore.edit { it[SESSION] = cipher.encrypt(session).orEmpty() }
     }
 
     suspend fun endSession() {
@@ -50,5 +61,6 @@ class SeerrStore @Inject constructor(
     private companion object {
         val URL = stringPreferencesKey("seerr_url")
         val SESSION = stringPreferencesKey("seerr_session")
+        val LOCAL_URL = stringPreferencesKey("seerr_local_url")
     }
 }

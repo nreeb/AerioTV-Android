@@ -51,11 +51,11 @@ class SeerrSettingsViewModel @Inject constructor(
     private val _ui = MutableStateFlow(SeerrSettingsState())
     val ui = _ui.asStateFlow()
 
-    fun connect(address: String) {
+    fun connect(address: String, local: String = "") {
         if (_ui.value.busy) return
         viewModelScope.launch {
             _ui.value = SeerrSettingsState(busy = true)
-            _ui.value = when (val result = repository.connect(address)) {
+            _ui.value = when (val result = repository.connect(address, local)) {
                 SeerrConnect.Ok -> {
                     share.seerrChanged()
                     SeerrSettingsState()

@@ -32,6 +32,7 @@ fun SeerrSettingsSection(viewModel: SeerrSettingsViewModel = hiltViewModel()) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val notify by viewModel.notify.collectAsStateWithLifecycle()
     var address by rememberSaveable { mutableStateOf("") }
+    var localAddress by rememberSaveable { mutableStateOf("") }
     val connected = setup != null
     // TV: connecting or disconnecting replaces the row that had focus; follow to its replacement.
     val isTv = rememberIsTvDevice()
@@ -47,7 +48,7 @@ fun SeerrSettingsSection(viewModel: SeerrSettingsViewModel = hiltViewModel()) {
 
     SettingsSection(
         header = "Seerr",
-        footer = ui.error ?: if (connected) null else "Find and request movies and shows. Signs in with your Plex account.",
+        footer = ui.error ?: if (connected) null else "Find and request movies and shows. Signs in with your Plex account. At home, the home network address is tried first.",
     ) {
         if (connected) {
             SettingsInfoRow(label = "Status", value = if (setup?.session != null) "Connected" else "Sign-in needed")
@@ -75,12 +76,19 @@ fun SeerrSettingsSection(viewModel: SeerrSettingsViewModel = hiltViewModel()) {
                 placeholder = "https://requests.example.com",
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            SettingsTextField(
+                label = "Home Network Address (Optional)",
+                value = localAddress,
+                onValueChange = { localAddress = it },
+                placeholder = "http://192.168.1.10:5055",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             SettingsActionRow(
                 label = "Connect",
                 leadingIcon = Icons.AutoMirrored.Filled.Login,
                 onClick = {
                     following = true
-                    viewModel.connect(address)
+                    viewModel.connect(address, localAddress)
                 },
                 running = ui.busy,
                 modifier = Modifier.focusRequester(connectRow),
