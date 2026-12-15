@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aeriotv.android.core.media.MediaServerRepository
 import com.aeriotv.android.core.media.PlexSetup
+import com.aeriotv.android.core.media.share.MediaServerShare
+import com.aeriotv.android.core.media.share.SharedSetup
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import com.aeriotv.android.core.media.plex.PlexLibrary
 import com.aeriotv.android.core.media.plex.PlexRoute
 import com.aeriotv.android.core.media.plex.PlexServer
@@ -36,7 +40,12 @@ class MediaServerViewModel @Inject constructor(
     private val repository: MediaServerRepository,
     private val library: com.aeriotv.android.core.media.MediaServerLibrary,
     private val seerr: com.aeriotv.android.core.media.seerr.SeerrRepository,
+    private val share: MediaServerShare,
 ) : ViewModel() {
+    /** Another device's setup is here, waiting for a sign-in. */
+    val waitingForSignIn = share.document
+        .map { SharedSetup.plexOf(share.current()) != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val setup = repository.store.plex.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null as PlexSetup?)
 
     private val _ui = MutableStateFlow(MediaServerUiState())
@@ -62,7 +71,9 @@ class MediaServerViewModel @Inject constructor(
             _ui.value = MediaServerUiState(busy = true)
             val account = client.account(token) ?: return@launch fail("Signed in, but Plex did not return the account. Try again.")
             repository.store.signIn(token, account.name, account.subscriptionActive)
-            loadServers(token, pickOnlyOne = true)
+            share.applyWaiting()
+            val picked = repository.store.plex.first()?.server
+            if (picked == null) loadServers(token, pickOnlyOne = true) else refresh()
         }
     }
 
@@ -110,6 +121,7 @@ class MediaServerViewModel @Inject constructor(
             val all = _ui.value.libraries.map { it.key }.toSet()
             val chosen = setup.value?.libraryKeys ?: all
             repository.store.setLibraries(if (key in chosen) chosen - key else chosen + key)
+            share.plexChanged()
         }
     }
 
@@ -117,13 +129,18 @@ class MediaServerViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setPlaylistWatch(enabled: Boolean) {
-        viewModelScope.launch { repository.store.setReportsPlaylistWatch(enabled) }
+        viewModelScope.launch {
+            repository.store.setReportsPlaylistWatch(enabled)
+            share.flagChanged(SharedSetup.PLAYLIST_WATCH, enabled)
+        }
     }
 
     fun signOut() {
         signInJob?.cancel()
         viewModelScope.launch {
             // The request server signs in with the Plex account, so it goes too.
+            if (seerr.store.setup.first() != null) share.seerrRemoved()
+            if (setup.value?.server != null) share.plexRemoved()
             seerr.disconnect()
             repository.signOut()
             library.clear()
@@ -145,6 +162,7 @@ class MediaServerViewModel @Inject constructor(
     private suspend fun use(server: PlexServer) {
         _ui.update { it.copy(busy = true, error = null) }
         repository.store.setServer(server)
+        share.plexChanged()
         _ui.update { it.copy(servers = emptyList(), libraries = emptyList()) }
         refresh()
     }

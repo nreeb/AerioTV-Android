@@ -4,6 +4,8 @@ import com.aeriotv.android.core.media.requests.RequestRepository
 import com.aeriotv.android.core.media.requests.RequestStore
 import com.aeriotv.android.core.media.requests.RequestWatcher
 import com.aeriotv.android.core.media.requests.requestKey
+import com.aeriotv.android.core.media.share.MediaServerShare
+import com.aeriotv.android.core.media.share.SharedSetup
 import kotlinx.coroutines.flow.map
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -36,10 +38,14 @@ class SeerrSettingsViewModel @Inject constructor(
     private val repository: SeerrRepository,
     store: RequestStore,
     private val watcher: RequestWatcher,
+    private val share: MediaServerShare,
 ) : ViewModel() {
     val notify = store.notify.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
-    fun setNotify(on: Boolean) = watcher.setNotify(on)
+    fun setNotify(on: Boolean) {
+        watcher.setNotify(on)
+        viewModelScope.launch { share.flagChanged(SharedSetup.NOTIFY, on) }
+    }
 
     val setup = repository.store.setup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -51,7 +57,10 @@ class SeerrSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _ui.value = SeerrSettingsState(busy = true)
             _ui.value = when (val result = repository.connect(address)) {
-                SeerrConnect.Ok -> SeerrSettingsState()
+                SeerrConnect.Ok -> {
+                    share.seerrChanged()
+                    SeerrSettingsState()
+                }
                 is SeerrConnect.Failed -> SeerrSettingsState(error = result.message)
             }
         }
@@ -59,6 +68,7 @@ class SeerrSettingsViewModel @Inject constructor(
 
     fun disconnect() {
         viewModelScope.launch {
+            share.seerrRemoved()
             repository.disconnect()
             _ui.value = SeerrSettingsState()
         }

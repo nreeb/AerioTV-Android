@@ -76,8 +76,9 @@ class MediaServerStore @Inject constructor(
         }
     }
 
-    suspend fun setLibraries(keys: Set<String>) {
-        context.mediaServerDataStore.edit { it[LIBRARIES] = keys }
+    /** Null shows all of them. */
+    suspend fun setLibraries(keys: Set<String>?) {
+        context.mediaServerDataStore.edit { if (keys == null) it.remove(LIBRARIES) else it[LIBRARIES] = keys }
     }
 
     /** Whether watching the playlist copy of a server title updates the server too. On by default. */

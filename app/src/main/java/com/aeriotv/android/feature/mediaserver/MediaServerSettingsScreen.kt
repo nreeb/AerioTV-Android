@@ -53,6 +53,7 @@ fun MediaServerSettingsScreen(
     viewModel: MediaServerViewModel = hiltViewModel(),
 ) {
     val setup by viewModel.setup.collectAsStateWithLifecycle()
+    val waiting by viewModel.waitingForSignIn.collectAsStateWithLifecycle()
     val playlistWatch by viewModel.playlistWatch.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val openLibrary = LocalOpenPlexLibrary.current
@@ -106,6 +107,8 @@ fun MediaServerSettingsScreen(
                             footer = when {
                                 ui.error != null -> ui.error
                                 ui.code != null -> "On a phone or computer, go to plex.tv/link and enter this code."
+                                setup == null && waiting ->
+                                    "Your other devices use Plex. Sign in to finish setting this one up."
                                 setup == null -> "Browse and play your Plex libraries in AerioTV."
                                 else -> null
                             },
