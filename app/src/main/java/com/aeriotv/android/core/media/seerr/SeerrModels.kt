@@ -17,7 +17,7 @@ enum class SeerrStatus(val code: Int) {
 }
 
 /** What is left of a download, summed over its files. */
-data class SeerrDownload(val sizeBytes: Long, val leftBytes: Long) {
+data class SeerrDownload(val sizeBytes: Long, val leftBytes: Long, val finishesAtMs: Long? = null) {
     val percent: Int
         get() = if (sizeBytes <= 0) 0 else (((sizeBytes - leftBytes) * 100) / sizeBytes).toInt().coerceIn(0, 100)
 }

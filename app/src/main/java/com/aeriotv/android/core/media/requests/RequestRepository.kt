@@ -54,7 +54,7 @@ class RequestRepository @Inject constructor(
         val requests = items.mapNotNull { item ->
             val title = named(item) ?: return@mapNotNull null
             val state = RequestRules.state(item.status, item.media, item.download != null, viewed[item.key] != null)
-            OpenRequest(title, state, item.download?.percent)
+            OpenRequest(title, state, item.download?.percent, item.download?.finishesAtMs)
         }
         val played = viewed.mapNotNull { (key, at) -> at?.let { key to it } }.toMap()
         var newly = emptyList<RequestedTitle>()

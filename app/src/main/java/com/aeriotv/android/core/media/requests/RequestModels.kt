@@ -20,7 +20,7 @@ data class RequestedTitle(
 
 fun requestKey(tmdbId: Int, isMovie: Boolean): String = "${if (isMovie) "movie" else "tv"}:$tmdbId"
 
-data class OpenRequest(val title: RequestedTitle, val state: RequestState, val percent: Int? = null)
+data class OpenRequest(val title: RequestedTitle, val state: RequestState, val percent: Int? = null, val finishesAtMs: Long? = null)
 
 /** What this device remembers between checks: what is still waited for and what has arrived. */
 @Serializable

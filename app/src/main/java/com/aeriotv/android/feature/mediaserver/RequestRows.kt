@@ -4,6 +4,7 @@ import com.aeriotv.android.core.media.requests.OpenRequest
 import com.aeriotv.android.core.media.requests.RequestState
 import com.aeriotv.android.core.media.requests.RequestedTitle
 import com.aeriotv.android.core.media.seerr.SeerrStatus
+import com.aeriotv.android.core.media.state.DownloadEta
 import com.aeriotv.android.core.media.seerr.SeerrTitle
 
 /** The "Ready to Watch" and "My Requests" rows, keyed by tab (true for Movies). Empty rows are left out. */
@@ -29,7 +30,7 @@ fun requestRows(ready: List<RequestedTitle>, open: List<OpenRequest>): Map<Boole
 fun requestNote(request: OpenRequest): String = when (request.state) {
     RequestState.AWAITING_APPROVAL -> "Waiting for approval"
     RequestState.SEARCHING -> "Searching"
-    RequestState.DOWNLOADING -> "Downloading ${request.percent ?: 0}%"
+    RequestState.DOWNLOADING -> DownloadEta.label(request.percent ?: 0, request.finishesAtMs, System.currentTimeMillis())
     RequestState.NOT_ON_SERVER_YET -> "Not in Plex yet"
     RequestState.READY -> "Ready"
     RequestState.DECLINED -> "Declined"

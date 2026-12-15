@@ -29,6 +29,16 @@ class SeerrParserTest {
         assertNull(show.download)
     }
 
+    @Test fun theLastFileToFinishSetsTheEstimate() {
+        val one = """{"results":[{"id":1,"mediaType":"movie","title":"A","mediaInfo":{"status":3,"downloadStatus":[
+            {"size":10,"sizeLeft":5,"estimatedCompletionTime":"2026-12-15T10:00:00.000Z"},
+            {"size":10,"sizeLeft":5,"estimatedCompletionTime":"2026-12-15T10:30:00.000Z"}]}}]}"""
+        assertEquals(java.time.Instant.parse("2026-12-15T10:30:00Z").toEpochMilli(), SeerrParser.page(one)!!.items[0].download!!.finishesAtMs)
+        val unknown = """{"results":[{"id":1,"mediaType":"movie","title":"A","mediaInfo":{"status":3,"downloadStatus":[
+            {"size":10,"sizeLeft":5,"estimatedCompletionTime":"2026-12-15T10:00:00.000Z"},{"size":10,"sizeLeft":5}]}}]}"""
+        assertNull(SeerrParser.page(unknown)!!.items[0].download!!.finishesAtMs)
+    }
+
     @Test fun aShowPageSaysWhichSeasonsCanStillBeAsked() {
         val show = """
             {"id":5,"name":"A Show",

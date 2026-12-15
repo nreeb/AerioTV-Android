@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.media.seerr
 
+import com.aeriotv.android.core.media.state.DownloadEta
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -96,7 +97,18 @@ object SeerrParser {
         val files = (media?.get("downloadStatus") as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
         val size = files.sumOf { it.long("size") ?: 0 }
         if (size <= 0) return null
-        return SeerrDownload(size, files.sumOf { it.long("sizeLeft") ?: 0 })
+        val now = System.currentTimeMillis()
+        // The last file to finish decides when the title is done. Unknown when any file says nothing.
+        val ends = files.map { finishTime(it, now) }
+        val finishes = if (ends.all { it != null }) ends.maxOf { it!! } else null
+        return SeerrDownload(size, files.sumOf { it.long("sizeLeft") ?: 0 }, finishes)
+    }
+
+    private fun finishTime(file: JsonObject, now: Long): Long? {
+        file.str("estimatedCompletionTime")?.let { text ->
+            runCatching { java.time.Instant.parse(text).toEpochMilli() }.getOrNull()?.let { return it }
+        }
+        return DownloadEta.parseTimeLeft(file.str("timeLeft"))?.let { now + it * 1000 }
     }
 
     private fun JsonObject.str(key: String): String? =

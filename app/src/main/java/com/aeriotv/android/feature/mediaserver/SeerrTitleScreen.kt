@@ -36,6 +36,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.aeriotv.android.core.media.seerr.SeerrSeason
+import com.aeriotv.android.core.media.state.DownloadEta
 import com.aeriotv.android.core.media.state.TitleAction
 import com.aeriotv.android.ui.settings.dpadFocusRing
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
@@ -135,7 +136,7 @@ private fun statusLabel(action: TitleAction): String? = when (action) {
     is TitleAction.Play -> null
     TitleAction.Request -> "Nothing Left to Request"
     TitleAction.Requested -> "Requested"
-    is TitleAction.Downloading -> "Downloading ${action.percent}%"
+    is TitleAction.Downloading -> DownloadEta.label(action.percent, action.finishesAtMs, System.currentTimeMillis())
     TitleAction.NotInLibraryYet -> "Not in Plex Yet"
     TitleAction.Unavailable -> "Not Available"
 }

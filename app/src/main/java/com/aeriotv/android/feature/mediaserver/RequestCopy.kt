@@ -7,6 +7,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.seerr.SeerrRepository
+import com.aeriotv.android.core.media.state.DownloadEta
 import com.aeriotv.android.core.media.state.TitleAction
 import com.aeriotv.android.core.media.state.TitleActions
 import com.aeriotv.android.feature.movies.MediaItem
@@ -37,7 +38,7 @@ class RequestCopyViewModel @Inject constructor(
         val label = when (val action = TitleActions.of(false, detail.title.status, detail.title.download)) {
             TitleAction.Request -> "Request for Plex"
             TitleAction.Requested -> "Requested for Plex"
-            is TitleAction.Downloading -> "Downloading ${action.percent}%"
+            is TitleAction.Downloading -> DownloadEta.label(action.percent, action.finishesAtMs, System.currentTimeMillis())
             is TitleAction.Play, TitleAction.NotInLibraryYet, TitleAction.Unavailable -> return null
         }
         return Offer(label, id)
