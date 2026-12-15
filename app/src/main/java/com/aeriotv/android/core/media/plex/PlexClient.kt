@@ -1,0 +1,118 @@
+package com.aeriotv.android.core.media.plex
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import java.net.URLEncoder
+
+/** Where the Plex account services live. Only test builds point these elsewhere. */
+data class PlexEndpoints(val account: String, val resources: String)
+
+/** A connection that answered, and what the server says about itself. */
+data class PlexLink(val connection: PlexConnection, val serverHasPass: Boolean)
+
+/**
+ * Plex requests. Tokens travel in the X-Plex-Token header, never in an address.
+ *
+ * [clientId] is a random id kept for this install; Plex ties the sign-in to it.
+ */
+class PlexClient(
+    private val transport: PlexTransport,
+    private val endpoints: PlexEndpoints,
+    private val clientId: String,
+) {
+    suspend fun createPin(): PlexPin? =
+        ok("POST", "${endpoints.account}/api/v2/pins", null).parsed(PlexParser::pin)
+
+    /** The account token once the code has been entered, otherwise null. */
+    suspend fun checkPin(pin: PlexPin): String? =
+        ok("GET", "${endpoints.account}/api/v2/pins/${pin.id}", null, mapOf("code" to pin.code))
+            .parsed(PlexParser::pinToken)
+
+    suspend fun account(token: String): PlexAccount? =
+        ok("GET", "${endpoints.account}/api/v2/user", token).parsed(PlexParser::account)
+
+    /** Null when Plex could not be reached, so it is not shown as "you have no servers". */
+    suspend fun servers(token: String): List<PlexServer>? =
+        ok("GET", "${endpoints.resources}/api/v2/resources?includeHttps=1&includeRelay=1", token)
+            .parsed(PlexParser::servers)
+
+    /**
+     * Tries every address at once and returns the best one that answered, or null. Trying them
+     * together keeps an unreachable home address from delaying the one that works.
+     */
+    suspend fun connect(server: PlexServer): PlexLink? = coroutineScope {
+        val attempts = PlexAccess.preferred(server.connections).map { connection ->
+            connection to async { ok("GET", "${connection.uri}/", server.accessToken, timeoutMs = PROBE_TIMEOUT_MS) }
+        }
+        var link: PlexLink? = null
+        for ((connection, answer) in attempts) {
+            val body = answer.await() ?: continue
+            link = PlexLink(connection, PlexParser.serverHasPass(body))
+            break
+        }
+        attempts.forEach { it.second.cancel() }
+        link
+    }
+
+    suspend fun libraries(link: PlexLink, token: String): List<PlexLibrary>? =
+        ok("GET", "${link.connection.uri}/library/sections", token).parsed(PlexParser::libraries)
+
+    suspend fun libraryPage(link: PlexLink, token: String, libraryKey: String, start: Int, size: Int): PlexPage? =
+        page(link, token, "/library/sections/${encode(libraryKey)}/all?sort=titleSort&X-Plex-Container-Start=$start&X-Plex-Container-Size=$size")
+
+    /** One movie or episode, with the file to play. */
+    suspend fun item(link: PlexLink, token: String, ratingKey: String): PlexItem? =
+        page(link, token, "/library/metadata/${encode(ratingKey)}")?.items?.firstOrNull()
+
+    /** Every episode of a show, in season and episode order. */
+    suspend fun episodes(link: PlexLink, token: String, showKey: String): List<PlexItem>? =
+        page(link, token, "/library/metadata/${encode(showKey)}/allLeaves")?.items
+            ?.filter { it.type == PlexItemType.EPISODE }
+            ?.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
+
+    /** Address of the original file. Send [playbackHeaders] with it. */
+    fun playbackUrl(link: PlexLink, partKey: String): String = link.connection.uri + partKey
+
+    /** Address of a poster scaled by the server, so a grid does not download full-size art. */
+    fun posterUrl(link: PlexLink, thumb: String, width: Int): String =
+        "${link.connection.uri}/photo/:/transcode?width=$width&height=${width * 3 / 2}&minSize=1&url=${encode(thumb)}"
+
+    fun playbackHeaders(token: String): Map<String, String> =
+        mapOf("X-Plex-Token" to token, "X-Plex-Client-Identifier" to clientId, "X-Plex-Product" to PRODUCT)
+
+    private suspend fun page(link: PlexLink, token: String, path: String): PlexPage? =
+        ok("GET", link.connection.uri + path, token).parsed(PlexParser::page)
+
+    private suspend fun ok(
+        method: String,
+        url: String,
+        token: String?,
+        extra: Map<String, String> = emptyMap(),
+        timeoutMs: Long = REQUEST_TIMEOUT_MS,
+    ): String? {
+        val headers = buildMap {
+            put("Accept", "application/json")
+            put("X-Plex-Client-Identifier", clientId)
+            put("X-Plex-Product", PRODUCT)
+            put("X-Plex-Platform", "Android")
+            if (token != null) put("X-Plex-Token", token)
+            putAll(extra)
+        }
+        val response = transport.send(method, url, headers, timeoutMs) ?: return null
+        return response.body.takeIf { response.status in 200..299 }
+    }
+
+    /** Responses can hold hundreds of titles, so they are read off the caller's (main) thread. */
+    private suspend fun <T> String?.parsed(read: (String) -> T): T? =
+        this?.let { body -> withContext(Dispatchers.Default) { read(body) } }
+
+    private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+    companion object {
+        const val PRODUCT = "AerioTV"
+        private const val PROBE_TIMEOUT_MS = 4_000L
+        private const val REQUEST_TIMEOUT_MS = 15_000L
+    }
+}

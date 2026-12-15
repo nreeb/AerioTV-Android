@@ -68,6 +68,9 @@ android {
             "CAST_RECEIVER_APP_ID",
             "\"$castReceiverAppId\"",
         )
+        // Plex account services. A build can point them at a local fake for testing.
+        buildConfigField("String", "PLEX_ACCOUNT_URL", "\"https://plex.tv\"")
+        buildConfigField("String", "PLEX_RESOURCES_URL", "\"https://clients.plex.tv\"")
     }
 
     if (hasReleaseSigning) {

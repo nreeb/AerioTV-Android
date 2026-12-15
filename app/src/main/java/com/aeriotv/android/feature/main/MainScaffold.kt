@@ -3677,6 +3677,8 @@ private fun SettingsTabContent(
             SettingsSection.Player -> PlayerSettingsScreen(onBack = { nav.pop() })
             SettingsSection.MoviesAndTvShows ->
                 MoviesAndTvShowsSettingsScreen(onBack = { nav.pop() })
+            SettingsSection.MediaServer ->
+                com.aeriotv.android.feature.mediaserver.MediaServerSettingsScreen(onBack = { nav.pop() })
             SettingsSection.Appearance -> AppearanceSettingsScreen(onBack = { nav.pop() })
             SettingsSection.General -> GeneralSettingsScreen(onBack = { nav.pop() })
             SettingsSection.RemoteControl ->

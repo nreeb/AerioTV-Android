@@ -52,11 +52,11 @@ internal object LogSanitizer {
         // [?&]name=value where name is one of the secret-y param names. The
         // value runs until the next `&`, whitespace, or end-of-line. We
         // capture the prefix so the replacement keeps `&password=` intact.
-        "(?i)([?&](?:api[_-]?key|apikey|key|token|auth|authkey|sig|signature|password|pass|pwd|secret|hash|username|user)=)([^&\\s]+)",
+        "(?i)([?&](?:api[_-]?key|apikey|key|token|x-plex-token|auth|authkey|sig|signature|password|pass|pwd|secret|hash|username|user)=)([^&\\s]+)",
     )
 
     private val HEADER_LINE = Regex(
-        "(?i)\\b((?:Authorization|X-API-Key|X-Api-Key|Cookie|Set-Cookie|Proxy-Authorization)\\s*:\\s*)([^\\r\\n]+)",
+        "(?i)\\b((?:Authorization|X-API-Key|X-Api-Key|X-Plex-Token|Cookie|Set-Cookie|Proxy-Authorization)\\s*:\\s*)([^\\r\\n]+)",
     )
 
     private val INLINE_PREFIX = Regex(

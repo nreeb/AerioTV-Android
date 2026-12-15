@@ -547,9 +547,20 @@ fun AerioTVNavHost(
     // built inside MAIN. MAIN publishes its latest handler here; the player is
     // pushed on top of Search, so Back returns to the results.
     val mainChannelTap = remember { mutableStateOf<((M3UChannel) -> Unit)?>(null) }
-    CompositionLocalProvider(LocalMainIsTopDestination provides mainIsTopState) {
+    // Remembered: a new lambda in a static local would recompose the whole app.
+    val openPlexLibrary: () -> Unit = remember(navController) {
+        { navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.BROWSE) }
+    }
+    CompositionLocalProvider(
+        LocalMainIsTopDestination provides mainIsTopState,
+        com.aeriotv.android.feature.mediaserver.LocalOpenPlexLibrary provides openPlexLibrary,
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
     NavHost(navController = navController, startDestination = Routes.PLAYLIST_GRAPH) {
+        com.aeriotv.android.feature.mediaserver.PlexRoutes.register(this, navController) {
+            remember { com.aeriotv.android.feature.multiview.MultiviewBackground.stop() }
+            tearDownLiveForVod(navController)
+        }
         navigation(startDestination = Routes.BOOTSTRAP, route = Routes.PLAYLIST_GRAPH) {
 
             composable(Routes.BOOTSTRAP) { entry ->

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RadioButtonChecked
@@ -1312,6 +1313,12 @@ enum class SettingsSection(
         title = "Movies & TV Shows",
         subtitle = "Library refresh, posters",
         icon = Icons.Filled.Movie,
+    ),
+    MediaServer(
+        // Short: the full page title does not fit the TV rail.
+        title = "Media Server",
+        subtitle = "Plex",
+        icon = Icons.Filled.Dns,
     ),
     DvrSettings(
         title = "DVR",
