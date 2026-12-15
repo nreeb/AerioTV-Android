@@ -122,7 +122,7 @@ class DiscoverViewModel @Inject constructor(
         loading[movies] = viewModelScope.launch {
             // What was read last time is drawn first.
             publish(movies) { repository.cached(it) }
-            val fresh = lists(movies).associate { (_, list) -> list to repository.list(list) }
+            val fresh = lists(movies).associateWith { repository.list(it) }
             publish(movies) { fresh[it] }
         }
     }
@@ -143,17 +143,14 @@ class DiscoverViewModel @Inject constructor(
     }
 
     private inline fun publish(movies: Boolean, page: (SeerrList) -> com.aeriotv.android.core.media.seerr.SeerrPage?) {
-        val rows = lists(movies).mapNotNull { (title, list) ->
-            val items = page(list)?.items.orEmpty().filter { it.isMovie == movies }.distinctBy { it.tmdbId }
-            if (items.isEmpty()) null else DiscoverRow(title, items)
-        }
-        if (rows.isNotEmpty()) _rows.update { it + (movies to rows) }
+        val row = mergeDiscover(lists(movies).map { page(it)?.items.orEmpty() }, movies)
+        if (row != null) _rows.update { it + (movies to listOf(row)) }
     }
 
     private fun lists(movies: Boolean) = listOf(
-        "Trending" to SeerrList.TRENDING,
-        if (movies) "Popular Movies" to SeerrList.POPULAR_MOVIES else "Popular TV Shows" to SeerrList.POPULAR_SHOWS,
-        if (movies) "Upcoming Movies" to SeerrList.UPCOMING_MOVIES else "Upcoming TV Shows" to SeerrList.UPCOMING_SHOWS,
+        SeerrList.TRENDING,
+        if (movies) SeerrList.POPULAR_MOVIES else SeerrList.POPULAR_SHOWS,
+        if (movies) SeerrList.UPCOMING_MOVIES else SeerrList.UPCOMING_SHOWS,
     )
 
     private companion object {
