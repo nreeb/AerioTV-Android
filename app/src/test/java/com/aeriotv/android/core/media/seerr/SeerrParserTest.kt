@@ -39,6 +39,17 @@ class SeerrParserTest {
         assertNull(SeerrParser.page(unknown)!!.items[0].download!!.finishesAtMs)
     }
 
+    @Test fun aShowRequestIsDoneWhenAllItsOwnSeasonsAre() {
+        val body = """{"results":[
+            {"type":"tv","status":2,"seasons":[{"seasonNumber":1,"status":5},{"seasonNumber":2,"status":5}],
+             "media":{"tmdbId":1,"mediaType":"tv","status":4}},
+            {"type":"tv","status":2,"seasons":[{"seasonNumber":3,"status":5},{"seasonNumber":4,"status":2}],
+             "media":{"tmdbId":2,"mediaType":"tv","status":4}},
+            {"type":"movie","status":2,"seasons":[],"media":{"tmdbId":3,"mediaType":"movie","status":3}}]}"""
+        val items = SeerrParser.requests(body)!!
+        assertEquals(listOf(true, false, false), items.map { it.seasonsDone })
+    }
+
     @Test fun aShowPageSaysWhichSeasonsCanStillBeAsked() {
         val show = """
             {"id":5,"name":"A Show",

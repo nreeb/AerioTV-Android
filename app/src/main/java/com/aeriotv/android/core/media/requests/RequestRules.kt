@@ -13,8 +13,14 @@ object RequestRules {
     private const val MAX_DISMISSED = 200
 
     /** Ready needs both: the request server says it is there, and the media server shows it. */
-    fun state(requestStatus: Int, media: SeerrStatus, downloading: Boolean, onServer: Boolean): RequestState {
-        val arrived = media == SeerrStatus.AVAILABLE || requestStatus == COMPLETED
+    fun state(
+        requestStatus: Int,
+        media: SeerrStatus,
+        downloading: Boolean,
+        onServer: Boolean,
+        seasonsDone: Boolean = false,
+    ): RequestState {
+        val arrived = media == SeerrStatus.AVAILABLE || requestStatus == COMPLETED || seasonsDone
         return when {
             requestStatus == DECLINED -> RequestState.DECLINED
             requestStatus == FAILED -> RequestState.FAILED

@@ -51,8 +51,18 @@ object SeerrParser {
                 status = request.long("status")?.toInt() ?: return@mapNotNull null,
                 media = SeerrStatus.of(media.long("status")?.toInt()),
                 download = download(media),
+                seasonsDone = seasonsDone(request),
             )
         }
+    }
+
+    /**
+     * The request's own seasons each carry a status; the show-level one stays "partly available"
+     * while later seasons are still missing, so it cannot say whether this request is finished.
+     */
+    private fun seasonsDone(request: JsonObject): Boolean {
+        val states = request.objects("seasons").map { it.long("status")?.toInt() }
+        return states.isNotEmpty() && states.all { it == SEASON_AVAILABLE }
     }
 
     private fun seasons(show: JsonObject): List<SeerrSeason> {
@@ -110,6 +120,8 @@ object SeerrParser {
         }
         return DownloadEta.parseTimeLeft(file.str("timeLeft"))?.let { now + it * 1000 }
     }
+
+    private const val SEASON_AVAILABLE = 5
 
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }

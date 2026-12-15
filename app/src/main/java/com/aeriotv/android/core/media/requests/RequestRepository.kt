@@ -47,13 +47,13 @@ class RequestRepository @Inject constructor(
         val items = seerr.myRequests() ?: return@withLock emptyList()
         var viewed = items.associate { it.key to viewedAt(it) }
         // Arrived on the request server but not seen on the media server: read the library again.
-        if (items.any { viewed[it.key] == null && RequestRules.state(it.status, it.media, false, false) == RequestState.NOT_ON_SERVER_YET }) {
+        if (items.any { viewed[it.key] == null && RequestRules.state(it.status, it.media, false, false, it.seasonsDone) == RequestState.NOT_ON_SERVER_YET }) {
             playlistDao.firstActive()?.id?.let { library.refreshNow(it) }
             viewed = items.associate { it.key to viewedAt(it) }
         }
         val requests = items.mapNotNull { item ->
             val title = named(item) ?: return@mapNotNull null
-            val state = RequestRules.state(item.status, item.media, item.download != null, viewed[item.key] != null)
+            val state = RequestRules.state(item.status, item.media, item.download != null, viewed[item.key] != null, item.seasonsDone)
             OpenRequest(title, state, item.download?.percent, item.download?.finishesAtMs)
         }
         val played = viewed.mapNotNull { (key, at) -> at?.let { key to it } }.toMap()

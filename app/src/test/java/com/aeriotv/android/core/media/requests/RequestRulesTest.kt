@@ -52,4 +52,20 @@ class RequestRulesTest {
         assertEquals(setOf("movie:2"), again.board.waiting)
         assertTrue("movie:2" !in again.board.dismissed)
     }
+
+    @Test fun aSeasonRequestIsDoneWhenItsOwnSeasonsHaveArrivedEvenIfTheShowIsOnlyPartlyHere() {
+        // The show-level status stays "partly available" while other seasons are still missing.
+        assertEquals(
+            RequestState.READY,
+            RequestRules.state(2, SeerrStatus.PARTIALLY_AVAILABLE, false, onServer = true, seasonsDone = true),
+        )
+        assertEquals(
+            RequestState.NOT_ON_SERVER_YET,
+            RequestRules.state(2, SeerrStatus.PARTIALLY_AVAILABLE, false, onServer = false, seasonsDone = true),
+        )
+        assertEquals(
+            RequestState.SEARCHING,
+            RequestRules.state(2, SeerrStatus.PARTIALLY_AVAILABLE, false, onServer = true, seasonsDone = false),
+        )
+    }
 }

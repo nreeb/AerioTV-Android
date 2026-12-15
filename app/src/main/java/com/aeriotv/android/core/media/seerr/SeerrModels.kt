@@ -50,4 +50,6 @@ data class SeerrRequestItem(
     val status: Int,
     val media: SeerrStatus,
     val download: SeerrDownload?,
+    /** A show request whose every season has arrived, though the show as a whole has not. */
+    val seasonsDone: Boolean = false,
 )
