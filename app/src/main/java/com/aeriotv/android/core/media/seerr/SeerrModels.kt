@@ -41,7 +41,15 @@ data class SeerrSeason(val number: Int, val available: Boolean, val requested: B
 }
 
 /** A title's own page. [seasons] is empty for a movie. */
-data class SeerrDetail(val title: SeerrTitle, val seasons: List<SeerrSeason>)
+data class SeerrDetail(
+    val title: SeerrTitle,
+    val seasons: List<SeerrSeason>,
+    /** The next episode of a show still airing, when the server knows its date. */
+    val nextEpisode: SeerrNextEpisode? = null,
+)
+
+/** An episode that has not aired yet. [airDate] is the calendar day, as the server gives it. */
+data class SeerrNextEpisode(val season: Int, val episode: Int, val airDate: java.time.LocalDate)
 
 /** One request this person made. [status] is the server's number for the request itself. */
 data class SeerrRequestItem(

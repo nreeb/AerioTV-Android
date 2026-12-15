@@ -28,7 +28,7 @@ object SeerrParser {
     fun detail(body: String, isMovie: Boolean): SeerrDetail? {
         val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
         val title = title(root, if (isMovie) "movie" else "tv") ?: return null
-        return SeerrDetail(title, if (isMovie) emptyList() else seasons(root))
+        return SeerrDetail(title, if (isMovie) emptyList() else seasons(root), if (isMovie) null else nextEpisode(root))
     }
 
     /** The signed-in user's id, from the "who am I" answer. */
@@ -63,6 +63,16 @@ object SeerrParser {
     private fun seasonsDone(request: JsonObject): Boolean {
         val states = request.objects("seasons").map { it.long("status")?.toInt() }
         return states.isNotEmpty() && states.all { it == SEASON_AVAILABLE }
+    }
+
+    private fun nextEpisode(show: JsonObject): SeerrNextEpisode? {
+        val next = show["nextEpisodeToAir"] as? JsonObject ?: return null
+        val date = next.str("airDate")?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: return null
+        return SeerrNextEpisode(
+            season = next.long("seasonNumber")?.toInt() ?: return null,
+            episode = next.long("episodeNumber")?.toInt() ?: return null,
+            airDate = date,
+        )
     }
 
     private fun seasons(show: JsonObject): List<SeerrSeason> {

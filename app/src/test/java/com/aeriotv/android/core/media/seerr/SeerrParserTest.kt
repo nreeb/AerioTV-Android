@@ -67,4 +67,14 @@ class SeerrParserTest {
         assertNull(SeerrParser.page("<html>blocked</html>"))
         assertNull(SeerrParser.page("""{"message":"no"}"""))
     }
+
+    @Test fun readsTheNextEpisodeOfAShowThatIsStillAiring() {
+        val airing = """{"id":5,"name":"Airing","seasons":[],"nextEpisodeToAir":{"airDate":"2026-12-20","seasonNumber":2,"episodeNumber":5}}"""
+        val next = SeerrParser.detail(airing, isMovie = false)!!.nextEpisode!!
+        assertEquals(java.time.LocalDate.of(2026, 12, 20), next.airDate)
+        assertEquals(2, next.season)
+        assertEquals(5, next.episode)
+        assertNull(SeerrParser.detail("""{"id":5,"name":"Done","seasons":[],"nextEpisodeToAir":null}""", isMovie = false)!!.nextEpisode)
+        assertNull(SeerrParser.detail("""{"id":5,"name":"Odd","seasons":[],"nextEpisodeToAir":{"airDate":"soon"}}""", isMovie = false)!!.nextEpisode)
+    }
 }

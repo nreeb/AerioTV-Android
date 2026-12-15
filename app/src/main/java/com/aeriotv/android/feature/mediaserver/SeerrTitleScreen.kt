@@ -87,6 +87,9 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
                 title.year?.let { Text(it.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                NextEpisodeLabel.of(detail.nextEpisode, java.time.LocalDate.now())?.let {
+                    Text(it, color = MaterialTheme.colorScheme.tertiary)
+                }
                 title.overview?.let {
                     Text(it, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
