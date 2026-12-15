@@ -45,6 +45,7 @@ fun seerrPosterUrl(path: String?): String? = path?.let { "https://image.tmdb.org
 @Composable
 fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val arrived by viewModel.arrived.collectAsStateWithLifecycle()
     val isTv = rememberIsTvDevice()
     val firstAction = remember { FocusRequester() }
     LaunchedEffect(state.loading, state.action, state.libraryRoute) {
@@ -106,6 +107,7 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
                         // A status, drawn as a button so it can hold the remote's focus.
                         else -> statusLabel(state.action)?.let { Action(it, focusFirst()) {} }
                     }
+                    if (arrived) Action("Remove from Ready to Watch") { viewModel.dismissArrival() }
                 }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
             }

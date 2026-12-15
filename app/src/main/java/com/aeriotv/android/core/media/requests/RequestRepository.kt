@@ -1,0 +1,90 @@
+package com.aeriotv.android.core.media.requests
+
+import com.aeriotv.android.core.data.db.dao.MediaServerDao
+import com.aeriotv.android.core.data.db.dao.PlaylistDao
+import com.aeriotv.android.core.data.vod.VodCatalogStore
+import com.aeriotv.android.core.media.MediaServerLibrary
+import com.aeriotv.android.core.media.seerr.SeerrRepository
+import com.aeriotv.android.core.media.seerr.SeerrRequestItem
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** This person's requests and what has arrived. With no request server it does nothing. */
+@Singleton
+class RequestRepository @Inject constructor(
+    private val seerr: SeerrRepository,
+    private val store: RequestStore,
+    private val library: MediaServerLibrary,
+    private val dao: MediaServerDao,
+    private val playlistDao: PlaylistDao,
+) {
+    private val lock = Mutex()
+    private val names = ConcurrentHashMap<String, RequestedTitle>()
+
+    private val _open = MutableStateFlow<List<OpenRequest>>(emptyList())
+    /** Requests that have not arrived, newest first. */
+    val open = _open.asStateFlow()
+
+    val board = store.board
+
+    @Volatile var checkedAtMs = 0L
+        private set
+
+    suspend fun waiting(): Boolean = store.board.first().waiting.isNotEmpty()
+
+    /** Asks the server where everything stands. Returns what has arrived since the last check. */
+    suspend fun check(): List<RequestedTitle> = lock.withLock {
+        val items = seerr.myRequests() ?: return@withLock emptyList()
+        var viewed = items.associate { it.key to viewedAt(it) }
+        // Arrived on the request server but not seen on the media server: read the library again.
+        if (items.any { viewed[it.key] == null && RequestRules.state(it.status, it.media, false, false) == RequestState.NOT_ON_SERVER_YET }) {
+            playlistDao.firstActive()?.id?.let { library.refreshNow(it) }
+            viewed = items.associate { it.key to viewedAt(it) }
+        }
+        val requests = items.mapNotNull { item ->
+            val title = named(item) ?: return@mapNotNull null
+            val state = RequestRules.state(item.status, item.media, item.download != null, viewed[item.key] != null)
+            OpenRequest(title, state, item.download?.percent)
+        }
+        val played = viewed.mapNotNull { (key, at) -> at?.let { key to it } }.toMap()
+        var newly = emptyList<RequestedTitle>()
+        store.edit { board ->
+            RequestRules.update(board, requests, played, System.currentTimeMillis()).also { newly = it.newlyReady }.board
+        }
+        _open.value = requests.filter { it.state != RequestState.READY }.distinctBy { it.title.key }
+        checkedAtMs = System.currentTimeMillis()
+        newly
+    }
+
+    suspend fun dismiss(key: String) = store.edit { RequestRules.dismiss(it, key) }
+
+    /** The request server was removed. */
+    suspend fun forget() = lock.withLock {
+        _open.value = emptyList()
+        names.clear()
+        checkedAtMs = 0L
+        store.clearBoard()
+    }
+
+    private val SeerrRequestItem.key: String get() = requestKey(tmdbId, isMovie)
+
+    /** When the media server last saw it watched, in ms (0 for never); null when it is not there. */
+    private suspend fun viewedAt(item: SeerrRequestItem): Long? {
+        val kind = if (item.isMovie) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
+        return dao.serverViewedAt(kind, item.tmdbId.toString())?.let { it * 1000 }
+    }
+
+    /** A request carries no name, so each title's page is read once. */
+    private suspend fun named(item: SeerrRequestItem): RequestedTitle? {
+        names[item.key]?.let { return it }
+        val title = seerr.detail(item.tmdbId, item.isMovie)?.title ?: return null
+        return RequestedTitle(item.tmdbId, item.isMovie, title.title, title.year, title.posterPath)
+            .also { names[item.key] = it }
+    }
+}

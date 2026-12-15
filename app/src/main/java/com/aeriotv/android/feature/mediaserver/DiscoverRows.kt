@@ -1,6 +1,16 @@
 package com.aeriotv.android.feature.mediaserver
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
@@ -33,10 +43,11 @@ fun rememberDiscoverRows(
     viewModel: DiscoverViewModel = hiltViewModel(),
 ): List<DiscoverRow> {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
+    val mine by viewModel.mine.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     LaunchedEffect(movies) { viewModel.load(movies) }
     LaunchedEffect(movies, query) { viewModel.search(movies, query) }
-    if (!searching) return rows[movies].orEmpty()
+    if (!searching) return mine[movies].orEmpty() + rows[movies].orEmpty()
     val found = results[movies].orEmpty()
     return if (found.isEmpty()) emptyList() else listOf(DiscoverRow("Available to Request", found))
 }
@@ -55,6 +66,19 @@ fun discoverShelves(rows: List<DiscoverRow>, open: (String) -> Unit): List<TvShe
             rating = "",
             onClick = { open(SeerrRoutes.title(title)) },
             modifier = modifier,
+            overlay = row.notes[title.tmdbId]?.let { note ->
+                {
+                    Text(
+                        note,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .background(Color.Black.copy(alpha = 0.75f)).padding(4.dp),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            },
         )
     }
 }
@@ -69,11 +93,20 @@ private fun PhoneRow(row: DiscoverRow, open: (String) -> Unit) {
         com.aeriotv.android.feature.movies.PageSectionTitle(row.title)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(end = 8.dp)) {
             items(row.items, key = SeerrTitle::tmdbId) { title ->
-                MediaPosterCard(
-                    item = title.asMediaItem(),
-                    onClick = { open(SeerrRoutes.title(title)) },
-                    modifier = Modifier.width(110.dp),
-                )
+                Column(Modifier.width(110.dp)) {
+                    MediaPosterCard(
+                        item = title.asMediaItem(),
+                        onClick = { open(SeerrRoutes.title(title)) },
+                        modifier = Modifier.width(110.dp),
+                    )
+                    row.notes[title.tmdbId]?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }

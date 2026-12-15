@@ -1,5 +1,10 @@
 package com.aeriotv.android.feature.mediaserver
 
+import com.aeriotv.android.core.media.requests.RequestRepository
+import com.aeriotv.android.core.media.requests.RequestStore
+import com.aeriotv.android.core.media.requests.RequestWatcher
+import com.aeriotv.android.core.media.requests.requestKey
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,7 +32,15 @@ import javax.inject.Inject
 data class SeerrSettingsState(val busy: Boolean = false, val error: String? = null)
 
 @HiltViewModel
-class SeerrSettingsViewModel @Inject constructor(private val repository: SeerrRepository) : ViewModel() {
+class SeerrSettingsViewModel @Inject constructor(
+    private val repository: SeerrRepository,
+    store: RequestStore,
+    private val watcher: RequestWatcher,
+) : ViewModel() {
+    val notify = store.notify.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setNotify(on: Boolean) = watcher.setNotify(on)
+
     val setup = repository.store.setup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _ui = MutableStateFlow(SeerrSettingsState())
@@ -53,11 +66,24 @@ class SeerrSettingsViewModel @Inject constructor(private val repository: SeerrRe
 }
 
 /** A row of titles on the Movies or TV Shows tab. */
-data class DiscoverRow(val title: String, val items: List<SeerrTitle>)
+data class DiscoverRow(
+    val title: String,
+    val items: List<SeerrTitle>,
+    /** A line under a card, by TMDB id: where a request stands. */
+    val notes: Map<Int, String> = emptyMap(),
+)
 
 /** The request server's rows and search results. Empty, with no calls, when none is set up. */
 @HiltViewModel
-class DiscoverViewModel @Inject constructor(private val repository: SeerrRepository) : ViewModel() {
+class DiscoverViewModel @Inject constructor(
+    private val repository: SeerrRepository,
+    private val requests: RequestRepository,
+    private val watcher: RequestWatcher,
+) : ViewModel() {
+    /** Arrivals and waiting requests, by tab, above the discover rows. */
+    val mine = combine(requests.board, requests.open) { board, open -> requestRows(board.ready, open) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     private val _rows = MutableStateFlow<Map<Boolean, List<DiscoverRow>>>(emptyMap())
     val rows = _rows.asStateFlow()
 
@@ -83,6 +109,7 @@ class DiscoverViewModel @Inject constructor(private val repository: SeerrReposit
     }
 
     fun load(movies: Boolean) {
+        watcher.checkIfStale()
         if (loading[movies]?.isActive == true) return
         loading[movies] = viewModelScope.launch {
             // What was read last time is drawn first.
@@ -141,6 +168,8 @@ data class SeerrTitleState(
 class SeerrTitleViewModel @Inject constructor(
     private val repository: SeerrRepository,
     private val library: MediaServerLibrary,
+    private val requests: RequestRepository,
+    private val watcher: RequestWatcher,
     handle: SavedStateHandle,
 ) : ViewModel() {
     private val isMovie = handle.get<String>(SeerrRoutes.KIND) == SeerrRoutes.MOVIE
@@ -148,6 +177,14 @@ class SeerrTitleViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(SeerrTitleState())
     val state = _state.asStateFlow()
+
+    /** This title is in Ready to Watch. */
+    val arrived = requests.board.map { board -> board.ready.any { it.key == requestKey(tmdbId, isMovie) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun dismissArrival() {
+        viewModelScope.launch { watcher.dismiss(requestKey(tmdbId, isMovie)) }
+    }
 
     init {
         viewModelScope.launch { read() }

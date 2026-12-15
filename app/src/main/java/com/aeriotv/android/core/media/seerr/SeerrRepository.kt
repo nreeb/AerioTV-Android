@@ -72,6 +72,8 @@ class SeerrRepository @Inject constructor(
     suspend fun detail(tmdbId: Int, isMovie: Boolean): SeerrDetail? =
         signedIn { client, session -> client.detail(tmdbId, isMovie, session) }
 
+    suspend fun myRequests(): List<SeerrRequestItem>? = signedIn { client, session -> client.myRequests(session) }
+
     suspend fun request(title: SeerrTitle, seasons: List<Int>?): SeerrRequestResult {
         val result = signedIn { client, session ->
             client.request(title.tmdbId, title.isMovie, seasons, session)

@@ -56,6 +56,16 @@ class SeerrClient(private val transport: SeerrTransport, private val baseUrl: St
         return withContext(Dispatchers.Default) { SeerrParser.detail(response.body, isMovie) }
     }
 
+    /** This user's own requests, newest first, or null when they could not be read. */
+    suspend fun myRequests(session: String): List<SeerrRequestItem>? {
+        val me = send("GET", "/auth/me", session, null)?.takeIf { it.status in 200..299 } ?: return null
+        val id = SeerrParser.userId(me.body) ?: return null
+        // Without requestedBy an administrator is sent everyone's requests.
+        val path = "/request?take=$REQUESTS&sort=added&requestedBy=$id"
+        val response = send("GET", path, session, null)?.takeIf { it.status in 200..299 } ?: return null
+        return withContext(Dispatchers.Default) { SeerrParser.requests(response.body) }
+    }
+
     suspend fun signedOut(session: String): Boolean {
         val status = send("GET", "/auth/me", session, null)?.status
         return status == 401 || status == 403
@@ -97,5 +107,6 @@ class SeerrClient(private val transport: SeerrTransport, private val baseUrl: St
 
     private companion object {
         const val TIMEOUT_MS = 15_000L
+        const val REQUESTS = 30
     }
 }

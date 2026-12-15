@@ -60,4 +60,7 @@ sealed interface DeepLinkTarget {
 
     /** A receiver's "Set up from another device" QR code, scanned with the system camera (`aeriotv://setup?...`). */
     data class DeviceSetup(val link: String) : DeepLinkTarget
+
+    /** A request that arrived, opened from its notification or home screen entry. */
+    data class RequestedTitle(val tmdbId: Int, val isMovie: Boolean) : DeepLinkTarget
 }

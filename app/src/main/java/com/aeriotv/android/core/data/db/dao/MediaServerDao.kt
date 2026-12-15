@@ -91,6 +91,10 @@ interface MediaServerDao {
     @Query("SELECT ratingKey FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId LIMIT 1")
     suspend fun serverRatingKeyByTmdb(kind: String, tmdbId: String): String?
 
+    /** When the server last saw a title watched, in seconds; null when the server lacks it. */
+    @Query("SELECT lastViewedAt FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId ORDER BY lastViewedAt DESC LIMIT 1")
+    suspend fun serverViewedAt(kind: String, tmdbId: String): Long?
+
     companion object {
         /** Long.MAX_VALUE, as a literal SQL can use. */
         const val SERVER_GENERATION = 9223372036854775807L

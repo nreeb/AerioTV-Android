@@ -406,6 +406,12 @@ fun AerioTVNavHost(
                         onDeepLinkConsumed()
                     }
                 }
+                is DeepLinkTarget.RequestedTitle -> {
+                    navController.navigate(
+                        com.aeriotv.android.feature.mediaserver.SeerrRoutes.title(target.tmdbId, target.isMovie),
+                    ) { launchSingleTop = true }
+                    onDeepLinkConsumed()
+                }
                 is DeepLinkTarget.Vod -> {
                     navController.navigate(Routes.movieDetail(target.movieUuid))
                     onDeepLinkConsumed()

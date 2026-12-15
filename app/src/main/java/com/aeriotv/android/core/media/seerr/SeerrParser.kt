@@ -30,6 +30,30 @@ object SeerrParser {
         return SeerrDetail(title, if (isMovie) emptyList() else seasons(root))
     }
 
+    /** The signed-in user's id, from the "who am I" answer. */
+    fun userId(body: String): Int? =
+        (runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject)?.long("id")?.toInt()
+
+    fun requests(body: String): List<SeerrRequestItem>? {
+        val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
+        val results = root["results"] as? JsonArray ?: return null
+        return results.filterIsInstance<JsonObject>().mapNotNull { request ->
+            val media = request["media"] as? JsonObject ?: return@mapNotNull null
+            val movie = when (request.str("type") ?: media.str("mediaType")) {
+                "movie" -> true
+                "tv" -> false
+                else -> return@mapNotNull null
+            }
+            SeerrRequestItem(
+                tmdbId = media.long("tmdbId")?.toInt() ?: return@mapNotNull null,
+                isMovie = movie,
+                status = request.long("status")?.toInt() ?: return@mapNotNull null,
+                media = SeerrStatus.of(media.long("status")?.toInt()),
+                download = download(media),
+            )
+        }
+    }
+
     private fun seasons(show: JsonObject): List<SeerrSeason> {
         val media = show["mediaInfo"] as? JsonObject
         val states = media.objects("seasons").associate { it.long("seasonNumber")?.toInt() to SeerrStatus.of(it.long("status")?.toInt()) }

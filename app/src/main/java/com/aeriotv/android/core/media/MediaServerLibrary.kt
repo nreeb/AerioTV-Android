@@ -97,6 +97,11 @@ class MediaServerLibrary @Inject constructor(
         scope.launch { refresh(key) }
     }
 
+    /** Something should have arrived: read the libraries again, unless that was just done. */
+    suspend fun refreshNow(playlistKey: String) {
+        if (System.currentTimeMillis() - lastAttemptMs >= RECHECK_MS) refresh(playlistKey)
+    }
+
     /** After the playlist changed: match again against what was already read from the server. */
     fun rematch(playlistKey: String) {
         if (!connected) return
@@ -137,11 +142,12 @@ class MediaServerLibrary @Inject constructor(
 
     /** Where a TMDB title can be played from here: the playlist's item and the server's. */
     suspend fun copiesOf(kind: String, tmdbId: Int): Copies = withContext(Dispatchers.IO) {
-        val key = playlist.value ?: return@withContext Copies(null, null)
         val id = tmdbId.toString()
         Copies(
-            playlistItemKey = dao.playlistByTmdb(key, kind, listOf(id)).firstOrNull()?.itemKey,
-            serverRatingKey = if (connected) dao.serverRatingKeyByTmdb(kind, id) else null,
+            playlistItemKey = playlist.value?.let { dao.playlistByTmdb(it, kind, listOf(id)).firstOrNull()?.itemKey },
+            // Not gated on [connected]: a link can open a title before any tab has attached the
+            // library, and sign-out leaves no server rows to find.
+            serverRatingKey = dao.serverRatingKeyByTmdb(kind, id),
         )
     }
 
@@ -261,5 +267,6 @@ class MediaServerLibrary @Inject constructor(
         const val SEARCH_LIMIT = 100
         const val START_DELAY_MS = 8_000L
         const val STALE_MS = 15 * 60_000L
+        const val RECHECK_MS = 2 * 60_000L
     }
 }

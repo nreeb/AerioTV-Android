@@ -42,3 +42,12 @@ data class SeerrSeason(val number: Int, val available: Boolean, val requested: B
 
 /** A title's own page. [seasons] is empty for a movie. */
 data class SeerrDetail(val title: SeerrTitle, val seasons: List<SeerrSeason>)
+
+/** One request this person made. [status] is the server's number for the request itself. */
+data class SeerrRequestItem(
+    val tmdbId: Int,
+    val isMovie: Boolean,
+    val status: Int,
+    val media: SeerrStatus,
+    val download: SeerrDownload?,
+)

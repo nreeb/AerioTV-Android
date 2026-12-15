@@ -22,6 +22,7 @@ import com.aeriotv.android.ui.settings.SettingsActionRow
 import com.aeriotv.android.ui.settings.SettingsInfoRow
 import com.aeriotv.android.ui.settings.SettingsSection
 import com.aeriotv.android.ui.settings.SettingsTextField
+import com.aeriotv.android.ui.settings.SettingsToggleRow
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
 
 /** The Seerr block on the Media Server Integration page. Shown once Plex is signed in. */
@@ -29,6 +30,7 @@ import com.aeriotv.android.ui.settings.rememberIsTvDevice
 fun SeerrSettingsSection(viewModel: SeerrSettingsViewModel = hiltViewModel()) {
     val setup by viewModel.setup.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val notify by viewModel.notify.collectAsStateWithLifecycle()
     var address by rememberSaveable { mutableStateOf("") }
     val connected = setup != null
     // TV: connecting or disconnecting replaces the row that had focus; follow to its replacement.
@@ -49,6 +51,12 @@ fun SeerrSettingsSection(viewModel: SeerrSettingsViewModel = hiltViewModel()) {
     ) {
         if (connected) {
             SettingsInfoRow(label = "Status", value = if (setup?.session != null) "Connected" else "Sign-in needed")
+            SettingsToggleRow(
+                title = "Notify Me When Ready",
+                checked = notify,
+                onCheckedChange = viewModel::setNotify,
+                subtitle = "Says so when something you requested arrives.",
+            )
             SettingsActionRow(
                 label = "Disconnect",
                 leadingIcon = Icons.AutoMirrored.Filled.Logout,
