@@ -323,6 +323,13 @@ class OnDemandViewModel @Inject constructor(
 
     private fun catalogKeyFlow(isMovie: Boolean) = if (isMovie) movieCatalogKey else seriesCatalogKey
 
+    /** The catalog a tab reads: the playlist's, or the media server's own when the playlist has none. */
+    private fun readKeyFlow(isMovie: Boolean) = kotlinx.coroutines.flow.combine(
+        catalogKeyFlow(isMovie), movieCatalogKey, seriesCatalogKey, mediaServerLibrary.serverConnected,
+    ) { own, m, s, c ->
+        com.aeriotv.android.core.media.state.ServerLibraryKey.readKey(own, m, s, c, mediaServerLibrary.standaloneKey)
+    }
+
     private fun kindOf(isMovie: Boolean) = if (isMovie) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
 
     /**
@@ -452,8 +459,9 @@ class OnDemandViewModel @Inject constructor(
     /** Titles from a connected media server join the grids; see MediaServerLibrary. */
     private fun followMediaServer() {
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(movieCatalogKey, seriesCatalogKey) { m, s -> m ?: s }
-                .collect { key -> if (key != null) mediaServerLibrary.attach(key) }
+            kotlinx.coroutines.flow.combine(movieCatalogKey, seriesCatalogKey, mediaServerLibrary.serverConnected) { m, s, c ->
+                com.aeriotv.android.core.media.state.ServerLibraryKey.writeKey(m, s, c, mediaServerLibrary.standaloneKey)
+            }.collect { key -> if (key != null) mediaServerLibrary.attach(key) }
         }
         viewModelScope.launch {
             mediaServerLibrary.revision.collect {
@@ -470,7 +478,7 @@ class OnDemandViewModel @Inject constructor(
     private fun startLibraryPipeline(isMovie: Boolean) {
         viewModelScope.launch {
             kotlinx.coroutines.flow.combine(
-                kotlinx.coroutines.flow.combine(catalogKeyFlow(isMovie), if (isMovie) movieCatalogVersion else seriesCatalogVersion) { k, v -> k to v },
+                kotlinx.coroutines.flow.combine(readKeyFlow(isMovie), if (isMovie) movieCatalogVersion else seriesCatalogVersion) { k, v -> k to v },
                 if (isMovie) appPreferences.hiddenMovieGroups else appPreferences.hiddenSeriesGroups,
                 if (isMovie) appPreferences.moviesSortOrder else appPreferences.seriesSortOrder,
                 if (isMovie) moviesGenre else seriesGenre,

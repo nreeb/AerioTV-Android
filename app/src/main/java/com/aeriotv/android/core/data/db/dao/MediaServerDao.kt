@@ -110,6 +110,10 @@ interface MediaServerDao {
     @Query("SELECT lastViewedAt FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId ORDER BY lastViewedAt DESC LIMIT 1")
     suspend fun serverViewedAt(kind: String, tmdbId: String): Long?
 
+    /** How many titles of a kind the server has, so a tab can show for them alone. */
+    @Query("SELECT COUNT(*) FROM media_server_item WHERE kind = :kind")
+    fun observeItemCount(kind: String): kotlinx.coroutines.flow.Flow<Int>
+
     @Query("SELECT itemKey FROM media_server_link WHERE kind = :kind AND ratingKey = :ratingKey LIMIT 1")
     suspend fun linkedItemKey(kind: String, ratingKey: String): String?
 

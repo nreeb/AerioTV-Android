@@ -62,6 +62,16 @@ class MediaServerLibrary @Inject constructor(
     @Volatile var connected = false
         private set
 
+    /** True while a server is picked, whether or not a playlist has On Demand. */
+    val serverConnected: kotlinx.coroutines.flow.Flow<Boolean> =
+        repository.store.plex.map { it?.server != null }.distinctUntilChanged()
+
+    /**
+     * The key the server's titles are kept under when the playlist has no catalog of its own
+     * (no On Demand, denied, or none), so the tabs still have a library to read.
+     */
+    val standaloneKey: String get() = STANDALONE_KEY
+
     /** Rises when the library's rows changed and the grids should read them again. */
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
@@ -262,6 +272,7 @@ class MediaServerLibrary @Inject constructor(
 
     private companion object {
         const val TAG = "MediaServerLibrary"
+        const val STANDALONE_KEY = "media-server"
         const val PAGE = 200
         const val CHUNK = 500
         const val SEARCH_LIMIT = 100
