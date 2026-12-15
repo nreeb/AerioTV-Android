@@ -1,5 +1,8 @@
 package com.aeriotv.android.feature.ondemand
 
+import com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute
+import com.aeriotv.android.feature.mediaserver.PlexRoutes
+import com.aeriotv.android.feature.mediaserver.ServerCopy
 import com.aeriotv.android.ui.scale.subtext
 import com.aeriotv.android.ui.theme.textAccent
 import android.content.Intent
@@ -570,6 +573,14 @@ fun SeriesDetailScreen(
                                     onClick = { playEpisode(target.episode, true) },
                                 )
                             }
+                            ServerCopy("s", series.id.toString()) { ratingKey ->
+                                val open = LocalOpenPlexRoute.current
+                                TvHeroActionButton(
+                                    title = "Episodes on Plex",
+                                    icon = Icons.Filled.PlayArrow,
+                                    onClick = { open(PlexRoutes.item(ratingKey)) },
+                                )
+                            }
                             if (versionOptions.size > 1) {
                                 TvHeroActionButton(
                                     title = "Version: ${selectedVersion?.label ?: "Auto"}",
@@ -605,6 +616,15 @@ fun SeriesDetailScreen(
                     }
                 }
                 if (!isTv) {
+                item {
+                    ServerCopy("s", series.id.toString()) { ratingKey ->
+                        val open = LocalOpenPlexRoute.current
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { open(PlexRoutes.item(ratingKey)) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        ) { Text("Episodes on Plex") }
+                    }
+                }
                     item {
                         SeriesInfoSection(
                             series = series,

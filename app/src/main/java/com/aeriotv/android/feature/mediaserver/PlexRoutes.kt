@@ -25,13 +25,15 @@ object PlexRoutes {
     private const val DETAIL = "media/plex/item/{$KEY}"
     private const val PLAY = "media/plex/play/{$KEY}"
 
-    private fun detail(key: String) = "media/plex/item/${Uri.encode(key)}"
-    private fun play(key: String) = "media/plex/play/${Uri.encode(key)}"
+    /** One title's screen. */
+    fun item(key: String) = "media/plex/item/${Uri.encode(key)}"
+    /** Plays one title straight away. */
+    fun play(key: String) = "media/plex/play/${Uri.encode(key)}"
 
     /** [beforePlayback] stops whatever else is playing, as the other players do. */
     fun register(graph: NavGraphBuilder, navController: NavController, beforePlayback: @Composable () -> Unit) {
         graph.composable(BROWSE) {
-            PlexBrowseScreen(onOpen = { navController.navigate(detail(it.ratingKey)) })
+            PlexBrowseScreen(onOpen = { navController.navigate(item(it.ratingKey)) })
         }
         graph.composable(DETAIL) {
             PlexDetailScreen(onPlay = { navController.navigate(play(it.ratingKey)) })
@@ -48,6 +50,7 @@ object PlexRoutes {
                     streamUrl = state.url,
                     title = state.title,
                     httpHeaders = state.headers,
+                    videoId = state.videoId,
                     onClose = { navController.popBackStack() },
                     loadingMessage = if (state.url.isEmpty()) "Loading..." else null,
                 )

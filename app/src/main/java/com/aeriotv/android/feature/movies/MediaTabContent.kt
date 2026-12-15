@@ -310,9 +310,15 @@ fun MediaTabContent(
     // the server's answer counts then.
     val personMatchName = if (kind == MediaKind.Movies) state.personMatchName else state.seriesPersonMatchName
     val selectedProviderId = if (kind == MediaKind.Movies) state.selectedProviderId else state.seriesSelectedProviderId
+    // Titles only the media server has; empty when none is connected.
+    val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId) {
+        value = if (query.isBlank() || selectedProviderId != null) emptyList()
+        else viewModel.searchMediaServer(kind == MediaKind.Movies, query)
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.mediaServerTabShown() }
     val results: List<MediaItem> = remember(
         state.searchResults, state.seriesSearchResults, state.personMatches, state.seriesPersonMatches,
-        selectedProviderId, kind, sortOrder,
+        selectedProviderId, kind, sortOrder, serverOnly,
     ) {
         val server = if (kind == MediaKind.Movies) state.searchResults.map { it.toMediaItem() } else state.seriesSearchResults.map { it.toMediaItem() }
         val people = when {
@@ -321,7 +327,7 @@ fun MediaTabContent(
             else -> state.seriesPersonMatches.map { it.toMediaItem() }
         }
         val seen = HashSet<String>()
-        (server + people).filter { seen.add(it.key) }.sortedBy(sortOrder)
+        (server + people + serverOnly).filter { seen.add(it.key) }.sortedBy(sortOrder)
     }
     // Search never surfaces a hidden title; while the Hidden category is
     // selected it searches the hidden titles instead.

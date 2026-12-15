@@ -34,6 +34,7 @@ data class MediaServerUiState(
 @HiltViewModel
 class MediaServerViewModel @Inject constructor(
     private val repository: MediaServerRepository,
+    private val library: com.aeriotv.android.core.media.MediaServerLibrary,
 ) : ViewModel() {
     val setup = repository.store.plex.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null as PlexSetup?)
 
@@ -111,10 +112,18 @@ class MediaServerViewModel @Inject constructor(
         }
     }
 
+    val playlistWatch = repository.store.playlistWatch
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setPlaylistWatch(enabled: Boolean) {
+        viewModelScope.launch { repository.store.setReportsPlaylistWatch(enabled) }
+    }
+
     fun signOut() {
         signInJob?.cancel()
         viewModelScope.launch {
             repository.signOut()
+            library.clear()
             _ui.value = MediaServerUiState()
         }
     }

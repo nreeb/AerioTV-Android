@@ -80,6 +80,15 @@ class MediaServerStore @Inject constructor(
         context.mediaServerDataStore.edit { it[LIBRARIES] = keys }
     }
 
+    /** Whether watching the playlist copy of a server title updates the server too. On by default. */
+    val playlistWatch: Flow<Boolean> = context.mediaServerDataStore.data.map { it[PLAYLIST_WATCH] != false }
+
+    suspend fun reportsPlaylistWatch(): Boolean = playlistWatch.first()
+
+    suspend fun setReportsPlaylistWatch(enabled: Boolean) {
+        context.mediaServerDataStore.edit { it[PLAYLIST_WATCH] = enabled }
+    }
+
     /** Keeps the install id, so signing in again does not list a second device. */
     suspend fun signOut() {
         context.mediaServerDataStore.edit {
@@ -98,5 +107,6 @@ class MediaServerStore @Inject constructor(
         val ACCOUNT_PASS = booleanPreferencesKey("plex_account_pass")
         val SERVER = stringPreferencesKey("plex_server")
         val LIBRARIES = stringSetPreferencesKey("plex_libraries")
+        val PLAYLIST_WATCH = booleanPreferencesKey("plex_playlist_watch")
     }
 }

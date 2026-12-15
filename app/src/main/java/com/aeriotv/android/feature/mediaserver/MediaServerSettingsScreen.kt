@@ -53,6 +53,7 @@ fun MediaServerSettingsScreen(
     viewModel: MediaServerViewModel = hiltViewModel(),
 ) {
     val setup by viewModel.setup.collectAsStateWithLifecycle()
+    val playlistWatch by viewModel.playlistWatch.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val openLibrary = LocalOpenPlexLibrary.current
     val server = setup?.server
@@ -206,6 +207,11 @@ fun MediaServerSettingsScreen(
                                         onCheckedChange = { viewModel.toggleLibrary(library.key) },
                                     )
                                 }
+                                SettingsToggleRow(
+                                    title = "Update Plex from playlist playback",
+                                    checked = playlistWatch,
+                                    onCheckedChange = viewModel::setPlaylistWatch,
+                                )
                                 SettingsActionRow(
                                     label = "Browse Libraries",
                                     leadingIcon = Icons.Filled.VideoLibrary,

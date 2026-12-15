@@ -89,6 +89,13 @@ object PlexParser {
             partKey = part,
             season = if (type == PlexItemType.EPISODE) o.int("parentIndex") else null,
             episode = if (type == PlexItemType.EPISODE) o.int("index") else null,
+            tmdbId = o.objects("Guid").firstNotNullOfOrNull { g ->
+                g.str("id")?.takeIf { it.startsWith("tmdb://") }?.removePrefix("tmdb://")
+            },
+            durationMs = o.long("duration") ?: 0,
+            viewOffsetMs = o.long("viewOffset") ?: 0,
+            viewCount = o.int("viewCount") ?: 0,
+            lastViewedAt = o.long("lastViewedAt") ?: 0,
         )
     }
 

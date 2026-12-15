@@ -140,11 +140,14 @@ data class PlexPlayState(
     val title: String = "",
     val posterUrl: String? = null,
     val error: String? = null,
+    /** Set once the file is known, so the player resumes from the server's position. */
+    val videoId: String? = null,
 )
 
 @HiltViewModel
 class PlexPlayViewModel @Inject constructor(
     private val repository: MediaServerRepository,
+    private val watch: com.aeriotv.android.core.media.MediaServerWatch,
     savedState: SavedStateHandle,
 ) : ViewModel() {
     private val ratingKey: String = savedState.get<String>(PlexRoutes.KEY).orEmpty()
@@ -161,6 +164,7 @@ class PlexPlayViewModel @Inject constructor(
                     url = session.client.playbackUrl(session.link, part),
                     headers = session.client.playbackHeaders(session.token),
                     title = item.title,
+                    videoId = watch.opening(ratingKey, item.viewOffsetMs, item.durationMs),
                 )
             } else {
                 PlexPlayState(error = if (item == null) UNREACHABLE else "Plex has no file to play for this title.")

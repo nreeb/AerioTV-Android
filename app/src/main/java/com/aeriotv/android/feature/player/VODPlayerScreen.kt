@@ -1806,6 +1806,7 @@ fun VODPlayerScreen(
                 ) {
                     saveVodProgress(watchVm, videoId, latestTitle, latestPosterUrl, pos, dur, progressMeta)
                 }
+                watchVm.playbackStopped(videoId, pos, dur)
                 com.aeriotv.android.core.sync.DriveSyncWorker
                     .enqueueOneShotPush(flushContext.applicationContext)
             }

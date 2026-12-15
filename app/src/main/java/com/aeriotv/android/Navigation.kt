@@ -136,8 +136,14 @@ object Routes {
     // LEAVE the WatchProgress row alone, so Continue Watching survives.
     fun vodPlayer(movieUuid: String, fromStart: Boolean = false) =
         "vod_player/${Uri.encode(movieUuid)}?fromStart=$fromStart"
-    fun movieDetail(movieUuid: String) = "movie_detail/${Uri.encode(movieUuid)}"
-    fun seriesDetail(seriesId: Int) = "series_detail/$seriesId"
+    fun movieDetail(movieUuid: String) =
+        com.aeriotv.android.core.media.ServerKeys.movieRatingKey(movieUuid)
+            ?.let { com.aeriotv.android.feature.mediaserver.PlexRoutes.item(it) }
+            ?: "movie_detail/${Uri.encode(movieUuid)}"
+    fun seriesDetail(seriesId: Int) =
+        com.aeriotv.android.core.media.ServerKeys.seriesRatingKey(seriesId)
+            ?.let { com.aeriotv.android.feature.mediaserver.PlexRoutes.item(it) }
+            ?: "series_detail/$seriesId"
     fun vodEpisodePlayer(episodeUuid: String, fromStart: Boolean = false) =
         "vod_episode_player/${Uri.encode(episodeUuid)}?fromStart=$fromStart"
     fun recordingPlayer(
@@ -551,9 +557,11 @@ fun AerioTVNavHost(
     val openPlexLibrary: () -> Unit = remember(navController) {
         { navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.BROWSE) }
     }
+    val openPlexRoute: (String) -> Unit = remember(navController) { { navController.navigate(it) } }
     CompositionLocalProvider(
         LocalMainIsTopDestination provides mainIsTopState,
         com.aeriotv.android.feature.mediaserver.LocalOpenPlexLibrary provides openPlexLibrary,
+        com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute provides openPlexRoute,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
     NavHost(navController = navController, startDestination = Routes.PLAYLIST_GRAPH) {

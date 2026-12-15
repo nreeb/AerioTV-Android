@@ -60,7 +60,7 @@ class PlexClient(
         ok("GET", "${link.connection.uri}/library/sections", token).parsed(PlexParser::libraries)
 
     suspend fun libraryPage(link: PlexLink, token: String, libraryKey: String, start: Int, size: Int): PlexPage? =
-        page(link, token, "/library/sections/${encode(libraryKey)}/all?sort=titleSort&X-Plex-Container-Start=$start&X-Plex-Container-Size=$size")
+        page(link, token, "/library/sections/${encode(libraryKey)}/all?sort=titleSort&includeGuids=1&X-Plex-Container-Start=$start&X-Plex-Container-Size=$size")
 
     /** One movie or episode, with the file to play. */
     suspend fun item(link: PlexLink, token: String, ratingKey: String): PlexItem? =
@@ -71,6 +71,29 @@ class PlexClient(
         page(link, token, "/library/metadata/${encode(showKey)}/allLeaves")?.items
             ?.filter { it.type == PlexItemType.EPISODE }
             ?.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
+
+    /** Where this account is in a title. [state] is "playing", "paused" or "stopped". */
+    suspend fun timeline(
+        link: PlexLink,
+        token: String,
+        ratingKey: String,
+        state: String,
+        positionMs: Long,
+        durationMs: Long,
+    ): Boolean {
+        val key = encode(ratingKey)
+        return ok(
+            "GET",
+            "${link.connection.uri}/:/timeline?ratingKey=$key&key=${encode("/library/metadata/$ratingKey")}" +
+                "&identifier=$LIBRARY&state=$state&time=$positionMs&duration=$durationMs",
+            token,
+        ) != null
+    }
+
+    suspend fun markWatched(link: PlexLink, token: String, ratingKey: String, watched: Boolean): Boolean {
+        val action = if (watched) "scrobble" else "unscrobble"
+        return ok("GET", "${link.connection.uri}/:/$action?identifier=$LIBRARY&key=${encode(ratingKey)}", token) != null
+    }
 
     /** Address of the original file. Send [playbackHeaders] with it. */
     fun playbackUrl(link: PlexLink, partKey: String): String = link.connection.uri + partKey
@@ -112,6 +135,7 @@ class PlexClient(
 
     companion object {
         const val PRODUCT = "AerioTV"
+        private const val LIBRARY = "com.plexapp.plugins.library"
         private const val PROBE_TIMEOUT_MS = 4_000L
         private const val REQUEST_TIMEOUT_MS = 15_000L
     }

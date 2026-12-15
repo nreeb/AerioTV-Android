@@ -94,6 +94,7 @@ class OnDemandViewModel @Inject constructor(
     private val hiddenTitlesStore: com.aeriotv.android.core.preferences.HiddenTitlesStore,
     private val settleGate: AppSettleGate,
     private val catalogStore: VodCatalogStore,
+    private val mediaServerLibrary: com.aeriotv.android.core.media.MediaServerLibrary,
     private val keyRecheck: com.aeriotv.android.core.network.DispatcharrKeyRecheck,
     private val profileManager: com.aeriotv.android.core.profiles.ProfileManager,
 ) : ViewModel() {
@@ -447,6 +448,24 @@ class OnDemandViewModel @Inject constructor(
             if (!shown && selectedGenre(isMovie).value == HIDDEN_CATEGORY) setSelectedGenre(isMovie, null)
         }
     }
+
+    /** Titles from a connected media server join the grids; see MediaServerLibrary. */
+    private fun followMediaServer() {
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(movieCatalogKey, seriesCatalogKey) { m, s -> m ?: s }
+                .collect { key -> if (key != null) mediaServerLibrary.attach(key) }
+        }
+        viewModelScope.launch {
+            mediaServerLibrary.revision.collect {
+                movieCatalogVersion.update { v -> v + 1 }
+                seriesCatalogVersion.update { v -> v + 1 }
+            }
+        }
+    }
+
+    fun mediaServerTabShown() = mediaServerLibrary.refreshIfStale()
+
+    suspend fun searchMediaServer(isMovie: Boolean, query: String) = mediaServerLibrary.search(kindOf(isMovie), query)
 
     private fun startLibraryPipeline(isMovie: Boolean) {
         viewModelScope.launch {
@@ -1086,6 +1105,7 @@ class OnDemandViewModel @Inject constructor(
         }
         startLibraryPipeline(isMovie = true)
         startLibraryPipeline(isMovie = false)
+        followMediaServer()
         deferredStart = viewModelScope.launch {
             // Round 2 (gtvlogs/session6.txt) moved this off a fixed 6 s
             // deferral because reading and decoding the 30 MB library JSON on
@@ -2198,6 +2218,7 @@ class OnDemandViewModel @Inject constructor(
                 Log.w(TAG, "[VOD] $label sweep: generation ${plan.generation} stored nothing; library kept")
             } else {
                 closed = true
+                mediaServerLibrary.rematch(identity)
                 Log.i(
                     TAG,
                     "[VOD] $label sweep: generation ${plan.generation} complete, $written rows written this run, " +
@@ -3544,6 +3565,7 @@ class OnDemandViewModel @Inject constructor(
             .onFailure { warnUnlessCancelled("XC catalog write failed", it); return }
         if (catalogStore.finishSweep(identity, kind, plan.generation) < 0) catalogStore.abandonSweep(identity, kind)
         publishXtreamGroups(identity, isMovie)
+        mediaServerLibrary.rematch(identity)
     }
 
     /** Header count, group names and a grid rebuild after an Xtream write. */
@@ -3639,6 +3661,7 @@ class OnDemandViewModel @Inject constructor(
                 }
                 publishXtreamGroups(identity, isMovie = false)
             }
+            mediaServerLibrary.rematch(identity)
             _state.update { it.copy(isLoading = false, isLoadingSeries = false) }
             xtreamItemsLoaded = true
             persistSnapshot(MediaSweep.Both)

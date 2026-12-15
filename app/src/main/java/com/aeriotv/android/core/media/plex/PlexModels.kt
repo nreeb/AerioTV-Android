@@ -37,6 +37,13 @@ data class PlexItem(
     val partKey: String?,
     val season: Int?,
     val episode: Int?,
+    val tmdbId: String? = null,
+    val durationMs: Long = 0,
+    /** Where this account stopped; 0 when not part way through. */
+    val viewOffsetMs: Long = 0,
+    val viewCount: Int = 0,
+    /** When this account last played it, in seconds. */
+    val lastViewedAt: Long = 0,
 )
 
 data class PlexPage(val items: List<PlexItem>, val totalSize: Int)
