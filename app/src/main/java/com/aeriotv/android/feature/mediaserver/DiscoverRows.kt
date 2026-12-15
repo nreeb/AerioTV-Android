@@ -44,12 +44,21 @@ fun rememberDiscoverRows(
     viewModel: DiscoverViewModel = hiltViewModel(),
 ): List<DiscoverRow> {
     val mine by viewModel.mine.collectAsStateWithLifecycle()
-    val results by viewModel.results.collectAsStateWithLifecycle()
     LaunchedEffect(movies) { viewModel.checkRequests() }
+    // While searching, requestable titles are cards in the results grid, not a row.
+    return if (searching) emptyList() else mine[movies].orEmpty()
+}
+
+/** Titles the request server offers for [query]; empty when nothing is typed or no server is set up. */
+@Composable
+fun rememberRequestableResults(
+    movies: Boolean,
+    query: String,
+    viewModel: DiscoverViewModel = hiltViewModel(),
+): List<SeerrTitle> {
+    val results by viewModel.results.collectAsStateWithLifecycle()
     LaunchedEffect(movies, query) { viewModel.search(movies, query) }
-    if (!searching) return mine[movies].orEmpty()
-    val found = results[movies].orEmpty()
-    return if (found.isEmpty()) emptyList() else listOf(DiscoverRow("Available to Request", found))
+    return if (query.isBlank()) emptyList() else results[movies].orEmpty()
 }
 
 fun discoverShelves(rows: List<DiscoverRow>, open: (String) -> Unit): List<TvShelf<*>> = rows.map { row ->

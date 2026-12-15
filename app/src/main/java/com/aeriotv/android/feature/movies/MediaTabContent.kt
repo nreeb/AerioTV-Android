@@ -1,5 +1,6 @@
 package com.aeriotv.android.feature.movies
 
+import com.aeriotv.android.feature.mediaserver.RequestNote
 import com.aeriotv.android.ui.scale.subtext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -380,7 +381,14 @@ fun MediaTabContent(
     // shown while searching when the account list has two or more providers.
     val providerIds = remember(state.providerNames) { state.providerNames.keys.sorted() }
     val showProviderPills = isSearching && providerIds.size >= 2
-    val gridItems = if (isSearching) visibleResults else library
+    // Titles the request server offers sit after the playable results, unless a provider,
+    // category or group filter is on (they belong to none of those).
+    val requestable = com.aeriotv.android.feature.mediaserver.rememberRequestableResults(kind == MediaKind.Movies, query)
+    val requestCards = remember(visibleResults, requestable, selectedProviderId, selectedGenre, hiddenGroups) {
+        if (selectedProviderId != null || selectedGenre != null || hiddenGroups.isNotEmpty()) emptyList()
+        else com.aeriotv.android.feature.mediaserver.RequestableResults.extras(visibleResults, requestable)
+    }
+    val gridItems = if (isSearching) visibleResults + requestCards else library
     val available: Set<Char> = libraryBuilt.letters
 
     // Persistent TMDB art (Logan 2026-09-04: TMDB first when a key is set,
@@ -514,6 +522,9 @@ fun MediaTabContent(
 
     val isTv = rememberLiveTvFormFactor().isTv
     val openServerScreen = com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute.current
+    val isRequestCard = com.aeriotv.android.feature.mediaserver.RequestableResults::isRequestKey
+    val cardPosterUrlFor: (MediaItem) -> String? = { if (isRequestCard(it.key)) it.posterUrl else posterUrlFor(it) }
+    val cardMetaFor: (MediaItem) -> MediaItem = { if (isRequestCard(it.key)) it else metaFor(it) }
     val discover = com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query)
     // TV hero "Play" for a SERIES: the library / watchlist hero used to fall
     // through to Details because a series carries no movieUuid. Resolve the
@@ -549,8 +560,8 @@ fun MediaTabContent(
             // Search hits are a plain list; only the catalog window needs the
             // indexed key lookup for the return-from-detail restore.
             gridIndexOfKey = if (isSearching) null else libraryBuilt.indexOfKey,
-            posterUrlFor = posterUrlFor,
-            metaFor = metaFor,
+            posterUrlFor = cardPosterUrlFor,
+            metaFor = cardMetaFor,
             heroMetaFor = heroMetaFor,
             isSearching = isSearching, searchActive = searchActive, query = query,
             onQueryChange = { submitQuery(it) },
@@ -574,7 +585,11 @@ fun MediaTabContent(
             onPlayFromStart = { videoId, title ->
                 if (kind == MediaKind.Movies) { viewModel.noteMovieTitle(videoId, title); onPlayMovieFromStart(videoId) } else onEpisodeResumeFromStart(videoId)
             },
-            onOpen = { item -> item.movieUuid?.let { u -> viewModel.noteMovieTitle(u, item.title); onMovieClick(u) } ?: item.seriesId?.let(onSeriesClick) },
+            onOpen = { item ->
+                val request = com.aeriotv.android.feature.mediaserver.RequestableResults.routeOf(item.key)
+                if (request != null) openServerScreen(request)
+                else item.movieUuid?.let { u -> viewModel.noteMovieTitle(u, item.title); onMovieClick(u) } ?: item.seriesId?.let(onSeriesClick)
+            },
             seriesPlayLabel = { item ->
                 if (item.seriesId != null && item.seriesId == heroSeriesId) heroSeriesTarget?.label else null
             },
@@ -612,7 +627,7 @@ fun MediaTabContent(
         ),
         rows = com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen),
         headerTitle = if (isSearching) "Results" else kind.libraryTitle,
-        headerCount = gridItems.size,
+        headerCount = if (isSearching) visibleResults.size else gridItems.size,
         sortMenu = {
             DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
                 MediaSortOrder.entries.forEach { order ->
@@ -644,12 +659,13 @@ fun MediaTabContent(
         gridItems = gridItems,
         gridKey = { it.key },
         cell = { item ->
-            val open = { item.movieUuid?.let(onMovieClick) ?: item.seriesId?.let(onSeriesClick); Unit }
+            val request = com.aeriotv.android.feature.mediaserver.RequestableResults.routeOf(item.key)
+            val open = { if (request != null) openServerScreen(request) else item.movieUuid?.let(onMovieClick) ?: item.seriesId?.let(onSeriesClick); Unit }
             MediaPosterCard(
-                item = metaFor(item),
-                posterUrl = posterUrlFor(item),
+                item = cardMetaFor(item),
+                posterUrl = cardPosterUrlFor(item),
                 onClick = open,
-                menu = { close ->
+                menu = if (request != null) null else ({ close ->
                     DropdownMenuItem(text = { Text("Details") }, onClick = { close(); open() })
                     DropdownMenuItem(
                         text = { Text(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") },
@@ -659,7 +675,7 @@ fun MediaTabContent(
                         text = { Text(if (item.key in hiddenTitles) "Unhide" else "Hide") },
                         onClick = { close(); viewModel.toggleHidden(item.key) },
                     )
-                },
+                }),
             )
         },
         emptyContent = {
@@ -774,6 +790,7 @@ fun MediaPosterCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            item.note?.let { RequestNote(it) }
             // One decimal like iOS ("5.851" -> "5.9"); blank when not a number.
             val rating = formatRating(item.rating)
             if (rating.isNotEmpty()) {

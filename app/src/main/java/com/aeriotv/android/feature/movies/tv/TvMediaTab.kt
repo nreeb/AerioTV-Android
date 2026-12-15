@@ -1,5 +1,6 @@
 package com.aeriotv.android.feature.movies.tv
 
+import com.aeriotv.android.feature.mediaserver.RequestNote
 import com.aeriotv.android.ui.scale.subtext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -239,7 +240,7 @@ internal fun TvMediaTab(
         heroSectionTitle = if (tvHero.isNotEmpty()) "Continue Watching" else null,
         shelves = listOf(watchlistShelf) + extraShelves,
         headerTitle = if (isSearching) "Results" else kind.libraryTitle,
-        headerCount = gridItems.size,
+        headerCount = if (isSearching) gridItems.count { it.note == null } else gridItems.size,
         columns = 7,
         gridRowSpacing = 24.dp,
         sortActions = sortActions,
@@ -265,7 +266,8 @@ internal fun TvMediaTab(
             TvPosterCard(
                 title = item.title, year = metaFor(item).year, posterUrl = posterUrlFor(item), rating = formatRating(metaFor(item).rating),
                 onClick = { open(item) }, modifier = scope.modifier,
-                longPressActions = listOf(
+                overlay = item.note?.let { note -> { RequestNote(note) } },
+                longPressActions = if (item.note != null) emptyList() else listOf(
                     TvMenuAction("Details") { open(item) },
                     TvMenuAction(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(item) },
                     TvMenuAction(if (item.key in hiddenKeys) "Unhide" else "Hide") { onToggleHidden(item) },
