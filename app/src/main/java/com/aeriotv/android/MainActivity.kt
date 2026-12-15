@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var companionHost: com.aeriotv.android.core.cast.companion.CompanionHostController
     @Inject lateinit var homeChannelsPublisher: com.aeriotv.android.core.tv.HomeChannelsPublisher
     @Inject lateinit var requestWatcher: com.aeriotv.android.core.media.requests.RequestWatcher
+    @Inject lateinit var mediaServerWatch: com.aeriotv.android.core.media.MediaServerWatch
     @Inject lateinit var timeshiftController: com.aeriotv.android.core.timeshift.TimeshiftController
 
     /**
@@ -1195,6 +1196,7 @@ class MainActivity : ComponentActivity() {
         // in sync. No-op on phones/tablets (FEATURE_LEANBACK gate inside).
         homeChannelsPublisher.start(lifecycleScope)
         requestWatcher.start()
+        mediaServerWatch.start()
         // Auto-Rotate (Logan 2026-08-07): phones/tablets follow the sensor
         // by default; when disabled, freeze the activity in its current
         // orientation. TVs never rotate - skip entirely. The player's

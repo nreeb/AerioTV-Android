@@ -66,6 +66,7 @@ class WatchProgressViewModel @Inject constructor(
         episodeNumber: Int,
         watched: Boolean,
     ) {
+        mediaServer.episodeMarked(videoId, seriesId, seasonNumber, episodeNumber, watched)
         viewModelScope.launch {
             if (!watched) {
                 dao.delete(videoId)
@@ -108,6 +109,10 @@ class WatchProgressViewModel @Inject constructor(
      * site, not in the DAO query.
      */
     fun observeRecent(limit: Int = 20): Flow<List<WatchProgressEntity>> = dao.observeRecent(limit)
+
+    /** A playlist show's page opened, so a media server's episode positions can be read. */
+    fun showOpened(seriesId: String, episodes: List<com.aeriotv.android.core.media.MediaServerWatch.EpisodeRef>) =
+        mediaServer.showOpened(seriesId, episodes)
 
     /** The saved row, or a media server's newer position for the same title. */
     suspend fun get(videoId: String): WatchProgressEntity? = mediaServer.resume(videoId, dao.getOnce(videoId))

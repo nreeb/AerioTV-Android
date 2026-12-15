@@ -396,6 +396,18 @@ fun SeriesDetailScreen(
         onEpisodeClick(ep, fromStart)
     }
 
+    // With a media server connected, its positions for these episodes are read ahead of a play.
+    LaunchedEffect(seriesId, episodes.size) {
+        watchVm.showOpened(
+            seriesId.toString(),
+            episodes.map {
+                com.aeriotv.android.core.media.MediaServerWatch.EpisodeRef(
+                    it.uuid, it.seasonNumber ?: 0, it.episodeNumber ?: 0,
+                )
+            },
+        )
+    }
+
     val toggleWatched: (DispatcharrVODEpisode) -> Unit = { ep ->
         watchVm.setEpisodeWatched(
             videoId = ep.uuid,

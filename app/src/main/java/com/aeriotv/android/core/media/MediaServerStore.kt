@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aeriotv.android.core.media.plex.PlexServer
 import com.aeriotv.android.core.media.plex.PlexServerCodec
+import com.aeriotv.android.core.media.state.PendingReports
 import com.aeriotv.android.core.security.CredentialCipher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +91,14 @@ class MediaServerStore @Inject constructor(
         context.mediaServerDataStore.edit { it[PLAYLIST_WATCH] = enabled }
     }
 
+    /** Watch state still waiting to reach the server. */
+    suspend fun pendingReports(): List<PendingReports.Report> =
+        PendingReports.decode(context.mediaServerDataStore.data.first()[PENDING])
+
+    suspend fun updatePending(change: (List<PendingReports.Report>) -> List<PendingReports.Report>) {
+        context.mediaServerDataStore.edit { it[PENDING] = PendingReports.encode(change(PendingReports.decode(it[PENDING]))) }
+    }
+
     /** Keeps the install id, so signing in again does not list a second device. */
     suspend fun signOut() {
         context.mediaServerDataStore.edit {
@@ -98,10 +107,12 @@ class MediaServerStore @Inject constructor(
             it.remove(ACCOUNT_PASS)
             it.remove(SERVER)
             it.remove(LIBRARIES)
+            it.remove(PENDING)
         }
     }
 
     private companion object {
+        val PENDING = stringPreferencesKey("plex_pending_reports")
         val CLIENT_ID = stringPreferencesKey("client_id")
         val TOKEN = stringPreferencesKey("plex_token")
         val ACCOUNT_NAME = stringPreferencesKey("plex_account_name")
