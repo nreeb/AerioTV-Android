@@ -1,0 +1,49 @@
+package com.aeriotv.android.core.media.seerr
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class SeerrParserTest {
+    private val body = """
+        {"page":1,"totalPages":3,"results":[
+          {"id":10,"mediaType":"movie","title":"A Film","releaseDate":"2024-05-01","posterPath":"/a.jpg",
+           "mediaInfo":{"status":3,"downloadStatus":[{"size":1000,"sizeLeft":250},{"size":1000,"sizeLeft":750}]}},
+          {"id":20,"mediaType":"tv","name":"A Show","firstAirDate":"","mediaInfo":{"status":99}},
+          {"id":30,"mediaType":"person","name":"Someone"},
+          {"mediaType":"movie","title":"No id"}
+        ]}
+    """
+
+    @Test fun readsMoviesAndShowsAndSkipsTheRest() {
+        val page = SeerrParser.page(body)!!
+        assertEquals(3, page.totalPages)
+        assertEquals(listOf(10, 20), page.items.map { it.tmdbId })
+        val film = page.items[0]
+        assertEquals(2024, film.year)
+        assertEquals(SeerrStatus.PROCESSING, film.status)
+        assertEquals(50, film.download!!.percent)
+        val show = page.items[1]
+        assertNull(show.year)
+        assertEquals(SeerrStatus.UNKNOWN, show.status)
+        assertNull(show.download)
+    }
+
+    @Test fun aShowPageSaysWhichSeasonsCanStillBeAsked() {
+        val show = """
+            {"id":5,"name":"A Show",
+             "seasons":[{"seasonNumber":0},{"seasonNumber":1},{"seasonNumber":2},{"seasonNumber":3},{"seasonNumber":4}],
+             "mediaInfo":{"status":4,"seasons":[{"seasonNumber":1,"status":5}],
+               "requests":[{"status":2,"seasons":[{"seasonNumber":2}]},{"status":3,"seasons":[{"seasonNumber":3}]}]}}
+        """
+        val detail = SeerrParser.detail(show, isMovie = false)!!
+        assertEquals(SeerrStatus.PARTIALLY_AVAILABLE, detail.title.status)
+        assertEquals(listOf(1, 2, 3, 4), detail.seasons.map { it.number })
+        assertEquals(listOf(3, 4), detail.seasons.filter { it.requestable }.map { it.number })
+    }
+
+    @Test fun anUnreadableBodyIsNotAnEmptyList() {
+        assertNull(SeerrParser.page("<html>blocked</html>"))
+        assertNull(SeerrParser.page("""{"message":"no"}"""))
+    }
+}

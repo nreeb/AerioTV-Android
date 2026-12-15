@@ -35,6 +35,7 @@ data class MediaServerUiState(
 class MediaServerViewModel @Inject constructor(
     private val repository: MediaServerRepository,
     private val library: com.aeriotv.android.core.media.MediaServerLibrary,
+    private val seerr: com.aeriotv.android.core.media.seerr.SeerrRepository,
 ) : ViewModel() {
     val setup = repository.store.plex.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null as PlexSetup?)
 
@@ -122,6 +123,8 @@ class MediaServerViewModel @Inject constructor(
     fun signOut() {
         signInJob?.cancel()
         viewModelScope.launch {
+            // The request server signs in with the Plex account, so it goes too.
+            seerr.disconnect()
             repository.signOut()
             library.clear()
             _ui.value = MediaServerUiState()

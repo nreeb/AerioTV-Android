@@ -2,6 +2,7 @@ package com.aeriotv.android.feature.ondemand
 
 import com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute
 import com.aeriotv.android.feature.mediaserver.PlexRoutes
+import com.aeriotv.android.feature.mediaserver.RequestCopy
 import com.aeriotv.android.feature.mediaserver.ServerCopy
 import com.aeriotv.android.ui.scale.subtext
 import com.aeriotv.android.ui.theme.textAccent
@@ -37,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.QrCode
@@ -581,6 +583,10 @@ fun SeriesDetailScreen(
                                     onClick = { open(PlexRoutes.item(ratingKey)) },
                                 )
                             }
+                            RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { label, route ->
+                                val open = LocalOpenPlexRoute.current
+                                TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
+                            }
                             if (versionOptions.size > 1) {
                                 TvHeroActionButton(
                                     title = "Version: ${selectedVersion?.label ?: "Auto"}",
@@ -623,6 +629,13 @@ fun SeriesDetailScreen(
                             onClick = { open(PlexRoutes.item(ratingKey)) },
                             modifier = Modifier.padding(horizontal = 16.dp),
                         ) { Text("Episodes on Plex") }
+                    }
+                    RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { label, route ->
+                        val open = LocalOpenPlexRoute.current
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { open(route) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        ) { Text(label) }
                     }
                 }
                     item {

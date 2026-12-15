@@ -91,6 +91,8 @@ internal fun TvMediaTab(
     /** Long-press Hide / Unhide (Logan 2026-09-14). */
     onToggleHidden: (MediaItem) -> Unit,
     onRemoveWatchlist: (String) -> Unit,
+    /** Rows after the Watchlist, such as the request server's. */
+    extraShelves: List<TvShelf<*>> = emptyList(),
     onRemoveProgress: (String) -> Unit,
     onPlay: (videoId: String, title: String) -> Unit,
     /** "Play from Beginning": start at 0 and KEEP the Continue Watching row. */
@@ -235,7 +237,7 @@ internal fun TvMediaTab(
         heroPages = tvHero,
         // The hero is always the Continue Watching carousel.
         heroSectionTitle = if (tvHero.isNotEmpty()) "Continue Watching" else null,
-        shelves = listOf(watchlistShelf),
+        shelves = listOf(watchlistShelf) + extraShelves,
         headerTitle = if (isSearching) "Results" else kind.libraryTitle,
         headerCount = gridItems.size,
         columns = 7,

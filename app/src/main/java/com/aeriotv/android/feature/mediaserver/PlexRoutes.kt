@@ -32,6 +32,7 @@ object PlexRoutes {
 
     /** [beforePlayback] stops whatever else is playing, as the other players do. */
     fun register(graph: NavGraphBuilder, navController: NavController, beforePlayback: @Composable () -> Unit) {
+        SeerrRoutes.register(graph, navController)
         graph.composable(BROWSE) {
             PlexBrowseScreen(onOpen = { navController.navigate(item(it.ratingKey)) })
         }

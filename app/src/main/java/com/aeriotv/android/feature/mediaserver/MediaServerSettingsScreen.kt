@@ -197,6 +197,10 @@ fun MediaServerSettingsScreen(
                         }
                     }
 
+                    if (server != null) {
+                        item("seerr") { SeerrSettingsSection() }
+                    }
+
                     if (server != null && ui.libraries.isNotEmpty()) {
                         item("libraries") {
                             SettingsSection(header = "Libraries") {

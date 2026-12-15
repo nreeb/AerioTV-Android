@@ -135,6 +135,20 @@ class MediaServerLibrary @Inject constructor(
         dao.linkedRatingKey(key, kind, itemKey)
     }
 
+    /** Where a TMDB title can be played from here: the playlist's item and the server's. */
+    suspend fun copiesOf(kind: String, tmdbId: Int): Copies = withContext(Dispatchers.IO) {
+        val key = playlist.value ?: return@withContext Copies(null, null)
+        val id = tmdbId.toString()
+        Copies(
+            playlistItemKey = dao.playlistByTmdb(key, kind, listOf(id)).firstOrNull()?.itemKey,
+            serverRatingKey = if (connected) dao.serverRatingKeyByTmdb(kind, id) else null,
+        )
+    }
+
+    data class Copies(val playlistItemKey: String?, val serverRatingKey: String?) {
+        val playable: Boolean get() = playlistItemKey != null || serverRatingKey != null
+    }
+
     /** Titles only the server has whose name contains [query], for the tabs' search field. */
     suspend fun search(kind: String, query: String): List<MediaItem> = withContext(Dispatchers.IO) {
         val key = playlist.value?.takeIf { connected } ?: return@withContext emptyList()

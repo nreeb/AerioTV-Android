@@ -471,6 +471,8 @@ fun MediaTabContent(
     }
 
     val isTv = rememberLiveTvFormFactor().isTv
+    val openServerScreen = com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute.current
+    val discover = com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query)
     // TV hero "Play" for a SERIES: the library / watchlist hero used to fall
     // through to Details because a series carries no movieUuid. Resolve the
     // same target episode the series detail page does (Apple tvSeriesTarget,
@@ -518,6 +520,7 @@ fun MediaTabContent(
             onSort = { if (kind == MediaKind.Movies) settingsVm.setMoviesSortOrder(it.wire) else settingsVm.setSeriesSortOrder(it.wire) },
             onFilter = { showManageGroups = true }, filterActive = hiddenGroups.isNotEmpty(),
             filterOpen = showManageGroups,
+            extraShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(discover, openServerScreen),
             watchlistKeys = watchlistKeys, onToggleWatchlist = { watchlistVm.toggle(it) }, onRemoveWatchlist = { watchlistVm.remove(it) },
             hiddenKeys = hiddenTitles, onToggleHidden = { viewModel.toggleHidden(it.key) },
             onRemoveProgress = { watchVm.delete(it) },
@@ -563,6 +566,7 @@ fun MediaTabContent(
             PageDeck("Continue Watching", heroPages, { it.key }, heroCard),
             PageDeck("Watchlist", watchlistPages, { it.key }, wlCard),
         ),
+        rows = com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen),
         headerTitle = if (isSearching) "Results" else kind.libraryTitle,
         headerCount = gridItems.size,
         sortMenu = {

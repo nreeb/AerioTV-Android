@@ -72,7 +72,7 @@ internal object LogSanitizer {
     // JSON response body field: "access":"...", "password":"...", etc.
     // Keeps the field name visible; replaces the value with ***.
     private val JSON_CREDENTIAL = Regex(
-        """(?i)"(access|refresh|token|api[_-]?key|apikey|password|secret|auth)"\s*:\s*"([^"]+)"""",
+        """(?i)"(access|refresh|token|authToken|api[_-]?key|apikey|password|secret|auth)"\s*:\s*"([^"]+)"""",
     )
 
     fun redact(message: String): String {
