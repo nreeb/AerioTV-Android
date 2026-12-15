@@ -425,11 +425,16 @@ fun MainScaffold(
     val moviesDenied = capsPlaylist?.dispatcharrCanViewVod() == false
     val seriesDenied = capsPlaylist?.dispatcharrCanViewSeries() == false
     val vodSourceOk = activePlaylistVodEnabled && !onDemandState.unsupportedSource
-    val hasMoviesContent = vodSourceOk && !moviesDenied &&
+    // Titles only the media server has keep a tab on screen even without a playlist catalog.
+    val serverTitles by hiltViewModel<com.aeriotv.android.feature.mediaserver.ServerTitlesViewModel>()
+        .has.collectAsStateWithLifecycle()
+    val hasMoviesContent = serverTitles.first || vodSourceOk && !moviesDenied &&
         (onDemandState.hasMovies || onDemandState.isLoading || onDemandState.hasDeferredXtreamContent)
-    val hasSeriesContent = vodSourceOk && !seriesDenied &&
+    val hasSeriesContent = serverTitles.second || vodSourceOk && !seriesDenied &&
         (onDemandState.hasSeries || onDemandState.isLoadingSeries || onDemandState.hasDeferredXtreamContent)
     val stickyTabs = remember(capsPlaylist?.id ?: state.playlist?.id) { mutableSetOf<AppTab>() }
+    val hasDiscover by hiltViewModel<com.aeriotv.android.feature.mediaserver.DiscoverTabViewModel>()
+        .available.collectAsStateWithLifecycle()
     val tabs = run {
         val live = visibleTabs(
             // Phone/tablet: Favorites is a pinned Live TV group, not a tab (Apple parity).
@@ -443,7 +448,12 @@ fun MainScaffold(
         )
         stickyTabs += live
         stickyTabs -= AppTab.Favorites
-        if (!vodSourceOk) { stickyTabs -= AppTab.OnDemand; stickyTabs -= AppTab.Movies; stickyTabs -= AppTab.TVShows }
+        // Titles only the media server has keep their tab when the playlist has no On Demand.
+        if (!vodSourceOk) {
+            stickyTabs -= AppTab.OnDemand
+            if (!serverTitles.first) stickyTabs -= AppTab.Movies
+            if (!serverTitles.second) stickyTabs -= AppTab.TVShows
+        }
         // A DENIED capability verdict is a real state change, not the transient
         // "empty list / still loading" the sticky rule exists to absorb, so it
         // retires the tab even after it has been shown. This is the dvr_access
@@ -452,8 +462,8 @@ fun MainScaffold(
         // pinned for the session once the verdict arrived. Local recordings
         // still win over a server denial.
         if (dvrDenied && !hasLocalDvrContent) stickyTabs -= AppTab.DVR
-        if (moviesDenied) stickyTabs -= AppTab.Movies
-        if (seriesDenied) stickyTabs -= AppTab.TVShows
+        if (moviesDenied && !serverTitles.first) stickyTabs -= AppTab.Movies
+        if (seriesDenied && !serverTitles.second) stickyTabs -= AppTab.TVShows
         if (moviesDenied && seriesDenied) stickyTabs -= AppTab.OnDemand
         visibleTabs(
             hasFavorites = AppTab.Favorites in stickyTabs,
@@ -462,6 +472,7 @@ fun MainScaffold(
             splitVod = splitVod,
             hasMovies = AppTab.Movies in stickyTabs,
             hasSeries = AppTab.TVShows in stickyTabs,
+            hasDiscover = hasDiscover,
         )
     }
     // One line per change of the inputs, so "why is the tab hidden" is provable
@@ -2701,6 +2712,9 @@ private fun MainTabContent(
                     onEpisodeResumeFromStart = onEpisodeResumeFromStart,
                 )
             }
+            AppTab.Discover -> {
+                com.aeriotv.android.feature.mediaserver.DiscoverTabContent()
+            }
             AppTab.OnDemand -> {
     OnDemandTabContent(
                     onMovieClick = { movie -> onMovieClick(movie.uuid) },
@@ -3679,6 +3693,8 @@ private fun SettingsTabContent(
             SettingsSection.Player -> PlayerSettingsScreen(onBack = { nav.pop() })
             SettingsSection.MoviesAndTvShows ->
                 MoviesAndTvShowsSettingsScreen(onBack = { nav.pop() })
+            SettingsSection.MediaServer ->
+                com.aeriotv.android.feature.mediaserver.MediaServerSettingsScreen(onBack = { nav.pop() })
             SettingsSection.Appearance -> AppearanceSettingsScreen(onBack = { nav.pop() })
             SettingsSection.General -> GeneralSettingsScreen(onBack = { nav.pop() })
             SettingsSection.RemoteControl ->
@@ -3823,6 +3839,8 @@ internal fun visibleTabs(
     splitVod: Boolean = false,
     hasMovies: Boolean = hasVod,
     hasSeries: Boolean = hasVod,
+    /** A request server is set up. */
+    hasDiscover: Boolean = false,
 ): List<AppTab> = buildList {
     add(AppTab.LiveTV)
     if (hasFavorites) add(AppTab.Favorites)
@@ -3831,6 +3849,7 @@ internal fun visibleTabs(
         if (hasMovies) add(AppTab.Movies)
         if (hasSeries) add(AppTab.TVShows)
     } else if (hasVod) add(AppTab.OnDemand)
+    if (hasDiscover) add(AppTab.Discover)
     add(AppTab.Settings)
     // AppTab.Search is deliberately NOT a pill: on TV it renders as the
     // floating circle LEFT of Live TV inside TvTopTabBar (Logan 2026-08-06:

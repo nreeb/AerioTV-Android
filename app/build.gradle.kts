@@ -100,6 +100,9 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"$updateSignerSha256\"")
         buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
+        // Plex account services. A build can point them at a local fake for testing.
+        buildConfigField("String", "PLEX_ACCOUNT_URL", "\"https://plex.tv\"")
+        buildConfigField("String", "PLEX_RESOURCES_URL", "\"https://clients.plex.tv\"")
     }
 
     if (hasReleaseSigning) {

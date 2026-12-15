@@ -33,6 +33,8 @@ data class MediaItem(
     val category: String?,
     val movieUuid: String? = null,
     val seriesId: Int? = null,
+    /** A short note on the poster, for a title that can only be requested. */
+    val note: String? = null,
 ) {
     /** Sort/bucket key: quality prefix stripped, case and diacritics folded. */
     val sortKey: String by lazy { foldTitle(stripQualityPrefix(title)) }

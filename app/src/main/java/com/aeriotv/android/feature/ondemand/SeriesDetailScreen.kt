@@ -1,5 +1,9 @@
 package com.aeriotv.android.feature.ondemand
 
+import com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute
+import com.aeriotv.android.feature.mediaserver.PlexRoutes
+import com.aeriotv.android.feature.mediaserver.RequestCopy
+import com.aeriotv.android.feature.mediaserver.ServerCopy
 import com.aeriotv.android.ui.scale.subtext
 import com.aeriotv.android.ui.theme.textAccent
 import android.content.Intent
@@ -34,6 +38,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.QrCode
@@ -132,6 +138,7 @@ fun SeriesDetailScreen(
     viewModel: OnDemandViewModel = hiltViewModel(),
     watchVm: WatchProgressViewModel = hiltViewModel(),
     watchlistVm: com.aeriotv.android.feature.movies.WatchlistViewModel = hiltViewModel(),
+    plexContinue: com.aeriotv.android.feature.mediaserver.PlexContinueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val series = viewModel.seriesById(seriesId)
@@ -391,6 +398,18 @@ fun SeriesDetailScreen(
         onEpisodeClick(ep, fromStart)
     }
 
+    // With a media server connected, its positions for these episodes are read ahead of a play.
+    LaunchedEffect(seriesId, episodes.size) {
+        watchVm.showOpened(
+            seriesId.toString(),
+            episodes.map {
+                com.aeriotv.android.core.media.MediaServerWatch.EpisodeRef(
+                    it.uuid, it.seasonNumber ?: 0, it.episodeNumber ?: 0,
+                )
+            },
+        )
+    }
+
     val toggleWatched: (DispatcharrVODEpisode) -> Unit = { ep ->
         watchVm.setEpisodeWatched(
             videoId = ep.uuid,
@@ -570,6 +589,31 @@ fun SeriesDetailScreen(
                                     onClick = { playEpisode(target.episode, true) },
                                 )
                             }
+                            if (episodeProgress.any { !it.isFinished }) {
+                                TvHeroActionButton(
+                                    title = "Remove from Continue Watching",
+                                    icon = Icons.Filled.Close,
+                                    onClick = {
+                                        episodeProgress.forEach { row ->
+                                            watchVm.delete(row.videoId)
+                                            plexContinue.hide(row.videoId)
+                                        }
+                                        runCatching { firstActionFocus.requestFocus() }
+                                    },
+                                )
+                            }
+                            ServerCopy("s", series.id.toString()) { ratingKey ->
+                                val open = LocalOpenPlexRoute.current
+                                TvHeroActionButton(
+                                    title = "Episodes on Plex",
+                                    icon = Icons.Filled.PlayArrow,
+                                    onClick = { open(PlexRoutes.item(ratingKey)) },
+                                )
+                            }
+                            RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
+                                val open = LocalOpenPlexRoute.current
+                                TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
+                            }
                             if (versionOptions.size > 1) {
                                 TvHeroActionButton(
                                     title = "Version: ${selectedVersion?.label ?: "Auto"}",
@@ -605,8 +649,25 @@ fun SeriesDetailScreen(
                     }
                 }
                 if (!isTv) {
+                item {
+                    ServerCopy("s", series.id.toString()) { ratingKey ->
+                        val open = LocalOpenPlexRoute.current
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { open(PlexRoutes.item(ratingKey)) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        ) { Text("Episodes on Plex") }
+                    }
+                    RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
+                        val open = LocalOpenPlexRoute.current
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { open(route) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        ) { Text(label) }
+                    }
+                }
                     item {
                         SeriesInfoSection(
+                            watching = episodeProgress.isNotEmpty(),
                             series = series,
                             info = info,
                             tmdbDetails = tmdb,
@@ -1086,6 +1147,8 @@ private fun SeriesInfoSection(
     cachedOverview: String? = null,
     isTv: Boolean,
     castPhotosVisible: Boolean,
+    /** The viewer has started this show; only then is its next episode date worth a line. */
+    watching: Boolean = false,
     // Non-null only when there is more than one provider copy to pick from
     // (Dispatcharr Direct Connect); renders the "Version: {label}" pill.
     versionLabel: String? = null,
@@ -1128,6 +1191,11 @@ private fun SeriesInfoSection(
             .padding(horizontal = if (isTv) TV_DETAIL_INSET else 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (watching) {
+            com.aeriotv.android.feature.mediaserver.NextEpisodeNote(
+                info?.tmdbId ?: series.tmdbId, series.displayName, series.year,
+            )
+        }
         if (!plot.isNullOrBlank()) {
             if (isTv) {
                 // No cap on TV: series plots can run long with episode

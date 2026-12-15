@@ -1,5 +1,9 @@
 package com.aeriotv.android.feature.ondemand
 
+import com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute
+import com.aeriotv.android.feature.mediaserver.PlexRoutes
+import com.aeriotv.android.feature.mediaserver.RequestCopy
+import com.aeriotv.android.feature.mediaserver.ServerCopy
 import com.aeriotv.android.ui.scale.subtext
 import com.aeriotv.android.ui.theme.textAccent
 import android.content.Intent
@@ -32,6 +36,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.QrCode
@@ -122,6 +128,7 @@ fun MovieDetailScreen(
     viewModel: OnDemandViewModel = hiltViewModel(),
     watchVm: WatchProgressViewModel = hiltViewModel(),
     watchlistVm: com.aeriotv.android.feature.movies.WatchlistViewModel = hiltViewModel(),
+    plexContinue: com.aeriotv.android.feature.mediaserver.PlexContinueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movie = viewModel.movieByUuid(movieUuid)
@@ -142,6 +149,8 @@ fun MovieDetailScreen(
         !it.isFinished && it.positionMs > 0L &&
             (it.durationMs <= 0L || it.positionMs < it.durationMs - 5 * 60_000L)
     } == true
+    val plexEntryIds by plexContinue.entryIds.collectAsStateWithLifecycle()
+    val onContinueRow = hasResume || movieUuid in plexEntryIds
     val info = movie?.id?.let { state.movieProviderInfo[it] }
 
     LaunchedEffect(movie?.id) {
@@ -399,6 +408,29 @@ fun MovieDetailScreen(
                                     onClick = { onPlay(true) },
                                 )
                             }
+                            if (onContinueRow) {
+                                TvHeroActionButton(
+                                    title = "Remove from Continue Watching",
+                                    icon = Icons.Filled.Close,
+                                    onClick = {
+                                        watchVm.delete(movieUuid)
+                                        plexContinue.hide(movieUuid)
+                                        runCatching { playFocus.requestFocus() }
+                                    },
+                                )
+                            }
+                            ServerCopy("m", movie.uuid) { ratingKey ->
+                                val open = LocalOpenPlexRoute.current
+                                TvHeroActionButton(
+                                    title = "Play from Plex",
+                                    icon = Icons.Filled.PlayArrow,
+                                    onClick = { open(PlexRoutes.play(ratingKey)) },
+                                )
+                            }
+                            RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
+                                val open = LocalOpenPlexRoute.current
+                                TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
+                            }
                             if (versionOptions.size > 1) {
                                 TvHeroActionButton(
                                     title = "Version: ${selectedVersion?.label ?: "Auto"}",
@@ -452,6 +484,22 @@ fun MovieDetailScreen(
                     }
                 }
                 if (!isTv) {
+                item {
+                    ServerCopy("m", movie.uuid) { ratingKey ->
+                        val open = LocalOpenPlexRoute.current
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { open(PlexRoutes.play(ratingKey)) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        ) { Text("Play from Plex") }
+                    }
+                    RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
+                        val open = LocalOpenPlexRoute.current
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { open(route) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        ) { Text(label) }
+                    }
+                }
                 item {
                     InfoSection(
                         movie = movie,

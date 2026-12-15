@@ -1,0 +1,293 @@
+package com.aeriotv.android.core.media
+
+import android.util.Log
+import androidx.room.withTransaction
+import com.aeriotv.android.core.data.db.AerioDatabase
+import com.aeriotv.android.core.data.db.dao.MediaServerDao
+import com.aeriotv.android.core.data.db.dao.VodMatchRow
+import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
+import com.aeriotv.android.core.data.db.entity.MediaServerLinkEntity
+import com.aeriotv.android.core.data.db.entity.VodTitleEntity
+import com.aeriotv.android.core.data.vod.VodCatalogStore
+import com.aeriotv.android.core.data.vod.normalizeVodTitle
+import com.aeriotv.android.core.media.match.MatchTitle
+import com.aeriotv.android.core.media.match.TitleMatcher
+import com.aeriotv.android.core.media.plex.PlexItem
+import com.aeriotv.android.core.media.plex.PlexLibraryType
+import com.aeriotv.android.feature.movies.MediaItem
+import com.aeriotv.android.feature.movies.cleanArtTitle
+import com.aeriotv.android.feature.movies.tmdbArtKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Puts the media server's movies and shows into the Movies and TV Shows library. A title the
+ * playlist also has stays one row, linked to the server copy. Matching happens here, never while
+ * a screen is drawn. With nothing signed in this makes no request and no query.
+ */
+@Singleton
+class MediaServerLibrary @Inject constructor(
+    private val repository: MediaServerRepository,
+    private val db: AerioDatabase,
+    private val dao: MediaServerDao,
+    private val catalog: VodCatalogStore,
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lock = Mutex()
+    private val playlist = MutableStateFlow<String?>(null)
+    private val _revision = MutableStateFlow(0)
+    private var watcher: Job? = null
+    @Volatile private var lastAttemptMs = 0L
+    private var serverId: String? = null
+    /** What the last matching was done for; the same again needs no matching. */
+    private var matchedIdentity: Long? = null
+    private var matchedPlaylist: String? = null
+
+    /** A server is picked. False costs callers nothing: no query and no request. */
+    @Volatile var connected = false
+        private set
+
+    /** True while a server is picked, whether or not a playlist has On Demand. */
+    val serverConnected: kotlinx.coroutines.flow.Flow<Boolean> =
+        repository.store.plex.map { it?.server != null }.distinctUntilChanged()
+
+    /**
+     * The key the server's titles are kept under when the playlist has no catalog of its own
+     * (no On Demand, denied, or none), so the tabs still have a library to read.
+     */
+    val standaloneKey: String get() = STANDALONE_KEY
+
+    /** Rises when the library's rows changed and the grids should read them again. */
+    val revision: StateFlow<Int> = _revision.asStateFlow()
+
+    /** Follow the server for [playlistKey]'s library, from now until the app closes. */
+    @Synchronized
+    fun attach(playlistKey: String) {
+        playlist.value = playlistKey
+        if (watcher != null) return
+        watcher = scope.launch {
+            val chosen = repository.store.plex
+                .map { setup -> setup?.server?.let { it.id to setup.libraryKeys } }
+                .distinctUntilChanged()
+            var first = true
+            combine(chosen, playlist.filterNotNull()) { server, key -> server?.let { it to key } }
+                .collectLatest { pair ->
+                    connected = pair != null
+                    val (server, key) = pair ?: return@collectLatest
+                    // Another server's titles cannot be opened on this one.
+                    if (serverId != null && serverId != server.first) clear()
+                    serverId = server.first
+                    // Out of the way of the launch work; a change made in settings is immediate.
+                    if (first) delay(START_DELAY_MS)
+                    first = false
+                    refresh(key)
+                }
+        }
+    }
+
+    /** Ask the server again if the last answer is old, so watching elsewhere shows up. */
+    fun refreshIfStale() {
+        val key = playlist.value ?: return
+        if (!connected || lastAttemptMs == 0L || System.currentTimeMillis() - lastAttemptMs < STALE_MS) return
+        scope.launch { refresh(key) }
+    }
+
+    /** Something should have arrived: read the libraries again, unless that was just done. */
+    suspend fun refreshNow(playlistKey: String) {
+        if (System.currentTimeMillis() - lastAttemptMs >= RECHECK_MS) refresh(playlistKey)
+    }
+
+    /** After the playlist changed: match again against what was already read from the server. */
+    fun rematch(playlistKey: String) {
+        if (!connected) return
+        matchedIdentity = null
+        scope.launch { lock.withLock { runCatching { write(playlistKey) } } }
+    }
+
+    suspend fun refresh(playlistKey: String) = lock.withLock {
+        runCatching {
+            lastAttemptMs = System.currentTimeMillis()
+            val items = fetch() ?: return@runCatching
+            db.withTransaction {
+                dao.clearItems()
+                items.chunked(CHUNK).forEach { dao.insertItems(it) }
+            }
+            // Only watching progress moved: the links and rows already match what the server has.
+            val identity = LibraryIdentity.of(items)
+            if (identity == matchedIdentity && playlistKey == matchedPlaylist) return@runCatching
+            write(playlistKey)
+            matchedIdentity = identity
+            matchedPlaylist = playlistKey
+        }.onFailure { Log.w(TAG, "library sync failed: ${it.javaClass.simpleName}") }
+        Unit
+    }
+
+    /** Signed out: every server row and link goes. */
+    suspend fun clear() = lock.withLock {
+        withContext(Dispatchers.IO) {
+            db.withTransaction {
+                dao.clearItems()
+                dao.clearLinks()
+                dao.clearServerRows()
+            }
+        }
+        lastAttemptMs = 0L
+        matchedIdentity = null
+        publish()
+    }
+
+    /** The server's copy of a playlist title, or null. One indexed read. */
+    suspend fun ratingKeyFor(kind: String, itemKey: String): String? = withContext(Dispatchers.IO) {
+        val key = playlist.value?.takeIf { connected } ?: return@withContext null
+        dao.linkedRatingKey(key, kind, itemKey)
+    }
+
+    /** Where a TMDB title can be played from here: the playlist's item and the server's. */
+    suspend fun copiesOf(kind: String, tmdbId: Int): Copies = withContext(Dispatchers.IO) {
+        val id = tmdbId.toString()
+        Copies(
+            playlistItemKey = playlist.value?.let { dao.playlistByTmdb(it, kind, listOf(id)).firstOrNull()?.itemKey },
+            // Not gated on [connected]: a link can open a title before any tab has attached the
+            // library, and sign-out leaves no server rows to find.
+            serverRatingKey = dao.serverRatingKeyByTmdb(kind, id),
+        )
+    }
+
+    data class Copies(val playlistItemKey: String?, val serverRatingKey: String?) {
+        val playable: Boolean get() = playlistItemKey != null || serverRatingKey != null
+    }
+
+    /** Titles only the server has whose name contains [query], for the tabs' search field. */
+    suspend fun search(kind: String, query: String): List<MediaItem> = withContext(Dispatchers.IO) {
+        val key = playlist.value?.takeIf { connected } ?: return@withContext emptyList()
+        val escaped = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        if (escaped.isEmpty()) return@withContext emptyList()
+        dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT).map { row ->
+            val movie = kind == VodCatalogStore.KIND_MOVIE
+            MediaItem(
+                key = "$kind:${row.itemKey}", title = row.title, year = row.year, rating = null,
+                posterUrl = row.posterUrl, category = null,
+                movieUuid = row.itemKey.takeIf { movie },
+                seriesId = if (movie) null else row.itemKey.toIntOrNull(),
+            )
+        }
+    }
+
+    /** Everything in the chosen libraries, or null if any page failed: a partial list would delete titles. */
+    private suspend fun fetch(): List<MediaServerItemEntity>? {
+        val session = repository.session() ?: return null
+        val wanted = session.setup.libraryKeys
+        val libraries = session.client.libraries(session.link, session.token) ?: return null
+        val out = ArrayList<MediaServerItemEntity>()
+        for (library in libraries) {
+            if (wanted != null && library.key !in wanted) continue
+            val kind = if (library.type == PlexLibraryType.MOVIE) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
+            var start = 0
+            while (true) {
+                val page = session.client.libraryPage(session.link, session.token, library.key, start, PAGE) ?: return null
+                page.items.forEach { out += it.entity(kind) }
+                start += PAGE
+                if (page.items.isEmpty() || start >= page.totalSize) break
+            }
+        }
+        return out
+    }
+
+    private fun PlexItem.entity(kind: String) = MediaServerItemEntity(
+        ratingKey = ratingKey, kind = kind, title = title, year = year, tmdbId = tmdbId, thumb = thumb,
+        durationMs = durationMs, viewOffsetMs = viewOffsetMs, viewCount = viewCount, lastViewedAt = lastViewedAt,
+    )
+
+    private suspend fun write(playlistKey: String) {
+        var changed = false
+        for (kind in listOf(VodCatalogStore.KIND_MOVIE, VodCatalogStore.KIND_SERIES)) {
+            val items = dao.items(kind)
+            val server = items.map { MatchTitle(it.ratingKey, it.tmdbId, cleanArtTitle(it.title), it.year) }
+            val candidates = LinkedHashMap<String, VodMatchRow>()
+            server.mapNotNull { it.tmdbId }.distinct().chunked(VodCatalogStore.MAX_BIND)
+                .forEach { ids -> dao.playlistByTmdb(playlistKey, kind, ids).forEach { candidates[it.itemKey] = it } }
+            server.map { it.cleanTitle }.filter { it.isNotEmpty() }.distinct().chunked(VodCatalogStore.MAX_BIND)
+                .forEach { titles -> dao.playlistByTitle(playlistKey, kind, titles).forEach { candidates[it.itemKey] = it } }
+            val result = TitleMatcher.match(
+                server,
+                candidates.values.map { MatchTitle(it.itemKey, it.tmdbId?.ifBlank { null }, it.cleanTitle, it.year) },
+            )
+            val byKey = items.associateBy { it.ratingKey }
+            val rows = result.serverOnly.mapNotNull { byKey[it]?.row(playlistKey, kind) }
+            db.withTransaction {
+                dao.deleteLinks(playlistKey, kind)
+                result.links.map { (itemKey, ratingKey) -> MediaServerLinkEntity(playlistKey, kind, itemKey, ratingKey) }
+                    .chunked(CHUNK).forEach { dao.insertLinks(it) }
+                val keep = rows.mapTo(HashSet()) { it.itemKey }
+                val old = dao.serverRowKeys(playlistKey, kind)
+                old.filterNot { it in keep }.chunked(VodCatalogStore.MAX_BIND)
+                    .forEach { dao.deleteRows(playlistKey, kind, it); changed = true }
+                for (r in rows) {
+                    // Updated in place so a row keeps its id and the grid keeps its place.
+                    val updated = dao.updateServerRow(
+                        playlistKey, kind, r.itemKey, r.title, r.sortKey, r.bucket, r.year, r.posterUrl,
+                        r.tmdbId, r.cleanTitle, r.normTitle, r.artKey,
+                    )
+                    if (updated == 0) {
+                        dao.insertServerRow(r)
+                        changed = true
+                    }
+                }
+            }
+        }
+        if (changed) publish()
+        Log.i(TAG, "library synced, rows changed=$changed")
+    }
+
+    private fun MediaServerItemEntity.row(playlistKey: String, kind: String): VodTitleEntity? {
+        val movie = kind == VodCatalogStore.KIND_MOVIE
+        val itemKey = if (movie) ServerKeys.movieId(ratingKey) else ServerKeys.seriesId(ratingKey)?.toString() ?: return null
+        val item = MediaItem(
+            key = "$kind:$itemKey", title = title, year = year, rating = null,
+            posterUrl = thumb?.let(ServerKeys::poster), category = null,
+        )
+        return VodTitleEntity(
+            playlistKey = playlistKey, kind = kind, itemKey = itemKey, title = title,
+            sortKey = item.sortKey, bucket = item.bucket.toString(), year = year,
+            rating = null, ratingValue = null, posterUrl = item.posterUrl, category = null, tmdbId = tmdbId,
+            normTitle = normalizeVodTitle(title), cleanTitle = cleanArtTitle(title),
+            artKey = tmdbArtKey(title, movie),
+            // No playlist payload: the lookups that decode one skip these rows.
+            payload = "", generation = MediaServerDao.SERVER_GENERATION,
+        )
+    }
+
+    private fun publish() {
+        catalog.clearRowCache()
+        _revision.value++
+    }
+
+    private companion object {
+        const val TAG = "MediaServerLibrary"
+        const val STANDALONE_KEY = "media-server"
+        const val PAGE = 200
+        const val CHUNK = 500
+        const val SEARCH_LIMIT = 100
+        const val START_DELAY_MS = 8_000L
+        const val STALE_MS = 15 * 60_000L
+        const val RECHECK_MS = 2 * 60_000L
+    }
+}
