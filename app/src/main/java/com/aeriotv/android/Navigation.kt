@@ -1678,7 +1678,10 @@ fun AerioTVNavHost(
                     // Media center hero: Resume / Play go straight to the player
                     // (Apple parity); the player seeks to the saved position.
                     onPlayMovie = { videoId ->
-                        if (companionTvName != null) {
+                        val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
+                        if (plexKey != null) {
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                        } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = false)
                             toastPlayingOnTv()
                         } else {

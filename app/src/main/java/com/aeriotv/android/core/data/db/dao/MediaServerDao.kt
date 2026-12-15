@@ -91,9 +91,36 @@ interface MediaServerDao {
     @Query("SELECT ratingKey FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId LIMIT 1")
     suspend fun serverRatingKeyByTmdb(kind: String, tmdbId: String): String?
 
+    /**
+     * Movies the server has partly watched, newest first, each with the playlist title it matches
+     * when there is one. Shown in Continue Watching beside what was started in this app.
+     */
+    @Query(
+        "SELECT i.ratingKey AS ratingKey, i.title AS title, i.year AS year, i.tmdbId AS tmdbId, " +
+            "i.thumb AS thumb, i.durationMs AS durationMs, i.viewOffsetMs AS viewOffsetMs, " +
+            "i.lastViewedAt AS lastViewedAt, " +
+            "(SELECT l.itemKey FROM media_server_link l WHERE l.ratingKey = i.ratingKey AND l.kind = i.kind LIMIT 1) AS linkedItemKey " +
+            "FROM media_server_item i WHERE i.kind = :kind AND i.viewOffsetMs > 0 " +
+            "AND (i.durationMs <= 0 OR i.viewOffsetMs < i.durationMs - 300000) " +
+            "ORDER BY i.lastViewedAt DESC LIMIT :limit",
+    )
+    fun observeStarted(kind: String, limit: Int): kotlinx.coroutines.flow.Flow<List<ServerStartedRow>>
+
     /** When the server last saw a title watched, in seconds; null when the server lacks it. */
     @Query("SELECT lastViewedAt FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId ORDER BY lastViewedAt DESC LIMIT 1")
     suspend fun serverViewedAt(kind: String, tmdbId: String): Long?
+
+    data class ServerStartedRow(
+        val ratingKey: String,
+        val title: String,
+        val year: Int?,
+        val tmdbId: String?,
+        val thumb: String?,
+        val durationMs: Long,
+        val viewOffsetMs: Long,
+        val lastViewedAt: Long,
+        val linkedItemKey: String?,
+    )
 
     companion object {
         /** Long.MAX_VALUE, as a literal SQL can use. */

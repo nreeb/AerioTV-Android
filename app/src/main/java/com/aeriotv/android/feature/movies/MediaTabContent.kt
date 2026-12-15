@@ -131,7 +131,10 @@ fun MediaTabContent(
     // collector) on every rebuild of the tab (perf 2026-10-03).
     val recentFlow = remember(watchVm) { watchVm.observeRecent(40) }
     val recentProgress by recentFlow.collectAsStateWithLifecycle(initialValue = emptyList())
-    val heroPages: List<MediaHeroPage> = remember(recentProgress, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
+    // Movies the media server has partly watched join the row. Empty when none is connected.
+    val plexStarted by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.PlexContinueViewModel>()
+        .movies.collectAsStateWithLifecycle()
+    val heroPages: List<MediaHeroPage> = remember(recentProgress, plexStarted, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
         val rows = recentProgress.filter { r ->
             r.positionMs > 0L && !r.isFinished && (r.durationMs <= 0L || r.positionMs < r.durationMs - 5 * 60_000L)
         }
@@ -150,7 +153,24 @@ fun MediaTabContent(
                         posterUrl = r.posterUrl, category = null, movieUuid = r.videoId),
                     tmdbId = m?.tmdbId, isMovie = true, plot = m?.plot,
                 )
-            }.filter { it.item?.key !in hiddenTitles }.take(12)
+            }.filter { it.item?.key !in hiddenTitles }.let { local ->
+                val listed = local.mapNotNull { it.item?.movieUuid }.toSet()
+                val fromServer = com.aeriotv.android.core.media.state.PlexContinue.choose(plexStarted, listed).mapNotNull { p ->
+                    val m = if (p.onlyOnServer) null else viewModel.movieByUuid(p.movieId)
+                    val id = if (p.onlyOnServer || m != null) p.movieId else com.aeriotv.android.core.media.ServerKeys.movieId(p.row.ratingKey)
+                    val poster = p.row.thumb?.let(com.aeriotv.android.core.media.ServerKeys::poster)
+                    MediaHeroPage(
+                        key = "cw:$id", title = m?.let { displayTitle(it.displayName, it.year) } ?: displayTitle(p.row.title, null),
+                        artUrl = m?.posterUrl ?: poster, year = m?.year ?: p.row.year, season = null, episode = null,
+                        durationSecs = m?.durationSeconds ?: (p.row.durationMs / 1000L).toInt().takeIf { it > 0 },
+                        genre = m?.genre, rating = m?.rating, positionMs = p.row.viewOffsetMs, durationMs = p.row.durationMs,
+                        item = m?.toMediaItem() ?: MediaItem(key = "m:$id", title = p.row.title, year = p.row.year, rating = null,
+                            posterUrl = poster, category = null, movieUuid = id),
+                        tmdbId = m?.tmdbId ?: p.row.tmdbId, isMovie = true, plot = m?.plot,
+                    )
+                }.filter { it.item?.key !in hiddenTitles }
+                (local + fromServer).distinctBy { it.key }.take(12)
+            }
         } else {
             rows.filter { it.vodType == "episode" && it.seriesId != null }
                 .distinctBy { it.seriesId }
@@ -172,14 +192,15 @@ fun MediaTabContent(
     // Watching progress rows themselves, before the library resolves them.
     // A row the user removes leaves this set at once, so the held hero
     // cannot outlive it (removal is a user action, not a load transition).
-    val progressKeys: Set<String> = remember(recentProgress, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
+    val progressKeys: Set<String> = remember(recentProgress, plexStarted, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
         val rows = recentProgress.filter { r ->
             r.positionMs > 0L && !r.isFinished && (r.durationMs <= 0L || r.positionMs < r.durationMs - 5 * 60_000L)
         }
         if (kind == MediaKind.Movies) {
             rows.filter { it.vodType == "movie" }
                 .filterNot { r -> (viewModel.movieByUuid(r.videoId)?.toMediaItem()?.key ?: ("m:" + r.videoId)) in hiddenTitles }
-                .map { "cw:" + it.videoId }.toSet()
+                .map { "cw:" + it.videoId }.toSet() +
+                heroPages.map { it.key }.filter { it.startsWith("cw:plex:") }
         } else {
             rows.filter { it.vodType == "episode" && it.seriesId != null }
                 .distinctBy { it.seriesId }
