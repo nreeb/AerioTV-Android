@@ -1297,6 +1297,15 @@ fun VODPlayerScreen(
                                     errorReconnecting = false
                                     return
                                 }
+                                // The screen that owns the stream may have its own fix
+                                // (Plex: ask the server for a playable copy, or explain).
+                                StreamFixes.handle(streamUrl, error, this@apply)?.let { line ->
+                                    if (line.isNotEmpty()) {
+                                        playbackErrorMessage = line
+                                        errorReconnecting = false
+                                    }
+                                    return
+                                }
                                 // Catch-up (task #136): a provider that flags
                                 // tv_archive but serves no archive answers the
                                 // timeshift URL with 404 "Catch-up not

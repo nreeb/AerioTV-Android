@@ -103,6 +103,18 @@ class PlexClient(
     /** Address of the original file. Send [playbackHeaders] with it. */
     fun playbackUrl(link: PlexLink, partKey: String): String = link.connection.uri + partKey
 
+    /**
+     * A stream Plex prepares for this device when the original file cannot play here. Direct
+     * stream is on, so Plex keeps video and audio it can and converts only the rest. Send
+     * [playbackHeaders] with it; the token is never in the address.
+     */
+    fun transcodeUrl(link: PlexLink, ratingKey: String, session: String): String =
+        "${link.connection.uri}/video/:/transcode/universal/start.m3u8?hasMDE=1" +
+            "&path=${encode("/library/metadata/$ratingKey")}&mediaIndex=0&partIndex=0&protocol=hls" +
+            "&fastSeek=1&directPlay=0&directStream=1&videoQuality=100&maxVideoBitrate=20000" +
+            "&session=${encode(session)}&X-Plex-Platform=Android&X-Plex-Product=$PRODUCT" +
+            "&X-Plex-Client-Identifier=${encode(clientId)}"
+
     /** Address of a poster scaled by the server, so a grid does not download full-size art. */
     fun posterUrl(link: PlexLink, thumb: String, width: Int): String =
         "${link.connection.uri}/photo/:/transcode?width=$width&height=${width * 3 / 2}&minSize=1&url=${encode(thumb)}"

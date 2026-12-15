@@ -153,6 +153,7 @@ class PlexPlayViewModel @Inject constructor(
     private val ratingKey: String = savedState.get<String>(PlexRoutes.KEY).orEmpty()
     private val _state = MutableStateFlow(PlexPlayState())
     val state = _state.asStateFlow()
+    private var registered: String? = null
 
     init {
         viewModelScope.launch {
@@ -160,8 +161,24 @@ class PlexPlayViewModel @Inject constructor(
             val item = session?.client?.item(session.link, session.token, ratingKey)
             val part = item?.partKey
             _state.value = if (session != null && item != null && part != null) {
+                val original = session.client.playbackUrl(session.link, part)
+                val route = com.aeriotv.android.core.media.plex.PlexAccess.route(session.link.connection)
+                val transcoding = java.util.concurrent.atomic.AtomicBoolean(false)
+                registered = original
+                com.aeriotv.android.feature.player.StreamFixes.register(original) { code, status ->
+                    when (val fix = com.aeriotv.android.core.media.plex.PlexPlayback.fixFor(code, status, route, transcoding.get())) {
+                        com.aeriotv.android.core.media.plex.PlexFix.UseTranscode -> {
+                            transcoding.set(true)
+                            com.aeriotv.android.feature.player.PlayerFix.Alternate(
+                                session.client.transcodeUrl(session.link, ratingKey, java.util.UUID.randomUUID().toString()),
+                            )
+                        }
+                        is com.aeriotv.android.core.media.plex.PlexFix.Explain -> com.aeriotv.android.feature.player.PlayerFix.Say(fix.text)
+                        null -> null
+                    }
+                }
                 PlexPlayState(
-                    url = session.client.playbackUrl(session.link, part),
+                    url = original,
                     headers = session.client.playbackHeaders(session.token),
                     title = item.title,
                     videoId = watch.opening(ratingKey, item.viewOffsetMs, item.durationMs),
@@ -170,5 +187,9 @@ class PlexPlayViewModel @Inject constructor(
                 PlexPlayState(error = if (item == null) UNREACHABLE else "Plex has no file to play for this title.")
             }
         }
+    }
+
+    override fun onCleared() {
+        registered?.let(com.aeriotv.android.feature.player.StreamFixes::unregister)
     }
 }

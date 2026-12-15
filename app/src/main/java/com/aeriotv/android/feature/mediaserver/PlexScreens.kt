@@ -169,6 +169,8 @@ fun PlexDetailScreen(onPlay: (PlexItem) -> Unit, viewModel: PlexDetailViewModel 
     ) {
         Message(state.error, state.loading)
         val item = state.item ?: return@Column
+        // A show opens on the episode to watch next: the one part way through, else the next unwatched.
+        val next = remember(state.episodes) { com.aeriotv.android.core.media.plex.PlexNextEpisode.pick(state.episodes) }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Poster(state.poster, Modifier.width(if (isTv) 140.dp else 100.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,6 +185,12 @@ fun PlexDetailScreen(onPlay: (PlexItem) -> Unit, viewModel: PlexDetailViewModel 
                         modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
                     ) { Text("Play") }
                 }
+                next?.takeIf { item.type == PlexItemType.SHOW }?.let { (episode, resuming) ->
+                    Button(
+                        onClick = { lastPlayed = episode.ratingKey; onPlay(episode) },
+                        modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
+                    ) { Text("${if (resuming) "Resume" else "Play"} S${episode.season ?: 0} E${episode.episode ?: 0}") }
+                }
             }
         }
         LazyColumn(contentPadding = PaddingValues(vertical = 12.dp)) {
@@ -193,7 +201,7 @@ fun PlexDetailScreen(onPlay: (PlexItem) -> Unit, viewModel: PlexDetailViewModel 
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(
-                            if (episode.ratingKey == (lastPlayed ?: state.episodes.first().ratingKey)) {
+                            if (next == null && episode.ratingKey == (lastPlayed ?: state.episodes.first().ratingKey)) {
                                 Modifier.focusRequester(firstAction)
                             } else {
                                 Modifier
