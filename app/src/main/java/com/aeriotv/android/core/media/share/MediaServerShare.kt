@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.MediaServerRepository
-import com.aeriotv.android.core.media.requests.RequestStore
 import com.aeriotv.android.core.media.seerr.SeerrRepository
 import com.aeriotv.android.core.preferences.AppPreferences
 import com.aeriotv.android.core.sync.DriveSyncWorker
@@ -38,7 +37,6 @@ class MediaServerShare @Inject constructor(
     private val plex: MediaServerRepository,
     private val library: MediaServerLibrary,
     private val seerr: SeerrRepository,
-    private val requests: RequestStore,
     private val preferences: AppPreferences,
 ) {
     private val lock = Mutex()
@@ -82,8 +80,6 @@ class MediaServerShare @Inject constructor(
 
     suspend fun seerrRemoved() = record(SharedSetup.SEERR, SharedSetup.removed(now()))
 
-    suspend fun flagChanged(part: String, on: Boolean) = record(part, SharedSetup.flag(on, now()))
-
     private suspend fun record(part: String, value: JsonObject) {
         lock.withLock { save(SharedSetup.with(current(), part, value)) }
         // Dispatcharr Sync watches the document; Google Drive is told.
@@ -115,10 +111,8 @@ class MediaServerShare @Inject constructor(
         runCatching {
             if (SharedSetup.PLEX in parts) applyPlex(doc)
             if (SharedSetup.SEERR in parts) applySeerr(doc)
-            if (SharedSetup.NOTIFY in parts) SharedSetup.flagOf(doc, SharedSetup.NOTIFY)?.let { requests.setNotify(it) }
-            if (SharedSetup.PLAYLIST_WATCH in parts) {
-                SharedSetup.flagOf(doc, SharedSetup.PLAYLIST_WATCH)?.let { plex.store.setReportsPlaylistWatch(it) }
-            }
+            // "Notify Me When Ready" and playlist reporting stay per device: a document from an
+            // older build may still carry them, and they are kept but not applied.
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
             Log.w(TAG, "shared setup not applied: ${it.javaClass.simpleName}")

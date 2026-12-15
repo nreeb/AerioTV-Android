@@ -129,10 +129,7 @@ class MediaServerViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setPlaylistWatch(enabled: Boolean) {
-        viewModelScope.launch {
-            repository.store.setReportsPlaylistWatch(enabled)
-            share.flagChanged(SharedSetup.PLAYLIST_WATCH, enabled)
-        }
+        viewModelScope.launch { repository.store.setReportsPlaylistWatch(enabled) }
     }
 
     fun signOut() {

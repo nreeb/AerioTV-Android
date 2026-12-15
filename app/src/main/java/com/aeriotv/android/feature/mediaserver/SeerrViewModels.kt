@@ -5,7 +5,6 @@ import com.aeriotv.android.core.media.requests.RequestStore
 import com.aeriotv.android.core.media.requests.RequestWatcher
 import com.aeriotv.android.core.media.requests.requestKey
 import com.aeriotv.android.core.media.share.MediaServerShare
-import com.aeriotv.android.core.media.share.SharedSetup
 import kotlinx.coroutines.flow.map
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -44,7 +43,6 @@ class SeerrSettingsViewModel @Inject constructor(
 
     fun setNotify(on: Boolean) {
         watcher.setNotify(on)
-        viewModelScope.launch { share.flagChanged(SharedSetup.NOTIFY, on) }
     }
 
     val setup = repository.store.setup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

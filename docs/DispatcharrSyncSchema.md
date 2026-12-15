@@ -710,10 +710,11 @@ Row: `[userId:int, username:string, displayName:string(max 40 B), pinType:"none"
 ### 4.14 mediaServers (Media Server Integration)
 ```json
 {"plex":{"serverId":"0a1b2c","serverName":"Home","libraries":["1","2"],"changedAt":1761700000},
- "seerr":{"url":"https://requests.example.com","changedAt":1761700100},
- "notifyReady":{"on":false,"changedAt":1761700200},
- "playlistWatch":{"on":true,"changedAt":1761700300}}
+ "seerr":{"url":"https://requests.example.com","changedAt":1761700100}}
 ```
+- "Notify Me When Ready" and playlist reporting are per device and are not part of this category. A
+  copy written by an earlier build may still hold them as `notifyReady` and `playlistWatch`; they
+  are kept like any unknown part and not applied.
 - For any platform that adds the feature. A client without it keeps the category as it keeps any
   category it does not know.
 - No tokens, passwords or sessions. A second device shows "Sign in to finish" and takes one Plex
