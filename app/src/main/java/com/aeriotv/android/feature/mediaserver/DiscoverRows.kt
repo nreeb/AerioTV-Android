@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -104,24 +103,17 @@ internal fun PhoneRow(row: DiscoverRow, open: (String) -> Unit) {
             items(row.items, key = SeerrTitle::tmdbId) { title ->
                 Column(Modifier.width(110.dp)) {
                     MediaPosterCard(
-                        item = title.asMediaItem(),
+                        item = title.asMediaItem(row.notes[title.tmdbId]),
                         onClick = { open(SeerrRoutes.title(title)) },
                         modifier = Modifier.width(110.dp),
                     )
-                    row.notes[title.tmdbId]?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
         }
     }
 }
 
-private fun SeerrTitle.asMediaItem() = MediaItem(
+private fun SeerrTitle.asMediaItem(note: String? = null) = MediaItem(
     key = "seerr:$tmdbId", title = title, year = year, rating = null,
-    posterUrl = seerrPosterUrl(posterPath), category = null,
+    posterUrl = seerrPosterUrl(posterPath), category = null, note = note,
 )

@@ -149,7 +149,10 @@ class DiscoverViewModel @Inject constructor(
     private inline fun publish(movies: Boolean, page: (SeerrList) -> com.aeriotv.android.core.media.seerr.SeerrPage?) {
         val rows = discoverLists(movies).mapNotNull { (title, list) ->
             val items = page(list)?.items.orEmpty().filter { it.isMovie == movies }.distinctBy { it.tmdbId }
-            if (items.isEmpty()) null else DiscoverRow(title, items)
+            if (items.isEmpty()) null else DiscoverRow(
+                title, items,
+                notes = items.mapNotNull { t -> DiscoverBadge.of(t.status, t.download)?.let { t.tmdbId to it } }.toMap(),
+            )
         }
         if (rows.isNotEmpty()) _rows.update { it + (movies to rows) }
     }
