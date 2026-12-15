@@ -473,7 +473,7 @@ fun MediaTabContent(
             onPrimary = play,
             onPlayFromStart = playFromStart,
             onDetails = { page.item?.movieUuid?.let { u -> viewModel.noteMovieTitle(u, page.title); onMovieClick(u) } ?: page.item?.seriesId?.let(onSeriesClick) },
-            onRemove = { watchVm.delete(videoId) },
+            onRemove = { watchVm.delete(videoId); plexContinue.hide(videoId) },
             isOnWatchlist = page.item?.key in watchlistKeys,
             onToggleWatchlist = page.item?.let { item -> { watchlistVm.toggle(item) } },
             isHidden = page.item?.key in hiddenTitles,
@@ -578,7 +578,7 @@ fun MediaTabContent(
             extraShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(discover, openServerScreen),
             watchlistKeys = watchlistKeys, onToggleWatchlist = { watchlistVm.toggle(it) }, onRemoveWatchlist = { watchlistVm.remove(it) },
             hiddenKeys = hiddenTitles, onToggleHidden = { viewModel.toggleHidden(it.key) },
-            onRemoveProgress = { watchVm.delete(it) },
+            onRemoveProgress = { watchVm.delete(it); plexContinue.hide(it) },
             onPlay = { videoId, title ->
                 if (kind == MediaKind.Movies) { viewModel.noteMovieTitle(videoId, title); onPlayMovie(videoId) } else onEpisodeResume(videoId)
             },
