@@ -182,6 +182,9 @@ fun PlexDetailScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
                 item.year?.let { Text(it.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (item.type == PlexItemType.SHOW && state.episodes.any { it.viewCount > 0 || it.viewOffsetMs > 0 }) {
+                    NextEpisodeNote(item.tmdbId, item.title, item.year)
+                }
                 item.summary?.let {
                     Text(it, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

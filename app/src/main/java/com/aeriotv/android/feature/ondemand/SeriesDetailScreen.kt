@@ -667,6 +667,7 @@ fun SeriesDetailScreen(
                 }
                     item {
                         SeriesInfoSection(
+                            watching = episodeProgress.isNotEmpty(),
                             series = series,
                             info = info,
                             tmdbDetails = tmdb,
@@ -1146,6 +1147,8 @@ private fun SeriesInfoSection(
     cachedOverview: String? = null,
     isTv: Boolean,
     castPhotosVisible: Boolean,
+    /** The viewer has started this show; only then is its next episode date worth a line. */
+    watching: Boolean = false,
     // Non-null only when there is more than one provider copy to pick from
     // (Dispatcharr Direct Connect); renders the "Version: {label}" pill.
     versionLabel: String? = null,
@@ -1188,6 +1191,11 @@ private fun SeriesInfoSection(
             .padding(horizontal = if (isTv) TV_DETAIL_INSET else 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (watching) {
+            com.aeriotv.android.feature.mediaserver.NextEpisodeNote(
+                info?.tmdbId ?: series.tmdbId, series.displayName, series.year,
+            )
+        }
         if (!plot.isNullOrBlank()) {
             if (isTv) {
                 // No cap on TV: series plots can run long with episode

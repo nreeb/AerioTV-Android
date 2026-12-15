@@ -15,8 +15,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
-private val TRAILING_YEAR = Regex("""\s*\(\d{4}\)\s*$""")
-
 @HiltViewModel
 class RequestCopyViewModel @Inject constructor(
     private val repository: SeerrRepository,
@@ -44,15 +42,8 @@ class RequestCopyViewModel @Inject constructor(
         return Offer(label, id)
     }
 
-    private suspend fun findId(isMovie: Boolean, title: String, year: Int?): Int? {
-        val name = title.replace(TRAILING_YEAR, "").trim()
-        if (name.isBlank()) return null
-        val wanted = MediaItem(key = "", title = name, year = year, rating = null, posterUrl = null, category = null).sortKey
-        return repository.search(name)?.items.orEmpty()
-            .filter { it.isMovie == isMovie && year != null && it.year == year }
-            .firstOrNull { MediaItem(key = "", title = it.title, year = it.year, rating = null, posterUrl = null, category = null).sortKey == wanted }
-            ?.tmdbId
-    }
+    private suspend fun findId(isMovie: Boolean, title: String, year: Int?): Int? =
+        SeerrTitleLookup.idFor(repository, isMovie, title, year)
 }
 
 /**
