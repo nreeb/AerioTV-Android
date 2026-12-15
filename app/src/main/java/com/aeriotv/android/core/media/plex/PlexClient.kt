@@ -62,6 +62,11 @@ class PlexClient(
     suspend fun libraryPage(link: PlexLink, token: String, libraryKey: String, start: Int, size: Int): PlexPage? =
         page(link, token, "/library/sections/${encode(libraryKey)}/all?sort=titleSort&includeGuids=1&X-Plex-Container-Start=$start&X-Plex-Container-Size=$size")
 
+    /** Episodes the account is part way through or is up next in, newest first. */
+    suspend fun onDeck(link: PlexLink, token: String): List<PlexItem>? =
+        page(link, token, "/library/onDeck?X-Plex-Container-Start=0&X-Plex-Container-Size=50")?.items
+            ?.filter { it.type == PlexItemType.EPISODE }
+
     /** One movie or episode, with the file to play. */
     suspend fun item(link: PlexLink, token: String, ratingKey: String): PlexItem? =
         page(link, token, "/library/metadata/${encode(ratingKey)}")?.items?.firstOrNull()

@@ -44,6 +44,10 @@ data class PlexItem(
     val viewCount: Int = 0,
     /** When this account last played it, in seconds. */
     val lastViewedAt: Long = 0,
+    /** For an episode: the show it belongs to. */
+    val showKey: String? = null,
+    val showTitle: String? = null,
+    val showThumb: String? = null,
 )
 
 data class PlexPage(val items: List<PlexItem>, val totalSize: Int)

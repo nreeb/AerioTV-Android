@@ -96,6 +96,9 @@ object PlexParser {
             viewOffsetMs = o.long("viewOffset") ?: 0,
             viewCount = o.int("viewCount") ?: 0,
             lastViewedAt = o.long("lastViewedAt") ?: 0,
+            showKey = if (type == PlexItemType.EPISODE) o.str("grandparentRatingKey") else null,
+            showTitle = if (type == PlexItemType.EPISODE) o.str("grandparentTitle") else null,
+            showThumb = if (type == PlexItemType.EPISODE) o.str("grandparentThumb") else null,
         )
     }
 

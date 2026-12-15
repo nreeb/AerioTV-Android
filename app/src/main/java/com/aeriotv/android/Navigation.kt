@@ -1648,7 +1648,10 @@ fun AerioTVNavHost(
                         navController.navigate(Routes.seriesDetail(seriesId))
                     },
                     onEpisodeResume = { videoId ->
-                        if (companionTvName != null) {
+                        val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
+                        if (plexKey != null) {
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                        } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = true)
                             toastPlayingOnTv()
                         } else {
@@ -1661,7 +1664,10 @@ fun AerioTVNavHost(
                     // the Continue Watching row. The companion-TV branch has no
                     // start-at flag on the wire and plays as usual.
                     onEpisodeResumeFromStart = { videoId ->
-                        if (companionTvName != null) {
+                        val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
+                        if (plexKey != null) {
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                        } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = true)
                             toastPlayingOnTv()
                         } else {
@@ -1692,7 +1698,10 @@ fun AerioTVNavHost(
                     },
                     // See onEpisodeResumeFromStart above.
                     onPlayMovieFromStart = { videoId ->
-                        if (companionTvName != null) {
+                        val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
+                        if (plexKey != null) {
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                        } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = false)
                             toastPlayingOnTv()
                         } else {

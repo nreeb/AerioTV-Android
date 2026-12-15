@@ -110,6 +110,9 @@ interface MediaServerDao {
     @Query("SELECT lastViewedAt FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId ORDER BY lastViewedAt DESC LIMIT 1")
     suspend fun serverViewedAt(kind: String, tmdbId: String): Long?
 
+    @Query("SELECT itemKey FROM media_server_link WHERE kind = :kind AND ratingKey = :ratingKey LIMIT 1")
+    suspend fun linkedItemKey(kind: String, ratingKey: String): String?
+
     data class ServerStartedRow(
         val ratingKey: String,
         val title: String,

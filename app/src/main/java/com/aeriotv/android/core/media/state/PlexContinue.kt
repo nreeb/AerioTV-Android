@@ -22,4 +22,31 @@ object PlexContinue {
             val id = linked ?: ServerKeys.movieId(row.ratingKey)
             if (id in alreadyListed) null else PlexStarted(row, id, onlyOnServer = linked == null)
         }.distinctBy { it.movieId }
+
+    /**
+     * One entry per show: the episode most recently played. A show also in the playlist that
+     * Continue Watching already holds from this app is left out ([alreadyListed] are series ids).
+     */
+    fun chooseEpisodes(started: List<PlexStartedEpisode>, alreadyListed: Set<String>): List<PlexStartedEpisode> =
+        started.filter { (it.linkedSeriesKey ?: ServerKeys.seriesId(it.showKey)?.toString()) !in alreadyListed }
+            .sortedByDescending { it.lastViewedAt }
+            .distinctBy { it.showKey }
+}
+
+/** An episode partly watched on the media server. */
+data class PlexStartedEpisode(
+    val episodeKey: String,
+    val showKey: String,
+    val showTitle: String,
+    val showThumb: String?,
+    val season: Int?,
+    val episode: Int?,
+    val viewOffsetMs: Long,
+    val durationMs: Long,
+    val lastViewedAt: Long,
+    /** The playlist's id for the same show, when it has one. */
+    val linkedSeriesKey: String?,
+) {
+    /** The show's id in the app: the playlist copy when there is one, else the server's own. */
+    val seriesId: String get() = linkedSeriesKey ?: ServerKeys.seriesId(showKey)?.toString() ?: showKey
 }

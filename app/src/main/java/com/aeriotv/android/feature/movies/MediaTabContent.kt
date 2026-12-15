@@ -132,9 +132,11 @@ fun MediaTabContent(
     val recentFlow = remember(watchVm) { watchVm.observeRecent(40) }
     val recentProgress by recentFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     // Movies the media server has partly watched join the row. Empty when none is connected.
-    val plexStarted by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.PlexContinueViewModel>()
-        .movies.collectAsStateWithLifecycle()
-    val heroPages: List<MediaHeroPage> = remember(recentProgress, plexStarted, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
+    val plexContinue = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.PlexContinueViewModel>()
+    val plexStarted by plexContinue.movies.collectAsStateWithLifecycle()
+    val plexEpisodes by plexContinue.episodes.collectAsStateWithLifecycle()
+    if (kind == MediaKind.TVShows) LaunchedEffect(Unit) { plexContinue.showsTabShown() }
+    val heroPages: List<MediaHeroPage> = remember(recentProgress, plexStarted, plexEpisodes, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
         val rows = recentProgress.filter { r ->
             r.positionMs > 0L && !r.isFinished && (r.durationMs <= 0L || r.positionMs < r.durationMs - 5 * 60_000L)
         }
@@ -185,7 +187,25 @@ fun MediaTabContent(
                         genre = series.genre, rating = series.rating, positionMs = r.positionMs, durationMs = r.durationMs,
                         item = series.toMediaItem(), tmdbId = series.tmdbId, isMovie = false, plot = series.plot,
                     )
-                }.filter { it.item?.key !in hiddenTitles }.take(12)
+                }.filter { it.item?.key !in hiddenTitles }.let { local ->
+                    val listed = local.mapNotNull { it.item?.seriesId?.toString() }.toSet()
+                    val fromServer = com.aeriotv.android.core.media.state.PlexContinue.chooseEpisodes(plexEpisodes, listed).mapNotNull { e ->
+                        val series = e.linkedSeriesKey?.toIntOrNull()?.let { viewModel.seriesById(it) }
+                        val sid = e.seriesId.toIntOrNull()
+                        val poster = e.showThumb?.let(com.aeriotv.android.core.media.ServerKeys::poster)
+                        MediaHeroPage(
+                            key = "cw:" + com.aeriotv.android.core.media.ServerKeys.movieId(e.episodeKey),
+                            title = series?.let { displayTitle(it.displayName, it.year) } ?: displayTitle(e.showTitle, null),
+                            artUrl = series?.posterUrl ?: poster, year = series?.year, season = e.season, episode = e.episode,
+                            durationSecs = (e.durationMs / 1000L).toInt().takeIf { it > 0 },
+                            genre = series?.genre, rating = series?.rating, positionMs = e.viewOffsetMs, durationMs = e.durationMs,
+                            item = series?.toMediaItem() ?: MediaItem(key = "s:$sid", title = e.showTitle, year = null, rating = null,
+                                posterUrl = poster, category = null, seriesId = sid),
+                            tmdbId = series?.tmdbId, isMovie = false, plot = series?.plot,
+                        )
+                    }.filter { it.item?.key !in hiddenTitles }
+                    (local + fromServer).distinctBy { it.key }.take(12)
+                }
         }
     }
     // The keys the TV hero hold is allowed to keep alive: the Continue
@@ -208,7 +228,8 @@ fun MediaTabContent(
                     val s = r.seriesId?.toIntOrNull()?.let { viewModel.seriesById(it) }
                     s != null && s.toMediaItem().key in hiddenTitles
                 }
-                .map { "cw:" + it.videoId }.toSet()
+                .map { "cw:" + it.videoId }.toSet() +
+                heroPages.map { it.key }.filter { it.startsWith("cw:plex:") }
         }
     }
     LaunchedEffect(Unit) { viewModel.ensureLoaded() }
@@ -501,6 +522,8 @@ fun MediaTabContent(
     // "Resume S2 E3". Only the hero's own series is prefetched.
     val heroSeriesId = if (kind == MediaKind.TVShows && isTv) {
         (heroPages.firstOrNull()?.item ?: library.firstOrNull())?.seriesId
+            // A show only the media server has is opened through the server, not the playlist.
+            ?.takeIf { com.aeriotv.android.core.media.ServerKeys.seriesRatingKey(it) == null }
     } else null
     LaunchedEffect(heroSeriesId) {
         heroSeriesId?.let {
