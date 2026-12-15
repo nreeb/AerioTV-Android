@@ -57,6 +57,9 @@ class MediaServerLibrary @Inject constructor(
     private var watcher: Job? = null
     @Volatile private var lastAttemptMs = 0L
     private var serverId: String? = null
+    /** What the last matching was done for; the same again needs no matching. */
+    private var matchedIdentity: Long? = null
+    private var matchedPlaylist: String? = null
 
     /** A server is picked. False costs callers nothing: no query and no request. */
     @Volatile var connected = false
@@ -115,6 +118,7 @@ class MediaServerLibrary @Inject constructor(
     /** After the playlist changed: match again against what was already read from the server. */
     fun rematch(playlistKey: String) {
         if (!connected) return
+        matchedIdentity = null
         scope.launch { lock.withLock { runCatching { write(playlistKey) } } }
     }
 
@@ -126,7 +130,12 @@ class MediaServerLibrary @Inject constructor(
                 dao.clearItems()
                 items.chunked(CHUNK).forEach { dao.insertItems(it) }
             }
+            // Only watching progress moved: the links and rows already match what the server has.
+            val identity = LibraryIdentity.of(items)
+            if (identity == matchedIdentity && playlistKey == matchedPlaylist) return@runCatching
             write(playlistKey)
+            matchedIdentity = identity
+            matchedPlaylist = playlistKey
         }.onFailure { Log.w(TAG, "library sync failed: ${it.javaClass.simpleName}") }
         Unit
     }
@@ -141,6 +150,7 @@ class MediaServerLibrary @Inject constructor(
             }
         }
         lastAttemptMs = 0L
+        matchedIdentity = null
         publish()
     }
 
