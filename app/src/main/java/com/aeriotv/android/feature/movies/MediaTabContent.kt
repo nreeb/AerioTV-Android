@@ -269,6 +269,22 @@ fun MediaTabContent(
     }
     val isSearching = query.isNotBlank()
 
+    // Holiday collections (Movies only): a filter across the whole library,
+    // built in SQL off the main thread. The built list is kept with the
+    // collection it was built for, so switching collections never shows the
+    // previous one's titles, and a rebuild (sort change, sweep publish) keeps
+    // the old list up until the new one lands.
+    val collectionOptions = remember { SeasonalCollection.orderedFor() }
+    var collection by remember { mutableStateOf<SeasonalCollection?>(null) }
+    var collectionBuilt by remember { mutableStateOf<Pair<SeasonalCollection, OnDemandViewModel.MediaLibrary>?>(null) }
+    LaunchedEffect(collection, sortOrder, hiddenGroups, hiddenTitles, state.totalCount) {
+        val c = collection
+        if (c == null || kind != MediaKind.Movies) { collectionBuilt = null; return@LaunchedEffect }
+        collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups)
+    }
+    val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
+    val collectionItems: List<MediaItem>? = activeCollection?.let { c -> collectionBuilt?.takeIf { it.first == c }?.second?.items }
+
     // The library build (title cleanup, diacritic folding and the sort over
     // tens of thousands of rows) runs off the main thread; the previous list
     // stays on screen until the new one lands. Built inline it stalled the
@@ -332,7 +348,11 @@ fun MediaTabContent(
     // shown while searching when the account list has two or more providers.
     val providerIds = remember(state.providerNames) { state.providerNames.keys.sorted() }
     val showProviderPills = isSearching && providerIds.size >= 2
-    val gridItems = if (isSearching) visibleResults else library
+    val gridItems = when {
+        isSearching -> visibleResults
+        activeCollection != null -> collectionItems ?: emptyList()
+        else -> library
+    }
     val available: Set<Char> = libraryBuilt.letters
 
     // Persistent TMDB art (Logan 2026-09-04: TMDB first when a key is set,
@@ -398,6 +418,8 @@ fun MediaTabContent(
 
     fun submitQuery(v: String) {
         query = v
+        // Searching leaves any holiday collection.
+        if (v.isNotBlank()) collection = null
         if (kind == MediaKind.Movies) viewModel.setSearchQuery(v) else viewModel.setSeriesSearchQuery(v)
     }
 
@@ -465,6 +487,78 @@ fun MediaTabContent(
     }
 
     val isTv = rememberLiveTvFormFactor().isTv
+
+    // Recommended for You (Movies and TV Shows). Seeds: what was watched
+    // (TMDB path) and the watchlist (no-TMDB path); everything watched, in
+    // progress, on the watchlist or hidden is excluded. Recomputed when the
+    // seeds change or the library first has titles, only while this tab is
+    // on screen (MainScaffold keeps hidden tabs composed).
+    val historyFlow = remember(watchVm) { watchVm.observeRecent(400) }
+    val history by historyFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val watchedKeys: List<String> = remember(history, kind) {
+        history.mapNotNull { r ->
+            when {
+                kind == MediaKind.Movies && r.vodType == "movie" -> "m:" + r.videoId
+                kind == MediaKind.TVShows && r.vodType == "episode" && r.seriesId != null -> "s:" + r.seriesId
+                else -> null
+            }
+        }.distinct()
+    }
+    val watchlistSeedKeys: List<String> = remember(watchlistEntries, kind) {
+        watchlistEntries.filter { it.isMovie == (kind == MediaKind.Movies) }.map { it.key }
+    }
+    var recommended by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    val libraryReady = library.isNotEmpty()
+    LaunchedEffect(tabIsActive, isTv, kind, watchedKeys, watchlistSeedKeys, libraryReady, hiddenTitles) {
+        if (!tabIsActive || isTv || !libraryReady) return@LaunchedEffect
+        if (watchedKeys.isEmpty() && watchlistSeedKeys.isEmpty()) { recommended = emptyList(); return@LaunchedEffect }
+        recommended = viewModel.recommendedFor(kind == MediaKind.Movies, watchedKeys, watchlistSeedKeys, hiddenTitles)
+    }
+
+    val openItem: (MediaItem) -> Unit = { item ->
+        item.movieUuid?.let { u -> viewModel.noteMovieTitle(u, item.title); onMovieClick(u) } ?: item.seriesId?.let(onSeriesClick)
+        Unit
+    }
+    val extraRows = buildList {
+        if (recommended.isNotEmpty() && !isSearching && activeCollection == null) add(PageRow("recommended") {
+            Column {
+                PageSectionTitle("Recommended for You")
+                EdgeToEdgePillRow {
+                    items(recommended.size, key = { recommended[it].key }) { i ->
+                        val item = recommended[i]
+                        MediaPosterCard(
+                            item = metaFor(item),
+                            posterUrl = posterUrlFor(item),
+                            onClick = { openItem(item) },
+                            modifier = Modifier.width(112.dp),
+                            menu = { close ->
+                                DropdownMenuItem(text = { Text("Details") }, onClick = { close(); openItem(item) })
+                                DropdownMenuItem(
+                                    text = { Text(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") },
+                                    onClick = { close(); watchlistVm.toggle(item) },
+                                )
+                                DropdownMenuItem(text = { Text("Hide") }, onClick = { close(); viewModel.toggleHidden(item.key) })
+                            },
+                        )
+                    }
+                }
+            }
+        })
+        if (kind == MediaKind.Movies && !isSearching) add(PageRow("collections") {
+            Column {
+                PageSectionTitle("Collections")
+                EdgeToEdgePillRow {
+                    items(collectionOptions.size, key = { collectionOptions[it].id }) { i ->
+                        val c = collectionOptions[i]
+                        GenrePill("${c.emoji} ${c.label}", collection == c) {
+                            collection = if (collection == c) null else c
+                        }
+                    }
+                }
+            }
+        })
+    }
+
     // TV hero "Play" for a SERIES: the library / watchlist hero used to fall
     // through to Details because a series carries no movieUuid. Resolve the
     // same target episode the series detail page does (Apple tvSeriesTarget,
@@ -557,7 +651,12 @@ fun MediaTabContent(
             PageDeck("Continue Watching", heroPages, { it.key }, heroCard),
             PageDeck("Watchlist", watchlistPages, { it.key }, wlCard),
         ),
-        headerTitle = if (isSearching) "Results" else kind.libraryTitle,
+        rows = extraRows,
+        headerTitle = when {
+            isSearching -> "Results"
+            activeCollection != null -> "${activeCollection.emoji} ${activeCollection.label}"
+            else -> kind.libraryTitle
+        },
         headerCount = gridItems.size,
         sortMenu = {
             DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
@@ -582,7 +681,8 @@ fun MediaTabContent(
         onQueryChange = { submitQuery(it) },
         onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
         searchPlaceholder = if (kind == MediaKind.Movies) "Search movies" else "Search TV shows",
-        isSearching = isSearching,
+        // A collection hides the genre pills and the alphabet rail, like a search.
+        isSearching = isSearching || activeCollection != null,
         searchExtras = searchExtras,
         pills = genrePills,
         selectedPill = selectedGenre,
@@ -609,7 +709,10 @@ fun MediaTabContent(
             )
         },
         emptyContent = {
-            if (isLoading || (!isSearching && libraryPending) || (isSearching && (state.isSearching || state.isSearchingSeries))) CircularProgressIndicator()
+            if (activeCollection != null) {
+                if (collectionItems == null) CircularProgressIndicator()
+                else Text("No ${activeCollection.label} titles found", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (isLoading || (!isSearching && libraryPending) || (isSearching && (state.isSearching || state.isSearchingSeries))) CircularProgressIndicator()
             else Text(if (isSearching) "No results" else kind.emptyTitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         },
         railLetters = available,
