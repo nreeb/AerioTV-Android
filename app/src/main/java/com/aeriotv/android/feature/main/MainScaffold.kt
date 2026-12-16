@@ -432,7 +432,6 @@ fun MainScaffold(
         (onDemandState.hasMovies || onDemandState.isLoading || onDemandState.hasDeferredXtreamContent)
     val hasSeriesContent = serverTitles.second || vodSourceOk && !seriesDenied &&
         (onDemandState.hasSeries || onDemandState.isLoadingSeries || onDemandState.hasDeferredXtreamContent)
-<<<<<<< HEAD
     // Saved across the MAIN route being disposed (a detail screen pushed on
     // top): a fresh empty set made Movies / TV Shows vanish for the first
     // frames after BACK, bouncing the selection to Live TV and closing the
@@ -444,11 +443,8 @@ fun MainScaffold(
             restore = { names -> names.mapNotNull { n -> AppTab.entries.firstOrNull { it.name == n } }.toMutableSet() },
         ),
     ) { mutableSetOf<AppTab>() }
-=======
-    val stickyTabs = remember(capsPlaylist?.id ?: state.playlist?.id) { mutableSetOf<AppTab>() }
     val hasDiscover by hiltViewModel<com.aeriotv.android.feature.mediaserver.DiscoverTabViewModel>()
         .available.collectAsStateWithLifecycle()
->>>>>>> origin/EnhancedMain
     val tabs = run {
         val live = visibleTabs(
             // Phone/tablet: Favorites is a pinned Live TV group, not a tab (Apple parity).
