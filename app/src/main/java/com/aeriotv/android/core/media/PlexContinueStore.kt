@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aeriotv.android.core.media.state.ContinueHide
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,22 +24,22 @@ class PlexContinueStore @Inject constructor(@ApplicationContext private val cont
     private val serializer = MapSerializer(String.serializer(), Long.serializer())
 
     val hidden: Flow<Map<String, Long>> =
-        context.plexContinueDataStore.data.map { decode(it[HIDDEN]) }.distinctUntilChanged()
+        kotlinx.coroutines.flow.combine(context.plexContinueDataStore.data, MediaScope.changes) { prefs, suffix ->
+            decode(prefs[MediaScope.stringKey("hidden", suffix)])
+        }.distinctUntilChanged()
 
     suspend fun hide(key: String, lastViewedAt: Long) {
+        val hiddenKey = MediaScope.stringKey("hidden")
         context.plexContinueDataStore.edit {
-            it[HIDDEN] = Json.encodeToString(serializer, ContinueHide.hide(decode(it[HIDDEN]), key, lastViewedAt))
+            it[hiddenKey] = Json.encodeToString(serializer, ContinueHide.hide(decode(it[hiddenKey]), key, lastViewedAt))
         }
     }
 
     suspend fun clear() {
-        context.plexContinueDataStore.edit { it.remove(HIDDEN) }
+        val hiddenKey = MediaScope.stringKey("hidden")
+        context.plexContinueDataStore.edit { it.remove(hiddenKey) }
     }
 
     private fun decode(text: String?): Map<String, Long> =
         text?.let { runCatching { Json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
-
-    private companion object {
-        val HIDDEN = stringPreferencesKey("hidden")
-    }
 }

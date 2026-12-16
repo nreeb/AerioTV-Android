@@ -3,9 +3,8 @@ package com.aeriotv.android.core.media.requests
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
+import com.aeriotv.android.core.media.MediaScope
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -22,27 +21,29 @@ private val Context.requestDataStore: DataStore<Preferences> by preferencesDataS
 class RequestStore @Inject constructor(@ApplicationContext private val context: Context) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    val board: Flow<ReadyBoard> = context.requestDataStore.data.map { decode(it[BOARD]) }.distinctUntilChanged()
+    val board: Flow<ReadyBoard> = kotlinx.coroutines.flow.combine(context.requestDataStore.data, MediaScope.changes) { prefs, suffix ->
+        decode(prefs[MediaScope.stringKey("ready_board", suffix)])
+    }.distinctUntilChanged()
 
-    val notify: Flow<Boolean> = context.requestDataStore.data.map { it[NOTIFY] ?: true }.distinctUntilChanged()
+    val notify: Flow<Boolean> = kotlinx.coroutines.flow.combine(context.requestDataStore.data, MediaScope.changes) { prefs, suffix ->
+        prefs[MediaScope.boolKey("notify_ready", suffix)] ?: true
+    }.distinctUntilChanged()
 
     suspend fun setNotify(on: Boolean) {
-        context.requestDataStore.edit { it[NOTIFY] = on }
+        val key = MediaScope.boolKey("notify_ready")
+        context.requestDataStore.edit { it[key] = on }
     }
 
     suspend fun edit(change: (ReadyBoard) -> ReadyBoard) {
-        context.requestDataStore.edit { it[BOARD] = json.encodeToString(ReadyBoard.serializer(), change(decode(it[BOARD]))) }
+        val key = MediaScope.stringKey("ready_board")
+        context.requestDataStore.edit { it[key] = json.encodeToString(ReadyBoard.serializer(), change(decode(it[key]))) }
     }
 
     suspend fun clearBoard() {
-        context.requestDataStore.edit { it.remove(BOARD) }
+        val key = MediaScope.stringKey("ready_board")
+        context.requestDataStore.edit { it.remove(key) }
     }
 
     private fun decode(text: String?): ReadyBoard =
         text?.let { runCatching { json.decodeFromString(ReadyBoard.serializer(), it) }.getOrNull() } ?: ReadyBoard()
-
-    private companion object {
-        val BOARD = stringPreferencesKey("ready_board")
-        val NOTIFY = booleanPreferencesKey("notify_ready")
-    }
 }
