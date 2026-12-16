@@ -7,13 +7,17 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
 import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
 import com.aeriotv.android.core.media.state.PendingReports
+import com.aeriotv.android.core.media.state.ServerMarks
 import com.aeriotv.android.core.media.state.WatchRules
 import com.aeriotv.android.core.profiles.ProfileScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,6 +57,11 @@ class MediaServerWatch @Inject constructor(
 
     private class Seen(val ratingKey: String, val positionMs: Long, val durationMs: Long, val atSec: Long)
 
+    private val _marks = MutableStateFlow<Map<String, ServerMarks.Server>>(emptyMap())
+
+    /** What the server says about the playlist titles opened so far, by video id. Drawn over this device's own marks. */
+    val marks: StateFlow<Map<String, ServerMarks.Server>> = _marks
+
     class EpisodeRef(val videoId: String, val season: Int, val episode: Int)
 
     private var started = false
@@ -73,20 +82,44 @@ class MediaServerWatch @Inject constructor(
     }
 
     /** A playlist show's page opened: read where the server is in its episodes, before one is played. */
-    fun showOpened(seriesId: String, refs: List<EpisodeRef>) {
+    fun showOpened(seriesId: String, refs: List<EpisodeRef>, tmdbId: String? = null) {
         if (!library.connected || !isDefaultProfile() || refs.isEmpty()) return
         scope.launch {
             runCatching {
                 if (!repository.store.reportsPlaylistWatch()) return@launch
-                val show = library.ratingKeyFor("s", seriesId) ?: return@launch
+                val show = library.resolveCopy("s", seriesId, tmdbId?.toIntOrNull()) ?: return@launch
                 val session = repository.session() ?: return@launch
                 val theirs = session.client.episodes(session.link, session.token, show) ?: return@launch
                 val byNumber = theirs.groupBy { it.season to it.episode }
+                val read = HashMap<String, ServerMarks.Server>()
                 refs.forEach { ref ->
                     val match = byNumber[ref.season to ref.episode]?.singleOrNull() ?: return@forEach
                     episodes[ref.videoId] =
                         Seen(match.ratingKey, match.viewOffsetMs, match.durationMs, match.lastViewedAt)
+                    read[ref.videoId] = ServerMarks.Server(
+                        match.viewOffsetMs, match.durationMs, match.viewCount, match.lastViewedAt,
+                        ServerMarks.Episode(seriesId, ref.season, ref.episode),
+                    )
                 }
+                _marks.update { it + read }
+            }
+        }
+    }
+
+    /** A playlist movie's page opened: read its watched state from the server, so it can be drawn. */
+    fun movieOpened(videoId: String, tmdbId: String? = null) {
+        if (!library.connected || !isDefaultProfile()) return
+        scope.launch {
+            runCatching {
+                if (!repository.store.reportsPlaylistWatch()) return@launch
+                val key = library.resolveCopy("m", videoId, tmdbId?.toIntOrNull()) ?: return@launch
+                // Live when the server answers, else what the last sync read.
+                val session = repository.session()
+                val live = session?.client?.item(session.link, session.token, key)
+                val item = live?.let { ServerMarks.Server(it.viewOffsetMs, it.durationMs, it.viewCount, it.lastViewedAt) }
+                    ?: dao.item(key)?.let { ServerMarks.Server(it.viewOffsetMs, it.durationMs, it.viewCount, it.lastViewedAt) }
+                    ?: return@launch
+                _marks.update { it + (videoId to item) }
             }
         }
     }
@@ -100,6 +133,7 @@ class MediaServerWatch @Inject constructor(
             targets.remove(videoId)
             // The position read earlier no longer holds.
             episodes.remove(videoId)
+            _marks.update { it - videoId }
             send(target.ratingKey, 0, target.serverDurationMs, watched)
         }
     }
