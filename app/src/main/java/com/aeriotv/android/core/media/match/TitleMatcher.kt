@@ -25,14 +25,21 @@ object TitleMatcher {
             val hit = byTmdb[row.tmdbId ?: continue] ?: continue
             links[row.id] = hit.id
         }
-        // Title and year only for playlist rows without an id, and only one row to one item.
+        // Title and year, and only one row to one item. A playlist row with an id is held to the same
+        // rule, but only against server items that carry no id of their own: an item with a different
+        // id is a different film, while one with none (an agent that gave no TMDB match) may be the
+        // same film the playlist knows by id.
         val serverByName = unique.filter { it.year != null && it.cleanTitle.isNotEmpty() }
             .groupBy { it.cleanTitle to it.year }
-        playlist.filter { it.tmdbId == null && it.year != null }
+        playlist.filter { it.id !in links && it.year != null }
             .groupBy { it.cleanTitle to it.year }
             .forEach { (name, rows) ->
-                val item = serverByName[name]?.singleOrNull() ?: return@forEach
+                val candidates = serverByName[name].orEmpty()
                 val row = rows.singleOrNull() ?: return@forEach
+                val item = (if (row.tmdbId == null) candidates else candidates.filter { it.tmdbId == null })
+                    .singleOrNull() ?: return@forEach
+                // The one candidate must not be the only one for another title too.
+                if (row.tmdbId != null && candidates.size != 1) return@forEach
                 links[row.id] = item.id
             }
         val linked = links.values.toHashSet()

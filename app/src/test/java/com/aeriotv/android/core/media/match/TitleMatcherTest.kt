@@ -25,6 +25,22 @@ class TitleMatcherTest {
         assertEquals(emptyMap<String, String>(), TitleMatcher.match(listOf(t("p1", "1"), t("p2", "2")), listOf(t("a", null))).links)
     }
 
+    @Test fun aServerItemWithNoIdIsLinkedToAPlaylistRowThatHasOne() {
+        val r = TitleMatcher.match(listOf(t("p1", null)), listOf(t("a", "10")))
+        assertEquals(mapOf("a" to "p1"), r.links)
+        assertEquals(emptyList<String>(), r.serverOnly)
+    }
+
+    @Test fun aServerItemWithAnotherIdIsNotLinkedByName() {
+        val r = TitleMatcher.match(listOf(t("p1", "11")), listOf(t("a", "10")))
+        assertEquals(emptyMap<String, String>(), r.links)
+    }
+
+    @Test fun aRowLinkedByIdIsNotLinkedAgainByName() {
+        val r = TitleMatcher.match(listOf(t("p1", "10"), t("p2", null)), listOf(t("a", "10")))
+        assertEquals(mapOf("a" to "p1"), r.links)
+    }
+
     @Test fun aMissingOrDifferentYearDoesNotMatch() {
         val server = listOf(t("p1", null))
         assertEquals(emptyMap<String, String>(), TitleMatcher.match(server, listOf(t("a", null, year = null))).links)
