@@ -1137,7 +1137,9 @@ class AerioExoPlayerHolder @Inject constructor(
         // The repeat-stall path used to skip this check (skipRateCheck), and
         // held 15.5 s on a 0.68x feed (Streamer, 2026-11-07). It now goes
         // through the same check; the flag only tags the log line.
-        val ratio = tracer.feedMediaRatio()
+        // Effective ratio: the 30 s window alone reads a bursty feed's own
+        // silence as starvation (LiveCushionPolicy), so the hold never armed.
+        val ratio = tracer.feedMediaRatioEffective()
         val target = ResumeGatePolicy.effectiveTarget(resumeGateTargetMs(), resumeGatePeakTargetMs)
         val ahead = bufferedAheadMs(p)
         if (ratio != null && ratio < ResumeGatePolicy.MEDIA_RATIO_MIN && target > 0L && ahead < target) {
@@ -1254,7 +1256,7 @@ class AerioExoPlayerHolder @Inject constructor(
         if (!resumeGateActive) return
         val ahead = bufferedAheadMs(p)
         val heldMs = now - resumeGateArmedAtMs
-        val ratio = tracer.feedMediaRatio()
+        val ratio = tracer.feedMediaRatioEffective()
         when (ResumeGatePolicy.releaseOnTick(
             ahead, target, ratio, heldMs, RESUME_GATE_TIMEOUT_MS, inSwitchWindow = inSwitchWindow(),
         )) {
@@ -2685,7 +2687,97 @@ class AerioExoPlayerHolder @Inject constructor(
     /** Developer Force HLS warm join + trough ramp (shared with Multiview tiles). */
     private val forceHlsCushion = ForceHlsCushion("main")
 
-    private fun resetForceHlsCushion(reason: String) = forceHlsCushion.reset(player, reason)
+    private fun resetForceHlsCushion(reason: String) {
+        forceHlsCushion.reset(player, reason)
+        // Every prime and stop also ends the proactive live cushion.
+        resetLiveCushion(reason)
+    }
+
+    // ---- proactive live cushion (2026-12-15) ----
+    // A bursty feed shows its worst silent gap within seconds of the tune, long
+    // before the first stall. When that gap is bigger than the lowest buffer the
+    // player has been sitting at, and the feed demonstrably keeps up with real
+    // time, play at LiveCushionPolicy.SLOW_SPEED (pitch kept) until the low-water
+    // mark covers the gap, then return to 1.0x. Never runs on a feed that is
+    // slower than real time, during a hold, a switch window, audio-only, or
+    // timeshift/catch-up (resumeGateEligible), and gives up after 4 minutes.
+    private var liveCushionSlowing = false
+    private var liveCushionStartedAtMs = 0L
+    private var liveCushionCoolOffUntilMs = 0L
+    private val liveCushionAheadSamples = ArrayDeque<Pair<Long, Long>>()
+
+    private fun resetLiveCushion(reason: String) {
+        if (liveCushionSlowing) setLiveCushionSpeed(player, 1.0f, "reset ($reason)")
+        liveCushionSlowing = false
+        liveCushionStartedAtMs = 0L
+        liveCushionCoolOffUntilMs = 0L
+        liveCushionAheadSamples.clear()
+    }
+
+    private fun setLiveCushionSpeed(p: Player?, speed: Float, why: String) {
+        if (p == null || p.playbackParameters.speed == speed) return
+        p.playbackParameters = androidx.media3.common.PlaybackParameters(speed, 1.0f)
+        Log.i(TAG, "[CUSHION] speed ${speed}x: $why")
+    }
+
+    private fun tickLiveCushion(p: ExoPlayer, now: Long) {
+        val steady = resumeGateEligible() && !resumeGateActive && !audioOnlyHoldActive &&
+            !_audioOnly.value && !inSwitchWindow() &&
+            p.playbackState == Player.STATE_READY && p.isPlaying
+        if (!steady) {
+            if (liveCushionSlowing) {
+                liveCushionSlowing = false
+                setLiveCushionSpeed(p, 1.0f, "playback not steady")
+            }
+            liveCushionAheadSamples.clear()
+            return
+        }
+        liveCushionAheadSamples.addLast(now to bufferedAheadMs(p))
+        while (liveCushionAheadSamples.size > 1 &&
+            now - liveCushionAheadSamples.first().first > LIVE_CUSHION_LOW_WATER_MS
+        ) liveCushionAheadSamples.removeFirst()
+        // The low-water mark needs a window to mean anything.
+        if (now - liveCushionAheadSamples.first().first < LIVE_CUSHION_LOW_WATER_MS - 2_000L) return
+        val aheadLow = liveCushionAheadSamples.minOf { it.second }
+        val worst = tracer.worstGapMs().coerceAtLeast(0L)
+        val ratio = tracer.feedMediaRatioEffective()
+        val target = LiveCushionPolicy.cushionTargetMs(
+            worst, RESUME_GATE_CAP_MS, (builtMaxBufferMs - 1_000L).coerceAtLeast(0L),
+        )
+        val slowedFor = if (liveCushionSlowing) now - liveCushionStartedAtMs else 0L
+        when (LiveCushionPolicy.decide(
+            slowing = liveCushionSlowing,
+            slowedForMs = slowedFor,
+            aheadLowMs = aheadLow,
+            worstGapMs = worst,
+            ratio = ratio,
+            targetMs = target,
+            nowMs = now,
+            coolOffUntilMs = liveCushionCoolOffUntilMs,
+        )) {
+            LiveCushionPolicy.Action.START -> {
+                liveCushionSlowing = true
+                liveCushionStartedAtMs = now
+                setLiveCushionSpeed(
+                    p, LiveCushionPolicy.SLOW_SPEED,
+                    "building cushion: low-water ${aheadLow}ms < ${target}ms (worst gap ${worst}ms, " +
+                        "rate ${ratio?.let { "%.2f".format(it) } ?: "n/a"}) ch=$currentChannelId",
+                )
+            }
+            LiveCushionPolicy.Action.STOP -> {
+                liveCushionSlowing = false
+                if (slowedFor >= LiveCushionPolicy.MAX_SLOW_MS) {
+                    liveCushionCoolOffUntilMs = now + LiveCushionPolicy.COOLOFF_MS
+                }
+                setLiveCushionSpeed(
+                    p, 1.0f,
+                    "after ${slowedFor}ms: low-water ${aheadLow}ms of ${target}ms, " +
+                        "rate ${ratio?.let { "%.2f".format(it) } ?: "n/a"}",
+                )
+            }
+            LiveCushionPolicy.Action.NONE -> Unit
+        }
+    }
 
     private fun tickForceHlsCushion(p: ExoPlayer, now: Long) {
         val url = lastPlayUrl
@@ -5199,6 +5291,7 @@ class AerioExoPlayerHolder @Inject constructor(
                 tickAudioOnlyBurst(now)
                 if (audioOnlyHoldActive) tickAudioOnlyHold(p, now)
                 tickForceHlsCushion(p, now)
+                tickLiveCushion(p, now)
 
                 // Cold-start NO-DATA net (never-started stream). Runs INDEPENDENT
                 // of hasReachedPlaybackRestart: a dead Dispatcharr proxy stream
@@ -6588,6 +6681,8 @@ class AerioExoPlayerHolder @Inject constructor(
         /** Cushion added on top of the worst observed delivery gap so the feed
          *  has room to land the next burst before the buffer runs dry. */
         private const val RESUME_GATE_HEADROOM_MS = 2_000L
+        /** Window the proactive cushion's low-water mark is taken over. */
+        private const val LIVE_CUSHION_LOW_WATER_MS = 10_000L
         /** Ceiling on the resume gate. A live feed delivers at about real time,
          *  so every millisecond of cushion is a millisecond of wait, but an 8 s
          *  ceiling was BELOW the gaps it had to ride out (Apple device result
