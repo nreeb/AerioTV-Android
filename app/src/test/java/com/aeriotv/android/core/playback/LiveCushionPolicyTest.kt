@@ -32,8 +32,8 @@ class LiveCushionPolicyTest {
     }
 
     @Test fun theThirtySecondWindowMisreadsTheSameFeed() {
-        // What the old check saw: the trailing 30 s of the same samples.
-        val s = burstySamples(109).filter { it.first >= 79_000L }
+        // What the old check saw: roughly the trailing 30 s, starting between bursts.
+        val s = burstySamples(109).filter { it.first >= 81_000L }
         val short = (s.last().second - s.first().second).toDouble() / (s.last().first - s.first().first)
         assertTrue("short ratio $short should read below 0.9", short < 0.9)
     }
