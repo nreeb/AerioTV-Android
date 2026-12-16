@@ -319,7 +319,11 @@ fun AerioTVNavHost(
     // route (live, catch-up, recording, on demand) and every tab.
     val dlRoute = dlCurrentEntry?.destination?.route
     LaunchedEffect(dlRoute) {
-        if (dlRoute != null && dlRoute != Routes.MAIN) {
+        // Detail screens are not players: backing out of one keeps the
+        // Movies / TV Shows search the user had open.
+        if (dlRoute != null && dlRoute != Routes.MAIN &&
+            dlRoute != Routes.MOVIE_DETAIL && dlRoute != Routes.SERIES_DETAIL
+        ) {
             com.aeriotv.android.ui.search.SearchDismissSignal.dismissAll()
         }
     }
