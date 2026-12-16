@@ -12,6 +12,8 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -384,6 +386,7 @@ internal fun TvRelatedSection(
  * (leading-to-trailing five stops, then a top-to-bottom fade) and NO poster.
  * The copy block is title, meta line, a 4-line plot, then the action row.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TvDetailHero(
     artUrl: String?,
@@ -429,11 +432,12 @@ internal fun TvDetailHero(
                 Brush.verticalGradient(0.55f to Color.Transparent, 1f to background),
             ),
         )
+        // Full width for the buttons; the text above keeps its own narrower width.
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(20.dp)
-                .width(480.dp),
+                .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Text(
@@ -444,6 +448,7 @@ internal fun TvDetailHero(
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(480.dp),
             )
             if (metaParts.isNotEmpty() || !rating.isNullOrBlank()) {
                 Row(
@@ -510,7 +515,12 @@ internal fun TvDetailHero(
                     modifier = Modifier.width(380.dp),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { actions() }
+            // Wraps: a title can offer more buttons than one line holds, and a clipped one looks
+            // like it is missing.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) { actions() }
         }
     }
 }
