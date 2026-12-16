@@ -208,7 +208,7 @@ class TMDBService @Inject constructor() {
     /** "season:<id>:<n>" -> episode number -> episode info. Successes only. */
     private val seasonCache = ConcurrentHashMap<String, Map<Int, TmdbEpisodeInfo>>()
 
-    /** keyword name (lowercased) -> TMDB movie ids tagged with it. Successes only. */
+    /** keyword set (names joined by |) -> TMDB movie ids tagged with any of them. Successes only. */
     private val keywordMoviesCache = ConcurrentHashMap<String, Set<String>>()
 
     /** Drop every cached lookup, including misses recorded under an old key.
@@ -651,28 +651,39 @@ class TMDBService @Inject constructor() {
     }
 
     /**
-     * TMDB ids of movies tagged with the keyword [keywordName] ("christmas",
-     * "halloween"), most popular first, for the holiday Collections row.
-     * `/search/keyword` finds the keyword id (an exact name match wins, else
-     * the first hit), then `/discover/movie?with_keywords=` is paged
-     * [maxPages] deep, [PAGE_BATCH] pages at a time. Cached per keyword for
-     * the session; a failed or empty lookup is not cached, so it retries.
-     * Empty when no key is set or TMDB is unreachable.
+     * TMDB ids of movies tagged with ANY of [keywordNames] ("christmas",
+     * "santa claus", ...), most popular first, for the holiday Collections row.
+     * Each name is resolved with `/search/keyword` by EXACT name only (a name
+     * TMDB does not have is skipped: a fuzzy first hit would be wrong, e.g.
+     * "easter" -> "easter island"). Then `/discover/movie?with_keywords=a|b|c`
+     * (OR) is paged [maxPages] deep, [PAGE_BATCH] pages at a time. Cached per
+     * keyword set for the session; a failed or empty lookup is not cached, so
+     * it retries. Empty when no key is set, no name resolves, or TMDB is
+     * unreachable.
      */
-    suspend fun movieIdsForKeyword(keywordName: String, rawKey: String, maxPages: Int = 50): Set<String> {
+    suspend fun movieIdsForKeywords(keywordNames: List<String>, rawKey: String, maxPages: Int = 80): Set<String> {
         val key = rawKey.trim()
-        val name = keywordName.trim().lowercase()
-        if (key.isEmpty() || name.isEmpty()) return emptySet()
-        keywordMoviesCache[name]?.let { return it }
-        val searchBody = getJsonOrNull("/search/keyword", "query=${name.encodeURLParameter()}", key) ?: return emptySet()
-        val keywordId = runCatching {
-            val hits = json.parseToJsonElement(searchBody).jsonObject["results"]?.jsonArray.orEmpty()
-            val hit = hits.firstOrNull { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull.equals(name, ignoreCase = true) }
-                ?: hits.firstOrNull()
-            hit?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: return emptySet()
+        val names = keywordNames.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
+        if (key.isEmpty() || names.isEmpty()) return emptySet()
+        val cacheKey = names.joinToString("|")
+        keywordMoviesCache[cacheKey]?.let { return it }
 
-        fun page(n: Int) = "with_keywords=$keywordId&include_adult=false&sort_by=popularity.desc&page=$n"
+        val keywordIds = coroutineScope {
+            names.map { name ->
+                async {
+                    val body = getJsonOrNull("/search/keyword", "query=${name.encodeURLParameter()}", key) ?: return@async null
+                    runCatching {
+                        json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty()
+                            .firstOrNull { it.jsonObject["name"]?.jsonPrimitive?.contentOrNull.equals(name, ignoreCase = true) }
+                            ?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    }.getOrNull()
+                }
+            }.awaitAll()
+        }.filterNotNull().distinct()
+        if (keywordIds.isEmpty()) return emptySet()
+
+        val withKeywords = keywordIds.joinToString("%7C") // "|" = OR
+        fun page(n: Int) = "with_keywords=$withKeywords&include_adult=false&sort_by=popularity.desc&page=$n"
         fun ids(body: String): List<String> = runCatching {
             json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty()
                 .mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.contentOrNull?.takeIf { id -> id.isNotBlank() } }
@@ -691,8 +702,8 @@ class TMDBService @Inject constructor() {
             bodies.forEach { b -> if (b != null) out += ids(b) }
             next += PAGE_BATCH
         }
-        Log.d(TAG, "keyword '$name' -> ${out.size} movie ids")
-        if (out.isNotEmpty()) keywordMoviesCache[name] = out
+        Log.d(TAG, "keywords ${keywordIds.size}/${names.size} resolved -> ${out.size} movie ids")
+        if (out.isNotEmpty()) keywordMoviesCache[cacheKey] = out
         return out
     }
 
@@ -923,7 +934,7 @@ class TMDBService @Inject constructor() {
         const val TAG = "TMDBService"
 
         /** Discover pages fetched at once for a keyword lookup. */
-        const val PAGE_BATCH = 6
+        const val PAGE_BATCH = 8
     }
 }
 

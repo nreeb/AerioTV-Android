@@ -527,13 +527,13 @@ class OnDemandViewModel @Inject constructor(
     }
 
     /**
-     * TMDB ids of the movies tagged with the collection's keyword, or empty
+     * TMDB ids of the movies tagged with any of the collection's keywords, or empty
      * when TMDB is not configured or unreachable (the collection then falls
      * back to title and group keywords). Cached per keyword by TMDBService.
      */
     suspend fun collectionTmdbIds(collection: com.aeriotv.android.feature.movies.SeasonalCollection): Set<String> {
         if (!isTmdbConfigured()) return emptySet()
-        return runCatching { tmdbService.movieIdsForKeyword(collection.tmdbKeyword, appPreferences.tmdbApiKey.first()) }
+        return runCatching { tmdbService.movieIdsForKeywords(collection.tmdbKeywords, appPreferences.tmdbApiKey.first()) }
             .onFailure { warnUnlessCancelled("Collection TMDB keyword lookup failed", it) }
             .getOrDefault(emptySet())
     }
