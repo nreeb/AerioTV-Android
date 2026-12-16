@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
+import com.aeriotv.android.core.media.MediaScope
 import androidx.datastore.preferences.preferencesDataStore
 import com.aeriotv.android.core.security.CredentialCipher
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,35 +32,39 @@ class SeerrStore @Inject constructor(
     @ApplicationContext private val context: Context,
     private val cipher: CredentialCipher,
 ) {
-    val setup: Flow<SeerrSetup?> = context.seerrDataStore.data.map { prefs ->
-        val url = cipher.decrypt(prefs[URL]) ?: return@map null
-        SeerrSetup(url, cipher.decrypt(prefs[SESSION]), cipher.decrypt(prefs[LOCAL_URL]))
+    val setup: Flow<SeerrSetup?> = kotlinx.coroutines.flow.combine(context.seerrDataStore.data, MediaScope.changes) { prefs, s ->
+        val url = cipher.decrypt(prefs[MediaScope.stringKey("seerr_url", s)]) ?: return@combine null
+        SeerrSetup(
+            url,
+            cipher.decrypt(prefs[MediaScope.stringKey("seerr_session", s)]),
+            cipher.decrypt(prefs[MediaScope.stringKey("seerr_local_url", s)]),
+        )
     }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
     suspend fun connect(baseUrl: String, session: String, localUrl: String? = null) {
+        val url = MediaScope.stringKey("seerr_url")
+        val sessionKey = MediaScope.stringKey("seerr_session")
+        val local = MediaScope.stringKey("seerr_local_url")
         context.seerrDataStore.edit {
-            it[URL] = cipher.encrypt(baseUrl).orEmpty()
-            it[SESSION] = cipher.encrypt(session).orEmpty()
-            if (localUrl != null) it[LOCAL_URL] = cipher.encrypt(localUrl).orEmpty() else it.remove(LOCAL_URL)
+            it[url] = cipher.encrypt(baseUrl).orEmpty()
+            it[sessionKey] = cipher.encrypt(session).orEmpty()
+            if (localUrl != null) it[local] = cipher.encrypt(localUrl).orEmpty() else it.remove(local)
         }
     }
 
     /** A new sign-in to the same server; the addresses stay as they were. */
     suspend fun renewSession(session: String) {
-        context.seerrDataStore.edit { it[SESSION] = cipher.encrypt(session).orEmpty() }
+        val key = MediaScope.stringKey("seerr_session")
+        context.seerrDataStore.edit { it[key] = cipher.encrypt(session).orEmpty() }
     }
 
     suspend fun endSession() {
-        context.seerrDataStore.edit { it.remove(SESSION) }
+        val key = MediaScope.stringKey("seerr_session")
+        context.seerrDataStore.edit { it.remove(key) }
     }
 
     suspend fun disconnect() {
-        context.seerrDataStore.edit { it.clear() }
-    }
-
-    private companion object {
-        val URL = stringPreferencesKey("seerr_url")
-        val SESSION = stringPreferencesKey("seerr_session")
-        val LOCAL_URL = stringPreferencesKey("seerr_local_url")
+        val keys = listOf("seerr_url", "seerr_session", "seerr_local_url").map { MediaScope.stringKey(it) }
+        context.seerrDataStore.edit { prefs -> keys.forEach { prefs.remove(it) } }
     }
 }

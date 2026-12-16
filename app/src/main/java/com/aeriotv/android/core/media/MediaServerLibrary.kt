@@ -57,6 +57,7 @@ class MediaServerLibrary @Inject constructor(
     private var watcher: Job? = null
     @Volatile private var lastAttemptMs = 0L
     private var serverId: String? = null
+    private var accountToken: String? = null
     /** What the last matching was done for; the same again needs no matching. */
     private var matchedIdentity: Long? = null
     private var matchedPlaylist: String? = null
@@ -85,16 +86,25 @@ class MediaServerLibrary @Inject constructor(
         if (watcher != null) return
         watcher = scope.launch {
             val chosen = repository.store.plex
-                .map { setup -> setup?.server?.let { it.id to setup.libraryKeys } }
+                // The account too: two profiles on one server see different watch state.
+                .map { setup -> setup?.server?.let { Triple(it.id, setup.libraryKeys, setup.accountToken) } }
                 .distinctUntilChanged()
             var first = true
             combine(chosen, playlist.filterNotNull()) { server, key -> server?.let { it to key } }
                 .collectLatest { pair ->
                     connected = pair != null
-                    val (server, key) = pair ?: return@collectLatest
-                    // Another server's titles cannot be opened on this one.
-                    if (serverId != null && serverId != server.first) clear()
+                    val (server, key) = pair ?: run {
+                        // A profile with no sign-in of its own must not show another's titles.
+                        if (serverId != null) {
+                            serverId = null
+                            clear()
+                        }
+                        return@collectLatest
+                    }
+                    // Another server's titles cannot be opened on this one, nor another account's watch state.
+                    if (serverId != null && (serverId != server.first || accountToken != server.third)) clear()
                     serverId = server.first
+                    accountToken = server.third
                     // Out of the way of the launch work; a change made in settings is immediate.
                     if (first) delay(START_DELAY_MS)
                     first = false

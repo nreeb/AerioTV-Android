@@ -9,13 +9,13 @@ import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
 import com.aeriotv.android.core.media.state.PendingReports
 import com.aeriotv.android.core.media.state.ServerMarks
 import com.aeriotv.android.core.media.state.WatchRules
-import com.aeriotv.android.core.profiles.ProfileScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -70,6 +70,16 @@ class MediaServerWatch @Inject constructor(
     fun start() {
         if (started) return
         started = true
+        // Another profile or another account: what was read for the last one is not this one's.
+        scope.launch {
+            MediaScope.changes.drop(1).collect {
+                episodes.clear()
+                targets.clear()
+                offsets.clear()
+                unknown.clear()
+                _marks.value = emptyMap()
+            }
+        }
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 scope.launch {
@@ -83,7 +93,7 @@ class MediaServerWatch @Inject constructor(
 
     /** A playlist show's page opened: read where the server is in its episodes, before one is played. */
     fun showOpened(seriesId: String, refs: List<EpisodeRef>, tmdbId: String? = null) {
-        if (!library.connected || !isDefaultProfile() || refs.isEmpty()) return
+        if (!library.connected || !reportsForProfile() || refs.isEmpty()) return
         scope.launch {
             runCatching {
                 if (!repository.store.reportsPlaylistWatch()) return@launch
@@ -108,7 +118,7 @@ class MediaServerWatch @Inject constructor(
 
     /** A playlist movie's page opened: read its watched state from the server, so it can be drawn. */
     fun movieOpened(videoId: String, tmdbId: String? = null) {
-        if (!library.connected || !isDefaultProfile()) return
+        if (!library.connected || !reportsForProfile()) return
         scope.launch {
             runCatching {
                 if (!repository.store.reportsPlaylistWatch()) return@launch
@@ -126,7 +136,7 @@ class MediaServerWatch @Inject constructor(
 
     /** "Mark as Watched" or "Mark as Unwatched" on a playlist episode the server also has. */
     fun episodeMarked(videoId: String, seriesId: String?, season: Int, episode: Int, watched: Boolean) {
-        if (seriesId == null || !library.connected || !isDefaultProfile()) return
+        if (seriesId == null || !library.connected || !reportsForProfile()) return
         scope.launch {
             unknown.remove(videoId)
             val target = targetFor(videoId, seriesId, season, episode) ?: return@launch
@@ -153,7 +163,7 @@ class MediaServerWatch @Inject constructor(
             return row(videoId, offset.positionMs, offset.durationMs)
         }
         unknown.remove(videoId)
-        if (!library.connected || !isDefaultProfile()) return local
+        if (!library.connected || !reportsForProfile()) return local
         episodes[videoId]?.let { seen ->
             if (local != null && local.durationMs > 0 && !WatchRules.sameLength(local.durationMs, seen.durationMs)) return local
             val position = WatchRules.serverResume(seen.positionMs, seen.atSec, local?.updatedAt ?: 0L) ?: return local
@@ -168,7 +178,7 @@ class MediaServerWatch @Inject constructor(
 
     /** A position from the player, every few seconds. */
     fun progress(videoId: String, positionMs: Long, durationMs: Long, seriesId: String?, season: Int, episode: Int) {
-        if (!isDefaultProfile() || positionMs <= 0 || durationMs <= 0) return
+        if (!reportsForProfile() || positionMs <= 0 || durationMs <= 0) return
         if (ServerKeys.videoRatingKey(videoId) != null) {
             offsets[videoId] = Offset(positionMs, durationMs)
         } else if (!library.connected || videoId in unknown) {
@@ -191,7 +201,7 @@ class MediaServerWatch @Inject constructor(
     /** The player closed. */
     fun stopped(videoId: String, positionMs: Long, durationMs: Long) {
         // A player torn down before it started has no position; sending 0 would lose the resume point.
-        if (!isDefaultProfile() || positionMs <= 0 || durationMs <= 0) return
+        if (!reportsForProfile() || positionMs <= 0 || durationMs <= 0) return
         // Dropped, so watching it again can mark it watched again.
         val target = targets.remove(videoId) ?: return
         scope.launch {
@@ -294,7 +304,8 @@ class MediaServerWatch @Inject constructor(
         updatedAt = System.currentTimeMillis(),
     )
 
-    private fun isDefaultProfile() = ProfileScope.current().isEmpty()
+    /** The default profile's account, or the profile's own when each profile signs in on its own. */
+    private fun reportsForProfile() = MediaScope.reportsForCurrent()
 
     private companion object {
         const val TAG = "MediaServerWatch"

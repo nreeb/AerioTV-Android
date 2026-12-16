@@ -41,6 +41,7 @@ class MediaServerViewModel @Inject constructor(
     private val library: com.aeriotv.android.core.media.MediaServerLibrary,
     private val seerr: com.aeriotv.android.core.media.seerr.SeerrRepository,
     private val share: MediaServerShare,
+    private val profileStore: com.aeriotv.android.core.profiles.ProfileStore,
 ) : ViewModel() {
     /** Another device's setup is here, waiting for a sign-in. */
     val waitingForSignIn = share.document
@@ -122,6 +123,26 @@ class MediaServerViewModel @Inject constructor(
             val chosen = setup.value?.libraryKeys ?: all
             repository.store.setLibraries(if (key in chosen) chosen - key else chosen + key)
             share.plexChanged()
+        }
+    }
+
+    val perProfile = repository.store.perProfile
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Each profile signs in on its own (on), or all share the one sign-in (off). */
+    fun setPerProfile(on: Boolean) {
+        viewModelScope.launch { repository.store.setPerProfile(on) }
+    }
+
+    /** Whether there is more than one profile, so "Apply to all profiles" has someone to apply to. */
+    val hasOtherProfiles = profileStore.profiles
+        .map { list -> list.any { !it.isDefault } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Copies this profile's Plex sign-in to every other profile. "" is the default profile. */
+    fun applyToAllProfiles() {
+        viewModelScope.launch {
+            repository.store.applyToProfiles(listOf("") + profileStore.profiles.value.filter { !it.isDefault }.map { it.id })
         }
     }
 

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Text
@@ -55,6 +56,8 @@ fun MediaServerSettingsScreen(
     val setup by viewModel.setup.collectAsStateWithLifecycle()
     val waiting by viewModel.waitingForSignIn.collectAsStateWithLifecycle()
     val playlistWatch by viewModel.playlistWatch.collectAsStateWithLifecycle()
+    val perProfile by viewModel.perProfile.collectAsStateWithLifecycle()
+    val hasOtherProfiles by viewModel.hasOtherProfiles.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val openLibrary = LocalOpenPlexLibrary.current
     val server = setup?.server
@@ -202,6 +205,32 @@ fun MediaServerSettingsScreen(
 
                     if (server != null) {
                         item("seerr") { SeerrSettingsSection() }
+                    }
+
+                    if (hasOtherProfiles) {
+                        item("profiles") {
+                            SettingsSection(
+                                header = "Profiles",
+                                footer = if (perProfile) {
+                                    "Each profile signs in to Plex on its own, with its own watch history."
+                                } else {
+                                    "All profiles use the same Plex sign-in."
+                                },
+                            ) {
+                                SettingsToggleRow(
+                                    title = "Separate Plex account for each profile",
+                                    checked = perProfile,
+                                    onCheckedChange = viewModel::setPerProfile,
+                                )
+                                if (perProfile && setup != null) {
+                                    SettingsActionRow(
+                                        label = "Apply to All Profiles",
+                                        leadingIcon = Icons.Filled.Person,
+                                        onClick = viewModel::applyToAllProfiles,
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     if (server != null && ui.libraries.isNotEmpty()) {
