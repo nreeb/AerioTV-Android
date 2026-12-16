@@ -1260,6 +1260,7 @@ class DispatcharrClient @Inject constructor() {
     ): List<DispatcharrEpgEntry> =
         withContext(Dispatchers.IO) { getEpgGridImpl(baseUrl, apiKey, startMillis, endMillis) }
 
+    @OptIn(ExperimentalSerializationApi::class)
     private suspend fun getEpgGridImpl(
         baseUrl: String,
         apiKey: String,
@@ -1273,13 +1274,16 @@ class DispatcharrClient @Inject constructor() {
             endMillis?.let { add("end=" + java.time.Instant.ofEpochMilli(it).toString()) }
         }.joinToString("&")
         val url = "${baseUrl.trimEnd('/')}/api/epg/grid/" + if (query.isEmpty()) "" else "?$query"
-        val response: HttpResponse = client.get(url) { applyAuth(apiKey) }
-        unauthorizedCheck(response, url)
-        if (!response.status.isSuccess()) {
-            throw DispatcharrError.Transport("EPG grid failed: HTTP ${response.status.value} ${response.status.description}")
+        // Decoded from the stream: reading the body to a String first needed one allocation of
+        // twice its size (63 MB for a day of 7,891 channels), which ran a 256 MB heap out of
+        // memory on a 1.4 GB Chromecast and stopped the guide refresh (2026-12-14).
+        return client.prepareGet(url) { applyAuth(apiKey) }.execute { response ->
+            unauthorizedCheck(response, url)
+            if (!response.status.isSuccess()) {
+                throw DispatcharrError.Transport("EPG grid failed: HTTP ${response.status.value} ${response.status.description}")
+            }
+            json.decodeFromStream<EpgGridResponse>(response.bodyAsChannel().toInputStream()).data
         }
-        val wrapper: EpgGridResponse = response.body()
-        return wrapper.data
     }
 
     /**
@@ -1441,25 +1445,16 @@ class DispatcharrClient @Inject constructor() {
             if (!response.status.isSuccess()) {
                 throw DispatcharrError.Transport("HTTP ${response.status.value} ${response.status.description} from $pageUrl")
             }
-            val raw: JsonElement = response.body()
-            nextUrl = when {
-                raw is JsonArray -> {
-                    raw.forEach { out.add(json.decodeFromJsonElement(serializer<T>(), it)) }
-                    null
-                }
-                raw is JsonObject && raw["results"] is JsonArray -> {
-                    raw["results"]!!.jsonArray.forEach {
-                        out.add(json.decodeFromJsonElement(serializer<T>(), it))
-                    }
-                    reportedCount = (raw["count"] as? JsonPrimitive)?.intOrNull ?: reportedCount
-                    (raw["next"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
-                        ?.takeIf { cursor ->
-                            val cursorHost = runCatching { java.net.URI(cursor).host }.getOrNull()
-                            cursorHost != null && trustedHost != null &&
-                                cursorHost.equals(trustedHost, ignoreCase = true)
-                        }
-                }
-                else -> throw DispatcharrError.UnexpectedResponse("Unexpected response shape from $pageUrl: ${raw::class.simpleName}")
+            // Straight to T (decodeListPage): no intermediate JsonElement tree of the
+            // whole body. Same shapes accepted as before: flat array or DRF envelope.
+            val page = decodeListPage(json, response.bodyAsText(), serializer<T>())
+                ?: throw DispatcharrError.UnexpectedResponse("Unexpected response shape from $pageUrl")
+            out.addAll(page.items)
+            page.count?.let { reportedCount = it }
+            nextUrl = page.next?.takeIf { cursor ->
+                val cursorHost = runCatching { java.net.URI(cursor).host }.getOrNull()
+                cursorHost != null && trustedHost != null &&
+                    cursorHost.equals(trustedHost, ignoreCase = true)
             }
         }
         if (nextUrl != null) {
@@ -1940,31 +1935,8 @@ class DispatcharrClient @Inject constructor() {
         if (!response.status.isSuccess()) {
             throw DispatcharrError.Transport("VOD movies fetch failed: HTTP ${response.status.value}")
         }
-        val raw: JsonElement = response.body()
-        val trustedHost = runCatching { java.net.URI(url).host }.getOrNull()
-        return when {
-            raw is JsonArray -> VODMoviesPage(
-                count = raw.size,
-                next = null,
-                results = raw.map { json.decodeFromJsonElement(serializer<DispatcharrVODMovie>(), it) },
-            )
-            raw is JsonObject -> {
-                val results = (raw["results"] as? JsonArray)?.map {
-                    json.decodeFromJsonElement(serializer<DispatcharrVODMovie>(), it)
-                } ?: emptyList()
-                val count = (raw["count"]?.toString()?.toIntOrNull()) ?: results.size
-                val rawNext = raw["next"]?.toString()?.trim('"')?.takeIf { it.isNotBlank() && it != "null" }
-                // Pin the next-page cursor to the same origin to prevent a
-                // compromised server from redirecting to an attacker host and
-                // harvesting the API key on the follow-up fetch.
-                val next = rawNext?.takeIf { cursor ->
-                    val cursorHost = runCatching { java.net.URI(cursor).host }.getOrNull()
-                    cursorHost != null && trustedHost != null && cursorHost.equals(trustedHost, ignoreCase = true)
-                }
-                VODMoviesPage(count = count, next = next, results = results)
-            }
-            else -> throw IllegalStateException("Unexpected /api/vod/movies/ shape: ${raw::class.simpleName}")
-        }
+        val (count, next, results) = decodeVodPage(json, response.bodyAsText(), serializer<DispatcharrVODMovie>(), url, "/api/vod/movies/")
+        return VODMoviesPage(count = count, next = next, results = results)
     }
 
     /**
@@ -2004,28 +1976,8 @@ class DispatcharrClient @Inject constructor() {
         if (!response.status.isSuccess()) {
             throw DispatcharrError.Transport("VOD series fetch failed: HTTP ${response.status.value}")
         }
-        val raw: JsonElement = response.body()
-        val trustedHost = runCatching { java.net.URI(url).host }.getOrNull()
-        return when {
-            raw is JsonArray -> VODSeriesPage(
-                count = raw.size,
-                next = null,
-                results = raw.map { json.decodeFromJsonElement(serializer<DispatcharrVODSeries>(), it) },
-            )
-            raw is JsonObject -> {
-                val results = (raw["results"] as? JsonArray)?.map {
-                    json.decodeFromJsonElement(serializer<DispatcharrVODSeries>(), it)
-                } ?: emptyList()
-                val count = (raw["count"]?.toString()?.toIntOrNull()) ?: results.size
-                val rawNext = raw["next"]?.toString()?.trim('"')?.takeIf { it.isNotBlank() && it != "null" }
-                val next = rawNext?.takeIf { cursor ->
-                    val cursorHost = runCatching { java.net.URI(cursor).host }.getOrNull()
-                    cursorHost != null && trustedHost != null && cursorHost.equals(trustedHost, ignoreCase = true)
-                }
-                VODSeriesPage(count = count, next = next, results = results)
-            }
-            else -> throw IllegalStateException("Unexpected /api/vod/series/ shape: ${raw::class.simpleName}")
-        }
+        val (count, next, results) = decodeVodPage(json, response.bodyAsText(), serializer<DispatcharrVODSeries>(), url, "/api/vod/series/")
+        return VODSeriesPage(count = count, next = next, results = results)
     }
 
     /**
@@ -3165,6 +3117,14 @@ data class DispatcharrChannelStream(
     val m3uAccount: Int? = null,
     @SerialName("stream_stats")
     val streamStats: JsonObject? = null,
+    /**
+     * The stream's own playback id. Any user level can read it (the streams
+     * list answers a Standard account), and /proxy/ts/stream/<stream_hash>
+     * plays that ONE feed directly, with no change_stream call and no effect on
+     * anyone else watching the channel. Powers the blackout check's feed walk.
+     */
+    @SerialName("stream_hash")
+    val streamHash: String? = null,
 ) {
     private fun stat(key: String): String? =
         (streamStats?.get(key) as? JsonPrimitive)?.contentOrNull

@@ -7,6 +7,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.aeriotv.android.core.data.db.entity.EpgProgrammeEntity
 
+/** How many programmes start on day [day] ahead (0 = the next 24 hours). */
+data class DayProgrammeCount(val day: Int, val programmes: Int)
+
 @Dao
 interface EpgProgrammeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -92,6 +95,27 @@ interface EpgProgrammeDao {
         toMillis: Long,
     ): List<EpgPaintRow>
 
+    /** [paintRowsInWindow] for some channels only: the launch guide's first
+     *  batches. Keep [channelIds] under SQLite's bind limit.
+     *
+     *  The `+` in `+endMillis` keeps SQLite off the time-window index, which it
+     *  otherwise picks: each batch then walked the whole window to keep a few
+     *  channels (16 s for 60 channels, 178 rows, in an 862 MB cache on a
+     *  Chromecast HD, 2026-12-14). With it the channel index is used. */
+    @Transaction
+    @Query(
+        "SELECT id, channelId, title, startMillis, endMillis, category, dispatcharrProgramId, " +
+            "subTitle, season, episode, isNew, isLiveBroadcast, isPremiere, isFinale, isRepeat, iconUrl " +
+            "FROM epg_programme WHERE playlistId = :playlistId AND channelId IN (:channelIds) " +
+            "AND +endMillis > :fromMillis AND startMillis < :toMillis"
+    )
+    suspend fun paintRowsForChannels(
+        playlistId: String,
+        channelIds: List<String>,
+        fromMillis: Long,
+        toMillis: Long,
+    ): List<EpgPaintRow>
+
     /**
      * EPG-scope search for the global Search surface (parity task #41 / iOS
      * SearchView EPG scope). Matches title OR description, case-insensitive
@@ -127,6 +151,48 @@ interface EpgProgrammeDao {
 
     @Query("DELETE FROM epg_programme WHERE playlistId = :playlistId")
     suspend fun deleteForPlaylist(playlistId: String)
+
+    /**
+     * Average text bytes a programme costs, over a sample of unaired ones. The
+     * playlist id is stored five times (row and four indexes), the channel id
+     * three times.
+     */
+    @Query(
+        "SELECT AVG(5 * LENGTH(CAST(playlistId AS BLOB)) + 3 * LENGTH(CAST(channelId AS BLOB)) + " +
+            "LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(description AS BLOB)) + LENGTH(CAST(category AS BLOB)) + " +
+            "IFNULL(LENGTH(CAST(subTitle AS BLOB)), 0) + IFNULL(LENGTH(CAST(iconUrl AS BLOB)), 0)) " +
+            "FROM (SELECT * FROM epg_programme WHERE playlistId = :playlistId AND endMillis > :fromMillis LIMIT 2000)"
+    )
+    suspend fun averageStoredText(playlistId: String, fromMillis: Long): Double?
+
+    @Query("SELECT COUNT(*) FROM epg_programme WHERE playlistId = :playlistId")
+    suspend fun cachedCount(playlistId: String): Int
+
+    /** Programmes not yet aired, per whole day from [fromMillis]. */
+    @Query(
+        "SELECT (startMillis - :fromMillis) / 86400000 AS day, COUNT(*) AS programmes FROM epg_programme " +
+            "WHERE playlistId = :playlistId AND endMillis > :fromMillis AND startMillis >= :fromMillis " +
+            "GROUP BY day"
+    )
+    suspend fun countByDayAhead(playlistId: String, fromMillis: Long): List<DayProgrammeCount>
+
+    /** A limited slice of the programmes starting at or after [cutoffMillis]. */
+    @Query(
+        "DELETE FROM epg_programme WHERE id IN (SELECT id FROM epg_programme WHERE playlistId = :playlistId " +
+            "AND endMillis > :cutoffMillis AND startMillis >= :cutoffMillis LIMIT :limit)"
+    )
+    suspend fun deleteStartingFrom(playlistId: String, cutoffMillis: Long, limit: Int): Int
+
+    /** Stored server filler for one channel; real Dispatcharr programmes have an id. */
+    @Query(
+        "DELETE FROM epg_programme WHERE playlistId = :playlistId AND channelId = :channelId " +
+            "AND dispatcharrProgramId IS NULL AND title = :title AND endMillis - startMillis = :lengthMillis"
+    )
+    suspend fun deleteFiller(playlistId: String, channelId: String, title: String, lengthMillis: Long): Int
+
+    @androidx.room.Transaction
+    suspend fun deleteFillerBatch(playlistId: String, channels: List<Pair<String, String>>, lengthMillis: Long): Int =
+        channels.sumOf { (channelId, title) -> deleteFiller(playlistId, channelId, title, lengthMillis) }
 
     /** REKEYED identity purge (2026-10-27): only the re-keyed channels' rows. */
     @Query("DELETE FROM epg_programme WHERE playlistId = :playlistId AND channelId IN (:channelIds)")
@@ -187,9 +253,16 @@ interface EpgProgrammeDao {
      *  [deleteCoveredWindowForChannels], which deletes everything from
      *  `fromMillis` onward and is therefore only correct for a feed that
      *  covers a channel's whole present and future. */
+    // The unary plus on endMillis is a planner hint, not a change of meaning: it stops
+    // SQLite choosing (playlistId, endMillis, startMillis) for this delete. With one
+    // channel in the IN list it already seeks the channel index, but with two or more
+    // it switches to a scan of every row the playlist owns that ends after `from`,
+    // once per delete. A grid whose channels split into thousands of small span
+    // groups then costs groups x table rows: 5,607 deletes over 63k rows took 32 s
+    // (perf/EpgSaveBenchmarkTest). Pinned to the channel index it is a seek per channel.
     @Query(
         "DELETE FROM epg_programme WHERE playlistId = :playlistId " +
-            "AND endMillis > :fromMillis AND startMillis < :toMillis " +
+            "AND +endMillis > :fromMillis AND startMillis < :toMillis " +
             "AND channelId IN (:channelIds)"
     )
     suspend fun deleteCoveredSpanForChannels(

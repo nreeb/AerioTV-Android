@@ -5,7 +5,8 @@ import org.junit.Test
 
 /** GH #152: installer x signer x flavor decision table for the GitHub updater. */
 class UpdaterGateTest {
-    private val github = setOf(UpdaterGate.GITHUB_RELEASE_SIGNER_SHA256)
+    private val release = "ab".repeat(32)
+    private val github = setOf(release)
     private val play = setOf("1".repeat(64))
     private val debug = setOf("2".repeat(64))
 
@@ -22,15 +23,15 @@ class UpdaterGateTest {
             Row(false, play, false, "play flavor, Play signer"),
         )
         for (r in rows) for (i in installers) {
-            assertEquals("${r.name}, installer=$i", r.expected, UpdaterGate.isEligible(r.flavor, i, r.signers))
+            assertEquals("${r.name}, installer=$i", r.expected, UpdaterGate.isEligible(r.flavor, i, r.signers, release))
         }
     }
 
     @Test
     fun upperCaseDigestStillMatches() =
-        assertEquals(true, UpdaterGate.isEligible(true, "com.android.vending", setOf(UpdaterGate.GITHUB_RELEASE_SIGNER_SHA256.uppercase())))
+        assertEquals(true, UpdaterGate.isEligible(true, "com.android.vending", setOf(release.uppercase()), release))
 
     @Test
-    fun managerConstantMatchesGate() =
-        assertEquals(UpdaterGate.GITHUB_RELEASE_SIGNER_SHA256, GithubUpdateManager.UPLOAD_KEY_SHA256)
+    fun buildWithoutReleaseKeyIsNeverEligible() =
+        assertEquals(false, UpdaterGate.isEligible(true, null, github, ""))
 }

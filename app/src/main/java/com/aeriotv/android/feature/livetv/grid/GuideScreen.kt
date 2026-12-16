@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.boundsInRoot
@@ -136,6 +137,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+
+/** Longest the channel rows wait for any of the stored guide at launch. */
+private const val GUIDE_PAINT_HOLD_MAX_MS = 8_000L
 
 /**
  * Host for the rebuilt guide (developer toggle "New guide renderer"). Same
@@ -272,7 +276,10 @@ fun GuideScreen(
     // with the app Text Size (not the system font size, unchanged from before).
     val appTextScale = com.aeriotv.android.ui.scale.LocalAppTextScale.current
     val hourWidth = if (isTv) 300.dp * guideScale * tvComfortScale else 320.dp * guideScale
-    val railWidth = if (isTv) 120.dp * tvComfortScale else 78.dp
+    // Broadcast widens the TV rail (150 dp vs 120 dp, about 300 px vs 240 px) for a
+    // bigger logo and full channel names; the time grid gives up the difference.
+    val broadcastRail = com.aeriotv.android.core.ui.LocalGuideStyle.current == com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
+    val railWidth = if (isTv) (if (broadcastRail) 150.dp else 120.dp) * tvComfortScale else 78.dp
     // Phone cells carry the subtitle and two description lines (Logan
     // 2026-09-05, EPGGuideView.swift:3415: 98pt on the phone idiom, 72 on
     // the iPad), so they are taller. Phone = smallest width under 600dp,
@@ -307,7 +314,11 @@ fun GuideScreen(
     // more of it), so the row count, not the row height, is what has to match.
     // The phone / tablet column still takes its small net growth: there the
     // band replaces a number line that used to sit under the logo.
-    val rowHeight = (if (isTv) (if (previewMode) 48.dp else 66.dp) * tvComfortScale * fontScale else if (isPhoneIdiom) 98.dp * appTextScale else 72.dp * appTextScale) * subtextGrowth +
+    // Broadcast shows one line per cell, so its rows are shorter (more channels fit).
+    val broadcastRows = com.aeriotv.android.core.ui.LocalGuideStyle.current == com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
+    val rowHeight = (if (isTv) (if (previewMode) 48.dp else if (broadcastRows) 56.dp else 66.dp) * tvComfortScale * fontScale
+        else if (isPhoneIdiom) (if (broadcastRows) 64.dp else 98.dp) * appTextScale
+        else (if (broadcastRows) 56.dp else 72.dp) * appTextScale) * subtextGrowth +
         (if (isTv) 0.dp else com.aeriotv.android.feature.livetv.grid.GUIDE_PHONE_ROW_BAND_GROWTH)
     val headerHeight = if (isTv) 25.dp * tvComfortScale * fontScale else 32.dp * appTextScale
 
@@ -443,7 +454,10 @@ fun GuideScreen(
     // CACHE holds, not from what happens to be loaded; jumping to one of those
     // days widens the catalog through ensureGuideRange below.
     val epgDaysAheadOffered = guideDaysOffered ?: maxOf(epgDaysAhead, state.epgCachedDaysAhead)
-    val epgDaysBackOffered = guideDaysOffered ?: maxOf(epgDaysBack, state.epgCachedDaysBack)
+    // Catch-up History removes older rows, so Jump To must not offer them.
+    val catchupHistoryDays by settingsVm.catchupHistoryDays.collectAsStateWithLifecycle(initialValue = 0)
+    val epgDaysBackOffered = (guideDaysOffered ?: maxOf(epgDaysBack, state.epgCachedDaysBack))
+        .let { if (catchupHistoryDays > 0) minOf(it, catchupHistoryDays) else it }
     // Extent: a fixed Guide Days setting drives both directions from the
     // setting; All Available (and non-Dispatcharr sources) follow the guide
     // that is actually loaded.
@@ -548,10 +562,34 @@ fun GuideScreen(
     // phone keeps building fresh rows.
     // Plain holder, not state: written by the rows calc, read by the install log.
     val windowRoll = remember { LongArray(1) }
-    val rows = remember(displayChannels, state.epgByChannel, windowStartMs, windowEndMs, state.guidePaintPending) {
+    // While the launch guide builds in batches, only the channels it covers.
+    val shownChannels = remember(displayChannels, state.guideReadyIds) {
+        val ready = state.guideReadyIds
+        if (ready == null) displayChannels else displayChannels.filter { it.id in ready }
+    }
+    // The launch load reads the rows around the viewport first.
+    LaunchedEffect(shownChannels, gridListState) {
+        androidx.compose.runtime.snapshotFlow { gridListState.firstVisibleItemIndex / 10 }
+            .collect { block ->
+                val from = (block * 10 - 10).coerceIn(0, shownChannels.size)
+                val to = (from + 40).coerceAtMost(shownChannels.size)
+                viewModel.onGuideRowsVisible(shownChannels.subList(from, to).map { it.guideMatchKey })
+            }
+    }
+    // The hold below must not keep the channels off screen for good when the
+    // stored guide is slow to arrive (a re-download) or never does.
+    var paintHoldExpired by remember { mutableStateOf(false) }
+    LaunchedEffect(state.guidePaintPending) {
+        paintHoldExpired = false
+        if (!state.guidePaintPending) return@LaunchedEffect
+        delay(GUIDE_PAINT_HOLD_MAX_MS)
+        paintHoldExpired = true
+    }
+    val holdingForGuide = state.guidePaintPending && !paintHoldExpired
+    val rows = remember(shownChannels, state.epgByChannel, windowStartMs, windowEndMs, holdingForGuide) {
         val held = grid.rows
         val roll = windowStartMs - held.windowStartMs
-        if (state.guidePaintPending && state.epgByChannel !is GuideCatalog) {
+        if (holdingForGuide && state.epgByChannel !is GuideCatalog) {
             // Cold launch over a warm cache: the cached catalog is a few
             // hundred ms out. Installing the channel rows now (name cells
             // only) cost a full install that the catalog then replaced
@@ -562,25 +600,25 @@ fun GuideScreen(
             held.catalog === (state.epgByChannel as? GuideCatalog) &&
             roll >= 0L && roll <= WINDOW_ROLL_REUSE_MAX_MS &&
             windowEndMs - held.windowEndMs == roll &&
-            (held.channels === displayChannels || held.channels == displayChannels)
+            (held.channels === shownChannels || held.channels == shownChannels)
         ) {
             windowRoll[0] = roll
             held
         } else {
             windowRoll[0] = 0L
             if (isTv && !held.isEmpty) com.aeriotv.android.ui.tv.TvFocusTrace.guide(
-                "rows-reuse miss channelsSame=${held.channels == displayChannels} " +
+                "rows-reuse miss channelsSame=${held.channels == shownChannels} " +
                     "catalogSame=${held.catalog === (state.epgByChannel as? GuideCatalog)} roll=$roll " +
                     "endRoll=${windowEndMs - held.windowEndMs}",
             )
             com.aeriotv.android.feature.livetv.GuideMemo.get(
                 "rows",
                 listOf(
-                    com.aeriotv.android.feature.livetv.GuideMemo.Ref(displayChannels),
+                    com.aeriotv.android.feature.livetv.GuideMemo.Ref(shownChannels),
                     com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.epgByChannel),
                     windowStartMs, windowEndMs,
                 ),
-            ) { GuideGridRows(displayChannels, state.epgByChannel as? GuideCatalog, windowStartMs, windowEndMs) }
+            ) { GuideGridRows(shownChannels, state.epgByChannel as? GuideCatalog, windowStartMs, windowEndMs) }
         }
     }
     // Streamer empty-guide-at-launch diagnosis: once per process, state at
@@ -1446,6 +1484,11 @@ fun GuideScreen(
                 )
             }
         }
+        // Phones and tablets: say on the guide itself how to record. TV says
+        // it in the remote hint strip (MainScaffold).
+        if (!isTv && dvrCanRecord) {
+            com.aeriotv.android.feature.livetv.RecordHelpRow(canRecordLater = canRecordToServer)
+        }
         if (previewMode) {
             val topNav = com.aeriotv.android.feature.main.LocalTvTopNavFocusRequester.current
             val pillsShown = !sidebarGroupMode && !favoritesOnly
@@ -1609,6 +1652,18 @@ fun GuideScreen(
                 onTryAgain = { viewModel.refreshPlaylist() },
                 modifier = Modifier.fillMaxSize(),
             )
+        } else if (rows.isEmpty && (
+                holdingForGuide || state.guideReadyIds != null ||
+                    // Before the stored channels are read, and on first load.
+                    (state.channels.isEmpty() && (state.isLoading ||
+                        state.phase == com.aeriotv.android.feature.playlist.PlaylistViewModel.Phase.Bootstrapping)) ||
+                    // A launch on Favorites before the favorites are read.
+                    (favoritesOrNull == null &&
+                        state.selectedGroup == com.aeriotv.android.feature.playlist.PlaylistViewModel.FAVORITES_GROUP)
+                )
+        ) {
+            // Say it is loading, not "No Channels in This Group".
+            com.aeriotv.android.feature.livetv.GuideLoadingNotice(Modifier.fillMaxSize())
         } else if (rows.isEmpty) {
             EmptyGroupNotice(
                 isSearching = state.searchQuery.isNotBlank(),
@@ -1709,6 +1764,12 @@ fun GuideScreen(
                 onRefresh = { viewModel.refreshPlaylist() },
                 modifier = Modifier.fillMaxSize(),
             ) { gridContent() }
+        }
+        if (state.guideReadyIds != null && !rows.isEmpty) {
+            // Over the far end of the time header, where it hides no channel or program.
+            com.aeriotv.android.feature.livetv.GuideLoadingMoreNotice(
+                Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 8.dp),
+            )
         }
         }
         if (programsPanelShown) {

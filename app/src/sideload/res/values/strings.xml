@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added to the release build only with -PsideloadBuild (see app/build.gradle.kts). -->
+<resources>
+    <string name="app_name">AerioTV Enhanced</string>
+</resources>

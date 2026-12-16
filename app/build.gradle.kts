@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -44,6 +46,33 @@ val keystoreProps = Properties().apply {
 }
 val hasReleaseSigning = keystoreProps.getProperty("storeFile") != null
 
+// In-app updater (github flavor). A build takes updates from the repository
+// that built it, and only when it is signed with this build's release key.
+// Without keystore.properties the digest is empty and the updater stays off.
+val updateRepo: String = System.getenv("GITHUB_REPOSITORY") ?: "nreeb/AerioTV-Android"
+val updateSignerSha256: String = if (hasReleaseSigning) {
+    val keyStore = KeyStore.getInstance(
+        rootProject.file(keystoreProps.getProperty("storeFile")),
+        keystoreProps.getProperty("storePassword").toCharArray(),
+    )
+    val cert = keyStore.getCertificate(keystoreProps.getProperty("keyAlias"))
+    MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString("") { "%02x".format(it) }
+} else {
+    ""
+}
+// The N in the release name X.Y.Z-N (see .github/workflows/release.yml).
+// 0 for local builds, which are only offered a newer X.Y.Z.
+val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0
+
+// The release workflow reads baseVersionName to name its release. Its APK keeps
+// these values, so it matches a local build.
+val baseVersionCode = 75
+val baseVersionName = "0.5.15"
+
+// -PsideloadBuild: a release APK that installs next to the official app
+// (application ID suffix ".enhanced", label "AerioTV Enhanced").
+val sideloadBuild = project.hasProperty("sideloadBuild")
+
 android {
     namespace = "com.aeriotv.android"
     compileSdk = 36
@@ -52,8 +81,8 @@ android {
         applicationId = "com.aeriotv.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 75
-        versionName = "0.5.15"
+        versionCode = System.getenv("CI_VERSION_CODE")?.toInt() ?: baseVersionCode
+        versionName = System.getenv("CI_VERSION_NAME") ?: baseVersionName
         vectorDrawables { useSupportLibrary = true }
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -68,6 +97,12 @@ android {
             "CAST_RECEIVER_APP_ID",
             "\"$castReceiverAppId\"",
         )
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"$updateSignerSha256\"")
+        buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
+        // Plex account services. A build can point them at a local fake for testing.
+        buildConfigField("String", "PLEX_ACCOUNT_URL", "\"https://plex.tv\"")
+        buildConfigField("String", "PLEX_RESOURCES_URL", "\"https://clients.plex.tv\"")
     }
 
     if (hasReleaseSigning) {
@@ -108,7 +143,14 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            if (sideloadBuild) {
+                applicationIdSuffix = ".enhanced"
+            }
         }
+    }
+
+    if (sideloadBuild) {
+        sourceSets.getByName("release").res.srcDir("src/sideload/res")
     }
 
     // Distribution split (in-app updater). The GitHub/sideload channel carries
@@ -134,6 +176,26 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // android.util.Log / android.os stubs return defaults instead of
+        // throwing, so JVM tests can run code that logs (RefreshPerf).
+        unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+        // Gradle's -D flags configure Gradle's JVM, not the test JVM. Forward the
+        // benchmark knobs so `-Pperf.scale=1.0` (or -Dperf.scale) reaches the tests.
+        unitTests.all { test ->
+            val scale = (project.findProperty("perf.scale") as String?)
+                ?: System.getProperty("perf.scale")
+            if (scale != null) test.systemProperty("perf.scale", scale)
+            // Timing benchmarks are opt-in: -Pperf.run=true (see perf/PerfGate.kt).
+            if (project.hasProperty("perf.run") || System.getProperty("perf.run") != null) test.systemProperty("perf.run", "true")
+            // Print each test's stdout (the benchmark tables) without needing -i.
+            test.testLogging { showStandardStreams = true }
+            // Whole-refresh benchmarks hold a 63k-row guide plus Room in memory.
+            test.maxHeapSize = "3g"
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -156,6 +218,9 @@ kotlin {
 }
 
 composeCompiler {
+    // Read-only collections and the immutable row models come from the data layer, which the
+    // compiler cannot prove stable on its own.
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("app/compose_stability.conf"))
     // Task #190 perf audit: `./gradlew assembleGithubRelease -PcomposeReports`
     // drops skippability + stability reports under
     // app/build/compose_reports/. Opt-in only; normal builds unaffected.
@@ -229,6 +294,10 @@ dependencies {
 
     // Pure-JVM unit tests for the cast HLS proxy remuxer (test scope only).
     testImplementation(libs.junit)
+    // End-to-end refresh benchmarks (perf/): real repository code on the JVM via Robolectric.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.mockk)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.ktor.client.core)
@@ -254,6 +323,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.coil.svg)
+    implementation(libs.mlkit.text.recognition)
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.documentfile)

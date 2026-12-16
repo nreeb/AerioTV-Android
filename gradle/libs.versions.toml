@@ -76,6 +76,8 @@ androidx-room-compiler = { group = "androidx.room", name = "room-compiler", vers
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil" }
+# Blackout check: on-device text reader (bundled model, no Play Services needed).
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version = "16.0.1" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentfile" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
@@ -106,6 +108,9 @@ androidx-window = { group = "androidx.window", name = "window", version.ref = "w
 androidx-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", version.ref = "mediarouter" }
 # Local JVM unit tests only (cast HLS proxy remuxer); never packaged in the app.
 junit = { group = "junit", name = "junit", version = "4.13.2" }
+robolectric = { group = "org.robolectric", name = "robolectric", version = "4.16" }
+androidx-test-core = { group = "androidx.test", name = "core", version = "1.7.0" }
+mockk = { group = "io.mockk", name = "mockk", version = "1.14.5" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

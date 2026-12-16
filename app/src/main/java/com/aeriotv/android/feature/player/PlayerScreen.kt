@@ -1068,6 +1068,9 @@ fun PlayerScreen(
                 if (switchStream != null || exoHolder.isReprimeInFlight ||
                     exoHolder.isTimeshifting ||
                     exoHolder.streamUnavailable.value ||
+                    // Blackout check: playing one feed directly, a session of its own.
+                    // The channel's shared session reads as a switch or as dead here.
+                    com.aeriotv.android.core.playback.blackout.BlackoutPin.isPinned(ch.id) ||
                     exoHolder.connectionLimit.value != null) { baseline = null; continue }
                 if (exoHolder.reachedSteadyPlayback.value) everSteady = true
                 // cold-start mutual exclusion with the no-data watchdog: park
@@ -1929,6 +1932,16 @@ fun PlayerScreen(
             exoHolder, isTvForm, channels,
             onLoadChannelStreams, onSwitchChannelStream, onLoadCurrentStreamId,
         )
+        // Blackout check (any account): walks a channel's other feeds when one is a
+        // blackout slate. Self-contained like the overlay above; see BlackoutCheck.kt.
+        BlackoutCheckHost(
+            exoHolder = exoHolder,
+            channel = currentChannel,
+            nowProgrammeTitle = nowProgramme?.title.orEmpty(),
+            isCatchup = isCatchupMode,
+            isTv = isTvForm,
+            onLoadChannelStreams = onLoadChannelStreams,
+        )
         if (streamUnavailable && isCatchupMode) {
             CatchupUnavailableCard(
                 exoHolder = exoHolder,
@@ -2327,8 +2340,7 @@ fun PlayerScreen(
     // instead of being swallowed by a stale focus target.
     LaunchedEffect(chromeVisible, isTvForm) {
         if (isTvForm && !chromeVisible) {
-            delay(100)
-            runCatching { playbackFocus.requestFocus() }
+            playbackFocus.requestFocusWhenAttached()
         }
     }
 

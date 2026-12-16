@@ -76,10 +76,17 @@ class GithubUpdateManager @Inject constructor(
     override val isEnabled: Boolean by lazy {
         val installer = installingPackageName()
         val signers = ownSignerSha256()
-        UpdaterGate.isEligible(BuildConfig.UPDATER_ENABLED, installer, signers).also {
-            Log.i(TAG, "updater gate: enabled=$it installer=${installer ?: "none"} githubSigner=${UPLOAD_KEY_SHA256 in signers}")
+        val releaseSigner = BuildConfig.UPDATE_SIGNER_SHA256
+        UpdaterGate.isEligible(BuildConfig.UPDATER_ENABLED, installer, signers, releaseSigner).also {
+            Log.i(TAG, "updater gate: enabled=$it installer=${installer ?: "none"} releaseSigner=${releaseSigner in signers}")
         }
     }
+
+    /** "Later" lasts until the process ends, so the next launch asks again. */
+    private var declinedVersion: String? = null
+
+    private val localVersion =
+        UpdateChecker.localVersion(BuildConfig.VERSION_NAME, BuildConfig.BUILD_NUMBER)
 
     /** First auto-check of this process bypasses the 12h throttle. */
     private var checkedThisProcess = false
@@ -105,11 +112,10 @@ class GithubUpdateManager @Inject constructor(
             if (checkedThisProcess && now - last < AUTO_CHECK_INTERVAL_MS) return
         }
         checkedThisProcess = true
-        when (val outcome = checker.fetchLatest(BuildConfig.VERSION_NAME)) {
+        when (val outcome = checker.fetchLatest(localVersion)) {
             is UpdateChecker.Outcome.UpdateAvailable -> {
                 appPreferences.setUpdateLastCheckAt(now)
-                val skipped = appPreferences.updateSkippedVersionOnce()
-                if (!manual && outcome.info.versionName == skipped) {
+                if (!manual && outcome.info.versionName == declinedVersion) {
                     _state.value = UpdateState.UpToDate(now)
                 } else {
                     _state.value = UpdateState.Available(outcome.info)
@@ -221,8 +227,8 @@ class GithubUpdateManager @Inject constructor(
             is UpdateState.Error -> s.info
             else -> null
         }
+        declinedVersion = info?.versionName
         scope.launch {
-            info?.let { appPreferences.setUpdateSkippedVersion(it.versionName) }
             appPreferences.setUpdatePendingJson("")
             File(context.filesDir, UPDATES_DIR).listFiles()?.forEach { it.delete() }
             _state.value = UpdateState.Idle
@@ -252,7 +258,10 @@ class GithubUpdateManager @Inject constructor(
         val pending = readPending() ?: return
         val staged = File(pending.apkPath)
         val current = BuildConfig.VERSION_CODE.toLong()
-        if (pending.versionCode <= current || !staged.isFile) {
+        if (pending.versionCode < current ||
+            !UpdateChecker.isNewer(pending.versionName, localVersion) ||
+            !staged.isFile
+        ) {
             // Stale (update already applied some other way) or file lost.
             appPreferences.setUpdatePendingJson("")
             staged.delete()
@@ -379,9 +388,11 @@ class GithubUpdateManager @Inject constructor(
         }
         val archiveCode = PackageInfoCompat.getLongVersionCode(archive)
         val currentCode = BuildConfig.VERSION_CODE.toLong()
-        if (archiveCode <= currentCode) {
+        // Equal is fine: release builds share a version code, and Android
+        // installs over the same one.
+        if (archiveCode < currentCode) {
             return fail(
-                "The release's version code ($archiveCode) is not newer than the installed " +
+                "The release's version code ($archiveCode) is older than the installed " +
                     "one ($currentCode), so Android would refuse it.",
             )
         }
@@ -394,7 +405,9 @@ class GithubUpdateManager @Inject constructor(
             return fail("The APK's signing certificate does not match this app. Refusing to install.")
         }
         return PendingUpdate(
-            versionName = archive.versionName ?: "",
+            // The release name, not the APK's versionName: it carries the
+            // build number resumePending compares.
+            versionName = info?.versionName ?: archive.versionName.orEmpty(),
             versionCode = archiveCode,
             apkPath = file.absolutePath,
             notes = info?.notes.orEmpty(),
@@ -497,12 +510,6 @@ class GithubUpdateManager @Inject constructor(
         private const val UPDATES_DIR = "updates"
         private const val AUTO_CHECK_INTERVAL_MS = 12L * 60 * 60 * 1000
         private const val FREE_SPACE_HEADROOM_BYTES = 50L * 1024 * 1024
-
-        /** SHA-256 of the release/upload signing certificate (the cert on
-         *  every GitHub release APK). Builds signed with anything else --
-         *  debug, or Play's re-signed deliveries -- are not this lineage. */
-        internal const val UPLOAD_KEY_SHA256 =
-            "ab94078f621e6b65b75d1bf1f49a1b2fd657cc6629eb4729cae5e74d280df005"
     }
 }
 

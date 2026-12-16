@@ -94,6 +94,7 @@ class OnDemandViewModel @Inject constructor(
     private val hiddenTitlesStore: com.aeriotv.android.core.preferences.HiddenTitlesStore,
     private val settleGate: AppSettleGate,
     private val catalogStore: VodCatalogStore,
+    private val mediaServerLibrary: com.aeriotv.android.core.media.MediaServerLibrary,
     private val keyRecheck: com.aeriotv.android.core.network.DispatcharrKeyRecheck,
     private val profileManager: com.aeriotv.android.core.profiles.ProfileManager,
 ) : ViewModel() {
@@ -126,6 +127,10 @@ class OnDemandViewModel @Inject constructor(
         val resolvedSeries: Map<Int, DispatcharrVODSeries> = emptyMap(),
         val resolvingKeys: Set<String> = emptySet(),
         val totalCount: Int = 0,
+        /** The stored catalog has titles, known before the library is restored:
+         *  shows the Movies / TV Shows tabs from launch. */
+        val hasStoredMovies: Boolean = false,
+        val hasStoredSeries: Boolean = false,
         val searchQuery: String = "",
         // Server-side search results (Dispatcharr `?search=`). `visible` renders
         // these whenever the query is non-blank, so search reaches the WHOLE
@@ -322,6 +327,13 @@ class OnDemandViewModel @Inject constructor(
 
     private fun catalogKeyFlow(isMovie: Boolean) = if (isMovie) movieCatalogKey else seriesCatalogKey
 
+    /** The catalog a tab reads: the playlist's, or the media server's own when the playlist has none. */
+    private fun readKeyFlow(isMovie: Boolean) = kotlinx.coroutines.flow.combine(
+        catalogKeyFlow(isMovie), movieCatalogKey, seriesCatalogKey, mediaServerLibrary.serverConnected,
+    ) { own, m, s, c ->
+        com.aeriotv.android.core.media.state.ServerLibraryKey.readKey(own, m, s, c, mediaServerLibrary.standaloneKey)
+    }
+
     private fun kindOf(isMovie: Boolean) = if (isMovie) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
 
     /**
@@ -448,10 +460,29 @@ class OnDemandViewModel @Inject constructor(
         }
     }
 
+    /** Titles from a connected media server join the grids; see MediaServerLibrary. */
+    private fun followMediaServer() {
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(movieCatalogKey, seriesCatalogKey, mediaServerLibrary.serverConnected) { m, s, c ->
+                com.aeriotv.android.core.media.state.ServerLibraryKey.writeKey(m, s, c, mediaServerLibrary.standaloneKey)
+            }.collect { key -> if (key != null) mediaServerLibrary.attach(key) }
+        }
+        viewModelScope.launch {
+            mediaServerLibrary.revision.collect {
+                movieCatalogVersion.update { v -> v + 1 }
+                seriesCatalogVersion.update { v -> v + 1 }
+            }
+        }
+    }
+
+    fun mediaServerTabShown() = mediaServerLibrary.refreshIfStale()
+
+    suspend fun searchMediaServer(isMovie: Boolean, query: String) = mediaServerLibrary.search(kindOf(isMovie), query)
+
     private fun startLibraryPipeline(isMovie: Boolean) {
         viewModelScope.launch {
             kotlinx.coroutines.flow.combine(
-                kotlinx.coroutines.flow.combine(catalogKeyFlow(isMovie), if (isMovie) movieCatalogVersion else seriesCatalogVersion) { k, v -> k to v },
+                kotlinx.coroutines.flow.combine(readKeyFlow(isMovie), if (isMovie) movieCatalogVersion else seriesCatalogVersion) { k, v -> k to v },
                 if (isMovie) appPreferences.hiddenMovieGroups else appPreferences.hiddenSeriesGroups,
                 if (isMovie) appPreferences.moviesSortOrder else appPreferences.seriesSortOrder,
                 if (isMovie) moviesGenre else seriesGenre,
@@ -1086,6 +1117,16 @@ class OnDemandViewModel @Inject constructor(
         }
         startLibraryPipeline(isMovie = true)
         startLibraryPipeline(isMovie = false)
+        // Row counts only, so the tab bar does not wait for the restore below.
+        viewModelScope.launch {
+            val playlist = playlistRepository.activePlaylist() ?: return@launch
+            val identity = snapshotStore.identity(playlist)
+            val movies = catalogStore.count(identity, VodCatalogStore.KIND_MOVIE)
+            val series = catalogStore.count(identity, VodCatalogStore.KIND_SERIES)
+            if (playlistRepository.activePlaylist()?.id != playlist.id) return@launch
+            _state.update { it.copy(hasStoredMovies = movies > 0, hasStoredSeries = series > 0) }
+        }
+        followMediaServer()
         deferredStart = viewModelScope.launch {
             // Round 2 (gtvlogs/session6.txt) moved this off a fixed 6 s
             // deferral because reading and decoding the 30 MB library JSON on
@@ -2198,6 +2239,7 @@ class OnDemandViewModel @Inject constructor(
                 Log.w(TAG, "[VOD] $label sweep: generation ${plan.generation} stored nothing; library kept")
             } else {
                 closed = true
+                mediaServerLibrary.rematch(identity)
                 Log.i(
                     TAG,
                     "[VOD] $label sweep: generation ${plan.generation} complete, $written rows written this run, " +
@@ -3544,6 +3586,7 @@ class OnDemandViewModel @Inject constructor(
             .onFailure { warnUnlessCancelled("XC catalog write failed", it); return }
         if (catalogStore.finishSweep(identity, kind, plan.generation) < 0) catalogStore.abandonSweep(identity, kind)
         publishXtreamGroups(identity, isMovie)
+        mediaServerLibrary.rematch(identity)
     }
 
     /** Header count, group names and a grid rebuild after an Xtream write. */
@@ -3639,6 +3682,7 @@ class OnDemandViewModel @Inject constructor(
                 }
                 publishXtreamGroups(identity, isMovie = false)
             }
+            mediaServerLibrary.rematch(identity)
             _state.update { it.copy(isLoading = false, isLoadingSeries = false) }
             xtreamItemsLoaded = true
             persistSnapshot(MediaSweep.Both)

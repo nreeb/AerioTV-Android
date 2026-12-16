@@ -72,6 +72,7 @@ class DriveSyncManager @Inject constructor(
     private val profileManager: javax.inject.Provider<com.aeriotv.android.core.profiles.ProfileManager>,
     /** A TMDB key applied from the Credentials file drops lookups made with the old one. */
     private val tmdb: com.aeriotv.android.core.network.TMDBService,
+    private val mediaServers: com.aeriotv.android.core.media.share.DriveMediaServers,
 ) {
     /** The record every file of the current push carries (envelope.syncProviders). */
     @Volatile private var pushProviders: SyncProvidersRecord? = null
@@ -331,6 +332,9 @@ class DriveSyncManager @Inject constructor(
             runCatching { pushTmdbOnly(token) }
                 .onFailure { if (it !is kotlinx.coroutines.CancellationException) Log.w(TAG, "[DRIVE] push tmdbKey failed: ${it.javaClass.simpleName}") }
         }
+        if (kotlinx.coroutines.currentCoroutineContext().isActive) {
+            mediaServers.sync(driveClient, token, credentials = SyncCategory.Credentials in enabled, mayWrite = true)
+        }
         if (result.values.any { it }) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
             appPreferences.setSyncLastPushAt(System.currentTimeMillis())
         }
@@ -359,6 +363,7 @@ class DriveSyncManager @Inject constructor(
             result[category] = ok
         }
         if (SyncCategory.Credentials !in enabled) pullTmdbOnlySafely(token)
+        mediaServers.sync(driveClient, token, credentials = SyncCategory.Credentials in enabled, mayWrite = false)
         appPreferences.setSyncLastPullAt(System.currentTimeMillis())
         // This install has seen the remote state; automatic pushes are now
         // safe (see AppPreferences.syncInitialPullDone).
@@ -381,6 +386,7 @@ class DriveSyncManager @Inject constructor(
             result[category] = outcome != PullOutcome.Failed
         }
         if (SyncCategory.Credentials !in enabled) pullTmdbOnlySafely(token)
+        mediaServers.sync(driveClient, token, credentials = SyncCategory.Credentials in enabled, mayWrite = false)
         appPreferences.setSyncLastPullAt(System.currentTimeMillis())
         if (result.values.all { it }) appPreferences.setSyncInitialPullDone(true)
         // One server account is one playlist (Logan 2026-11-10): duplicates
@@ -424,6 +430,7 @@ class DriveSyncManager @Inject constructor(
             }
         }
         if (SyncCategory.Credentials !in enabled) pullTmdbOnlySafely(token)
+        mediaServers.sync(driveClient, token, credentials = SyncCategory.Credentials in enabled, mayWrite = false)
         appPreferences.setSyncLastPullAt(System.currentTimeMillis())
         appPreferences.setSyncInitialPullDone(true)
         return result
@@ -2069,6 +2076,13 @@ class DriveSyncManager @Inject constructor(
                     accepted["$lane:$k"] = v to rt
                 }
             }
+        }
+        // A value this build cannot read is not applied, so it must not advance
+        // the baseline either (see DriveMerge.dropUnreadable).
+        val readable = DriveMerge.dropUnreadable(accepted) { key, value -> appPreferences.driveValueReadable(key, value) }
+        if (readable.size != accepted.size) {
+            Log.i(TAG, "[DRIVE] apply Preferences: leaving ${(accepted.keys - readable.keys).sorted().joinToString(",")} (value from a newer app)")
+            accepted.keys.retainAll(readable.keys)
         }
         // A sync apply, not a change made here: no change time is stamped.
         appPreferences.syncApply {

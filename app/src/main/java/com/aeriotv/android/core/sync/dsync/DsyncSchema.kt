@@ -49,6 +49,8 @@ enum class DsyncKey(
     TmdbKey("tmdbKey", null),
     /** DVR recording resume points: see [RecProgressRow]. Gated by the Watch Progress toggle. */
     RecProgress("recProgress", SyncCategory.WatchProgress),
+    /** Plex and Seerr setup, without sign-ins: see [com.aeriotv.android.core.media.share.SharedSetup]. */
+    MediaServers("mediaServers", null),
     ;
 
     val wire: String get() = PREFIX + suffix
@@ -556,6 +558,16 @@ object DsyncPayloads {
 
     val SETTINGS_LANES = listOf("v", "tv", "mobile")
 
+    /**
+     * Names this build must leave out of a settings push because the server
+     * already holds a value for them that this build cannot read (a setting a
+     * newer app added). The piece simply does not sync until this build knows
+     * the value; nothing fails and nothing is overwritten.
+     */
+    fun unreadableRemoteNames(base: JsonObject?): Set<String> =
+        base?.let { decodeSettingsLanes(it) }.orEmpty().values
+            .flatMapTo(LinkedHashSet()) { DsyncSettingsValidator.unknownEnumNames(it) }
+
     fun encodeSettings(base: JsonObject?, owned: Set<String>, values: Map<String, JsonPrimitive>): JsonObject {
         val prev = base?.get("v") as? JsonObject
         val m = LinkedHashMap<String, JsonElement>()
@@ -879,6 +891,7 @@ object DsyncGate {
     /** Keys merged row by row with the server copy when this device has an unsent change. */
     val ROW_MERGE_KEYS = setOf(
         DsyncKey.Favorites, DsyncKey.Recents, DsyncKey.Progress, DsyncKey.Collections, DsyncKey.Reminders, DsyncKey.RecProgress,
+        DsyncKey.MediaServers,
     )
 
     /** Reminders union by identity (channelId, start); local row first. */
@@ -1122,7 +1135,7 @@ object DsyncCoexistence {
      * (DriveFileMappingTest), never falls through to a default.
      */
     fun driveFileFor(key: DsyncKey): SyncCategory? = when (key) {
-        DsyncKey.Profiles, DsyncKey.TmdbKey -> null
+        DsyncKey.Profiles, DsyncKey.TmdbKey, DsyncKey.MediaServers -> null
         DsyncKey.RemoteMap, DsyncKey.RadioDefault -> SyncCategory.Preferences
         // Recording rows already ride the Drive Watch Progress file.
         DsyncKey.RecProgress -> SyncCategory.WatchProgress

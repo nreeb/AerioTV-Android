@@ -419,6 +419,29 @@ class AppPreferences @Inject constructor(
      */
     val roundedProgramCells: Flow<Boolean> =
         scopedData.map { it[KEY_ROUNDED_PROGRAM_CELLS.s()] ?: false }
+    /** Live TV > Guide Style ("classic" | "broadcast"). Device-local, not synced. */
+    val guideStyle: Flow<String> =
+        scopedData.map { GuideStyle.normalize(it[KEY_GUIDE_STYLE.s()]) }
+    /** Live TV > Guide Colors ("auto" | "theme" | "studio"). Device-local, not synced. */
+    val guideColors: Flow<String> =
+        scopedData.map { GuideColors.normalize(it[KEY_GUIDE_COLORS.s()]) }
+    suspend fun setGuideColors(value: String) {
+        store.edit { it[KEY_GUIDE_COLORS.s()] = GuideColors.normalize(value) }
+    }
+    suspend fun setGuideStyle(value: String) {
+        val style = GuideStyle.normalize(value)
+        store.edit {
+            it[KEY_GUIDE_STYLE.s()] = style
+            // Broadcast defaults to the Primetime theme, but never overrides a
+            // theme the user picked: only the untouched AerioTV default moves.
+            if (style == GuideStyle.BROADCAST) {
+                val current = it[KEY_SELECTED_THEME.s()]
+                if (current == null || current == AppTheme.Aerio.name) {
+                    it[KEY_SELECTED_THEME.s()] = AppTheme.Primetime.name
+                }
+            }
+        }
+    }
     suspend fun setRoundedProgramCells(value: Boolean) {
         store.edit { it[KEY_ROUNDED_PROGRAM_CELLS.s()] = value }
     }
@@ -865,6 +888,15 @@ class AppPreferences @Inject constructor(
     val dvrSortOrder: Flow<String> = scopedData.map { it[KEY_DVR_SORT_ORDER.s()] ?: "title" }
     suspend fun setDvrSortOrder(value: String) { store.edit { it[KEY_DVR_SORT_ORDER.s()] = value } }
 
+    /** Most days of aired guide kept for catch-up; 0 = all the server offers
+     *  (see cappedCatchupDays). This device only: what fits differs per device,
+     *  and profiles share the one guide cache. */
+    val catchupHistoryDays: Flow<Int> =
+        store.data.map { it[KEY_CATCHUP_HISTORY_DAYS] ?: 0 }
+    suspend fun setCatchupHistoryDays(days: Int) {
+        store.edit { it[KEY_CATCHUP_HISTORY_DAYS] = days }
+    }
+
     val vodLibraryRefreshHours: Flow<Int> =
         scopedData.map { it[KEY_VOD_LIBRARY_REFRESH_HOURS.s()] ?: 24 }
     suspend fun setVodLibraryRefreshHours(hours: Int) {
@@ -959,6 +991,20 @@ class AppPreferences @Inject constructor(
     }
     suspend fun autoRecoverFrozenStreamsOnce(): Boolean =
         store.data.first()[KEY_AUTO_RECOVER_FROZEN_STREAMS.s()] ?: true
+
+    /**
+     * Auto-detect blackouts: on a channel with two or more feeds, look at the
+     * picture a few seconds after a tune and, only if it is frozen and reads as a
+     * blackout / unavailable notice, walk the other feeds on its own. Off by
+     * default: it adds one small feed-list request per tune and a few frame grabs.
+     * The player menu's "Blackout detected" button works whatever this says.
+     * Device-local, NOT synced.
+     */
+    val autoDetectBlackout: Flow<Boolean> =
+        scopedData.map { it[KEY_AUTO_DETECT_BLACKOUT.s()] ?: false }
+    suspend fun setAutoDetectBlackout(value: Boolean) {
+        store.edit { it[KEY_AUTO_DETECT_BLACKOUT.s()] = value }
+    }
 
     /**
      * Player Info Card (App Behaviors, Apple-app parity): which elements the
@@ -1544,6 +1590,13 @@ class AppPreferences @Inject constructor(
      * one channel with forward data satisfied it while hundreds had none.
      */
     val epgCacheEpoch: Flow<Int> = scopedData.map { it[KEY_EPG_CACHE_EPOCH] ?: 0 }
+    /** Device-local: the one-time cleanup of stored server filler has run for [playlistId]. */
+    suspend fun storedFillerRemovedOnce(playlistId: String): Boolean =
+        store.data.first()[booleanPreferencesKey("stored_filler_removed_v3.$playlistId")] == true
+    suspend fun setStoredFillerRemoved(playlistId: String) {
+        store.edit { it[booleanPreferencesKey("stored_filler_removed_v3.$playlistId")] = true }
+    }
+
     suspend fun setEpgCacheEpoch(value: Int) {
         store.edit { it[KEY_EPG_CACHE_EPOCH] = value }
     }
@@ -2473,6 +2526,16 @@ class AppPreferences @Inject constructor(
         return out
     }
 
+    /**
+     * Whether this build can read the Drive wire [value] of [driveKey]. A key the
+     * settings table does not own is passed through (readable); an owned one is
+     * readable only when its value passes the same validation a pull applies.
+     */
+    fun driveValueReadable(driveKey: String, value: String): Boolean {
+        val r = registry.firstOrNull { it.drive == driveKey } ?: return true
+        return r.driveToWire(value)?.let { DsyncSettingsValidator.accepts(r.name, it) } ?: false
+    }
+
     /** Current values of the owned settings names in the active profile's scope. */
     fun dsyncSettings(playlistId: String?): Flow<Map<String, kotlinx.serialization.json.JsonPrimitive>> =
         scopedData.map { dsyncSettingsOf(it, playlistId, ProfileScope.current()) }
@@ -2610,18 +2673,6 @@ class AppPreferences @Inject constructor(
         store.edit { it[KEY_UPDATE_LAST_CHECK_AT] = value }
     }
     suspend fun updateLastCheckAtOnce(): Long = store.data.first()[KEY_UPDATE_LAST_CHECK_AT] ?: 0L
-
-    /** versionName the user chose "Later" on; the launch prompt skips it.
-     *  Manual checks in Settings ignore the skip. */
-    val updateSkippedVersion: Flow<String> = scopedData.map { it[KEY_UPDATE_SKIPPED_VERSION] ?: "" }
-    suspend fun setUpdateSkippedVersion(value: String) {
-        store.edit { prefs ->
-            if (value.isBlank()) prefs.remove(KEY_UPDATE_SKIPPED_VERSION)
-            else prefs[KEY_UPDATE_SKIPPED_VERSION] = value
-        }
-    }
-    suspend fun updateSkippedVersionOnce(): String =
-        store.data.first()[KEY_UPDATE_SKIPPED_VERSION].orEmpty()
 
     /** JSON-encoded PendingUpdate (staged APK path + expected version). Written
      *  BEFORE the unknown-sources Settings trip and BEFORE the install-session
@@ -3087,6 +3138,8 @@ class AppPreferences @Inject constructor(
         val KEY_ROUNDED_ARTWORK = booleanPreferencesKey("ui_rounded_artwork")
         val KEY_ROUNDED_ARTWORK_GUIDE = booleanPreferencesKey("ui_rounded_artwork_guide")
         val KEY_ROUNDED_PROGRAM_CELLS = booleanPreferencesKey("guide_rounded_program_cells")
+        val KEY_GUIDE_STYLE = stringPreferencesKey("guide_style")
+        val KEY_GUIDE_COLORS = stringPreferencesKey("guide_colors")
         val KEY_APPEARANCE_TRUE_BLACK = booleanPreferencesKey("appearance_true_black")
         val KEY_TIME_FORMAT = stringPreferencesKey("ui_time_format")
         val KEY_HIDDEN_EPG_BADGES = stringPreferencesKey("ui_hidden_epg_badges")
@@ -3126,6 +3179,7 @@ class AppPreferences @Inject constructor(
         val KEY_EXIT_DIALOG_FOCUS_EXIT = booleanPreferencesKey("exit_dialog_focus_exit")
         val KEY_STARTUP_REFRESH_RATE = stringPreferencesKey("startup_refresh_rate")
         val KEY_VOD_LIBRARY_REFRESH_HOURS = intPreferencesKey("vod_library_refresh_hours")
+        val KEY_CATCHUP_HISTORY_DAYS = intPreferencesKey("catchup_history_days")
         val KEY_MOVIES_SORT_ORDER = stringPreferencesKey("movies_sort_order")
         val KEY_SERIES_SORT_ORDER = stringPreferencesKey("series_sort_order")
         val KEY_DVR_SORT_ORDER = stringPreferencesKey("dvr_sort_order")
@@ -3135,6 +3189,8 @@ class AppPreferences @Inject constructor(
         val KEY_MATCH_FRAME_RATE_MODE = stringPreferencesKey("match_frame_rate_mode")
         val KEY_AUTO_RECOVER_FROZEN_STREAMS =
             booleanPreferencesKey("app_behaviors_auto_recover_frozen_streams")
+        // Auto-detect blackouts (device-local; deliberately NOT synced).
+        val KEY_AUTO_DETECT_BLACKOUT = booleanPreferencesKey("auto_detect_blackout")
         // Player Info Card element toggles (App Behaviors); device-local.
         val KEY_PLAYER_CARD_CHANNEL_LOGO =
             booleanPreferencesKey("player_card_show_channel_logo")
@@ -3165,7 +3221,6 @@ class AppPreferences @Inject constructor(
         val KEY_UPDATE_LAST_CHECK_AT = longPreferencesKey("update_last_check_at")
         val KEY_DSYNC_UPGRADE_EVALUATED_VC = intPreferencesKey("dsync_upgrade_offer_evaluated_vc")
         val KEY_DSYNC_UPGRADE_DECLINED = booleanPreferencesKey("dsync_upgrade_offer_declined")
-        val KEY_UPDATE_SKIPPED_VERSION = stringPreferencesKey("update_skipped_version")
         val KEY_UPDATE_PENDING = stringPreferencesKey("update_pending")
         val KEY_UPDATE_COMPLETED_VERSION = stringPreferencesKey("update_completed_version")
         val KEY_AUTO_RESUME_LAST_CHANNEL = booleanPreferencesKey("app_behaviors_auto_resume_last_channel")
@@ -3297,6 +3352,8 @@ class AppPreferences @Inject constructor(
             KEY_ROUNDED_ARTWORK,
             KEY_ROUNDED_ARTWORK_GUIDE,
             KEY_ROUNDED_PROGRAM_CELLS,
+            KEY_GUIDE_STYLE,
+            KEY_GUIDE_COLORS,
             KEY_DISPLAY_SCALE_LIVE_TV,
             KEY_GUIDE_SCALE,
             KEY_CATEGORY_MASTER_ENABLE,
@@ -3362,6 +3419,32 @@ const val PLAYER_EDGE_LEFT = "left"
 
 /** Brightness slides on the right edge of the player; volume on the left. */
 const val PLAYER_EDGE_RIGHT = "right"
+
+/**
+ * Settings > Live TV > Guide Style: the look of the guide grid.
+ * [CLASSIC] is the original flat grid (the default, unchanged on upgrade);
+ * [BROADCAST] is the traditional TV-listings look: rounded, gapped, glossy
+ * cells with a lit "on now" cell and a now-line.
+ */
+object GuideColors {
+    /** Studio with the Broadcast style, the app theme with Classic. */
+    const val AUTO = "auto"
+    const val THEME = "theme"
+    const val STUDIO = "studio"
+    val VALUES = setOf(AUTO, THEME, STUDIO)
+
+    /** Unknown or absent stored values fall back to [AUTO]. */
+    fun normalize(raw: String?): String = if (raw in VALUES) raw!! else AUTO
+}
+
+object GuideStyle {
+    const val CLASSIC = "classic"
+    const val BROADCAST = "broadcast"
+    val VALUES = setOf(CLASSIC, BROADCAST)
+
+    /** Unknown or absent stored values fall back to [CLASSIC]. */
+    fun normalize(raw: String?): String = if (raw in VALUES) raw!! else CLASSIC
+}
 
 /**
  * Settings > Live TV > Program Info Button values (Apple GuideProgramInfoButton,

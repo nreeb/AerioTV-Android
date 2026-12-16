@@ -36,8 +36,13 @@ class DsyncSchemaTest {
         return e.data
     }
 
+    @Test fun anUnsentMediaServerChangeIsMergedNeverOverwritten() {
+        assertEquals(DsyncGate.DirtyPull.Merge, DsyncGate.onNewerPull(DsyncKey.MediaServers, true, 20, 10))
+        assertEquals(DsyncGate.DirtyPull.Merge, DsyncGate.onNewerPull(DsyncKey.MediaServers, true, 10, 20))
+    }
+
     @Test fun keysMatchSchema() {
-        assertEquals(15, DsyncKey.entries.size)
+        assertEquals(16, DsyncKey.entries.size)
         DsyncKey.entries.forEach { assertTrue(it.wire, DsyncKey.isValidKeyName(it.wire)) }
         assertEquals("app.molinete.aerio.hiddenTitles", DsyncKey.HiddenTitles.wire)
         assertEquals(DsyncKey.Favorites, DsyncKey.fromWire("app.molinete.aerio.favorites"))
@@ -91,6 +96,15 @@ class DsyncSchemaTest {
         val d2 = roundTrip(DsyncKey.GroupOrder, DsyncPayloads.encodeGroupOrder(null, o))
         assertEquals("""{"mode":"manual","order":["Sports","News","Movies"]}""", d2.toString())
         assertEquals(o, DsyncPayloads.decodeGroupOrder(d2))
+    }
+
+    @Test fun aNewerValueOnTheServerIsLeftAloneNotOverwritten() {
+        // "Primetime" is unknown to a build that predates it; a wrong-typed value is corrupt.
+        val remote = obj("""{"v":{"selectedTheme":"FutureTheme","trueBlack":"oops","textScale":1.2},"tv":{"appearanceMode":"hyper"}}""")
+        val left = DsyncPayloads.unreadableRemoteNames(remote)
+        assertEquals(setOf("selectedTheme", "appearanceMode"), left)
+        assertEquals(emptySet<String>(), DsyncPayloads.unreadableRemoteNames(null))
+        assertEquals(emptySet<String>(), DsyncPayloads.unreadableRemoteNames(obj("""{"v":{"selectedTheme":"Aerio"}}""")))
     }
 
     @Test fun settingsRoundTripKeepsUnknownNames() {

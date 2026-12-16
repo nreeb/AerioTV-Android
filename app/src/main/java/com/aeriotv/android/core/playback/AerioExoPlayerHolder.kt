@@ -1137,7 +1137,9 @@ class AerioExoPlayerHolder @Inject constructor(
         // The repeat-stall path used to skip this check (skipRateCheck), and
         // held 15.5 s on a 0.68x feed (Streamer, 2026-11-07). It now goes
         // through the same check; the flag only tags the log line.
-        val ratio = tracer.feedMediaRatio()
+        // Effective ratio: the 30 s window alone reads a bursty feed's own
+        // silence as starvation (FeedRatePolicy), so the hold never armed.
+        val ratio = tracer.feedMediaRatioEffective()
         val target = ResumeGatePolicy.effectiveTarget(resumeGateTargetMs(), resumeGatePeakTargetMs)
         val ahead = bufferedAheadMs(p)
         if (ratio != null && ratio < ResumeGatePolicy.MEDIA_RATIO_MIN && target > 0L && ahead < target) {
@@ -1254,7 +1256,7 @@ class AerioExoPlayerHolder @Inject constructor(
         if (!resumeGateActive) return
         val ahead = bufferedAheadMs(p)
         val heldMs = now - resumeGateArmedAtMs
-        val ratio = tracer.feedMediaRatio()
+        val ratio = tracer.feedMediaRatioEffective()
         when (ResumeGatePolicy.releaseOnTick(
             ahead, target, ratio, heldMs, RESUME_GATE_TIMEOUT_MS, inSwitchWindow = inSwitchWindow(),
         )) {
@@ -3390,6 +3392,7 @@ class AerioExoPlayerHolder @Inject constructor(
             .build()
             .apply {
                 PlaybackActivityTracker.playerCreated()
+                ViewingState.attach(this)
                 addListener(LoggingPlayerListener)
                 addListener(watchdogListener)
                 // Always-on: network LOAD errors into the shareable log (GH #32).

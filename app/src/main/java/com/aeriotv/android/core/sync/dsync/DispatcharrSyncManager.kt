@@ -96,6 +96,7 @@ class DispatcharrSyncManager @Inject constructor(
     private val vodIds: VodIdResolver,
     private val held: DsyncHeldStore,
     private val providersStore: com.aeriotv.android.core.sync.SyncProvidersStore,
+    private val mediaShare: javax.inject.Provider<com.aeriotv.android.core.media.share.MediaServerShare>,
     /** Rule 5: Drive follows and converges with Dispatcharr Sync (Provider: the two reference each other). */
     private val drive: Provider<com.aeriotv.android.core.sync.DriveSyncManager>,
     private val tmdb: com.aeriotv.android.core.network.TMDBService,
@@ -1018,7 +1019,7 @@ class DispatcharrSyncManager @Inject constructor(
         // Per-item choices (Sync Categories): data keys follow their item's
         // on/off; `settings` is gated per name by scope (lanes), so it is
         // always considered and an all-Off device simply writes nothing.
-        if (key == DsyncKey.Settings) return true
+        if (key == DsyncKey.Settings || key == DsyncKey.MediaServers) return true
         val item = com.aeriotv.android.core.sync.SyncItemCatalog.itemForDsync(key.suffix)
         val on = item == null || prefs.syncScopesOnce()[item.id] != com.aeriotv.android.core.sync.SyncScope.Off
         if (!on) return false
@@ -2103,6 +2104,7 @@ class DispatcharrSyncManager @Inject constructor(
         DsyncKey.Collections -> prefs.channelCollections
         DsyncKey.Profiles -> combine(profileStore.profiles, pinStore.changes) { p, v -> p.map { listOf(it.username, it.displayName) } to v }
         DsyncKey.TmdbKey -> tmdbEdits()
+        DsyncKey.MediaServers -> mediaShare.get().document
         DsyncKey.RecProgress -> watchProgressDao.observeRecent(1000).map { rows ->
             rows.filter { it.vodType == "recording" }.map { listOf(it.videoId, it.positionMs, it.updatedAt, it.isFinished) }
         }
@@ -2382,8 +2384,12 @@ class DispatcharrSyncManager @Inject constructor(
             // Each name goes to the lane its item's scope picks on this device
             // (v, or this device class's own lane); Off writes nothing.
             val scopes = prefs.syncScopesOnce()
+            // A value the server holds that this build cannot read (a newer app's
+            // theme, say) is left alone: this device does not push over it.
+            val unreadable = DsyncPayloads.unreadableRemoteNames(base)
+            if (unreadable.isNotEmpty()) Log.i(TAG, "[DSYNC] settings: leaving ${unreadable.joinToString()} (newer value on the server)")
             val lanes = com.aeriotv.android.core.sync.laneValues(
-                v.filterKeys { DsyncSettingsValidator.isOwned(it) }, { prefs.syncScopeForName(scopes, it) }, isTv,
+                v.filterKeys { DsyncSettingsValidator.isOwned(it) && it !in unreadable }, { prefs.syncScopeForName(scopes, it) }, isTv,
             )
             Log.i(TAG, "[DSYNC] settings: lanes ${lanes.entries.joinToString { "${it.key}=${it.value.size}" }}")
             DsyncPayloads.encodeSettingsLanes(base, lanes)
@@ -2398,6 +2404,11 @@ class DispatcharrSyncManager @Inject constructor(
             }
         }
         DsyncKey.RadioDefault -> DsyncPayloads.encodeRadioDefault(base, prefs.radioModeByDefaultIn(s.token))
+        // The base user's only. With nothing set up and nothing on the server, nothing is written.
+        DsyncKey.MediaServers -> if (!isBase(s)) null else {
+            com.aeriotv.android.core.media.share.SharedSetup.merge(base ?: JsonObject(emptyMap()), mediaShare.get().current())
+                .takeIf { it.isNotEmpty() }
+        }
         DsyncKey.TmdbKey -> {
             // A device with no key never starts the category: a fresh "" would
             // read as a clear newer than every other device's key.
@@ -2871,6 +2882,8 @@ class DispatcharrSyncManager @Inject constructor(
      * already merge per row inside [apply]; profiles merge per row there too.
      */
     private suspend fun mergedEnvelope(s: Session, key: DsyncKey, env: DsyncEnvelope): DsyncEnvelope? = when (key) {
+        DsyncKey.MediaServers ->
+            env.copy(data = com.aeriotv.android.core.media.share.SharedSetup.merge(env.data, mediaShare.get().current()))
         DsyncKey.Favorites -> {
             val m = channelMap(s)
             if (m.toInt.isEmpty()) null else {
@@ -3020,6 +3033,14 @@ class DispatcharrSyncManager @Inject constructor(
             DsyncKey.RadioDefault -> {
                 val on = DsyncPayloads.decodeRadioDefault(d) ?: return ApplyResult.Malformed
                 prefs.setRadioModeByDefaultIn(on, s.token)
+            }
+            DsyncKey.MediaServers -> if (isBase(s)) {
+                // Applying is not a change made here. A newer change held here is sent back.
+                s.suppressUntil[key] = System.currentTimeMillis() + SUPPRESS_MS
+                if (mediaShare.get().receive(d)) {
+                    setDirty(s, key, true)
+                    schedule(s, key, 0L)
+                }
             }
             DsyncKey.TmdbKey -> {
                 // Never logs the key, only whether it is set.

@@ -125,6 +125,16 @@ class SettingsViewModel @Inject constructor(
     /** Live TV > Rounded Program Cells (default OFF). */
     val roundedProgramCells: StateFlow<Boolean> = prefs.roundedProgramCells
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val guideStyle: StateFlow<String> = prefs.guideStyle
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.aeriotv.android.core.preferences.GuideStyle.CLASSIC)
+    val guideColors: StateFlow<String> = prefs.guideColors
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.aeriotv.android.core.preferences.GuideColors.AUTO)
+    fun setGuideColors(value: String) {
+        viewModelScope.launch { prefs.setGuideColors(value) }
+    }
+    fun setGuideStyle(value: String) {
+        viewModelScope.launch { prefs.setGuideStyle(value) }
+    }
     fun setRoundedProgramCells(value: Boolean) {
         viewModelScope.launch { prefs.setRoundedProgramCells(value) }
     }
@@ -441,6 +451,19 @@ class SettingsViewModel @Inject constructor(
     val dvrSortOrder: Flow<String> = prefs.dvrSortOrder
     fun setDvrSortOrder(value: String) { viewModelScope.launch { prefs.setDvrSortOrder(value) } }
 
+    suspend fun recommendedCatchupHistory(): Int? = playlistRepository.recommendedCatchupHistory()
+
+    val catchupHistoryDays: Flow<Int> = prefs.catchupHistoryDays
+    /** Saves the choice and removes what it no longer keeps. */
+    fun setCatchupHistoryDays(days: Int) {
+        viewModelScope.launch {
+            prefs.setCatchupHistoryDays(days)
+            activePlaylistId.value?.let { id ->
+                runCatching { playlistRepository.pruneEpgBeyondCatchupReach(id) }
+            }
+        }
+    }
+
     val vodLibraryRefreshHours: Flow<Int> = prefs.vodLibraryRefreshHours
     fun setVodLibraryRefreshHours(hours: Int) {
         viewModelScope.launch { prefs.setVodLibraryRefreshHours(hours) }
@@ -493,6 +516,13 @@ class SettingsViewModel @Inject constructor(
     val autoRecoverFrozenStreams: Flow<Boolean> = prefs.autoRecoverFrozenStreams
     fun setAutoRecoverFrozenStreams(value: Boolean) {
         viewModelScope.launch { prefs.setAutoRecoverFrozenStreams(value) }
+    }
+
+    // Auto-detect blackouts (default off; device-local). The player menu's
+    // "Blackout detected" button works either way.
+    val autoDetectBlackout: Flow<Boolean> = prefs.autoDetectBlackout
+    fun setAutoDetectBlackout(value: Boolean) {
+        viewModelScope.launch { prefs.setAutoDetectBlackout(value) }
     }
 
     // Player Info Card elements (App Behaviors, Apple parity). All default true;

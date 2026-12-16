@@ -1272,6 +1272,7 @@ fun VODPlayerScreen(
                         // Always-on tune/stall/feed tracer (tag AerioTrace).
                         addAnalyticsListener(tracer.analyticsListener)
                         com.aeriotv.android.core.playback.VodHttpTrace.attach(this, httpTrace)
+                        com.aeriotv.android.core.playback.ViewingState.attach(this)
                         tracer.tracedPlayer = this
                         addListener(object : Player.Listener {
                             // The tracer's AnalyticsListener does not observe
@@ -1295,6 +1296,15 @@ fun VODPlayerScreen(
                                 VodStreamRefusal.onError(error, streamUrl)?.let { line ->
                                     playbackErrorMessage = line
                                     errorReconnecting = false
+                                    return
+                                }
+                                // The screen that owns the stream may have its own fix
+                                // (Plex: ask the server for a playable copy, or explain).
+                                StreamFixes.handle(streamUrl, error, this@apply)?.let { line ->
+                                    if (line.isNotEmpty()) {
+                                        playbackErrorMessage = line
+                                        errorReconnecting = false
+                                    }
                                     return
                                 }
                                 // Catch-up (task #136): a provider that flags
@@ -1806,6 +1816,7 @@ fun VODPlayerScreen(
                 ) {
                     saveVodProgress(watchVm, videoId, latestTitle, latestPosterUrl, pos, dur, progressMeta)
                 }
+                watchVm.playbackStopped(videoId, pos, dur)
                 com.aeriotv.android.core.sync.DriveSyncWorker
                     .enqueueOneShotPush(flushContext.applicationContext)
             }
@@ -1911,8 +1922,7 @@ fun VODPlayerScreen(
         // toggle) so key events keep routing through the transport handler.
         if (isTvForm) {
             LaunchedEffect(chromeVisible, exoPlayer) {
-                delay(100)
-                runCatching { playbackFocus.requestFocus() }
+                playbackFocus.requestFocusWhenAttached()
             }
             // Drive the default transport zone off chrome visibility (Archie
             // spec default focus). When chrome SHOWS (initial 4s auto-reveal or

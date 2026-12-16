@@ -94,6 +94,9 @@ class PlaybackTracer {
     // jumps when a stream is re-primed.
     private val mediaLock = Any()
     private val mediaSamples = ArrayDeque<Pair<Long, Long>>()
+    // Same samples over [FeedRatePolicy.LONG_WINDOW_MS], so a bursty feed's
+    // silence inside the 30 s ring does not read as a starved feed.
+    private val longMediaSamples = ArrayDeque<Pair<Long, Long>>()
 
     // ---- frame pacing (render cadence) ----
     // Logan 2026-09-11: a visible stutter on a 4K50 HEVC live channel with NO
@@ -110,7 +113,7 @@ class PlaybackTracer {
     private var bigGapsThisSecond = 0
     /** Rolling medians of the frame PTS delta, for content fps when the
      *  container signals none (live MPEG-TS usually does not). */
-    private val ptsDeltasUs = ArrayDeque<Long>()
+    private val ptsDeltasUs = PtsDeltaWindow(60)
     private var lastPtsUs = -1L
     private var measuredFps = 0f
     /** Container-signaled frame rate, -1 when absent. */
@@ -207,7 +210,10 @@ class PlaybackTracer {
             lastGapWarnAtMs = 0L
             feedBytesTotal = 0L
         }
-        synchronized(mediaLock) { mediaSamples.clear() }
+        synchronized(mediaLock) {
+            mediaSamples.clear()
+            longMediaSamples.clear()
+        }
         Log.i(TAG, "[TUNE] playUrl ch=$channelName +${sincePress(n)}ms url-kind=$kind")
     }
 
@@ -448,13 +454,26 @@ class PlaybackTracer {
         (mediaDelta.toDouble() / wallDelta.toDouble()).coerceIn(0.0, 2.0)
     }
 
+    /**
+     * The ratio starved-versus-bursty decisions use: the 30 s ratio, unless the
+     * long ring (ending at the last delivery) shows the feed keeping up. See
+     * [FeedRatePolicy].
+     */
+    fun feedMediaRatioEffective(): Double? {
+        val long = synchronized(mediaLock) { FeedRatePolicy.longRatio(longMediaSamples.toList()) }
+        // The long ring ends at the last delivery, so it cannot see a feed that
+        // has gone quiet for good; the silence running right now can.
+        val silenceMs = synchronized(feedLock) { now() - lastByteAtMs }
+        return FeedRatePolicy.effectiveRatio(feedMediaRatio(), long, silenceMs)
+    }
+
     private fun stallSnapshot(): FeedStallSnapshot {
         val (_, worst) = feedSnapshot(now())
         return FeedStallSnapshot(
             channelName = channelName,
             isLive = tuneKind == "live",
             worstGapMs = worst,
-            feedMediaRatio = feedMediaRatio(),
+            feedMediaRatio = feedMediaRatioEffective(),
         )
     }
 
@@ -499,6 +518,12 @@ class PlaybackTracer {
                     n - mediaSamples.first().first > MEDIA_WINDOW_MS
                 ) {
                     mediaSamples.removeFirst()
+                }
+                longMediaSamples.addLast(n to bufferedPosition)
+                while (longMediaSamples.size > 1 &&
+                    n - longMediaSamples.first().first > FeedRatePolicy.LONG_WINDOW_MS + 5_000L
+                ) {
+                    longMediaSamples.removeFirst()
                 }
             }
         }
@@ -587,11 +612,9 @@ class PlaybackTracer {
                     ptsDeltasUs.clear()
                     measuredFps = 0f
                 } else if (d in 4_000L..210_000L) {
-                    ptsDeltasUs.addLast(d)
-                    if (ptsDeltasUs.size > 60) ptsDeltasUs.removeFirst()
+                    ptsDeltasUs.add(d)
                     if (ptsDeltasUs.size >= 30) {
-                        val sorted = ptsDeltasUs.sorted()
-                        measuredFps = (1_000_000.0 / sorted[sorted.size / 2]).toFloat()
+                        measuredFps = (1_000_000.0 / ptsDeltasUs.medianUs()).toFloat()
                     }
                 }
             }

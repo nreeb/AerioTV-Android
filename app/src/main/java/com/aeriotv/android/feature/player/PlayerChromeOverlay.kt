@@ -55,6 +55,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Block
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.GridView
@@ -265,33 +267,27 @@ fun PlayerChromeOverlay(
     val pauseFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(chromeVisible, connectionIssue) {
         if (chromeVisible) {
-            kotlinx.coroutines.delay(100)
             // During a connection issue the Retry pill is the primary action,
             // so land focus there; otherwise the center Pause pill (Logan
             // 2026-09-11). The TV row always renders Pause (Rewind / Forward
             // grey out without a rolling buffer, they never vanish), so Pause
             // is the target whether or not Live Rewind is buffering: gating it
             // on the buffer sent every reveal with Live Rewind off to Options.
-            runCatching {
-                when {
-                    connectionIssue && isTv -> retryFocus.requestFocus()
-                    isTv -> pauseFocus.requestFocus()
-                    else -> closeFocus.requestFocus()
-                }
-            }
+            when {
+                connectionIssue && isTv -> retryFocus
+                isTv -> pauseFocus
+                else -> closeFocus
+            }.requestFocusWhenAttached()
         }
     }
 
-    // Recording is Dispatcharr-only (server-side scheduling), so gate the
-    // Record pill + the Options menu's Record row on it. recordCurrent
-    // builds a target from live EPG, falling back to a generic 60-minute
-    // window when EPG isn't loaded (Dispatcharr playlists often lack it).
-    // iOS parity: a live channel can always be recorded; a non-admin
-    // Dispatcharr account is coerced to a local device recording inside
-    // RecordProgramSheet. Keep the dispatcharrChannelId gate so M3U/Xtream
-    // channels (no recordable id) still hide the pill.
+    // Any live channel with a stream URL can be recorded, the same bar as the
+    // channel long-press menu: M3U / Xtream channels have no Dispatcharr id and
+    // record on this device. RecordProgramSheet picks the destination.
+    // recordCurrent builds a target from live EPG, falling back to a generic
+    // 60-minute window when EPG isn't loaded.
     // Profiles: Record needs dvr_access == manage for the active user.
-    val canRecord = channel?.dispatcharrChannelId != null &&
+    val canRecord = !channel?.url.isNullOrBlank() &&
         com.aeriotv.android.ui.LocalDvrAccess.current == "manage"
     // Switch Stream routes through Capability.CanSwitchStream
     // (LocalIsDispatcharrAdmin), which resolves to admin TODAY because
@@ -302,6 +298,11 @@ fun PlayerChromeOverlay(
     // which have no streams list to switch between.
     val canSwitchStream =
         LocalIsDispatcharrAdmin.current && channel?.dispatcharrChannelId != null
+    // "Blackout detected": any account, offered only once the playing channel is
+    // known to have two or more feeds to walk (BlackoutCheckHost decides).
+    val blackoutChannelId by BlackoutCheck.offeredChannelId.collectAsStateWithLifecycle()
+    val blackoutBusy by BlackoutCheck.busy.collectAsStateWithLifecycle()
+    val canCheckBlackout = channel != null && blackoutChannelId == channel.id
     val recordCurrent: () -> Unit = {
         val target = nowProgramme?.toInfoTarget(channel?.name.orEmpty(), channel?.dispatcharrChannelId)
             ?: channel?.let {
@@ -414,7 +415,7 @@ fun PlayerChromeOverlay(
             // focus moves. Order is Record, Rewind, Pause, Forward, Multiview,
             // Options with Pause anchored on the SCREEN center, so the center
             // never shifts when a side control's presence changes (Record is
-            // hidden on non-Dispatcharr playlists and during a catch-up
+            // hidden without DVR manage access and during a catch-up
             // replay, Go Live only exists while the buffer is scrubbed back).
             // Slots are placed left to right, so geometric D-pad traversal
             // still walks them in reading order.
@@ -541,6 +542,12 @@ fun PlayerChromeOverlay(
                         onStreamInfo = {
                             moreOpen = false
                             onShowStreamInfo()
+                        },
+                        canCheckBlackout = canCheckBlackout,
+                        blackoutBusy = blackoutBusy,
+                        onCheckBlackout = {
+                            moreOpen = false
+                            BlackoutCheck.request()
                         },
                         canSwitchStream = canSwitchStream,
                         onSwitchStream = {
@@ -712,6 +719,12 @@ fun PlayerChromeOverlay(
                             moreOpen = false
                             onShowStreamInfo()
                         },
+                        canCheckBlackout = canCheckBlackout,
+                        blackoutBusy = blackoutBusy,
+                        onCheckBlackout = {
+                            moreOpen = false
+                            BlackoutCheck.request()
+                        },
                         canSwitchStream = canSwitchStream,
                         onSwitchStream = {
                             moreOpen = false
@@ -763,6 +776,28 @@ fun PlayerChromeOverlay(
                     .navigationBarsPadding()
                     .padding(horizontal = 18.dp, vertical = 24.dp),
             ) {
+                // Labelled Record button: the More menu alone left recording
+                // hard to find. It sits in this band because the top bar has
+                // no room left on a narrow phone (GH #33).
+                if (canRecord && !catchupMode) {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = { recordCurrent() },
+                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color.White.copy(alpha = 0.16f),
+                            contentColor = Color.White,
+                        ),
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.FiberManualRecord,
+                            contentDescription = null,
+                            tint = Color(0xFFFF4757),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Record")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 // Resolution / frame rate readout (tablets, and phones in
                 // landscape): the TV band's badge, right-aligned above the
                 // progress row and scaled to the touch chrome.
@@ -1210,6 +1245,10 @@ private fun PlayerMoreMenu(
     onStreamInfo: () -> Unit,
     canSwitchStream: Boolean,
     onSwitchStream: () -> Unit,
+    /** "Blackout detected": offered when the channel has alternate feeds. */
+    canCheckBlackout: Boolean = false,
+    blackoutBusy: Boolean = false,
+    onCheckBlackout: () -> Unit = {},
     /** Radio Mode (null = hidden, e.g. while casting). */
     onRadioMode: (() -> Unit)? = null,
     keptLive: List<com.aeriotv.android.core.timeshift.TimeshiftController.RetainedChannel> = emptyList(),
@@ -1356,6 +1395,20 @@ private fun PlayerMoreMenu(
                 },
                 text = { Text("Switch Stream") },
                 onClick = onSwitchStream,
+            )
+        }
+        if (canCheckBlackout) {
+            DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Block,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                },
+                text = { Text(if (blackoutBusy) "Checking feeds..." else "Blackout detected") },
+                enabled = !blackoutBusy,
+                onClick = onCheckBlackout,
             )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -2596,6 +2649,9 @@ data class StreamOption(
     /** Name of the source M3U in Dispatcharr (resolved from the stream's
      *  m3u_account), so the user can tell which provider each alternate is from. */
     val sourceName: String? = null,
+    /** Dispatcharr stream_hash: plays this one feed directly through
+     *  /proxy/ts/stream/<hash> (blackout check; any user level). */
+    val streamHash: String? = null,
 ) {
     /** Human row, e.g. "FOX 28  ·  Provider A  ·  1080p  ·  60fps  ·  8.2 Mbps  ·  H.264".
      *  The M3U source leads the meta so it is easy to scan which provider a
