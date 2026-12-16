@@ -212,12 +212,14 @@ fun MediaTabContent(
     // Genre pill selection lives in the view model with the built list, so a
     // tab return finds the same page it left (tvos_movies_spec 1.3).
     val selectedGenre by viewModel.selectedGenre(kind == MediaKind.Movies).collectAsStateWithLifecycle()
-    // Deliberately NOT rememberSaveable: a search left open must not be
-    // restored when this tab re-mounts (the minimize / PiP return path), or
-    // the field's focus effect runs again and the keyboard pops up.
-    var searchActive by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    com.aeriotv.android.ui.search.CloseSearchOnLeave(searchActive) {
+    // rememberSaveable so a detail route pushed over this tab (which disposes
+    // it) returns to the same search. Leaving the tab or entering the
+    // fullscreen player still closes it via CloseSearchOnLeave, and the
+    // scaffold only focuses the field when it is newly opened, so a restored
+    // search does not re-summon the keyboard.
+    var searchActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    com.aeriotv.android.ui.search.CloseSearchOnLeave(searchActive, keepOnDispose = true) {
         searchActive = false
         query = ""
     }
@@ -400,6 +402,9 @@ fun MediaTabContent(
         query = v
         if (kind == MediaKind.Movies) viewModel.setSearchQuery(v) else viewModel.setSeriesSearchQuery(v)
     }
+
+    // Re-sync a restored query (back from a detail route) with the view model.
+    LaunchedEffect(Unit) { if (query.isNotBlank()) submitQuery(query) }
 
     val heroCard: @Composable (MediaHeroPage) -> Unit = { page ->
         val videoId = page.key.removePrefix("cw:")
