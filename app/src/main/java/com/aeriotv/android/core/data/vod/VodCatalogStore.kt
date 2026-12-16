@@ -557,6 +557,10 @@ class VodCatalogStore @Inject constructor(
         val hiddenGroups: Set<String>,
         val hiddenTitleKeys: Set<String>,
         val sort: MediaSortOrder,
+        /** TMDB ids tagged with the collection's keyword; empty when TMDB is off. */
+        val tmdbIds: Set<String> = emptySet(),
+        /** Unambiguous title words that count even without a TMDB tag. */
+        val strongWords: List<String> = emptyList(),
     )
 
     /**
@@ -572,13 +576,23 @@ class VodCatalogStore @Inject constructor(
             "\\b(?:" + q.titleWords.joinToString("|") { Regex.escape(it) } + ")s?\\b",
             RegexOption.IGNORE_CASE,
         )
+        val useTmdb = q.tmdbIds.isNotEmpty()
+        val strongRegex = if (q.strongWords.isEmpty()) null else Regex(
+            "\\b(?:" + q.strongWords.joinToString("|") { Regex.escape(it) } + ")s?\\b",
+            RegexOption.IGNORE_CASE,
+        )
         val args = ArrayList<Any?>()
         val where = StringBuilder("playlistKey = ? AND kind = ?")
         args += q.playlistKey; args += q.kind
-        val likes = ArrayList<String>()
-        for (w in q.titleWords) { likes += "title LIKE ? ESCAPE '\\'"; args += "%" + escapeLike(w) + "%" }
-        for (w in q.categoryWords) { likes += "category LIKE ? ESCAPE '\\'"; args += "%" + escapeLike(w) + "%" }
-        where.append(" AND (").append(likes.joinToString(" OR ")).append(")")
+        // With TMDB ids the match is a lookup by tmdbId, which SQL cannot
+        // prefilter past the bind limit, so the whole kind is scanned (same
+        // cost as [buildLibrary]); without them the LIKE prefilter applies.
+        if (!useTmdb) {
+            val likes = ArrayList<String>()
+            for (w in q.titleWords) { likes += "title LIKE ? ESCAPE '\\'"; args += "%" + escapeLike(w) + "%" }
+            for (w in q.categoryWords) { likes += "category LIKE ? ESCAPE '\\'"; args += "%" + escapeLike(w) + "%" }
+            where.append(" AND (").append(likes.joinToString(" OR ")).append(")")
+        }
         if (q.hiddenGroups.isNotEmpty()) {
             val groups = q.hiddenGroups.take(MAX_BIND - args.size - 1)
             where.append(" AND (category IS NULL OR category NOT IN (").append(placeholders(groups.size)).append("))")
@@ -587,7 +601,7 @@ class VodCatalogStore @Inject constructor(
         val kindPrefix = q.kind + ":"
         val hiddenItemKeys = q.hiddenTitleKeys.asSequence()
             .filter { it.startsWith(kindPrefix) }.map { it.removePrefix(kindPrefix) }.toHashSet()
-        val sql = "SELECT id, unicode(bucket), title, category, itemKey FROM vod_title WHERE $where ORDER BY ${orderSql(q.sort)}"
+        val sql = "SELECT id, unicode(bucket), title, category, itemKey, tmdbId FROM vod_title WHERE $where ORDER BY ${orderSql(q.sort)}"
         var ids = LongArray(256)
         var buckets = CharArray(256)
         var n = 0
@@ -596,9 +610,15 @@ class VodCatalogStore @Inject constructor(
                 if (c.getString(4) in hiddenItemKeys) continue
                 val title = c.getString(2) ?: ""
                 val category = if (c.isNull(3)) null else c.getString(3)
-                val inTitle = titleRegex.containsMatchIn(title)
                 val inCategory = category != null && q.categoryWords.any { category.contains(it, ignoreCase = true) }
-                if (!inTitle && !inCategory) continue
+                val hit = if (useTmdb) {
+                    val tmdb = if (c.isNull(5)) "" else c.getString(5)
+                    (tmdb.isNotEmpty() && tmdb in q.tmdbIds) || inCategory ||
+                        (strongRegex != null && strongRegex.containsMatchIn(title))
+                } else {
+                    titleRegex.containsMatchIn(title) || inCategory
+                }
+                if (!hit) continue
                 if (n == ids.size) { ids = ids.copyOf(n * 2); buckets = buckets.copyOf(n * 2) }
                 ids[n] = c.getLong(0)
                 buckets[n] = if (c.isNull(1)) '#' else c.getInt(1).toChar()

@@ -511,6 +511,7 @@ class OnDemandViewModel @Inject constructor(
         collection: com.aeriotv.android.feature.movies.SeasonalCollection,
         sort: com.aeriotv.android.feature.movies.MediaSortOrder,
         hiddenGroups: Set<String>,
+        tmdbIds: Set<String> = emptySet(),
     ): MediaLibrary {
         val key = movieCatalogKey.value ?: return MediaLibrary()
         val list = catalogStore.buildCollection(
@@ -518,10 +519,23 @@ class OnDemandViewModel @Inject constructor(
                 playlistKey = key, kind = VodCatalogStore.KIND_MOVIE,
                 titleWords = collection.titleWords, categoryWords = collection.categoryWords,
                 hiddenGroups = hiddenGroups, hiddenTitleKeys = hiddenTitles.value, sort = sort,
+                tmdbIds = tmdbIds, strongWords = collection.strongWords,
             ),
         )
         val letters = withContext(Dispatchers.Default) { list.letters }
         return MediaLibrary(list, letters, list::indexOfLetter, list::indexOfKey)
+    }
+
+    /**
+     * TMDB ids of the movies tagged with the collection's keyword, or empty
+     * when TMDB is not configured or unreachable (the collection then falls
+     * back to title and group keywords). Cached per keyword by TMDBService.
+     */
+    suspend fun collectionTmdbIds(collection: com.aeriotv.android.feature.movies.SeasonalCollection): Set<String> {
+        if (!isTmdbConfigured()) return emptySet()
+        return runCatching { tmdbService.movieIdsForKeyword(collection.tmdbKeyword, appPreferences.tmdbApiKey.first()) }
+            .onFailure { warnUnlessCancelled("Collection TMDB keyword lookup failed", it) }
+            .getOrDefault(emptySet())
     }
 
     /**

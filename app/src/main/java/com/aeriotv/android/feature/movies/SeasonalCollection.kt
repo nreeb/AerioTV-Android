@@ -20,6 +20,11 @@ enum class SeasonalCollection(
     val months: Set<Int>,
     val titleWords: List<String>,
     val categoryWords: List<String>,
+    /** TMDB keyword whose tagged movies define the collection when a key is set. */
+    val tmdbKeyword: String,
+    /** Title words unambiguous enough to count even when TMDB has no tag for the
+     *  title (TMDB lists are popularity-ordered and capped). */
+    val strongWords: List<String>,
 ) {
     Christmas(
         "christmas", "Christmas", "\uD83C\uDF84", setOf(11, 12),
@@ -29,6 +34,7 @@ enum class SeasonalCollection(
             "yule", "jingle", "krampus", "home alone", "love actually", "wonderful life",
         ),
         listOf("christmas", "xmas", "holiday"),
+        "christmas", listOf("christmas", "xmas", "santa", "grinch", "scrooge", "nutcracker", "rudolph"),
     ),
     Halloween(
         "halloween", "Halloween", "\uD83C\uDF83", setOf(9, 10),
@@ -39,11 +45,13 @@ enum class SeasonalCollection(
             "addams family", "casper", "goosebumps", "coraline",
         ),
         listOf("halloween", "horror", "spooky"),
+        "halloween", listOf("halloween", "hocus pocus", "trick r treat", "pumpkin"),
     ),
     Thanksgiving(
         "thanksgiving", "Thanksgiving", "\uD83E\uDD83", setOf(11),
         listOf("thanksgiving", "pilgrim", "harvest", "planes trains", "turkey day", "friendsgiving"),
         listOf("thanksgiving"),
+        "thanksgiving", listOf("thanksgiving", "friendsgiving"),
     ),
     Valentines(
         "valentines", "Valentine's", "\uD83D\uDC9D", setOf(1, 2),
@@ -52,11 +60,13 @@ enum class SeasonalCollection(
             "when harry met sally", "the notebook",
         ),
         listOf("valentine", "romance"),
+        "valentine's day", listOf("valentine", "cupid"),
     ),
     Easter(
         "easter", "Easter", "\uD83D\uDC23", setOf(3, 4),
         listOf("easter", "bunny", "egg hunt", "peter rabbit", "passion of the christ", "easter parade"),
         listOf("easter"),
+        "easter", listOf("easter", "peter rabbit"),
     );
 
     /** Whole-word, case-insensitive match against a title (plural "s" allowed). */

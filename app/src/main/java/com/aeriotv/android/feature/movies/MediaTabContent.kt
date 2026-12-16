@@ -277,10 +277,22 @@ fun MediaTabContent(
     val collectionOptions = remember { SeasonalCollection.orderedFor() }
     var collection by remember { mutableStateOf<SeasonalCollection?>(null) }
     var collectionBuilt by remember { mutableStateOf<Pair<SeasonalCollection, OnDemandViewModel.MediaLibrary>?>(null) }
-    LaunchedEffect(collection, sortOrder, hiddenGroups, hiddenTitles, state.totalCount) {
+    // TMDB keyword ids for the collection, fetched once per collection (its
+    // own effect, so a sweep publish never cancels the network walk). Empty
+    // without a TMDB key or when TMDB is unreachable: the build then falls
+    // back to title and group keywords.
+    var collectionIds by remember { mutableStateOf<Pair<SeasonalCollection, Set<String>>?>(null) }
+    LaunchedEffect(collection, kind) {
+        val c = collection
+        collectionIds = null
+        if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
+        collectionIds = c to viewModel.collectionTmdbIds(c)
+    }
+    LaunchedEffect(collection, collectionIds, sortOrder, hiddenGroups, hiddenTitles, state.totalCount) {
         val c = collection
         if (c == null || kind != MediaKind.Movies) { collectionBuilt = null; return@LaunchedEffect }
-        collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups)
+        val ids = collectionIds?.takeIf { it.first == c }?.second ?: return@LaunchedEffect
+        collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids)
     }
     val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
     val collectionItems: List<MediaItem>? = activeCollection?.let { c -> collectionBuilt?.takeIf { it.first == c }?.second?.items }
@@ -509,8 +521,8 @@ fun MediaTabContent(
     }
     var recommended by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     val libraryReady = library.isNotEmpty()
-    LaunchedEffect(tabIsActive, isTv, kind, watchedKeys, watchlistSeedKeys, libraryReady, hiddenTitles) {
-        if (!tabIsActive || isTv || !libraryReady) return@LaunchedEffect
+    LaunchedEffect(tabIsActive, kind, watchedKeys, watchlistSeedKeys, libraryReady, hiddenTitles) {
+        if (!tabIsActive || !libraryReady) return@LaunchedEffect
         if (watchedKeys.isEmpty() && watchlistSeedKeys.isEmpty()) { recommended = emptyList(); return@LaunchedEffect }
         recommended = viewModel.recommendedFor(kind == MediaKind.Movies, watchedKeys, watchlistSeedKeys, hiddenTitles)
     }
@@ -590,14 +602,20 @@ fun MediaTabContent(
             railIndexOf = libraryBuilt.indexOfLetter,
             // Search hits are a plain list; only the catalog window needs the
             // indexed key lookup for the return-from-detail restore.
-            gridIndexOfKey = if (isSearching) null else libraryBuilt.indexOfKey,
+            gridIndexOfKey = if (isSearching || activeCollection != null) null else libraryBuilt.indexOfKey,
             posterUrlFor = posterUrlFor,
             metaFor = metaFor,
             heroMetaFor = heroMetaFor,
-            isSearching = isSearching, searchActive = searchActive, query = query,
+            // A collection hides the genre pills and the rail, like a search.
+            isSearching = isSearching || activeCollection != null, searchActive = searchActive, query = query,
             onQueryChange = { submitQuery(it) },
             onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
             onClearSearch = { submitQuery("") },
+            recommended = if (activeCollection == null && !isSearching) recommended else emptyList(),
+            collections = if (kind == MediaKind.Movies && !isSearching) collectionOptions else emptyList(),
+            activeCollection = activeCollection,
+            onCollection = { collection = it },
+            collectionLoading = collectionItems == null,
             personMatchName = personMatchName, showProviderPills = showProviderPills, providerIds = providerIds,
             providerNames = state.providerNames, selectedProviderId = selectedProviderId,
             onSelectProvider = { viewModel.selectProvider(it, kind == MediaKind.Movies) },
