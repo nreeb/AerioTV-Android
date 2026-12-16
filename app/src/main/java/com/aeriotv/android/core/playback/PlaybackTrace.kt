@@ -94,7 +94,7 @@ class PlaybackTracer {
     // jumps when a stream is re-primed.
     private val mediaLock = Any()
     private val mediaSamples = ArrayDeque<Pair<Long, Long>>()
-    // Same samples over [LiveCushionPolicy.LONG_WINDOW_MS], so a bursty feed's
+    // Same samples over [FeedRatePolicy.LONG_WINDOW_MS], so a bursty feed's
     // silence inside the 30 s ring does not read as a starved feed.
     private val longMediaSamples = ArrayDeque<Pair<Long, Long>>()
 
@@ -457,11 +457,14 @@ class PlaybackTracer {
     /**
      * The ratio starved-versus-bursty decisions use: the 30 s ratio, unless the
      * long ring (ending at the last delivery) shows the feed keeping up. See
-     * [LiveCushionPolicy].
+     * [FeedRatePolicy].
      */
     fun feedMediaRatioEffective(): Double? {
-        val long = synchronized(mediaLock) { LiveCushionPolicy.longRatio(longMediaSamples.toList()) }
-        return LiveCushionPolicy.effectiveRatio(feedMediaRatio(), long)
+        val long = synchronized(mediaLock) { FeedRatePolicy.longRatio(longMediaSamples.toList()) }
+        // The long ring ends at the last delivery, so it cannot see a feed that
+        // has gone quiet for good; the silence running right now can.
+        val silenceMs = synchronized(feedLock) { now() - lastByteAtMs }
+        return FeedRatePolicy.effectiveRatio(feedMediaRatio(), long, silenceMs)
     }
 
     private fun stallSnapshot(): FeedStallSnapshot {
@@ -518,7 +521,7 @@ class PlaybackTracer {
                 }
                 longMediaSamples.addLast(n to bufferedPosition)
                 while (longMediaSamples.size > 1 &&
-                    n - longMediaSamples.first().first > LiveCushionPolicy.LONG_WINDOW_MS + 5_000L
+                    n - longMediaSamples.first().first > FeedRatePolicy.LONG_WINDOW_MS + 5_000L
                 ) {
                     longMediaSamples.removeFirst()
                 }
