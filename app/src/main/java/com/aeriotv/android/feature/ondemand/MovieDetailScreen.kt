@@ -152,6 +152,9 @@ fun MovieDetailScreen(
     val plexEntryIds by plexContinue.entryIds.collectAsStateWithLifecycle()
     val onContinueRow = hasResume || movieUuid in plexEntryIds
     val info = movie?.id?.let { state.movieProviderInfo[it] }
+    LaunchedEffect(movieUuid, info?.tmdbId ?: movie?.tmdbId) {
+        watchVm.movieOpened(movieUuid, info?.tmdbId ?: movie?.tmdbId)
+    }
 
     LaunchedEffect(movie?.id) {
         movie?.id?.let {
@@ -419,7 +422,7 @@ fun MovieDetailScreen(
                                     },
                                 )
                             }
-                            ServerCopy("m", movie.uuid) { ratingKey ->
+                            ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
                                 val open = LocalOpenPlexRoute.current
                                 TvHeroActionButton(
                                     title = "Play from Plex",
@@ -485,7 +488,7 @@ fun MovieDetailScreen(
                 }
                 if (!isTv) {
                 item {
-                    ServerCopy("m", movie.uuid) { ratingKey ->
+                    ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
                         val open = LocalOpenPlexRoute.current
                         androidx.compose.material3.OutlinedButton(
                             onClick = { open(PlexRoutes.play(ratingKey)) },

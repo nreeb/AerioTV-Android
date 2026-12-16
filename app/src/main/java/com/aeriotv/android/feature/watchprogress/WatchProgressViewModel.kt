@@ -42,7 +42,11 @@ class WatchProgressViewModel @Inject constructor(
     private val mediaServer: com.aeriotv.android.core.media.MediaServerWatch,
 ) : ViewModel() {
 
-    fun observe(videoId: String): Flow<WatchProgressEntity?> = dao.observe(videoId)
+    /** This device's row, with the media server's newer mark laid over it for a playlist title it also has. */
+    fun observe(videoId: String): Flow<WatchProgressEntity?> =
+        kotlinx.coroutines.flow.combine(dao.observe(videoId), mediaServer.marks) { row, marks ->
+            com.aeriotv.android.core.media.state.ServerMarks.merge(videoId, row, marks[videoId])
+        }
 
     /**
      * Every episode progress row of one series, newest first. The detail
@@ -50,7 +54,12 @@ class WatchProgressViewModel @Inject constructor(
      * finds its resume point, matching Apple's keyed lookup.
      */
     fun observeSeriesEpisodes(seriesId: String): Flow<List<WatchProgressEntity>> =
-        dao.observeEpisodesForSeries(seriesId)
+        kotlinx.coroutines.flow.combine(dao.observeEpisodesForSeries(seriesId), mediaServer.marks) { rows, marks ->
+            // Only this show's episodes: the marks hold every show opened so far.
+            com.aeriotv.android.core.media.state.ServerMarks.mergeAll(
+                rows, marks.filterValues { it.episode?.seriesId == seriesId },
+            )
+        }
 
     /**
      * Mark an episode watched / unwatched from the detail page's long-press
@@ -111,8 +120,14 @@ class WatchProgressViewModel @Inject constructor(
     fun observeRecent(limit: Int = 20): Flow<List<WatchProgressEntity>> = dao.observeRecent(limit)
 
     /** A playlist show's page opened, so a media server's episode positions can be read. */
-    fun showOpened(seriesId: String, episodes: List<com.aeriotv.android.core.media.MediaServerWatch.EpisodeRef>) =
-        mediaServer.showOpened(seriesId, episodes)
+    fun showOpened(
+        seriesId: String,
+        episodes: List<com.aeriotv.android.core.media.MediaServerWatch.EpisodeRef>,
+        tmdbId: String? = null,
+    ) = mediaServer.showOpened(seriesId, episodes, tmdbId)
+
+    /** A playlist movie's page opened, so its watched state on a media server can be drawn. */
+    fun movieOpened(videoId: String, tmdbId: String? = null) = mediaServer.movieOpened(videoId, tmdbId)
 
     /** The saved row, or a media server's newer position for the same title. */
     suspend fun get(videoId: String): WatchProgressEntity? = mediaServer.resume(videoId, dao.getOnce(videoId))

@@ -15,7 +15,10 @@ val LocalOpenPlexRoute = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 @HiltViewModel
 class ServerCopyViewModel @Inject constructor(private val library: MediaServerLibrary) : ViewModel() {
-    suspend fun ratingKey(kind: String, itemKey: String): String? = library.ratingKeyFor(kind, itemKey)
+    suspend fun ratingKey(kind: String, itemKey: String, tmdbId: Int?): String? =
+        // Not linked at sync, but the server may have the same TMDB title: the request button already
+        // counts that as present, so it has to be playable too.
+        library.resolveCopy(kind, itemKey, tmdbId)
 }
 
 /**
@@ -23,8 +26,8 @@ class ServerCopyViewModel @Inject constructor(private val library: MediaServerLi
  * server copy next to the playlist one. [kind] is "m" or "s". Draws nothing otherwise.
  */
 @Composable
-fun ServerCopy(kind: String, itemKey: String, content: @Composable (ratingKey: String) -> Unit) {
+fun ServerCopy(kind: String, itemKey: String, tmdbId: String? = null, content: @Composable (ratingKey: String) -> Unit) {
     val viewModel: ServerCopyViewModel = hiltViewModel()
-    val ratingKey by produceState<String?>(null, kind, itemKey) { value = viewModel.ratingKey(kind, itemKey) }
+    val ratingKey by produceState<String?>(null, kind, itemKey, tmdbId) { value = viewModel.ratingKey(kind, itemKey, tmdbId?.toIntOrNull()) }
     ratingKey?.let { content(it) }
 }

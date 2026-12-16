@@ -296,7 +296,9 @@ fun SeriesDetailScreen(
     var selectedSeason by remember(seasons.keys) {
         mutableStateOf(seasons.keys.firstOrNull { it != 0 } ?: seasons.keys.firstOrNull() ?: 0)
     }
-    var seasonSeated by remember(seriesId) { mutableStateOf(false) }
+    // Reset together with selectedSeason: when the season list changes (episodes arriving in
+    // more than one pass) the tab falls back to the first season and must be seated again.
+    var seasonSeated by remember(seriesId, seasons.keys) { mutableStateOf(false) }
     LaunchedEffect(target?.episode?.uuid, seasons.keys) {
         val season = target?.episode?.seasonNumber ?: return@LaunchedEffect
         if (!seasonSeated && seasons.containsKey(season)) {
@@ -399,7 +401,8 @@ fun SeriesDetailScreen(
     }
 
     // With a media server connected, its positions for these episodes are read ahead of a play.
-    LaunchedEffect(seriesId, episodes.size) {
+    val serverTmdbId = info?.tmdbId ?: series?.tmdbId
+    LaunchedEffect(seriesId, episodes.size, serverTmdbId) {
         watchVm.showOpened(
             seriesId.toString(),
             episodes.map {
@@ -407,6 +410,7 @@ fun SeriesDetailScreen(
                     it.uuid, it.seasonNumber ?: 0, it.episodeNumber ?: 0,
                 )
             },
+            serverTmdbId,
         )
     }
 
@@ -602,7 +606,7 @@ fun SeriesDetailScreen(
                                     },
                                 )
                             }
-                            ServerCopy("s", series.id.toString()) { ratingKey ->
+                            ServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { ratingKey ->
                                 val open = LocalOpenPlexRoute.current
                                 TvHeroActionButton(
                                     title = "Episodes on Plex",
@@ -650,7 +654,7 @@ fun SeriesDetailScreen(
                 }
                 if (!isTv) {
                 item {
-                    ServerCopy("s", series.id.toString()) { ratingKey ->
+                    ServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { ratingKey ->
                         val open = LocalOpenPlexRoute.current
                         androidx.compose.material3.OutlinedButton(
                             onClick = { open(PlexRoutes.item(ratingKey)) },

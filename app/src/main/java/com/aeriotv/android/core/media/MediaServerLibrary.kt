@@ -160,6 +160,19 @@ class MediaServerLibrary @Inject constructor(
         dao.linkedRatingKey(key, kind, itemKey)
     }
 
+    /**
+     * The server's copy of a playlist title: the link made at sync, else the server's title with the
+     * same TMDB id. The id is known once the title's page has read its details, which is often after
+     * the sync. A copy found that way is kept as a link, so resume and watch reports use it too.
+     */
+    suspend fun resolveCopy(kind: String, itemKey: String, tmdbId: Int?): String? = withContext(Dispatchers.IO) {
+        ratingKeyFor(kind, itemKey)?.let { return@withContext it }
+        val key = playlist.value?.takeIf { connected } ?: return@withContext null
+        val found = tmdbId?.let { dao.serverRatingKeyByTmdb(kind, it.toString()) } ?: return@withContext null
+        dao.insertLinks(listOf(MediaServerLinkEntity(key, kind, itemKey, found)))
+        found
+    }
+
     /** Where a TMDB title can be played from here: the playlist's item and the server's. */
     suspend fun copiesOf(kind: String, tmdbId: Int): Copies = withContext(Dispatchers.IO) {
         val id = tmdbId.toString()
