@@ -43,6 +43,8 @@ class RequestRepository @Inject constructor(
     suspend fun waiting(): Boolean = store.board.first().waiting.isNotEmpty()
 
     /** Asks the server where everything stands. Returns what has arrived since the last check. */
+    fun downloading(): Boolean = _all.value.any { it.state == RequestState.DOWNLOADING }
+
     suspend fun check(): List<RequestedTitle> = lock.withLock {
         val items = seerr.myRequests() ?: return@withLock emptyList()
         var viewed = items.associate { it.key to viewedAt(it) }

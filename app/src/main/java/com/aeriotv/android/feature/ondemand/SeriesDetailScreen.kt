@@ -643,7 +643,7 @@ fun SeriesDetailScreen(
                                     },
                                 )
                             }
-                            RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
+                            RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route, _ ->
                                 val open = LocalOpenServerRoute.current
                                 TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
                             }
@@ -700,12 +700,20 @@ fun SeriesDetailScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                         ) { Text(PlayLabels.SERVER_EPISODES) }
                     }
-                    RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
+                    RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route, isStatus ->
                         val open = LocalOpenServerRoute.current
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { open(route) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        ) { Text(label) }
+                        if (isStatus) {
+                            Text(
+                                label,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        } else {
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = { open(route) },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            ) { Text(label) }
+                        }
                     }
                 }
                     item {

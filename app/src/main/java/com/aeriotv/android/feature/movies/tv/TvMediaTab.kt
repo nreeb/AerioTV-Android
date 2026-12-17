@@ -223,7 +223,7 @@ internal fun TvMediaTab(
             title = item.title, year = metaFor(item).year, posterUrl = posterUrlFor(item),
             rating = formatRating(metaFor(item).rating),
             onClick = { open(item) }, modifier = modifier,
-            overlay = (item.note ?: item.badge)?.let { note -> { RequestNote(note) } },
+            overlay = com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { note -> { RequestNote(note) } },
             longPressActions = if (item.note != null) listOf(TvMenuAction("Details") { open(item) }) else listOf(
                 TvMenuAction("Details") { open(item) },
                 TvMenuAction(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(item) },
@@ -248,7 +248,7 @@ internal fun TvMediaTab(
         TvPosterCard(
             title = item.title, year = item.year, posterUrl = item.posterUrl, rating = "",
             onClick = { open(item) }, modifier = modifier,
-            overlay = (item.note ?: item.badge)?.let { note -> { RequestNote(note) } },
+            overlay = com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { note -> { RequestNote(note) } },
             longPressActions = listOf(TvMenuAction("Details") { open(item) }),
         )
     }
@@ -331,7 +331,7 @@ internal fun TvMediaTab(
             TvPosterCard(
                 title = item.title, year = metaFor(item).year, posterUrl = posterUrlFor(item), rating = formatRating(metaFor(item).rating),
                 onClick = { open(item) }, modifier = scope.modifier,
-                overlay = (item.note ?: item.badge)?.let { note -> { RequestNote(note) } },
+                overlay = com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { note -> { RequestNote(note) } },
                 longPressActions = if (item.note != null) emptyList() else listOf(
                     TvMenuAction("Details") { open(item) },
                     TvMenuAction(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(item) },

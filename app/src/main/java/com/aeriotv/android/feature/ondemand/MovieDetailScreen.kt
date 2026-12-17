@@ -437,7 +437,7 @@ fun MovieDetailScreen(
                                     },
                                 )
                             }
-                            RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
+                            RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route, _ ->
                                 val open = LocalOpenServerRoute.current
                                 TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
                             }
@@ -499,12 +499,20 @@ fun MovieDetailScreen(
                         playlist = PlayFrom(PlayLabels.playlist(if (hasResume) "Resume" else "Play")) { onPlay(false) },
                         server = serverKey?.let { key -> PlayFrom(PlayLabels.server(resuming = false)) { openServer(ServerRoutes.play(key)) } },
                     )
-                    RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
+                    RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route, isStatus ->
                         val open = LocalOpenServerRoute.current
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { open(route) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        ) { Text(label) }
+                        if (isStatus) {
+                            Text(
+                                label,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        } else {
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = { open(route) },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            ) { Text(label) }
+                        }
                     }
                 }
                 item {

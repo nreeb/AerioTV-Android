@@ -1069,7 +1069,7 @@ fun MediaPosterCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            (item.note ?: item.badge)?.let { RequestNote(it) }
+            com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { RequestNote(it) }
             // One decimal like iOS ("5.851" -> "5.9"); blank when not a number.
             val rating = formatRating(item.rating)
             if (rating.isNotEmpty()) {
