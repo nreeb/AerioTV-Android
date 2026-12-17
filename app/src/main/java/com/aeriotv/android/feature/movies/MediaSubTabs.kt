@@ -16,6 +16,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /** The two views of the Movies and TV Shows tabs. */
@@ -28,6 +29,10 @@ enum class MediaSubTab(val label: String) {
 @HiltViewModel
 class MediaSubTabViewModel @Inject constructor(library: MediaServerLibrary, seerr: SeerrRepository) : ViewModel() {
     val enabled = combine(library.serverConnected, seerr.store.setup) { server, setup -> server || setup != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Whether there is a request server, which the studio and network rows need. */
+    val requests = seerr.store.setup.map { it != null }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 }
 

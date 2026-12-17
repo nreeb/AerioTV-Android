@@ -83,6 +83,7 @@ import kotlinx.coroutines.launch
  */
 private const val RECOMMEND_OTHERS = 20
 private const val COLLECTION_OTHERS = 40
+private const val BRAND_TYPING_PAUSE_MS = 600L
 
 @Composable
 fun MediaTabContent(
@@ -319,6 +320,11 @@ fun MediaTabContent(
         collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + tagged)
     }
     val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
+    // A studio (movies) or network (shows) filter, from the request server.
+    var brand by remember(kind) { mutableStateOf<com.aeriotv.android.core.media.seerr.Brand?>(null) }
+    val activeBrand = brand?.takeIf { !isSearching }
+    val filtered = activeCollection != null || activeBrand != null
+    val filterLabel = activeCollection?.label ?: activeBrand?.label
     // The holiday's titles the playlist does not have, from the request server, after the library's.
     val suggestions = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.SuggestionsViewModel>()
     var collectionOthers by remember { mutableStateOf<Pair<SeasonalCollection, List<MediaItem>>?>(null) }
@@ -335,9 +341,12 @@ fun MediaTabContent(
         collectionTagged = c to copies.filterValues { it.byId }.keys.map { it.toString() }.toSet()
         collectionOthers = c to byName + com.aeriotv.android.feature.mediaserver.RequestableResults.cards(others)
     }
+    val sortedOthers = remember(collectionOthers, sortOrder) {
+        collectionOthers?.let { it.first to it.second.sortedBy(sortOrder) }
+    }
     val collectionItems: List<MediaItem>? = activeCollection?.let { c ->
         collectionBuilt?.takeIf { it.first == c }?.second?.items?.let { mine ->
-            com.aeriotv.android.feature.mediaserver.Suggestions.after(mine, collectionOthers?.takeIf { it.first == c }?.second.orEmpty())
+            com.aeriotv.android.feature.mediaserver.Suggestions.after(mine, sortedOthers?.takeIf { it.first == c }?.second.orEmpty())
         }
     }
 
@@ -417,9 +426,44 @@ fun MediaTabContent(
         if (selectedProviderId != null || selectedGenre != null) emptyList()
         else com.aeriotv.android.feature.mediaserver.RequestableResults.extras(visibleResults, requestable)
     }
+    // A studio's or network's titles: the playlist's copies first, then the ones to request.
+    suspend fun titlesOf(picked: com.aeriotv.android.core.media.seerr.Brand): Pair<List<MediaItem>, List<MediaItem>> {
+        val isMovie = kind == MediaKind.Movies
+        val titles = suggestions.branded(picked)
+        val copies = viewModel.playlistCopies(isMovie, titles.associate { it.tmdbId to it.title })
+        val mine = titles.mapNotNull { copies[it.tmdbId]?.item }.distinctBy { it.key }.filterNot { it.key in hiddenTitles }
+        val others = com.aeriotv.android.feature.mediaserver.RequestableResults.cards(titles.filterNot { it.tmdbId in copies })
+        return mine to others
+    }
+    var brandBuilt by remember { mutableStateOf<Pair<com.aeriotv.android.core.media.seerr.Brand, Pair<List<MediaItem>, List<MediaItem>>>?>(null) }
+    LaunchedEffect(brand, hiddenTitles) {
+        brandBuilt = brand?.let { it to titlesOf(it) }
+    }
+    val brandItems: List<MediaItem>? = activeBrand?.let { picked ->
+        brandBuilt?.takeIf { it.first == picked }?.second?.let { (mine, others) ->
+            remember(mine, others, sortOrder) { mine.sortedBy(sortOrder) + others.sortedBy(sortOrder) }
+        }
+    }
+    // A search naming a studio or network brings in its titles too.
+    var namedCards by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    LaunchedEffect(query, kind) {
+        namedCards = emptyList()
+        if (query.isBlank()) return@LaunchedEffect
+        kotlinx.coroutines.delay(BRAND_TYPING_PAUSE_MS)
+        val named = suggestions.brandNamed(query, kind == MediaKind.Movies) ?: return@LaunchedEffect
+        val (mine, others) = titlesOf(named)
+        namedCards = mine + others
+    }
+    val searchItems = remember(visibleResults, requestCards, namedCards, selectedProviderId, selectedGenre, sortOrder) {
+        val named = if (selectedProviderId != null || selectedGenre != null) emptyList() else namedCards
+        // One list in the chosen order, whether a title is already here or has to be requested.
+        if (requestCards.isEmpty() && named.isEmpty()) visibleResults
+        else (visibleResults + requestCards + named).distinctBy { it.key }.sortedBy(sortOrder)
+    }
     val gridItems = when {
-        isSearching -> visibleResults + requestCards
+        isSearching -> searchItems
         activeCollection != null -> collectionItems ?: emptyList()
+        activeBrand != null -> brandItems ?: emptyList()
         else -> library
     }
     val available: Set<Char> = libraryBuilt.letters
@@ -488,7 +532,7 @@ fun MediaTabContent(
     fun submitQuery(v: String) {
         query = v
         // Searching leaves any holiday collection.
-        if (v.isNotBlank()) collection = null
+        if (v.isNotBlank()) { collection = null; brand = null }
         if (kind == MediaKind.Movies) viewModel.setSearchQuery(v) else viewModel.setSeriesSearchQuery(v)
     }
 
@@ -570,12 +614,13 @@ fun MediaTabContent(
         .enabled.collectAsStateWithLifecycle()
     var chosenSubTab by androidx.compose.runtime.saveable.rememberSaveable(kind.name) { mutableStateOf(MediaSubTab.FOR_YOU) }
     val subTab = if (!subTabsEnabled) null
-        else if (isSearching || searchActive || activeCollection != null) MediaSubTab.LIBRARY
+        else if (isSearching || searchActive || filtered) MediaSubTab.LIBRARY
         else chosenSubTab
     val selectSubTab: (MediaSubTab) -> Unit = { next ->
         chosenSubTab = next
         if (next == MediaSubTab.FOR_YOU) {
             collection = null
+            brand = null
             if (searchActive) searchActive = false
             submitQuery("")
         }
@@ -634,8 +679,12 @@ fun MediaTabContent(
         item.movieUuid?.let { u -> viewModel.noteMovieTitle(u, item.title); onMovieClick(u) } ?: item.seriesId?.let(onSeriesClick)
         Unit
     }
+    val hasRequests by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<MediaSubTabViewModel>()
+        .requests.collectAsStateWithLifecycle()
+    val brands = if (hasRequests) com.aeriotv.android.core.media.seerr.Brand.of(kind == MediaKind.Movies) else emptyList()
+    val brandsTitle = if (kind == MediaKind.Movies) "Studios" else "Networks"
     val extraRows = buildList {
-        if (recommendedRow.isNotEmpty() && !isSearching && activeCollection == null) add(PageRow("recommended") {
+        if (recommendedRow.isNotEmpty() && !isSearching && !filtered) add(PageRow("recommended") {
             Column {
                 PageSectionTitle("Recommended for You")
                 EdgeToEdgePillRow {
@@ -670,6 +719,21 @@ fun MediaTabContent(
                         val c = collectionOptions[i]
                         GenrePill("${c.emoji} ${c.label}", collection == c) {
                             collection = if (collection == c) null else c
+                            brand = null
+                        }
+                    }
+                }
+            }
+        })
+        if (brands.isNotEmpty() && !isSearching) add(PageRow("brands") {
+            Column {
+                PageSectionTitle(brandsTitle)
+                EdgeToEdgePillRow {
+                    items(brands.size, key = { brands[it].label }) { i ->
+                        val picked = brands[i]
+                        GenrePill(picked.label, brand == picked) {
+                            brand = if (brand == picked) null else picked
+                            collection = null
                         }
                     }
                 }
@@ -715,15 +779,17 @@ fun MediaTabContent(
             metaFor = cardMetaFor,
             heroMetaFor = heroMetaFor,
             // A collection hides the genre pills and the rail, like a search.
-            isSearching = isSearching || activeCollection != null, searchActive = searchActive, query = query,
+            isSearching = isSearching || filtered, searchActive = searchActive, query = query,
             onQueryChange = { submitQuery(it) },
             onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
             onClearSearch = { submitQuery("") },
-            recommended = if (activeCollection == null && !isSearching) recommendedRow else emptyList(),
+            recommended = if (!filtered && !isSearching) recommendedRow else emptyList(),
+            brands = if (isSearching) emptyList() else brands, brandsTitle = brandsTitle, activeBrand = activeBrand,
+            onBrand = { brand = it; collection = null },
             collections = if (kind == MediaKind.Movies && !isSearching) collectionOptions else emptyList(),
             activeCollection = activeCollection,
-            onCollection = { collection = it },
-            collectionLoading = collectionItems == null,
+            onCollection = { collection = it; brand = null },
+            collectionLoading = filtered && collectionItems == null && brandItems == null,
             personMatchName = personMatchName, showProviderPills = showProviderPills, providerIds = providerIds,
             providerNames = state.providerNames, selectedProviderId = selectedProviderId,
             onSelectProvider = { viewModel.selectProvider(it, kind == MediaKind.Movies) },
@@ -791,14 +857,18 @@ fun MediaTabContent(
             null -> com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen) + extraRows
             MediaSubTab.FOR_YOU -> com.aeriotv.android.feature.mediaserver.discoverPageRows(ready, openServerScreen) +
                 extraRows + com.aeriotv.android.feature.mediaserver.discoverPageRows(forYou + waiting, openServerScreen)
-            MediaSubTab.LIBRARY -> emptyList()
+            // Only the row holding the filter in use, so it can be switched or cleared.
+            MediaSubTab.LIBRARY -> extraRows.filter {
+                (it.key == "collections" && activeCollection != null) || (it.key == "brands" && activeBrand != null)
+            }
         },
         headerTitle = when {
             isSearching -> "Results"
             activeCollection != null -> "${activeCollection.emoji} ${activeCollection.label}"
+            activeBrand != null -> activeBrand.label
             else -> kind.libraryTitle
         },
-        headerCount = if (isSearching) visibleResults.size else gridItems.size,
+        headerCount = if (isSearching) searchItems.count { it.note == null } else gridItems.size,
         sortMenu = {
             DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
                 MediaSortOrder.entries.forEach { order ->
@@ -823,7 +893,7 @@ fun MediaTabContent(
         onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
         searchPlaceholder = if (kind == MediaKind.Movies) "Search movies" else "Search TV shows",
         // A collection hides the genre pills and the alphabet rail, like a search.
-        isSearching = isSearching || activeCollection != null,
+        isSearching = isSearching || filtered,
         searchExtras = searchExtras,
         pills = genrePills,
         selectedPill = selectedGenre,
@@ -851,9 +921,9 @@ fun MediaTabContent(
             )
         },
         emptyContent = {
-            if (activeCollection != null) {
-                if (collectionItems == null) CircularProgressIndicator()
-                else Text("No ${activeCollection.label} titles found", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (filtered) {
+                if (collectionItems == null && brandItems == null) CircularProgressIndicator()
+                else Text("No ${filterLabel} titles found", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (isLoading || (!isSearching && libraryPending) || (isSearching && (state.isSearching || state.isSearchingSeries))) CircularProgressIndicator()
             else Text(if (isSearching) "No results" else kind.emptyTitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         },

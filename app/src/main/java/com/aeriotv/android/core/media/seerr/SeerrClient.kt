@@ -64,6 +64,19 @@ class SeerrClient(private val transport: SeerrTransport, private val baseUrl: St
     suspend fun moviesByKeyword(keywordId: Int, session: String): SeerrPage? =
         read("/discover/movies?keywords=$keywordId", session)
 
+    /** The id of the studio called exactly [name], or null. */
+    suspend fun companyId(name: String, session: String): Int? {
+        val query = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+        val response = send("GET", "/search/company?query=$query", session, null)?.takeIf { it.status in 200..299 }
+            ?: return null
+        return withContext(Dispatchers.Default) { SeerrParser.keywordId(response.body, name) }
+    }
+
+    suspend fun byBrand(brand: Brand, page: Int, session: String): SeerrPage? {
+        val path = if (brand.isStudio) "movies/studio" else "tv/network"
+        return read("/discover/$path/${brand.id}?page=$page", session)
+    }
+
     suspend fun detail(tmdbId: Int, isMovie: Boolean, session: String): SeerrDetail? {
         val path = if (isMovie) "/movie/$tmdbId" else "/tv/$tmdbId"
         val response = send("GET", path, session, null)?.takeIf { it.status in 200..299 } ?: return null

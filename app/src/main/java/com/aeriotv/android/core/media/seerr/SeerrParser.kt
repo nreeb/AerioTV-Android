@@ -119,6 +119,7 @@ object SeerrParser {
             overview = o.str("overview"),
             status = SeerrStatus.of(media?.long("status")?.toInt()),
             download = download(media),
+            rating = (o["voteAverage"] as? JsonPrimitive)?.content?.toDoubleOrNull()?.takeIf { it > 0 },
         )
     }
 

@@ -46,7 +46,7 @@ object RequestableResults {
 
     private fun SeerrTitle.asCard() = MediaItem(
         key = "$PREFIX${if (isMovie) "movie" else "tv"}:$tmdbId",
-        title = title, year = year, rating = null,
+        title = title, year = year, rating = rating?.toString(),
         posterUrl = seerrPosterUrl(posterPath), category = null,
         note = noteFor(status, download),
     )
