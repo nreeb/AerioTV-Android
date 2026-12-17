@@ -74,7 +74,7 @@ fun discoverShelves(rows: List<DiscoverRow>, open: (String) -> Unit): List<TvShe
             year = title.year,
             posterUrl = seerrPosterUrl(title.posterPath),
             rating = "",
-            onClick = { open(SeerrRoutes.title(title)) },
+            onClick = { open(row.routes[title.tmdbId] ?: SeerrRoutes.title(title)) },
             modifier = modifier,
             overlay = row.notes[title.tmdbId]?.let { note -> { StatusBadge(note) } },
         )
@@ -94,7 +94,7 @@ internal fun PhoneRow(row: DiscoverRow, open: (String) -> Unit) {
                 Column(Modifier.width(110.dp)) {
                     MediaPosterCard(
                         item = title.asMediaItem(row.notes[title.tmdbId]),
-                        onClick = { open(SeerrRoutes.title(title)) },
+                        onClick = { open(row.routes[title.tmdbId] ?: SeerrRoutes.title(title)) },
                         modifier = Modifier.width(110.dp),
                     )
                 }

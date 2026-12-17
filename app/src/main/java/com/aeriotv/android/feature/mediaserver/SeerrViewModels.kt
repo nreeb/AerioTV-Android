@@ -80,6 +80,8 @@ data class DiscoverRow(
     val items: List<SeerrTitle>,
     /** A line under a card, by TMDB id: where a request stands. */
     val notes: Map<Int, String> = emptyMap(),
+    /** Titles the library has, by TMDB id: the details page each one opens. */
+    val routes: Map<Int, String> = emptyMap(),
 )
 
 /** The request server's rows and search results. Empty, with no calls, when none is set up. */
@@ -235,13 +237,6 @@ class SeerrTitleViewModel @Inject constructor(
             return
         }
         val copies = library.copiesOf(if (isMovie) "m" else "s", tmdbId, detail.title.title, detail.title.year)
-        val mine = copies.playlistItemKey?.let {
-            if (isMovie) {
-                com.aeriotv.android.Routes.movieDetail(it)
-            } else {
-                it.toIntOrNull()?.let(com.aeriotv.android.Routes::seriesDetail)
-            }
-        }
         _state.update {
             it.copy(
                 loading = false,
@@ -249,7 +244,7 @@ class SeerrTitleViewModel @Inject constructor(
                 // Only the server's copy rules out a request: a title only the playlist has can still be
                 // requested, which is what "Request for Plex" on its page opens this for.
                 action = TitleActions.of(copies.serverRatingKey != null, detail.title.status, detail.title.download),
-                playlistRoute = mine,
+                playlistRoute = PlaylistMarks.playlistRoute(isMovie, copies),
                 serverRoute = copies.serverRatingKey?.let(ServerRoutes::item),
             )
         }

@@ -460,12 +460,13 @@ fun MediaTabContent(
         if (requestCards.isEmpty() && named.isEmpty()) visibleResults
         else (visibleResults + requestCards + named).distinctBy { it.key }.sortedBy(sortOrder)
     }
-    val gridItems = when {
+    val shownItems = when {
         isSearching -> searchItems
         activeCollection != null -> collectionItems ?: emptyList()
         activeBrand != null -> brandItems ?: emptyList()
         else -> library
     }
+    val gridItems = com.aeriotv.android.feature.mediaserver.rememberLibraryBadged(shownItems, show = isSearching || filtered)
     val available: Set<Char> = libraryBuilt.letters
 
     // Persistent TMDB art (Logan 2026-09-04: TMDB first when a key is set,
@@ -609,7 +610,6 @@ fun MediaTabContent(
     val cardMetaFor: (MediaItem) -> MediaItem = { if (isRequestCard(it.key)) it else metaFor(it) }
     val discover = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
         com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query),
-        kind == MediaKind.Movies, viewModel,
     )
     // Sub-tabs exist only with a media or request server. A search or a picked collection is the
     // library's business, so either one shows that view.
@@ -630,7 +630,6 @@ fun MediaTabContent(
     }
     val forYou = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
         com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU),
-        kind == MediaKind.Movies, viewModel,
     )
     val newArrivals = com.aeriotv.android.feature.mediaserver.rememberNewArrivals(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
         .filterNot { it.key in hiddenTitles }
@@ -1066,7 +1065,7 @@ fun MediaPosterCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            item.note?.let { RequestNote(it) }
+            (item.note ?: item.badge)?.let { RequestNote(it) }
             // One decimal like iOS ("5.851" -> "5.9"); blank when not a number.
             val rating = formatRating(item.rating)
             if (rating.isNotEmpty()) {
