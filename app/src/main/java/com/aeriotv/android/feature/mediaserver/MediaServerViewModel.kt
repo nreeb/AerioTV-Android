@@ -131,7 +131,10 @@ class MediaServerViewModel @Inject constructor(
 
     /** Each profile signs in on its own (on), or all share the one sign-in (off). */
     fun setPerProfile(on: Boolean) {
-        viewModelScope.launch { repository.store.setPerProfile(on) }
+        viewModelScope.launch {
+            repository.store.setPerProfile(on)
+            share.perProfileChanged(on)
+        }
     }
 
     /** Whether there is more than one profile, so "Apply to all profiles" has someone to apply to. */

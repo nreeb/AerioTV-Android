@@ -2,6 +2,7 @@ package com.aeriotv.android.core.media
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -14,6 +15,7 @@ import com.aeriotv.android.core.security.CredentialCipher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +62,21 @@ class MediaServerStore @Inject constructor(
         )
     }.flowOn(Dispatchers.IO)
 
+    /** When this profile's sign-in, server or libraries last changed (Unix seconds, 0 never). */
+    suspend fun accountStamp(): Long = context.mediaServerDataStore.data.first()[Keys().changed] ?: 0L
+
+    suspend fun setAccountStamp(seconds: Long) {
+        val key = Keys().changed
+        context.mediaServerDataStore.edit { it[key] = seconds }
+    }
+
+    /** Moves when any profile's sign-in, server or libraries change. */
+    val accountStamps: Flow<String> = context.mediaServerDataStore.data
+        .map { prefs -> prefs.asMap().filterKeys { it.name.startsWith(CHANGED) }.map { "${it.key.name}=${it.value}" }.sorted().joinToString() }
+        .distinctUntilChanged()
+
+    private fun now() = System.currentTimeMillis() / 1000
+
     /** Whether each non-default AerioTV profile signs in to Plex on its own. Off: all share one sign-in. */
     val perProfile: Flow<Boolean> = context.mediaServerDataStore.data.map { it[PER_PROFILE] == true }
 
@@ -87,6 +104,7 @@ class MediaServerStore @Inject constructor(
                 prefs[MediaScope.setKey("plex_libraries", from)]?.let { prefs[MediaScope.setKey("plex_libraries", to)] = it }
                     ?: prefs.remove(MediaScope.setKey("plex_libraries", to))
                 prefs.remove(MediaScope.stringKey("plex_pending_reports", to))
+                prefs[Keys(to).changed] = now()
             }
         }
     }
@@ -106,6 +124,7 @@ class MediaServerStore @Inject constructor(
             it[k.accountPass] = hasPass
             it.remove(k.server)
             it.remove(k.libraries)
+            it[k.changed] = now()
         }
     }
 
@@ -114,7 +133,10 @@ class MediaServerStore @Inject constructor(
         val k = Keys()
         context.mediaServerDataStore.edit {
             val previous = cipher.decrypt(it[k.server])?.let(PlexServerCodec::decode)
-            if (previous?.id != server.id) it.remove(k.libraries)
+            if (previous?.id != server.id) {
+                it.remove(k.libraries)
+                it[k.changed] = now()
+            }
             it[k.server] = cipher.encrypt(PlexServerCodec.encode(server)).orEmpty()
         }
     }
@@ -122,7 +144,11 @@ class MediaServerStore @Inject constructor(
     /** Null shows all of them. */
     suspend fun setLibraries(keys: Set<String>?) {
         val k = Keys()
-        context.mediaServerDataStore.edit { if (keys == null) it.remove(k.libraries) else it[k.libraries] = keys }
+        context.mediaServerDataStore.edit {
+            if (keys == it[k.libraries]) return@edit
+            if (keys == null) it.remove(k.libraries) else it[k.libraries] = keys
+            it[k.changed] = now()
+        }
     }
 
     /** Whether watching the playlist copy of a server title updates the server too. On by default. */
@@ -153,6 +179,7 @@ class MediaServerStore @Inject constructor(
             it.remove(k.server)
             it.remove(k.libraries)
             it.remove(k.pending)
+            it[k.changed] = now()
         }
     }
 
@@ -164,11 +191,13 @@ class MediaServerStore @Inject constructor(
         val accountPass = MediaScope.boolKey("plex_account_pass", s)
         val server = MediaScope.stringKey("plex_server", s)
         val libraries = MediaScope.setKey("plex_libraries", s)
+        val changed = longPreferencesKey(CHANGED + s)
     }
 
     private companion object {
         val CLIENT_ID = stringPreferencesKey("client_id")
         val PLAYLIST_WATCH = booleanPreferencesKey("plex_playlist_watch")
         val PER_PROFILE = booleanPreferencesKey("plex_per_profile")
+        const val CHANGED = "plex_account_changed"
     }
 }

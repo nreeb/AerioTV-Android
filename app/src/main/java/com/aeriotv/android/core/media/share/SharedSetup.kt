@@ -10,7 +10,8 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * The media server setup that travels between devices: the `mediaServers` category of Dispatcharr
- * Sync and its Google Drive file. No sign-ins and nothing platform-specific. Each part carries the
+ * Sync and its Google Drive file. No sign-ins and nothing platform-specific: Dispatcharr Sync adds a
+ * profile's Plex sign-in beside it ([PlexAccountPart]), which is never stored here. Each part carries the
  * time it was last changed, so the newest change wins part by part and a disconnect stays
  * disconnected. Fields this version does not know are kept.
  */
@@ -19,6 +20,7 @@ object SharedSetup {
     const val SEERR = "seerr"
     const val NOTIFY = "notifyReady"
     const val PLAYLIST_WATCH = "playlistWatch"
+    const val PER_PROFILE = "perProfile"
 
     private const val CHANGED = "changedAt"
     private const val REMOVED = "removed"
@@ -27,6 +29,8 @@ object SharedSetup {
         SEERR to setOf("url", REMOVED, CHANGED),
         NOTIFY to setOf("on", CHANGED),
         PLAYLIST_WATCH to setOf("on", CHANGED),
+        PER_PROFILE to setOf("on", CHANGED),
+        PlexAccountPart.PART to setOf(PlexAccountPart.TOKEN, "name", "hasPass", "serverId", "libraries", REMOVED, CHANGED),
     )
 
     data class Plex(val serverId: String, val serverName: String, val libraries: Set<String>?)

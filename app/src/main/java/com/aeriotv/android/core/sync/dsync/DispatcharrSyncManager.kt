@@ -1131,7 +1131,7 @@ class DispatcharrSyncManager @Inject constructor(
     private fun k(name: String, s: Session, key: DsyncKey? = null) =
         "$name|${s.playlistId}|${s.profileKey}" + (key?.let { "|${it.suffix}" } ?: "")
 
-    // ---- the saved server copy at rest (section 4.13: the TMDB key is sealed) ----
+    // ---- the saved server copy at rest (section 4.13: the TMDB key and Plex token are sealed) ----
 
     /** Seals a TMDB key for the state file; null when it cannot be (never the plain key). */
     private val sealTmdb: (String) -> String? = { v ->
@@ -1146,18 +1146,18 @@ class DispatcharrSyncManager @Inject constructor(
 
     private fun rawOf(s: Session, key: DsyncKey): JsonObject? {
         val raw = parseObj(state.getString(k("raw", s, key), null)) ?: return null
-        return if (key == DsyncKey.TmdbKey) DsyncAtRest.openCategory(raw, openTmdb) else raw
+        return if (key in DsyncAtRest.SECRET) DsyncAtRest.openCategory(raw, openTmdb, key) else raw
     }
 
     private fun lastDataOf(s: Session, key: DsyncKey): String? {
         val stored = state.getString(k("data", s, key), null) ?: return null
-        if (key != DsyncKey.TmdbKey) return stored
-        return parseObj(stored)?.let { DsyncAtRest.openData(it, openTmdb) }?.toString()
+        if (key !in DsyncAtRest.SECRET) return stored
+        return parseObj(stored)?.let { DsyncAtRest.openData(it, openTmdb, key) }?.toString()
     }
 
     /** The category's saved server copy; the tmdbKey copy is sealed, or not kept when it cannot be. */
     private fun putRaw(e: android.content.SharedPreferences.Editor, s: Session, key: DsyncKey, raw: JsonObject) {
-        val stored = if (key == DsyncKey.TmdbKey) DsyncAtRest.sealCategory(raw, sealTmdb) else raw
+        val stored = if (key in DsyncAtRest.SECRET) DsyncAtRest.sealCategory(raw, sealTmdb, key) else raw
         if (stored == null) e.remove(k("raw", s, key)) else e.putString(k("raw", s, key), stored.toString())
     }
 
@@ -1172,7 +1172,7 @@ class DispatcharrSyncManager @Inject constructor(
         putRaw(e, s, key, raw)
         e.putLong(k("at", s, key), at)
         e.putString(k("dev", s, key), dev)
-        val storedData = if (key == DsyncKey.TmdbKey) DsyncAtRest.sealData(data, sealTmdb) else data
+        val storedData = if (key in DsyncAtRest.SECRET) DsyncAtRest.sealData(data, sealTmdb, key) else data
         if (storedData == null) e.remove(k("data", s, key)) else e.putString(k("data", s, key), storedData.toString())
         e.apply()
     }
@@ -2104,7 +2104,7 @@ class DispatcharrSyncManager @Inject constructor(
         DsyncKey.Collections -> prefs.channelCollections
         DsyncKey.Profiles -> combine(profileStore.profiles, pinStore.changes) { p, v -> p.map { listOf(it.username, it.displayName) } to v }
         DsyncKey.TmdbKey -> tmdbEdits()
-        DsyncKey.MediaServers -> mediaShare.get().document
+        DsyncKey.MediaServers -> mediaShare.get().syncSource
         DsyncKey.RecProgress -> watchProgressDao.observeRecent(1000).map { rows ->
             rows.filter { it.vodType == "recording" }.map { listOf(it.videoId, it.positionMs, it.updatedAt, it.isFinished) }
         }
@@ -2404,11 +2404,9 @@ class DispatcharrSyncManager @Inject constructor(
             }
         }
         DsyncKey.RadioDefault -> DsyncPayloads.encodeRadioDefault(base, prefs.radioModeByDefaultIn(s.token))
-        // The base user's only. With nothing set up and nothing on the server, nothing is written.
-        DsyncKey.MediaServers -> if (!isBase(s)) null else {
-            com.aeriotv.android.core.media.share.SharedSetup.merge(base ?: JsonObject(emptyMap()), mediaShare.get().current())
-                .takeIf { it.isNotEmpty() }
-        }
+        // Each profile's own Plex sign-in; the default profile's also carries the shared setup.
+        // With nothing set up and nothing on the server, nothing is written.
+        DsyncKey.MediaServers -> mediaShare.get().outgoing(base, isBase(s))
         DsyncKey.TmdbKey -> {
             // A device with no key never starts the category: a fresh "" would
             // read as a clear newer than every other device's key.
@@ -2883,7 +2881,7 @@ class DispatcharrSyncManager @Inject constructor(
      */
     private suspend fun mergedEnvelope(s: Session, key: DsyncKey, env: DsyncEnvelope): DsyncEnvelope? = when (key) {
         DsyncKey.MediaServers ->
-            env.copy(data = com.aeriotv.android.core.media.share.SharedSetup.merge(env.data, mediaShare.get().current()))
+            env.copy(data = mediaShare.get().outgoing(env.data, isBase(s)) ?: env.data)
         DsyncKey.Favorites -> {
             val m = channelMap(s)
             if (m.toInt.isEmpty()) null else {
@@ -3034,10 +3032,10 @@ class DispatcharrSyncManager @Inject constructor(
                 val on = DsyncPayloads.decodeRadioDefault(d) ?: return ApplyResult.Malformed
                 prefs.setRadioModeByDefaultIn(on, s.token)
             }
-            DsyncKey.MediaServers -> if (isBase(s)) {
+            DsyncKey.MediaServers -> {
                 // Applying is not a change made here. A newer change held here is sent back.
                 s.suppressUntil[key] = System.currentTimeMillis() + SUPPRESS_MS
-                if (mediaShare.get().receive(d)) {
+                if (mediaShare.get().receiveSync(d, isBase(s))) {
                     setDirty(s, key, true)
                     schedule(s, key, 0L)
                 }
