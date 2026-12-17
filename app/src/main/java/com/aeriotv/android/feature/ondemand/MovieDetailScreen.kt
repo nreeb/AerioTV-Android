@@ -1,7 +1,7 @@
 package com.aeriotv.android.feature.ondemand
 
-import com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute
-import com.aeriotv.android.feature.mediaserver.PlexRoutes
+import com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute
+import com.aeriotv.android.feature.mediaserver.ServerRoutes
 import com.aeriotv.android.feature.mediaserver.RequestCopy
 import com.aeriotv.android.feature.mediaserver.ServerCopy
 import com.aeriotv.android.ui.scale.subtext
@@ -128,7 +128,7 @@ fun MovieDetailScreen(
     viewModel: OnDemandViewModel = hiltViewModel(),
     watchVm: WatchProgressViewModel = hiltViewModel(),
     watchlistVm: com.aeriotv.android.feature.movies.WatchlistViewModel = hiltViewModel(),
-    plexContinue: com.aeriotv.android.feature.mediaserver.PlexContinueViewModel = hiltViewModel(),
+    plexContinue: com.aeriotv.android.feature.mediaserver.ServerContinueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movie = viewModel.movieByUuid(movieUuid)
@@ -423,15 +423,15 @@ fun MovieDetailScreen(
                                 )
                             }
                             ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
-                                val open = LocalOpenPlexRoute.current
+                                val open = LocalOpenServerRoute.current
                                 TvHeroActionButton(
                                     title = "Play from Plex",
                                     icon = Icons.Filled.PlayArrow,
-                                    onClick = { open(PlexRoutes.play(ratingKey)) },
+                                    onClick = { open(ServerRoutes.play(ratingKey)) },
                                 )
                             }
                             RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
-                                val open = LocalOpenPlexRoute.current
+                                val open = LocalOpenServerRoute.current
                                 TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
                             }
                             if (versionOptions.size > 1) {
@@ -489,14 +489,14 @@ fun MovieDetailScreen(
                 if (!isTv) {
                 item {
                     ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
-                        val open = LocalOpenPlexRoute.current
+                        val open = LocalOpenServerRoute.current
                         androidx.compose.material3.OutlinedButton(
-                            onClick = { open(PlexRoutes.play(ratingKey)) },
+                            onClick = { open(ServerRoutes.play(ratingKey)) },
                             modifier = Modifier.padding(horizontal = 16.dp),
                         ) { Text("Play from Plex") }
                     }
                     RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
-                        val open = LocalOpenPlexRoute.current
+                        val open = LocalOpenServerRoute.current
                         androidx.compose.material3.OutlinedButton(
                             onClick = { open(route) },
                             modifier = Modifier.padding(horizontal = 16.dp),

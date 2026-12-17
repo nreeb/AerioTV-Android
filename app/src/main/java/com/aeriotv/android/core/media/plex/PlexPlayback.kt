@@ -1,15 +1,9 @@
 package com.aeriotv.android.core.media.plex
 
 import androidx.media3.common.PlaybackException
-
-/** What to do when the player cannot play a title straight from the Plex server. */
-sealed interface PlexFix {
-    /** Ask Plex for a stream this device can play. Plex copies what it can and converts the rest. */
-    data object UseTranscode : PlexFix
-
-    /** Plex said no; [text] tells the person why in plain words. */
-    data class Explain(val text: String) : PlexFix
-}
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerRoute
+import com.aeriotv.android.core.media.server.ServerFix
 
 object PlexPlayback {
     /**
@@ -17,15 +11,15 @@ object PlexPlayback {
      * Null means the usual playback error card is right. The transcode is tried once: if it also
      * fails, or the title was already being converted, the usual card shows.
      */
-    fun fixFor(errorCode: Int, httpStatus: Int, route: PlexRoute?, alreadyTranscoding: Boolean): PlexFix? = when {
+    fun fixFor(errorCode: Int, httpStatus: Int, route: ServerRoute?, alreadyTranscoding: Boolean): ServerFix? = when {
         httpStatus == 401 || httpStatus == 403 -> Explain(route)
         alreadyTranscoding -> null
-        errorCode in CANNOT_PLAY_HERE -> PlexFix.UseTranscode
+        errorCode in CANNOT_PLAY_HERE -> ServerFix.UseTranscode
         else -> null
     }
 
-    private fun Explain(route: PlexRoute?): PlexFix.Explain = PlexFix.Explain(
-        if (route == PlexRoute.REMOTE || route == PlexRoute.RELAY) {
+    private fun Explain(route: ServerRoute?): ServerFix.Explain = ServerFix.Explain(
+        if (route == ServerRoute.REMOTE || route == ServerRoute.RELAY) {
             "Plex would not play this away from home. It needs a Plex Pass or Remote Watch Pass."
         } else {
             "Plex would not play this title. Check that this account can watch it on this server."
@@ -46,9 +40,9 @@ object PlexPlayback {
 }
 
 /** Which episode a show's Play button starts, so nobody has to scroll for it. */
-object PlexNextEpisode {
+object ServerNextEpisode {
     /** The result is the episode and whether it continues part way. Null when there are none. */
-    fun pick(episodes: List<PlexItem>): Pair<PlexItem, Boolean>? {
+    fun pick(episodes: List<ServerItem>): Pair<ServerItem, Boolean>? {
         if (episodes.isEmpty()) return null
         val ordered = episodes.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
         // Part way through the most recently played one wins.

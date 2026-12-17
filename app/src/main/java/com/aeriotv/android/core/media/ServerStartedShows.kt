@@ -2,7 +2,7 @@ package com.aeriotv.android.core.media
 
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
 import com.aeriotv.android.core.data.vod.VodCatalogStore
-import com.aeriotv.android.core.media.state.PlexStartedEpisode
+import com.aeriotv.android.core.media.state.ServerStartedEpisode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +21,7 @@ import javax.inject.Singleton
  * there is no request.
  */
 @Singleton
-class PlexStartedShows @Inject constructor(
+class ServerStartedShows @Inject constructor(
     private val repository: MediaServerRepository,
     private val dao: MediaServerDao,
 ) {
@@ -29,8 +29,8 @@ class PlexStartedShows @Inject constructor(
     private val lock = Mutex()
     @Volatile private var lastMs = 0L
 
-    private val _episodes = MutableStateFlow<List<PlexStartedEpisode>>(emptyList())
-    val episodes: StateFlow<List<PlexStartedEpisode>> = _episodes.asStateFlow()
+    private val _episodes = MutableStateFlow<List<ServerStartedEpisode>>(emptyList())
+    val episodes: StateFlow<List<ServerStartedEpisode>> = _episodes.asStateFlow()
 
     /** The TV Shows tab came on screen: look again if it has been a minute. */
     fun refreshIfStale() {
@@ -42,11 +42,11 @@ class PlexStartedShows @Inject constructor(
         runCatching {
             lastMs = System.currentTimeMillis()
             val session = repository.session() ?: run { _episodes.value = emptyList(); return@runCatching }
-            val deck = session.client.onDeck(session.link, session.token) ?: return@runCatching
+            val deck = session.onDeck() ?: return@runCatching
             _episodes.value = deck.mapNotNull { e ->
                 val show = e.showKey ?: return@mapNotNull null
                 if (e.viewOffsetMs <= 0L) return@mapNotNull null
-                PlexStartedEpisode(
+                ServerStartedEpisode(
                     episodeKey = e.ratingKey, showKey = show, showTitle = e.showTitle ?: return@mapNotNull null,
                     showThumb = e.showThumb, season = e.season, episode = e.episode,
                     viewOffsetMs = e.viewOffsetMs, durationMs = e.durationMs, lastViewedAt = e.lastViewedAt,

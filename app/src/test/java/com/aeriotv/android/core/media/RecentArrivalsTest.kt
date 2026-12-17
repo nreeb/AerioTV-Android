@@ -1,7 +1,7 @@
 package com.aeriotv.android.core.media
 
-import com.aeriotv.android.core.media.plex.PlexItem
-import com.aeriotv.android.core.media.plex.PlexItemType
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerItemType
 import com.aeriotv.android.core.media.plex.PlexParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,8 +10,8 @@ import org.junit.Test
 class RecentArrivalsTest {
     private val now = 10_000_000L
 
-    private fun item(key: String, added: Long, show: String? = null, season: Int? = null, episode: Int? = null) = PlexItem(
-        ratingKey = key, type = if (show == null) PlexItemType.MOVIE else PlexItemType.EPISODE, title = key,
+    private fun item(key: String, added: Long, show: String? = null, season: Int? = null, episode: Int? = null) = ServerItem(
+        ratingKey = key, type = if (show == null) ServerItemType.MOVIE else ServerItemType.EPISODE, title = key,
         year = null, thumb = null, summary = null, partKey = null, season = season, episode = episode,
         showKey = show, addedAt = added,
     )

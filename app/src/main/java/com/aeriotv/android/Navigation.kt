@@ -141,11 +141,11 @@ object Routes {
         "vod_player/${Uri.encode(movieUuid)}?fromStart=$fromStart"
     fun movieDetail(movieUuid: String) =
         com.aeriotv.android.core.media.ServerKeys.movieRatingKey(movieUuid)
-            ?.let { com.aeriotv.android.feature.mediaserver.PlexRoutes.item(it) }
+            ?.let { com.aeriotv.android.feature.mediaserver.ServerRoutes.item(it) }
             ?: "movie_detail/${Uri.encode(movieUuid)}"
     fun seriesDetail(seriesId: Int) =
         com.aeriotv.android.core.media.ServerKeys.seriesRatingKey(seriesId)
-            ?.let { com.aeriotv.android.feature.mediaserver.PlexRoutes.item(it) }
+            ?.let { com.aeriotv.android.feature.mediaserver.ServerRoutes.item(it) }
             ?: "series_detail/$seriesId"
     fun vodEpisodePlayer(episodeUuid: String, fromStart: Boolean = false) =
         "vod_episode_player/${Uri.encode(episodeUuid)}?fromStart=$fromStart"
@@ -573,14 +573,14 @@ fun AerioTVNavHost(
     // pushed on top of Search, so Back returns to the results.
     val mainChannelTap = remember { mutableStateOf<((M3UChannel) -> Unit)?>(null) }
     // Remembered: a new lambda in a static local would recompose the whole app.
-    val openPlexLibrary: () -> Unit = remember(navController) {
-        { navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.BROWSE) }
+    val openServerLibrary: () -> Unit = remember(navController) {
+        { navController.navigate(com.aeriotv.android.feature.mediaserver.ServerRoutes.BROWSE) }
     }
-    val openPlexRoute: (String) -> Unit = remember(navController) { { navController.navigate(it) } }
+    val openServerRoute: (String) -> Unit = remember(navController) { { navController.navigate(it) } }
     CompositionLocalProvider(
         LocalMainIsTopDestination provides mainIsTopState,
-        com.aeriotv.android.feature.mediaserver.LocalOpenPlexLibrary provides openPlexLibrary,
-        com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute provides openPlexRoute,
+        com.aeriotv.android.feature.mediaserver.LocalOpenServerLibrary provides openServerLibrary,
+        com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute provides openServerRoute,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
     NavHost(
@@ -591,7 +591,7 @@ fun AerioTVNavHost(
         enterTransition = { fadeIn(tween(ROUTE_FADE_MS)) },
         exitTransition = { fadeOut(tween(ROUTE_FADE_MS)) },
     ) {
-        com.aeriotv.android.feature.mediaserver.PlexRoutes.register(this, navController) {
+        com.aeriotv.android.feature.mediaserver.ServerRoutes.register(this, navController) {
             remember { com.aeriotv.android.feature.multiview.MultiviewBackground.stop() }
             tearDownLiveForVod(navController)
         }
@@ -1670,7 +1670,7 @@ fun AerioTVNavHost(
                     onEpisodeResume = { videoId ->
                         val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
                         if (plexKey != null) {
-                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.ServerRoutes.play(plexKey))
                         } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = true)
                             toastPlayingOnTv()
@@ -1686,7 +1686,7 @@ fun AerioTVNavHost(
                     onEpisodeResumeFromStart = { videoId ->
                         val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
                         if (plexKey != null) {
-                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.ServerRoutes.play(plexKey))
                         } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = true)
                             toastPlayingOnTv()
@@ -1706,7 +1706,7 @@ fun AerioTVNavHost(
                     onPlayMovie = { videoId ->
                         val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
                         if (plexKey != null) {
-                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.ServerRoutes.play(plexKey))
                         } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = false)
                             toastPlayingOnTv()
@@ -1720,7 +1720,7 @@ fun AerioTVNavHost(
                     onPlayMovieFromStart = { videoId ->
                         val plexKey = com.aeriotv.android.core.media.ServerKeys.movieRatingKey(videoId)
                         if (plexKey != null) {
-                            navController.navigate(com.aeriotv.android.feature.mediaserver.PlexRoutes.play(plexKey))
+                            navController.navigate(com.aeriotv.android.feature.mediaserver.ServerRoutes.play(plexKey))
                         } else if (companionTvName != null) {
                             companionRemoteNav.playVod(videoId, isEpisode = false)
                             toastPlayingOnTv()

@@ -17,9 +17,9 @@ import androidx.navigation.compose.composable
 import com.aeriotv.android.feature.player.VODPlayerScreen
 
 /** Lets the settings page open the library, which sits above the tabs. */
-val LocalOpenPlexLibrary = staticCompositionLocalOf<() -> Unit> { {} }
+val LocalOpenServerLibrary = staticCompositionLocalOf<() -> Unit> { {} }
 
-object PlexRoutes {
+object ServerRoutes {
     const val KEY = "ratingKey"
     const val BROWSE = "media/plex"
     private const val DETAIL = "media/plex/item/{$KEY}"
@@ -37,10 +37,10 @@ object PlexRoutes {
     fun register(graph: NavGraphBuilder, navController: NavController, beforePlayback: @Composable () -> Unit) {
         SeerrRoutes.register(graph, navController)
         graph.composable(BROWSE) {
-            PlexBrowseScreen(onOpen = { navController.navigate(item(it.ratingKey)) })
+            ServerBrowseScreen(onOpen = { navController.navigate(item(it.ratingKey)) })
         }
         graph.composable(DETAIL) {
-            PlexDetailScreen(
+            ServerDetailScreen(
                 onPlay = { navController.navigate(play(it.ratingKey)) },
                 onPlayFromStart = { navController.navigate(playFromStart(it.ratingKey)) },
             )
@@ -50,7 +50,7 @@ object PlexRoutes {
             arguments = listOf(androidx.navigation.navArgument(FROM_START) { type = androidx.navigation.NavType.BoolType; defaultValue = false }),
         ) {
             beforePlayback()
-            val viewModel: PlexPlayViewModel = hiltViewModel()
+            val viewModel: ServerPlayViewModel = hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
             val error = state.error
             if (error != null) {

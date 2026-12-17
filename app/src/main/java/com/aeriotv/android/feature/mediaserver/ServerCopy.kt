@@ -11,7 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
 /** Opens a media server screen by route, above the tabs. */
-val LocalOpenPlexRoute = staticCompositionLocalOf<(String) -> Unit> { {} }
+val LocalOpenServerRoute = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 @HiltViewModel
 class ServerCopyViewModel @Inject constructor(private val library: MediaServerLibrary) : ViewModel() {

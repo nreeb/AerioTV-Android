@@ -47,13 +47,13 @@ import coil3.compose.AsyncImage
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
-import com.aeriotv.android.core.media.plex.PlexItem
-import com.aeriotv.android.core.media.plex.PlexItemType
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerItemType
 import com.aeriotv.android.ui.settings.dpadFocusRing
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
 
 @Composable
-private fun Poster(poster: PlexPoster?, modifier: Modifier) {
+private fun Poster(poster: ServerPoster?, modifier: Modifier) {
     val context = LocalContext.current
     val request = remember(poster) {
         poster?.let {
@@ -82,7 +82,7 @@ private fun Message(text: String?, loading: Boolean, modifier: Modifier = Modifi
 }
 
 @Composable
-fun PlexBrowseScreen(onOpen: (PlexItem) -> Unit, viewModel: PlexBrowseViewModel = hiltViewModel()) {
+fun ServerBrowseScreen(onOpen: (ServerItem) -> Unit, viewModel: ServerBrowseViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isTv = rememberIsTvDevice()
     val firstChip = remember { FocusRequester() }
@@ -151,11 +151,11 @@ fun PlexBrowseScreen(onOpen: (PlexItem) -> Unit, viewModel: PlexBrowseViewModel 
 }
 
 @Composable
-fun PlexDetailScreen(
-    onPlay: (PlexItem) -> Unit,
-    onPlayFromStart: (PlexItem) -> Unit = onPlay,
-    viewModel: PlexDetailViewModel = hiltViewModel(),
-    continueVm: PlexContinueViewModel = hiltViewModel(),
+fun ServerDetailScreen(
+    onPlay: (ServerItem) -> Unit,
+    onPlayFromStart: (ServerItem) -> Unit = onPlay,
+    viewModel: ServerDetailViewModel = hiltViewModel(),
+    continueVm: ServerContinueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isTv = rememberIsTvDevice()
@@ -176,19 +176,19 @@ fun PlexDetailScreen(
         Message(state.error, state.loading)
         val item = state.item ?: return@Column
         // A show opens on the episode to watch next: the one part way through, else the next unwatched.
-        val next = remember(state.episodes) { com.aeriotv.android.core.media.plex.PlexNextEpisode.pick(state.episodes) }
+        val next = remember(state.episodes) { com.aeriotv.android.core.media.plex.ServerNextEpisode.pick(state.episodes) }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Poster(state.poster, Modifier.width(if (isTv) 140.dp else 100.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
                 item.year?.let { Text(it.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (item.type == PlexItemType.SHOW && state.episodes.any { it.viewCount > 0 || it.viewOffsetMs > 0 }) {
+                if (item.type == ServerItemType.SHOW && state.episodes.any { it.viewCount > 0 || it.viewOffsetMs > 0 }) {
                     NextEpisodeNote(item.tmdbId, item.title, item.year)
                 }
                 item.summary?.let {
                     Text(it, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (item.type == PlexItemType.MOVIE) {
+                if (item.type == ServerItemType.MOVIE) {
                     val resuming = item.viewOffsetMs > 0 && item.viewCount == 0
                     Button(
                         onClick = { onPlay(item) },
@@ -201,7 +201,7 @@ fun PlexDetailScreen(
                         ) { Text("Play from Beginning") }
                     }
                 }
-                next?.takeIf { item.type == PlexItemType.SHOW }?.let { (episode, resuming) ->
+                next?.takeIf { item.type == ServerItemType.SHOW }?.let { (episode, resuming) ->
                     Button(
                         onClick = { lastPlayed = episode.ratingKey; onPlay(episode) },
                         modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),

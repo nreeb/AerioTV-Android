@@ -12,8 +12,8 @@ import com.aeriotv.android.core.data.vod.VodCatalogStore
 import com.aeriotv.android.core.data.vod.normalizeVodTitle
 import com.aeriotv.android.core.media.match.MatchTitle
 import com.aeriotv.android.core.media.match.TitleMatcher
-import com.aeriotv.android.core.media.plex.PlexItem
-import com.aeriotv.android.core.media.plex.PlexLibraryType
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerLibraryType
 import com.aeriotv.android.feature.movies.MediaItem
 import com.aeriotv.android.feature.movies.cleanArtTitle
 import com.aeriotv.android.feature.movies.tmdbArtKey
@@ -217,15 +217,15 @@ class MediaServerLibrary @Inject constructor(
     /** Everything in the chosen libraries, or null if any page failed: a partial list would delete titles. */
     private suspend fun fetch(): List<MediaServerItemEntity>? {
         val session = repository.session() ?: return null
-        val wanted = session.setup.libraryKeys
-        val libraries = session.client.libraries(session.link, session.token) ?: return null
+        val wanted = session.libraryKeys
+        val libraries = session.libraries() ?: return null
         val out = ArrayList<MediaServerItemEntity>()
         for (library in libraries) {
             if (wanted != null && library.key !in wanted) continue
-            val kind = if (library.type == PlexLibraryType.MOVIE) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
+            val kind = if (library.type == ServerLibraryType.MOVIE) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
             var start = 0
             while (true) {
-                val page = session.client.libraryPage(session.link, session.token, library.key, start, PAGE) ?: return null
+                val page = session.libraryPage(library.key, start, PAGE) ?: return null
                 page.items.forEach { out += it.entity(kind) }
                 start += PAGE
                 if (page.items.isEmpty() || start >= page.totalSize) break
@@ -234,7 +234,7 @@ class MediaServerLibrary @Inject constructor(
         return out
     }
 
-    private fun PlexItem.entity(kind: String) = MediaServerItemEntity(
+    private fun ServerItem.entity(kind: String) = MediaServerItemEntity(
         ratingKey = ratingKey, kind = kind, title = title, year = year, tmdbId = tmdbId, thumb = thumb,
         durationMs = durationMs, viewOffsetMs = viewOffsetMs, viewCount = viewCount, lastViewedAt = lastViewedAt,
     )

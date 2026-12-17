@@ -240,7 +240,7 @@ class SeerrTitleViewModel @Inject constructor(
             } else {
                 it.toIntOrNull()?.let(com.aeriotv.android.Routes::seriesDetail)
             }
-        } ?: copies.serverRatingKey?.let(PlexRoutes::item)
+        } ?: copies.serverRatingKey?.let(ServerRoutes::item)
         _state.update {
             it.copy(
                 loading = false,

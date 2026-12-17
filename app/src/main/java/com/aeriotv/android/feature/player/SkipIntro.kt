@@ -33,7 +33,7 @@ class SkipIntroViewModel @Inject constructor(private val repository: MediaServer
     suspend fun intro(videoId: String): Pair<Long, Long>? {
         val ratingKey = ServerKeys.videoRatingKey(videoId) ?: return null
         val session = repository.session() ?: return null
-        return session.client.introMarker(session.link, session.token, ratingKey)
+        return session.introMarker(ratingKey)
     }
 }
 

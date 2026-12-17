@@ -12,7 +12,7 @@ import com.aeriotv.android.core.data.vod.VodCatalogStore
 import com.aeriotv.android.core.media.MediaServerRepository
 import com.aeriotv.android.core.media.RecentArrivals
 import com.aeriotv.android.core.media.ServerKeys
-import com.aeriotv.android.core.media.plex.PlexLibraryType
+import com.aeriotv.android.core.media.server.ServerLibraryType
 import com.aeriotv.android.feature.movies.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -37,12 +37,12 @@ class NewArrivalsViewModel @Inject constructor(
                 _rows.update { emptyMap() }
                 return@launch
             }
-            val wanted = session.setup.libraryKeys
-            val type = if (movies) PlexLibraryType.MOVIE else PlexLibraryType.SHOW
+            val wanted = session.libraryKeys
+            val type = if (movies) ServerLibraryType.MOVIE else ServerLibraryType.SHOW
             // A server that does not answer leaves the row as it was.
-            val libraries = session.client.libraries(session.link, session.token) ?: return@launch
+            val libraries = session.libraries() ?: return@launch
             val added = libraries.filter { it.type == type && (wanted == null || it.key in wanted) }
-                .flatMap { session.client.recentlyAdded(session.link, session.token, it.key, movies).orEmpty() }
+                .flatMap { session.recentlyAdded(it.key, movies).orEmpty() }
             val kind = if (movies) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
             val cards = RecentArrivals.of(added, System.currentTimeMillis() / 1000, MAX).mapNotNull { arrival ->
                 // The playlist's copy where the server's title is matched to one.

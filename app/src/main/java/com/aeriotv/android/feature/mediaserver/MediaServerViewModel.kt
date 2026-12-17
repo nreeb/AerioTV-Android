@@ -8,8 +8,8 @@ import com.aeriotv.android.core.media.share.MediaServerShare
 import com.aeriotv.android.core.media.share.SharedSetup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import com.aeriotv.android.core.media.plex.PlexLibrary
-import com.aeriotv.android.core.media.plex.PlexRoute
+import com.aeriotv.android.core.media.server.ServerLibrary
+import com.aeriotv.android.core.media.server.ServerRoute
 import com.aeriotv.android.core.media.plex.PlexServer
 import com.aeriotv.android.core.media.plex.PlexAccess
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,8 +30,8 @@ data class MediaServerUiState(
     val error: String? = null,
     /** Servers to choose from, when there is a choice to make. */
     val servers: List<PlexServer> = emptyList(),
-    val libraries: List<PlexLibrary> = emptyList(),
-    val route: PlexRoute? = null,
+    val libraries: List<ServerLibrary> = emptyList(),
+    val route: ServerRoute? = null,
     val serverHasPass: Boolean = false,
 )
 
@@ -104,13 +104,13 @@ class MediaServerViewModel @Inject constructor(
                 _ui.update { it.copy(busy = false, route = null, error = UNREACHABLE) }
                 return@launch
             }
-            val libraries = session.client.libraries(session.link, session.token)
+            val libraries = session.libraries()
             _ui.update {
                 it.copy(
                     busy = false,
                     libraries = libraries.orEmpty(),
-                    route = PlexAccess.route(session.link.connection),
-                    serverHasPass = session.link.serverHasPass,
+                    route = session.route,
+                    serverHasPass = session.serverHasPass,
                     error = if (libraries == null) "Connected, but the libraries could not be read." else null,
                 )
             }

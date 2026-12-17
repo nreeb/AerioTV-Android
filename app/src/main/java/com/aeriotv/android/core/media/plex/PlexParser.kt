@@ -9,6 +9,11 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import com.aeriotv.android.core.media.server.ServerLibraryType
+import com.aeriotv.android.core.media.server.ServerLibrary
+import com.aeriotv.android.core.media.server.ServerItemType
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerPage
 
 /**
  * Reads Plex responses. Every function returns null or an empty result for a body it cannot read,
@@ -53,14 +58,14 @@ object PlexParser {
     /** Whether the server's owner has a Plex Pass, from the server's root document. */
     fun serverHasPass(body: String): Boolean = container(body)?.flag("myPlexSubscription") == true
 
-    fun libraries(body: String): List<PlexLibrary> =
+    fun libraries(body: String): List<ServerLibrary> =
         container(body)?.objects("Directory").orEmpty().mapNotNull { d ->
             val type = when (d.str("type")) {
-                "movie" -> PlexLibraryType.MOVIE
-                "show" -> PlexLibraryType.SHOW
+                "movie" -> ServerLibraryType.MOVIE
+                "show" -> ServerLibraryType.SHOW
                 else -> return@mapNotNull null
             }
-            PlexLibrary(d.str("key") ?: return@mapNotNull null, d.str("title") ?: "Library", type)
+            ServerLibrary(d.str("key") ?: return@mapNotNull null, d.str("title") ?: "Library", type)
         }
 
     /** Start and end of the intro in milliseconds, from one title read with its markers. */
@@ -72,23 +77,23 @@ object PlexParser {
         return (from to to).takeIf { to > from }
     }
 
-    fun page(body: String): PlexPage? {
+    fun page(body: String): ServerPage? {
         val c = container(body) ?: return null
         val items = c.objects("Metadata").mapNotNull(::item)
-        return PlexPage(items, c.int("totalSize") ?: c.int("size") ?: items.size)
+        return ServerPage(items, c.int("totalSize") ?: c.int("size") ?: items.size)
     }
 
-    private fun item(o: JsonObject): PlexItem? {
+    private fun item(o: JsonObject): ServerItem? {
         val type = when (o.str("type")) {
-            "movie" -> PlexItemType.MOVIE
-            "show" -> PlexItemType.SHOW
-            "episode" -> PlexItemType.EPISODE
+            "movie" -> ServerItemType.MOVIE
+            "show" -> ServerItemType.SHOW
+            "episode" -> ServerItemType.EPISODE
             else -> return null
         }
         val part = o.objects("Media").firstNotNullOfOrNull { m ->
             m.objects("Part").firstNotNullOfOrNull { it.str("key") }
         }
-        return PlexItem(
+        return ServerItem(
             ratingKey = o.str("ratingKey") ?: return null,
             type = type,
             title = o.str("title") ?: return null,
@@ -96,8 +101,8 @@ object PlexParser {
             thumb = o.str("thumb"),
             summary = o.str("summary"),
             partKey = part,
-            season = if (type == PlexItemType.EPISODE) o.int("parentIndex") else null,
-            episode = if (type == PlexItemType.EPISODE) o.int("index") else null,
+            season = if (type == ServerItemType.EPISODE) o.int("parentIndex") else null,
+            episode = if (type == ServerItemType.EPISODE) o.int("index") else null,
             tmdbId = o.objects("Guid").firstNotNullOfOrNull { g ->
                 g.str("id")?.takeIf { it.startsWith("tmdb://") }?.removePrefix("tmdb://")
             },
@@ -106,9 +111,9 @@ object PlexParser {
             viewCount = o.int("viewCount") ?: 0,
             lastViewedAt = o.long("lastViewedAt") ?: 0,
             addedAt = o.long("addedAt") ?: 0,
-            showKey = if (type == PlexItemType.EPISODE) o.str("grandparentRatingKey") else null,
-            showTitle = if (type == PlexItemType.EPISODE) o.str("grandparentTitle") else null,
-            showThumb = if (type == PlexItemType.EPISODE) o.str("grandparentThumb") else null,
+            showKey = if (type == ServerItemType.EPISODE) o.str("grandparentRatingKey") else null,
+            showTitle = if (type == ServerItemType.EPISODE) o.str("grandparentTitle") else null,
+            showThumb = if (type == ServerItemType.EPISODE) o.str("grandparentThumb") else null,
         )
     }
 

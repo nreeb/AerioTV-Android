@@ -4,10 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aeriotv.android.core.media.MediaServerRepository
-import com.aeriotv.android.core.media.PlexSession
-import com.aeriotv.android.core.media.plex.PlexItem
-import com.aeriotv.android.core.media.plex.PlexItemType
-import com.aeriotv.android.core.media.plex.PlexLibrary
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerItemType
+import com.aeriotv.android.core.media.server.ServerLibrary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,21 +14,25 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.aeriotv.android.core.media.server.MediaServerSession
 
 private const val UNREACHABLE = "Your Plex server cannot be reached right now."
 private const val POSTER_WIDTH = 240
 
 /** A poster to draw: the address and the headers that open it. */
-data class PlexPoster(val url: String, val headers: Map<String, String>)
+data class ServerPoster(val url: String, val headers: Map<String, String>)
 
-private fun PlexSession.poster(item: PlexItem): PlexPoster? = item.thumb?.let {
-    PlexPoster(client.posterUrl(link, it, POSTER_WIDTH), client.playbackHeaders(token))
+private fun MediaServerSession.poster(item: ServerItem): ServerPoster? = item.thumb?.let {
+    ServerPoster(posterUrl(it, POSTER_WIDTH), playbackHeaders())
 }
 
-data class PlexBrowseState(
-    val libraries: List<PlexLibrary> = emptyList(),
+/** What a converted stream is held to until the viewer picks otherwise. */
+private const val TRANSCODE_KBPS = 20_000
+
+data class ServerBrowseState(
+    val libraries: List<ServerLibrary> = emptyList(),
     val selected: String? = null,
-    val items: List<PlexItem> = emptyList(),
+    val items: List<ServerItem> = emptyList(),
     val total: Int = 0,
     val loading: Boolean = true,
     val error: String? = null,
@@ -37,13 +40,13 @@ data class PlexBrowseState(
 
 /** One library at a time, a page at a time. */
 @HiltViewModel
-class PlexBrowseViewModel @Inject constructor(
+class ServerBrowseViewModel @Inject constructor(
     private val repository: MediaServerRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(PlexBrowseState())
+    private val _state = MutableStateFlow(ServerBrowseState())
     val state = _state.asStateFlow()
 
-    private var session: PlexSession? = null
+    private var session: MediaServerSession? = null
     private var loadJob: Job? = null
 
     init {
@@ -53,11 +56,11 @@ class PlexBrowseViewModel @Inject constructor(
     fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.value = PlexBrowseState()
+            _state.value = ServerBrowseState()
             val current = repository.session() ?: return@launch fail(UNREACHABLE)
             session = current
-            val all = current.client.libraries(current.link, current.token) ?: return@launch fail(UNREACHABLE)
-            val chosen = current.setup.libraryKeys
+            val all = current.libraries() ?: return@launch fail(UNREACHABLE)
+            val chosen = current.libraryKeys
             val libraries = all.filter { chosen == null || it.key in chosen }
             val first = libraries.firstOrNull() ?: return@launch fail("No libraries are turned on.")
             _state.update { it.copy(libraries = libraries) }
@@ -78,7 +81,7 @@ class PlexBrowseViewModel @Inject constructor(
         if (state.loading || (state.items.isNotEmpty() && state.items.size >= state.total)) return
         _state.update { it.copy(loading = true) }
         loadJob = viewModelScope.launch {
-            val page = current.client.libraryPage(current.link, current.token, key, state.items.size, PAGE_SIZE)
+            val page = current.libraryPage(key, state.items.size, PAGE_SIZE)
                 ?: return@launch fail(UNREACHABLE)
             _state.update {
                 // A short page ends the list even if the server's total says otherwise.
@@ -88,7 +91,7 @@ class PlexBrowseViewModel @Inject constructor(
         }
     }
 
-    fun poster(item: PlexItem): PlexPoster? = session?.poster(item)
+    fun poster(item: ServerItem): ServerPoster? = session?.poster(item)
 
     private fun fail(message: String) {
         _state.update { it.copy(loading = false, error = message) }
@@ -99,42 +102,42 @@ class PlexBrowseViewModel @Inject constructor(
     }
 }
 
-data class PlexDetailState(
-    val item: PlexItem? = null,
-    val episodes: List<PlexItem> = emptyList(),
-    val poster: PlexPoster? = null,
+data class ServerDetailState(
+    val item: ServerItem? = null,
+    val episodes: List<ServerItem> = emptyList(),
+    val poster: ServerPoster? = null,
     val loading: Boolean = true,
     val error: String? = null,
 )
 
 @HiltViewModel
-class PlexDetailViewModel @Inject constructor(
+class ServerDetailViewModel @Inject constructor(
     private val repository: MediaServerRepository,
     savedState: SavedStateHandle,
 ) : ViewModel() {
-    private val ratingKey: String = savedState.get<String>(PlexRoutes.KEY).orEmpty()
-    private val _state = MutableStateFlow(PlexDetailState())
+    private val ratingKey: String = savedState.get<String>(ServerRoutes.KEY).orEmpty()
+    private val _state = MutableStateFlow(ServerDetailState())
     val state = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
             val session = repository.session()
-            val item = session?.client?.item(session.link, session.token, ratingKey)
+            val item = session?.item(ratingKey)
             if (session == null || item == null) {
-                _state.value = PlexDetailState(loading = false, error = UNREACHABLE)
+                _state.value = ServerDetailState(loading = false, error = UNREACHABLE)
                 return@launch
             }
-            val episodes = if (item.type == PlexItemType.SHOW) {
-                session.client.episodes(session.link, session.token, ratingKey).orEmpty()
+            val episodes = if (item.type == ServerItemType.SHOW) {
+                session.episodes(ratingKey).orEmpty()
             } else {
                 emptyList()
             }
-            _state.value = PlexDetailState(item, episodes, session.poster(item), loading = false)
+            _state.value = ServerDetailState(item, episodes, session.poster(item), loading = false)
         }
     }
 }
 
-data class PlexPlayState(
+data class ServerPlayState(
     val url: String = "",
     val headers: Map<String, String> = emptyMap(),
     val title: String = "",
@@ -145,47 +148,46 @@ data class PlexPlayState(
 )
 
 @HiltViewModel
-class PlexPlayViewModel @Inject constructor(
+class ServerPlayViewModel @Inject constructor(
     private val repository: MediaServerRepository,
     private val watch: com.aeriotv.android.core.media.MediaServerWatch,
     savedState: SavedStateHandle,
 ) : ViewModel() {
-    private val ratingKey: String = savedState.get<String>(PlexRoutes.KEY).orEmpty()
+    private val ratingKey: String = savedState.get<String>(ServerRoutes.KEY).orEmpty()
     private val fromStart: Boolean = savedState.get<Boolean>("fromStart") == true
-    private val _state = MutableStateFlow(PlexPlayState())
+    private val _state = MutableStateFlow(ServerPlayState())
     val state = _state.asStateFlow()
     private var registered: String? = null
 
     init {
         viewModelScope.launch {
             val session = repository.session()
-            val item = session?.client?.item(session.link, session.token, ratingKey)
+            val item = session?.item(ratingKey)
             val part = item?.partKey
             _state.value = if (session != null && item != null && part != null) {
-                val original = session.client.playbackUrl(session.link, part)
-                val route = com.aeriotv.android.core.media.plex.PlexAccess.route(session.link.connection)
+                val original = session.playbackUrl(part)
                 val transcoding = java.util.concurrent.atomic.AtomicBoolean(false)
                 registered = original
                 com.aeriotv.android.feature.player.StreamFixes.register(original) { code, status ->
-                    when (val fix = com.aeriotv.android.core.media.plex.PlexPlayback.fixFor(code, status, route, transcoding.get())) {
-                        com.aeriotv.android.core.media.plex.PlexFix.UseTranscode -> {
+                    when (val fix = session.fixFor(code, status, transcoding.get())) {
+                        com.aeriotv.android.core.media.server.ServerFix.UseTranscode -> {
                             transcoding.set(true)
                             com.aeriotv.android.feature.player.PlayerFix.Alternate(
-                                session.client.transcodeUrl(session.link, ratingKey, java.util.UUID.randomUUID().toString()),
+                                session.transcodeUrl(ratingKey, TRANSCODE_KBPS),
                             )
                         }
-                        is com.aeriotv.android.core.media.plex.PlexFix.Explain -> com.aeriotv.android.feature.player.PlayerFix.Say(fix.text)
+                        is com.aeriotv.android.core.media.server.ServerFix.Explain -> com.aeriotv.android.feature.player.PlayerFix.Say(fix.text)
                         null -> null
                     }
                 }
-                PlexPlayState(
+                ServerPlayState(
                     url = original,
-                    headers = session.client.playbackHeaders(session.token),
+                    headers = session.playbackHeaders(),
                     title = item.title,
                     videoId = watch.opening(ratingKey, if (fromStart) 0L else item.viewOffsetMs, item.durationMs),
                 )
             } else {
-                PlexPlayState(error = if (item == null) UNREACHABLE else "Plex has no file to play for this title.")
+                ServerPlayState(error = if (item == null) UNREACHABLE else "Plex has no file to play for this title.")
             }
         }
     }

@@ -137,7 +137,7 @@ fun MediaTabContent(
     val recentFlow = remember(watchVm) { watchVm.observeRecent(40) }
     val recentProgress by recentFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     // Movies the media server has partly watched join the row. Empty when none is connected.
-    val plexContinue = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.PlexContinueViewModel>()
+    val plexContinue = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.ServerContinueViewModel>()
     val plexStarted by plexContinue.movies.collectAsStateWithLifecycle()
     val plexEpisodes by plexContinue.episodes.collectAsStateWithLifecycle()
     if (kind == MediaKind.TVShows) LaunchedEffect(Unit) { plexContinue.showsTabShown() }
@@ -160,7 +160,7 @@ fun MediaTabContent(
                 )
             }.filter { it.item?.key !in hiddenTitles }.let { local ->
                 val listed = local.mapNotNull { it.item?.movieUuid }.toSet()
-                val fromServer = com.aeriotv.android.core.media.state.PlexContinue.choose(plexStarted, listed).mapNotNull { p ->
+                val fromServer = com.aeriotv.android.core.media.state.ServerContinue.choose(plexStarted, listed).mapNotNull { p ->
                     val m = if (p.onlyOnServer) null else viewModel.movieByUuid(p.movieId)
                     val id = if (p.onlyOnServer || m != null) p.movieId else com.aeriotv.android.core.media.ServerKeys.movieId(p.row.ratingKey)
                     val poster = p.row.thumb?.let(com.aeriotv.android.core.media.ServerKeys::poster)
@@ -192,7 +192,7 @@ fun MediaTabContent(
                     )
                 }.filter { it.item?.key !in hiddenTitles }.let { local ->
                     val listed = local.mapNotNull { it.item?.seriesId?.toString() }.toSet()
-                    val fromServer = com.aeriotv.android.core.media.state.PlexContinue.chooseEpisodes(plexEpisodes, listed).mapNotNull { e ->
+                    val fromServer = com.aeriotv.android.core.media.state.ServerContinue.chooseEpisodes(plexEpisodes, listed).mapNotNull { e ->
                         val series = e.linkedSeriesKey?.toIntOrNull()?.let { viewModel.seriesById(it) }
                         val sid = e.seriesId.toIntOrNull()
                         val poster = e.showThumb?.let(com.aeriotv.android.core.media.ServerKeys::poster)
@@ -603,7 +603,7 @@ fun MediaTabContent(
     }
 
     val isTv = rememberLiveTvFormFactor().isTv
-    val openServerScreen = com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute.current
+    val openServerScreen = com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute.current
     val isRequestCard = com.aeriotv.android.feature.mediaserver.RequestableResults::isRequestKey
     val cardPosterUrlFor: (MediaItem) -> String? = { if (isRequestCard(it.key)) it.posterUrl else posterUrlFor(it) }
     val cardMetaFor: (MediaItem) -> MediaItem = { if (isRequestCard(it.key)) it else metaFor(it) }

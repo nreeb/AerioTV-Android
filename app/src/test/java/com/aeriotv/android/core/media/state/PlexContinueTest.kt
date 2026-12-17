@@ -14,38 +14,38 @@ class PlexContinueTest {
 
     @Test
     fun aServerOnlyMovieUsesItsServerId() {
-        val chosen = PlexContinue.choose(listOf(row("5")), emptySet())
+        val chosen = ServerContinue.choose(listOf(row("5")), emptySet())
         assertEquals(listOf("plex:5"), chosen.map { it.movieId })
         assertTrue(chosen.single().onlyOnServer)
     }
 
     @Test
     fun aMovieInBothUsesThePlaylistCopy() {
-        val chosen = PlexContinue.choose(listOf(row("5", linked = "uuid-1")), emptySet())
+        val chosen = ServerContinue.choose(listOf(row("5", linked = "uuid-1")), emptySet())
         assertEquals(listOf("uuid-1"), chosen.map { it.movieId })
         assertFalse(chosen.single().onlyOnServer)
     }
 
     @Test
     fun aTitleAlreadyStartedHereIsListedOnce() {
-        val chosen = PlexContinue.choose(listOf(row("5", linked = "uuid-1"), row("6")), setOf("uuid-1"))
+        val chosen = ServerContinue.choose(listOf(row("5", linked = "uuid-1"), row("6")), setOf("uuid-1"))
         assertEquals(listOf("plex:6"), chosen.map { it.movieId })
     }
 
     @Test
     fun twoServerCopiesOfOneTitleShowOnce() {
-        val chosen = PlexContinue.choose(listOf(row("5", linked = "uuid-1"), row("6", linked = "uuid-1")), emptySet())
+        val chosen = ServerContinue.choose(listOf(row("5", linked = "uuid-1"), row("6", linked = "uuid-1")), emptySet())
         assertEquals(1, chosen.size)
     }
 
-    private fun ep(show: String, at: Long, linked: String? = null) = PlexStartedEpisode(
+    private fun ep(show: String, at: Long, linked: String? = null) = ServerStartedEpisode(
         episodeKey = "e$show$at", showKey = show, showTitle = "S$show", showThumb = null, season = 1, episode = 2,
         viewOffsetMs = 1000, durationMs = 100000, lastViewedAt = at, linkedSeriesKey = linked,
     )
 
     @Test
     fun oneEntryPerShowTheNewestEpisode() {
-        val chosen = PlexContinue.chooseEpisodes(listOf(ep("5", 10), ep("5", 20), ep("6", 15)), emptySet())
+        val chosen = ServerContinue.chooseEpisodes(listOf(ep("5", 10), ep("5", 20), ep("6", 15)), emptySet())
         assertEquals(listOf("e520", "e615"), chosen.map { it.episodeKey })
     }
 
@@ -57,7 +57,7 @@ class PlexContinueTest {
 
     @Test
     fun aShowAlreadyListedFromThisAppIsLeftOut() {
-        val chosen = PlexContinue.chooseEpisodes(listOf(ep("5", 10, linked = "77"), ep("6", 5)), setOf("77"))
+        val chosen = ServerContinue.chooseEpisodes(listOf(ep("5", 10, linked = "77"), ep("6", 5)), setOf("77"))
         assertEquals(listOf("6"), chosen.map { it.showKey })
     }
 }

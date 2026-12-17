@@ -20,7 +20,7 @@ private val Context.plexContinueDataStore: DataStore<Preferences> by preferences
 
 /** Which Plex titles this device took out of Continue Watching. Kept per device, like Notify Me. */
 @Singleton
-class PlexContinueStore @Inject constructor(@ApplicationContext private val context: Context) {
+class ServerContinueStore @Inject constructor(@ApplicationContext private val context: Context) {
     private val serializer = MapSerializer(String.serializer(), Long.serializer())
 
     val hidden: Flow<Map<String, Long>> =
