@@ -395,6 +395,7 @@ fun VODPlayerScreen(
     var showAudioSheet by remember { mutableStateOf(false) }
     var showSubtitlesSheet by remember { mutableStateOf(false) }
     var showSpeedSheet by remember { mutableStateOf(false) }
+    var showQualitySheet by remember { mutableStateOf(false) }
 
     // The copy has a video track this device has no decoder for, so ExoPlayer
     // dropped it and is playing audio only. AerioMediaCodecVideoRenderer
@@ -656,6 +657,7 @@ fun VODPlayerScreen(
     // Read from the player, which is current even while the controls are hidden.
     val introPlayer by androidx.compose.runtime.rememberUpdatedState(exoPlayer)
     val introEnd = rememberIntroEnd(videoId, positionMs = { introPlayer?.currentPosition ?: -1L })
+    val serverQuality = rememberServerQuality(videoId, introPlayer)
     val seekPlayer: (Long) -> Unit = seek@{ rawTarget ->
         val player = exoPlayer ?: return@seek
         userSeeked = true
@@ -1916,6 +1918,8 @@ fun VODPlayerScreen(
             introEnd?.let { end -> SkipIntroButton(onSkip = { seekPlayer(end) }) }
         }
 
+        serverQuality.note?.takeIf { !inPip }?.let { QualityNote(it) }
+
         // Tap-to-toggle chrome layer. On TV it doubles as the D-pad focus
         // anchor so the root onPreviewKeyEvent above sees every remote press.
         Box(
@@ -2471,6 +2475,13 @@ fun VODPlayerScreen(
                         showOptionsSheet = false
                         showSpeedSheet = true
                     }
+                    // Server titles only: the server can convert them to a lower quality.
+                    if (serverQuality.available) {
+                        PlayerOptionRow("Quality") {
+                            showOptionsSheet = false
+                            showQualitySheet = true
+                        }
+                    }
                     // Fit / Fill, cycled in place (all state in VideoScale.kt:
                     // this composable is at the JVM verifier register limit).
                     VideoScaleOptionRow(settingsVm)
@@ -2519,6 +2530,7 @@ fun VODPlayerScreen(
                 )
             }
         }
+        if (showQualitySheet) ServerQualitySheet(serverQuality) { showQualitySheet = false }
         // Sheet body lives in VodPlaybackSpeed.kt (register limit, see above).
         if (showSpeedSheet) {
             VodPlaybackSpeedSheetHost(exoPlayer) { showSpeedSheet = false }
@@ -2537,7 +2549,7 @@ fun VODPlayerScreen(
     // visible, and it stands down while a sheet is open, while the scrubber
     // holds a pending target, and while a drag or a pause holds the chrome.
     val vodInteractionLocked = showOptionsSheet || showVersionSheet ||
-        showAudioSheet || showSubtitlesSheet || showSpeedSheet
+        showAudioSheet || showSubtitlesSheet || showSpeedSheet || showQualitySheet
     LaunchedEffect(
         chromeVisible, isDragging, lastInteractionAt, scrubTargetMs, tvHoldChrome,
         vodInteractionLocked,
