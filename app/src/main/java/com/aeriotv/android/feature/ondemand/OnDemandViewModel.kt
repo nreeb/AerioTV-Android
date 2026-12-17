@@ -495,7 +495,18 @@ class OnDemandViewModel @Inject constructor(
         }
     }
 
-    suspend fun searchMediaServer(isMovie: Boolean, query: String) = mediaServerLibrary.search(kindOf(isMovie), query)
+    /** The server's own titles for a search, less the ones the playlist's results already show. */
+    suspend fun searchMediaServer(isMovie: Boolean, query: String): List<com.aeriotv.android.feature.movies.MediaItem> {
+        val now = _state.value
+        val live = if (isMovie) now.searchResults.map { liveTitle(it.uuid, it.tmdbId, it.displayName, it.year) }
+            else now.seriesSearchResults.map { liveTitle(it.id.toString(), it.tmdbId, it.displayName, it.year) }
+        return mediaServerLibrary.search(kindOf(isMovie), query, live)
+    }
+
+    private fun liveTitle(id: String, tmdbId: String?, name: String, year: Int?) =
+        com.aeriotv.android.core.media.match.MatchTitle(
+            id, tmdbId?.ifBlank { null }, com.aeriotv.android.feature.movies.cleanArtTitle(name), year,
+        )
 
     private fun startLibraryPipeline(isMovie: Boolean) {
         viewModelScope.launch {

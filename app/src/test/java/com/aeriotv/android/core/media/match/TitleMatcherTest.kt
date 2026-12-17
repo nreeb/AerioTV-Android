@@ -34,6 +34,11 @@ class TitleMatcherTest {
         assertEquals(emptyMap<String, String>(), TitleMatcher.match(listOf(t("p1", null)), listOf(t("a", "10"), t("b", "11"))).links)
     }
 
+    @Test fun aLiveSearchHitCoversItsServerCard() {
+        val r = TitleMatcher.match(listOf(t("pm:5", "10", "whalefall", 2026)), listOf(t("uuid", "10", "whalefall", 2026)))
+        assertEquals(mapOf("uuid" to "pm:5"), r.links)
+    }
+
     @Test fun aServerItemWithNoIdIsLinkedToAPlaylistRowThatHasOne() {
         val r = TitleMatcher.match(listOf(t("p1", null)), listOf(t("a", "10")))
         assertEquals(mapOf("a" to "p1"), r.links)

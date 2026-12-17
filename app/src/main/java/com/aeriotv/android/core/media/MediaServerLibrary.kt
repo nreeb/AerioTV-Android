@@ -228,7 +228,7 @@ class MediaServerLibrary @Inject constructor(
     }
 
     /** Titles only the server has whose name contains [query], for the tabs' search field. */
-    suspend fun search(kind: String, query: String): List<MediaItem> = withContext(Dispatchers.IO) {
+    suspend fun search(kind: String, query: String, live: List<MatchTitle> = emptyList()): List<MediaItem> = withContext(Dispatchers.IO) {
         val key = playlist.value?.takeIf { connected } ?: return@withContext emptyList()
         val escaped = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         if (escaped.isEmpty()) return@withContext emptyList()
@@ -242,6 +242,7 @@ class MediaServerLibrary @Inject constructor(
             heal()
             rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT)
         }
+        rows = withoutLiveHits(key, kind, rows, live)
         rows.map { row ->
             val movie = kind == VodCatalogStore.KIND_MOVIE
             MediaItem(
@@ -253,9 +254,42 @@ class MediaServerLibrary @Inject constructor(
         }
     }
 
+    /**
+     * The playlist server's own search can return titles the stored catalog lacks, which the match
+     * never saw. Server rows that are one of those are dropped here and linked, so the playlist's
+     * card carries both.
+     */
+    private suspend fun withoutLiveHits(
+        key: String,
+        kind: String,
+        rows: List<ServerSearchRow>,
+        live: List<MatchTitle>,
+    ): List<ServerSearchRow> {
+        if (live.isEmpty() || rows.isEmpty()) return rows
+        val server = rows.map {
+            val id = it.tmdbIdOrNone(kind).takeIf { n -> n != NO_ID }?.toString()
+            MatchTitle(it.itemKey, id, cleanArtTitle(it.title), it.year)
+        }
+        val links = TitleMatcher.match(server, live).links
+        val added = links.mapNotNull { (itemKey, serverKey) ->
+            val ratingKey = ratingKeyOf(kind, serverKey) ?: return@mapNotNull null
+            if (dao.linkedRatingKey(key, kind, itemKey) != null) return@mapNotNull null
+            MediaServerLinkEntity(key, kind, itemKey, ratingKey)
+        }
+        if (added.isNotEmpty()) {
+            dao.insertLinks(added)
+            publish()
+        }
+        val shown = links.values.toHashSet()
+        return rows.filterNot { it.itemKey in shown }
+    }
+
+    private fun ratingKeyOf(kind: String, itemKey: String): String? =
+        if (kind == VodCatalogStore.KIND_MOVIE) ServerKeys.movieRatingKey(itemKey)
+        else itemKey.toIntOrNull()?.let(ServerKeys::seriesRatingKey)
+
     private suspend fun ServerSearchRow.tmdbIdOrNone(kind: String): Int {
-        val ratingKey = if (kind == VodCatalogStore.KIND_MOVIE) ServerKeys.movieRatingKey(itemKey)
-            else itemKey.toIntOrNull()?.let(ServerKeys::seriesRatingKey)
+        val ratingKey = ratingKeyOf(kind, itemKey)
         return ratingKey?.let { dao.serverTmdbId(it) }?.toIntOrNull() ?: NO_ID
     }
 

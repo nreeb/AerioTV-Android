@@ -393,7 +393,8 @@ fun MediaTabContent(
     val selectedProviderId = if (kind == MediaKind.Movies) state.selectedProviderId else state.seriesSelectedProviderId
     // Titles only the media server has; empty when none is connected.
     val mediaRevision by viewModel.mediaRevision.collectAsStateWithLifecycle()
-    val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId, mediaRevision) {
+    val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId, mediaRevision,
+        state.searchResults, state.seriesSearchResults) {
         value = if (query.isBlank() || selectedProviderId != null) emptyList()
         else viewModel.searchMediaServer(kind == MediaKind.Movies, query)
     }
