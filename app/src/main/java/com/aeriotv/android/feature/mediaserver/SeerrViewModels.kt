@@ -245,7 +245,9 @@ class SeerrTitleViewModel @Inject constructor(
             it.copy(
                 loading = false,
                 detail = detail,
-                action = TitleActions.of(copies.playable, detail.title.status, detail.title.download),
+                // Only the server's copy rules out a request: a title only the playlist has can still be
+                // requested, which is what "Request for Plex" on its page opens this for.
+                action = TitleActions.of(copies.serverRatingKey != null, detail.title.status, detail.title.download),
                 libraryRoute = route,
             )
         }
