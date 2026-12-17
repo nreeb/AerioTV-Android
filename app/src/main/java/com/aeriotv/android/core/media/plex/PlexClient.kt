@@ -95,6 +95,18 @@ class PlexClient(
         ) != null
     }
 
+    /** The latest additions to a library: movies, or for a show library its episodes. */
+    suspend fun recentlyAdded(link: PlexLink, token: String, libraryKey: String, movies: Boolean): List<PlexItem>? =
+        page(
+            link, token,
+            "/library/sections/${encode(libraryKey)}/all?type=${if (movies) 1 else 4}&sort=addedAt:desc" +
+                "&X-Plex-Container-Start=0&X-Plex-Container-Size=${if (movies) 40 else 200}",
+        )?.items
+
+    suspend fun introMarker(link: PlexLink, token: String, ratingKey: String): Pair<Long, Long>? =
+        ok("GET", "${link.connection.uri}/library/metadata/${encode(ratingKey)}?includeMarkers=1", token)
+            .parsed(PlexParser::introMarker)
+
     suspend fun markWatched(link: PlexLink, token: String, ratingKey: String, watched: Boolean): Boolean {
         val action = if (watched) "scrobble" else "unscrobble"
         return ok("GET", "${link.connection.uri}/:/$action?identifier=$LIBRARY&key=${encode(ratingKey)}", token) != null

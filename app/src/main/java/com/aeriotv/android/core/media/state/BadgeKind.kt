@@ -17,7 +17,7 @@ enum class BadgeKind {
             note == "Request" -> REQUEST
             note == "Requested" -> REQUESTED
             note.startsWith("Downloading") || note.endsWith("%") -> DOWNLOADING
-            note.endsWith("Available") || note == "Ready" -> AVAILABLE
+            note.endsWith("Available") || note == "Ready" || note.startsWith("New") -> AVAILABLE
             else -> OTHER
         }
     }

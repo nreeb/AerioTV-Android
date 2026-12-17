@@ -653,6 +653,9 @@ fun VODPlayerScreen(
     // segment has minute granularity, so the window starts at the floored
     // minute and a residual in-stream seek lands the exact second. Targets
     // inside what's already buffered use a normal (instant) player seek.
+    // Read from the player, which is current even while the controls are hidden.
+    val introPlayer by androidx.compose.runtime.rememberUpdatedState(exoPlayer)
+    val introEnd = rememberIntroEnd(videoId, positionMs = { introPlayer?.currentPosition ?: -1L })
     val seekPlayer: (Long) -> Unit = seek@{ rawTarget ->
         val player = exoPlayer ?: return@seek
         userSeeked = true
@@ -992,6 +995,13 @@ fun VODPlayerScreen(
                     else -> false
                 }
                 if (!handledKey) return@onPreviewKeyEvent false
+                val skipTo = introEnd
+                if (skipTo != null && !chromeVisible &&
+                    (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)
+                ) {
+                    if (event.type == KeyEventType.KeyDown) seekPlayer(skipTo)
+                    return@onPreviewKeyEvent true
+                }
                 // Swallow the matching KeyUp too so the focused clickable
                 // underneath never sees a half-delivered press.
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
@@ -1899,6 +1909,11 @@ fun VODPlayerScreen(
                 }
                 isPaused = !player.playWhenReady
             }
+        }
+
+        // Skip Intro, for the media server's copies. On TV it shows with the controls hidden.
+        if (!inPip && !(isTvForm && chromeVisible)) {
+            introEnd?.let { end -> SkipIntroButton(onSkip = { seekPlayer(end) }) }
         }
 
         // Tap-to-toggle chrome layer. On TV it doubles as the D-pad focus

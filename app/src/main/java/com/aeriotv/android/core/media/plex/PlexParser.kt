@@ -63,6 +63,15 @@ object PlexParser {
             PlexLibrary(d.str("key") ?: return@mapNotNull null, d.str("title") ?: "Library", type)
         }
 
+    /** Start and end of the intro in milliseconds, from one title read with its markers. */
+    fun introMarker(body: String): Pair<Long, Long>? {
+        val item = container(body)?.objects("Metadata")?.firstOrNull() ?: return null
+        val intro = item.objects("Marker").firstOrNull { it.str("type") == "intro" } ?: return null
+        val from = intro.long("startTimeOffset") ?: return null
+        val to = intro.long("endTimeOffset") ?: return null
+        return (from to to).takeIf { to > from }
+    }
+
     fun page(body: String): PlexPage? {
         val c = container(body) ?: return null
         val items = c.objects("Metadata").mapNotNull(::item)
@@ -96,6 +105,7 @@ object PlexParser {
             viewOffsetMs = o.long("viewOffset") ?: 0,
             viewCount = o.int("viewCount") ?: 0,
             lastViewedAt = o.long("lastViewedAt") ?: 0,
+            addedAt = o.long("addedAt") ?: 0,
             showKey = if (type == PlexItemType.EPISODE) o.str("grandparentRatingKey") else null,
             showTitle = if (type == PlexItemType.EPISODE) o.str("grandparentTitle") else null,
             showThumb = if (type == PlexItemType.EPISODE) o.str("grandparentThumb") else null,

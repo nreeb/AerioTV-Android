@@ -48,6 +48,8 @@ data class PlexItem(
     val showKey: String? = null,
     val showTitle: String? = null,
     val showThumb: String? = null,
+    /** When the server added it, in seconds. */
+    val addedAt: Long = 0,
 )
 
 data class PlexPage(val items: List<PlexItem>, val totalSize: Int)

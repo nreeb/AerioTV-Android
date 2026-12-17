@@ -626,6 +626,8 @@ fun MediaTabContent(
         }
     }
     val forYou = com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
+    val newArrivals = com.aeriotv.android.feature.mediaserver.rememberNewArrivals(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
+        .filterNot { it.key in hiddenTitles }
     // What has arrived comes early; what is still waiting goes to the bottom.
     val (waiting, ready) = discover.partition { it.title == "My Requests" }
 
@@ -683,6 +685,26 @@ fun MediaTabContent(
         .requests.collectAsStateWithLifecycle()
     val brands = if (hasRequests) com.aeriotv.android.core.media.seerr.Brand.of(kind == MediaKind.Movies) else emptyList()
     val brandsTitle = if (kind == MediaKind.Movies) "Studios" else "Networks"
+    // Below the discovery rows: useful, but not what the view leads with.
+    val newRow = PageRow("new") {
+        Column {
+            PageSectionTitle("New in Your Library")
+            EdgeToEdgePillRow {
+                items(newArrivals.size, key = { newArrivals[it].key }) { i ->
+                    val item = newArrivals[i]
+                    MediaPosterCard(
+                        item = item,
+                        posterUrl = item.posterUrl,
+                        onClick = { openItem(item) },
+                        modifier = Modifier.width(112.dp),
+                        menu = { close ->
+                            DropdownMenuItem(text = { Text("Details") }, onClick = { close(); openItem(item) })
+                        },
+                    )
+                }
+            }
+        }
+    }
     val extraRows = buildList {
         if (recommendedRow.isNotEmpty() && !isSearching && !filtered) add(PageRow("recommended") {
             Column {
@@ -789,6 +811,7 @@ fun MediaTabContent(
             collections = if (kind == MediaKind.Movies && !isSearching) collectionOptions else emptyList(),
             activeCollection = activeCollection,
             onCollection = { collection = it; brand = null },
+            newArrivals = newArrivals,
             collectionLoading = filtered && collectionItems == null && brandItems == null,
             personMatchName = personMatchName, showProviderPills = showProviderPills, providerIds = providerIds,
             providerNames = state.providerNames, selectedProviderId = selectedProviderId,
@@ -856,7 +879,9 @@ fun MediaTabContent(
         rows = when (subTab) {
             null -> com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen) + extraRows
             MediaSubTab.FOR_YOU -> com.aeriotv.android.feature.mediaserver.discoverPageRows(ready, openServerScreen) +
-                extraRows + com.aeriotv.android.feature.mediaserver.discoverPageRows(forYou + waiting, openServerScreen)
+                extraRows + com.aeriotv.android.feature.mediaserver.discoverPageRows(forYou, openServerScreen) +
+                listOfNotNull(newRow.takeIf { newArrivals.isNotEmpty() }) +
+                com.aeriotv.android.feature.mediaserver.discoverPageRows(waiting, openServerScreen)
             // Only the row holding the filter in use, so it can be switched or cleared.
             MediaSubTab.LIBRARY -> extraRows.filter {
                 (it.key == "collections" && activeCollection != null) || (it.key == "brands" && activeBrand != null)

@@ -77,6 +77,8 @@ internal fun TvMediaTab(
     /** The selected collection; [isSearching] is true while one is selected. */
     activeCollection: SeasonalCollection? = null,
     onCollection: (SeasonalCollection?) -> Unit = {},
+    /** For You: what the media server added lately, below the discovery rows. */
+    newArrivals: List<MediaItem> = emptyList(),
     /** Studios or networks to filter by (empty hides the shelf). */
     brands: List<Brand> = emptyList(),
     brandsTitle: String = "Studios",
@@ -237,6 +239,19 @@ internal fun TvMediaTab(
     ) { picked, modifier ->
         TvPill(picked.label, activeBrand == picked, onClick = { onBrand(if (activeBrand == picked) null else picked) }, modifier = modifier)
     }
+    val newShelf = TvShelf(
+        title = "New in Your Library",
+        items = newArrivals,
+        key = { it.key },
+        cardWidth = TV_POSTER_WIDTH,
+    ) { item, modifier ->
+        TvPosterCard(
+            title = item.title, year = item.year, posterUrl = item.posterUrl, rating = "",
+            onClick = { open(item) }, modifier = modifier,
+            overlay = item.note?.let { note -> { RequestNote(note) } },
+            longPressActions = listOf(TvMenuAction("Details") { open(item) }),
+        )
+    }
     // Pills in a shelf: the shelf machinery already owns D-pad focus, the
     // return-from-detail memory and the scroll anchors, so the Collections
     // row rides on it. Select a pill to filter, select it again to clear.
@@ -276,7 +291,7 @@ internal fun TvMediaTab(
         shelves = when (subTab) {
             null -> listOf(continueShelf, watchlistShelf, recommendedShelf, collectionsShelf, brandShelf) + extraShelves
             MediaSubTab.FOR_YOU -> listOf(subTabShelf(subTab, onSubTab), continueShelf) + readyShelves +
-                recommendedShelf + discoverShelves + watchlistShelf + collectionsShelf + brandShelf + extraShelves
+                recommendedShelf + discoverShelves + newShelf + watchlistShelf + collectionsShelf + brandShelf + extraShelves
             MediaSubTab.LIBRARY -> listOfNotNull(
                 subTabShelf(subTab, onSubTab),
                 collectionsShelf.takeIf { activeCollection != null },
