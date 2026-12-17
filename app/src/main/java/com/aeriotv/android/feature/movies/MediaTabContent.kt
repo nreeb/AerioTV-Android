@@ -298,17 +298,19 @@ fun MediaTabContent(
     // previous one's titles, and a rebuild (sort change, sweep publish) keeps
     // the old list up until the new one lands.
     val collectionOptions = remember { SeasonalCollection.orderedFor() }
-    var collection by remember { mutableStateOf<SeasonalCollection?>(null) }
-    var collectionBuilt by remember { mutableStateOf<Pair<SeasonalCollection, OnDemandViewModel.MediaLibrary>?>(null) }
+    // Held outside this composable: opening a title disposes the tab, and the pick has to be there on the way back.
+    val memory = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<FilterMemory>(key = "filter-${kind.name}")
+    var collection by memory::collection
+    var collectionBuilt by memory.collectionBuilt
     // TMDB keyword ids for the collection, fetched once per collection (its
     // own effect, so a sweep publish never cancels the network walk). Empty
     // without a TMDB key or when TMDB is unreachable: the build then falls
     // back to title and group keywords.
-    var collectionIds by remember { mutableStateOf<Pair<SeasonalCollection, Set<String>>?>(null) }
-    var collectionTagged by remember { mutableStateOf<Pair<SeasonalCollection, Set<String>>?>(null) }
+    var collectionIds by memory.collectionIds
+    var collectionTagged by memory.collectionTagged
     LaunchedEffect(collection, kind) {
         val c = collection
-        collectionIds = null
+        if (collectionIds?.first != c) collectionIds = null
         if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
         collectionIds = c to viewModel.collectionTmdbIds(c)
     }
@@ -321,16 +323,16 @@ fun MediaTabContent(
     }
     val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
     // A studio (movies) or network (shows) filter, from the request server.
-    var brand by remember(kind) { mutableStateOf<com.aeriotv.android.core.media.seerr.Brand?>(null) }
+    var brand by memory::brand
     val activeBrand = brand?.takeIf { !isSearching }
     val filtered = activeCollection != null || activeBrand != null
     val filterLabel = activeCollection?.label ?: activeBrand?.label
     // The holiday's titles the playlist does not have, from the request server, after the library's.
     val suggestions = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.SuggestionsViewModel>()
-    var collectionOthers by remember { mutableStateOf<Pair<SeasonalCollection, List<MediaItem>>?>(null) }
+    var collectionOthers by memory.collectionOthers
     LaunchedEffect(collection) {
         val c = collection
-        collectionOthers = null
+        if (collectionOthers?.first != c) collectionOthers = null
         if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
         val lists = suggestions.tagged(c.tmdbKeywords)
         val copies = viewModel.playlistCopies(true, lists.flatten().associate { it.tmdbId to it.title })
@@ -437,7 +439,7 @@ fun MediaTabContent(
         val others = com.aeriotv.android.feature.mediaserver.RequestableResults.cards(titles.filterNot { it.tmdbId in copies })
         return mine to others
     }
-    var brandBuilt by remember { mutableStateOf<Pair<com.aeriotv.android.core.media.seerr.Brand, Pair<List<MediaItem>, List<MediaItem>>>?>(null) }
+    var brandBuilt by memory.brandBuilt
     LaunchedEffect(brand, hiddenTitles) {
         brandBuilt = brand?.let { it to titlesOf(it) }
     }
@@ -447,14 +449,14 @@ fun MediaTabContent(
         }
     }
     // A search naming a studio or network brings in its titles too.
-    var namedCards by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var named by memory.named
+    val namedCards = named?.takeIf { it.first == query }?.second.orEmpty()
     LaunchedEffect(query, kind) {
-        namedCards = emptyList()
         if (query.isBlank()) return@LaunchedEffect
         kotlinx.coroutines.delay(BRAND_TYPING_PAUSE_MS)
-        val named = suggestions.brandNamed(query, kind == MediaKind.Movies) ?: return@LaunchedEffect
-        val (mine, others) = titlesOf(named)
-        namedCards = mine + others
+        val match = suggestions.brandNamed(query, kind == MediaKind.Movies) ?: return@LaunchedEffect
+        val (mine, others) = titlesOf(match)
+        named = query to mine + others
     }
     val searchItems = remember(visibleResults, requestCards, namedCards, selectedProviderId, selectedGenre, sortOrder) {
         val named = if (selectedProviderId != null || selectedGenre != null) emptyList() else namedCards
