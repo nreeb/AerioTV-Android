@@ -142,4 +142,4 @@ private fun statusLabel(action: TitleAction): String? = when (action) {
     TitleAction.Unavailable -> "Not Available"
 }
 
-private fun seasonLabel(season: SeerrSeason): String = if (season.available) "Available" else "Requested"
+private fun seasonLabel(season: SeerrSeason): String = if (season.available) SourceBadge.PLEX else "Requested"

@@ -1,5 +1,7 @@
 package com.aeriotv.android.feature.mediaserver
 
+import com.aeriotv.android.core.media.MediaServerLibrary
+import com.aeriotv.android.core.data.vod.VodCatalogStore
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -108,11 +110,14 @@ data class ServerDetailState(
     val poster: ServerPoster? = null,
     val loading: Boolean = true,
     val error: String? = null,
+    /** The playlist's page for the same title, when it has one. */
+    val playlistRoute: String? = null,
 )
 
 @HiltViewModel
 class ServerDetailViewModel @Inject constructor(
     private val repository: MediaServerRepository,
+    private val library: MediaServerLibrary,
     savedState: SavedStateHandle,
 ) : ViewModel() {
     private val ratingKey: String = savedState.get<String>(ServerRoutes.KEY).orEmpty()
@@ -133,6 +138,16 @@ class ServerDetailViewModel @Inject constructor(
                 emptyList()
             }
             _state.value = ServerDetailState(item, episodes, session.poster(item), loading = false)
+            val movie = item.type == ServerItemType.MOVIE
+            // Looked for again whenever the playlist or the server is matched again.
+            library.revision.collect {
+                val copy = library.playlistCopyOfServer(
+                    if (movie) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES,
+                    ratingKey, item.tmdbId, item.title, item.year,
+                )
+                val route = PlaylistMarks.playlistRoute(movie, MediaServerLibrary.Copies(copy, null))
+                _state.value = _state.value.copy(playlistRoute = route)
+            }
         }
     }
 }

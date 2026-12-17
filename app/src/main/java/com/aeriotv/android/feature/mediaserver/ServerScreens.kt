@@ -154,6 +154,7 @@ fun ServerBrowseScreen(onOpen: (ServerItem) -> Unit, viewModel: ServerBrowseView
 fun ServerDetailScreen(
     onPlay: (ServerItem) -> Unit,
     onPlayFromStart: (ServerItem) -> Unit = onPlay,
+    onOpenPlaylist: (String) -> Unit = {},
     viewModel: ServerDetailViewModel = hiltViewModel(),
     continueVm: ServerContinueViewModel = hiltViewModel(),
 ) {
@@ -193,7 +194,7 @@ fun ServerDetailScreen(
                     Button(
                         onClick = { onPlay(item) },
                         modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
-                    ) { Text(if (resuming) "Resume" else "Play") }
+                    ) { Text(PlayLabels.server(resuming)) }
                     if (resuming) {
                         Button(
                             onClick = { onPlayFromStart(item) },
@@ -205,13 +206,19 @@ fun ServerDetailScreen(
                     Button(
                         onClick = { lastPlayed = episode.ratingKey; onPlay(episode) },
                         modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
-                    ) { Text("${if (resuming) "Resume" else "Play"} S${episode.season ?: 0} E${episode.episode ?: 0}") }
+                    ) { Text("${if (resuming) "Resume" else "Play"} S${episode.season ?: 0} E${episode.episode ?: 0} from Plex") }
                     if (resuming) {
                         Button(
                             onClick = { lastPlayed = episode.ratingKey; onPlayFromStart(episode) },
                             modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
                         ) { Text("Play from Beginning") }
                     }
+                }
+                state.playlistRoute?.let { route ->
+                    Button(
+                        onClick = { onOpenPlaylist(route) },
+                        modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
+                    ) { Text(PlayLabels.playlistCopy()) }
                 }
                 if (item.ratingKey in rowKeys) {
                     Button(

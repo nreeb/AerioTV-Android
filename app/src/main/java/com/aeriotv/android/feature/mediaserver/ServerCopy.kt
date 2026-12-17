@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModel
 import com.aeriotv.android.core.media.MediaServerLibrary
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,10 +16,21 @@ val LocalOpenServerRoute = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 @HiltViewModel
 class ServerCopyViewModel @Inject constructor(private val library: MediaServerLibrary) : ViewModel() {
+    val revision = library.revision
+
     suspend fun ratingKey(kind: String, itemKey: String, tmdbId: Int?): String? =
         // Not linked at sync, but the server may have the same TMDB title: the request button already
         // counts that as present, so it has to be playable too.
         library.resolveCopy(kind, itemKey, tmdbId)
+}
+
+/** The media server's copy of a playlist title, or null. [kind] is "m" or "s". */
+@Composable
+fun rememberServerCopy(kind: String, itemKey: String, tmdbId: String? = null): String? {
+    val viewModel: ServerCopyViewModel = hiltViewModel()
+    val revision by viewModel.revision.collectAsStateWithLifecycle()
+    val ratingKey by produceState<String?>(null, kind, itemKey, tmdbId, revision) { value = viewModel.ratingKey(kind, itemKey, tmdbId?.toIntOrNull()) }
+    return ratingKey
 }
 
 /**
@@ -27,7 +39,5 @@ class ServerCopyViewModel @Inject constructor(private val library: MediaServerLi
  */
 @Composable
 fun ServerCopy(kind: String, itemKey: String, tmdbId: String? = null, content: @Composable (ratingKey: String) -> Unit) {
-    val viewModel: ServerCopyViewModel = hiltViewModel()
-    val ratingKey by produceState<String?>(null, kind, itemKey, tmdbId) { value = viewModel.ratingKey(kind, itemKey, tmdbId?.toIntOrNull()) }
-    ratingKey?.let { content(it) }
+    rememberServerCopy(kind, itemKey, tmdbId)?.let { content(it) }
 }

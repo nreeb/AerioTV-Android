@@ -3,7 +3,9 @@ package com.aeriotv.android.feature.ondemand
 import com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute
 import com.aeriotv.android.feature.mediaserver.ServerRoutes
 import com.aeriotv.android.feature.mediaserver.RequestCopy
+import com.aeriotv.android.feature.mediaserver.PlayLabels
 import com.aeriotv.android.feature.mediaserver.ServerCopy
+import com.aeriotv.android.feature.mediaserver.rememberServerCopy
 import com.aeriotv.android.ui.scale.subtext
 import com.aeriotv.android.ui.theme.textAccent
 import android.content.Intent
@@ -577,7 +579,10 @@ fun SeriesDetailScreen(
                             TvHeroActionButton(
                                 title = when {
                                     isLoading && episodes.isEmpty() -> "Loading…"
-                                    else -> target?.label ?: "Play"
+                                    else -> PlayLabels.playlist(
+                                        target?.label ?: "Play",
+                                        onServer = rememberServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) != null,
+                                    )
                                 },
                                 icon = Icons.Filled.PlayArrow,
                                 primary = true,

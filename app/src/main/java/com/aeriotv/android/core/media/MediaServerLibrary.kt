@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import com.aeriotv.android.core.data.db.AerioDatabase
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
+import com.aeriotv.android.core.data.db.dao.ServerSearchRow
 import com.aeriotv.android.core.data.db.dao.VodMatchRow
 import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
 import com.aeriotv.android.core.data.db.entity.MediaServerLinkEntity
@@ -129,7 +130,8 @@ class MediaServerLibrary @Inject constructor(
     fun rematch(playlistKey: String) {
         if (!connected) return
         matchedIdentity = null
-        scope.launch { lock.withLock { runCatching { write(playlistKey) } } }
+        // Published even when no row changed: the links the badges read may have.
+        scope.launch { lock.withLock { runCatching { write(playlistKey); publish() } } }
     }
 
     suspend fun refresh(playlistKey: String) = lock.withLock {
@@ -183,6 +185,23 @@ class MediaServerLibrary @Inject constructor(
         found
     }
 
+    /**
+     * The playlist's copy of a server title, looked for now: the last match may be older than the
+     * playlist's newest titles. Finding one the match missed runs the match again.
+     */
+    suspend fun playlistCopyOfServer(kind: String, ratingKey: String, tmdbId: String?, title: String, year: Int?): String? {
+        val found = copiesOf(kind, tmdbId?.toIntOrNull() ?: NO_ID, title, year).playlistItemKey ?: return null
+        if (ratingKeyFor(kind, found) == null) heal()
+        return found
+    }
+
+    /** Matches again, now, against what was already read from the server. */
+    private suspend fun heal() = withContext(Dispatchers.IO) {
+        val key = playlist.value?.takeIf { connected } ?: return@withContext
+        lock.withLock { runCatching { write(key); publish() } }
+        Unit
+    }
+
     /** Where a TMDB title can be played from here: the playlist's item and the server's. */
     suspend fun copiesOf(kind: String, tmdbId: Int, title: String? = null, year: Int? = null): Copies = withContext(Dispatchers.IO) {
         val id = tmdbId.toString()
@@ -208,7 +227,17 @@ class MediaServerLibrary @Inject constructor(
         val key = playlist.value?.takeIf { connected } ?: return@withContext emptyList()
         val escaped = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         if (escaped.isEmpty()) return@withContext emptyList()
-        dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT).map { row ->
+        var rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT)
+        // A server-only row the playlist has since caught up with would show the title twice.
+        val stale = rows.any { row ->
+            val copy = copiesOf(kind, row.tmdbIdOrNone(kind), row.title, row.year).playlistItemKey
+            copy != null
+        }
+        if (stale) {
+            heal()
+            rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT)
+        }
+        rows.map { row ->
             val movie = kind == VodCatalogStore.KIND_MOVIE
             MediaItem(
                 key = "$kind:${row.itemKey}", title = row.title, year = row.year, rating = null,
@@ -217,6 +246,12 @@ class MediaServerLibrary @Inject constructor(
                 seriesId = if (movie) null else row.itemKey.toIntOrNull(),
             )
         }
+    }
+
+    private suspend fun ServerSearchRow.tmdbIdOrNone(kind: String): Int {
+        val ratingKey = if (kind == VodCatalogStore.KIND_MOVIE) ServerKeys.movieRatingKey(itemKey)
+            else itemKey.toIntOrNull()?.let(ServerKeys::seriesRatingKey)
+        return ratingKey?.let { dao.serverTmdbId(it) }?.toIntOrNull() ?: NO_ID
     }
 
     /** Everything in the chosen libraries, or null if any page failed: a partial list would delete titles. */
@@ -317,5 +352,7 @@ class MediaServerLibrary @Inject constructor(
         const val START_DELAY_MS = 8_000L
         const val STALE_MS = 15 * 60_000L
         const val RECHECK_MS = 2 * 60_000L
+        /** A TMDB id no title has, for a lookup that can only go by name. */
+        const val NO_ID = -1
     }
 }

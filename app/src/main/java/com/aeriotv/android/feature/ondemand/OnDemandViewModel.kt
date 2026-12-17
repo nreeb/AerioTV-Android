@@ -2381,6 +2381,8 @@ class OnDemandViewModel @Inject constructor(
         val groups = if (cats.isEmpty()) catalogStore.distinctCategories(identity, kind)
             else lanes.filter { it.hasContent }.map { it.lane }.sorted()
         var closed = false
+        // Matched even when a lane is unfinished: what did arrive is already in the grid.
+        if (!complete) mediaServerLibrary.rematch(identity)
         if (complete) {
             val deleted = catalogStore.finishSweep(identity, kind, plan.generation, givenUp.map { it.lane })
             if (deleted < 0) {

@@ -8,8 +8,8 @@ import org.junit.Test
 
 class DiscoverBadgeTest {
     @Test fun availableAndPartlyAvailableSayWhatIsThere() {
-        assertEquals("Available", DiscoverBadge.of(SeerrStatus.AVAILABLE, null))
-        assertEquals("Partly Available", DiscoverBadge.of(SeerrStatus.PARTIALLY_AVAILABLE, null))
+        assertEquals("On Plex", DiscoverBadge.of(SeerrStatus.AVAILABLE, null))
+        assertEquals("Partly on Plex", DiscoverBadge.of(SeerrStatus.PARTIALLY_AVAILABLE, null))
     }
 
     @Test fun askedForTitlesSayRequestedUntilADownloadStarts() {

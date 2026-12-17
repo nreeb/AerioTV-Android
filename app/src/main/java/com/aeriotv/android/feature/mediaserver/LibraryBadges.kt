@@ -15,20 +15,27 @@ import javax.inject.Inject
 
 /** The For You badges on the library's own cards, where search and filters mix them with requests. */
 object LibraryBadges {
-    /** [onServer] wins: a title in both places says it is on the media server, as For You does. */
-    fun badge(onServer: Boolean): String = if (onServer) "Available" else PlaylistMarks.NOTE
+    /** [serverOnly] is a card for the media server's own title; [linked] a playlist one it also has. */
+    fun badge(serverOnly: Boolean, linked: Boolean): String =
+        SourceBadge.of(onPlex = serverOnly || linked, inPlaylist = !serverOnly)!!
 }
 
 @HiltViewModel
 class LibraryBadgesViewModel @Inject constructor(private val library: MediaServerLibrary) : ViewModel() {
+    /** Moves when what the media server or playlist has was matched again. */
+    val revision = library.revision
+
     suspend fun badged(items: List<MediaItem>): List<MediaItem> = items.map { item ->
         // A request card already says where it stands.
         if (item.note != null) return@map item
         val series = item.seriesId
-        val onServer = item.movieUuid?.let { ServerKeys.movieRatingKey(it) != null || library.ratingKeyFor("m", it) != null }
-            ?: series?.let { ServerKeys.seriesRatingKey(it) != null || library.ratingKeyFor("s", it.toString()) != null }
+        val movie = item.movieUuid
+        val serverOnly = movie?.let { ServerKeys.movieRatingKey(it) != null }
+            ?: series?.let { ServerKeys.seriesRatingKey(it) != null }
             ?: return@map item
-        item.copy(badge = LibraryBadges.badge(onServer))
+        val linked = !serverOnly &&
+            library.ratingKeyFor(if (movie != null) "m" else "s", movie ?: series.toString()) != null
+        item.copy(badge = LibraryBadges.badge(serverOnly, linked))
     }
 }
 
@@ -42,7 +49,8 @@ fun rememberLibraryBadged(
 ): List<MediaItem> {
     val enabled by servers.enabled.collectAsStateWithLifecycle()
     val wanted = show && enabled
-    val badged by produceState(items, items, wanted) {
+    val revision by viewModel.revision.collectAsStateWithLifecycle()
+    val badged by produceState(items, items, wanted, revision) {
         value = items
         if (wanted) value = viewModel.badged(items)
     }

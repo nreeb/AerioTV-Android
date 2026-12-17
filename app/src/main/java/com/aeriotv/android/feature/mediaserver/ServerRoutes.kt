@@ -43,6 +43,7 @@ object ServerRoutes {
             ServerDetailScreen(
                 onPlay = { navController.navigate(play(it.ratingKey)) },
                 onPlayFromStart = { navController.navigate(playFromStart(it.ratingKey)) },
+                onOpenPlaylist = { navController.navigate(it) },
             )
         }
         graph.composable(

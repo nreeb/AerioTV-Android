@@ -3,7 +3,9 @@ package com.aeriotv.android.feature.ondemand
 import com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute
 import com.aeriotv.android.feature.mediaserver.ServerRoutes
 import com.aeriotv.android.feature.mediaserver.RequestCopy
+import com.aeriotv.android.feature.mediaserver.PlayLabels
 import com.aeriotv.android.feature.mediaserver.ServerCopy
+import com.aeriotv.android.feature.mediaserver.rememberServerCopy
 import com.aeriotv.android.ui.scale.subtext
 import com.aeriotv.android.ui.theme.textAccent
 import android.content.Intent
@@ -390,7 +392,10 @@ fun MovieDetailScreen(
                             plot = heroPlot,
                         ) {
                             TvHeroActionButton(
-                                title = if (hasResume) "Resume" else "Play",
+                                title = PlayLabels.playlist(
+                                    if (hasResume) "Resume" else "Play",
+                                    onServer = rememberServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) != null,
+                                ),
                                 icon = Icons.Filled.PlayArrow,
                                 primary = true,
                                 modifier = Modifier
@@ -425,7 +430,7 @@ fun MovieDetailScreen(
                             ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
                                 val open = LocalOpenServerRoute.current
                                 TvHeroActionButton(
-                                    title = "Play from Plex",
+                                    title = PlayLabels.server(resuming = false),
                                     icon = Icons.Filled.PlayArrow,
                                     onClick = { open(ServerRoutes.play(ratingKey)) },
                                 )
@@ -481,6 +486,7 @@ fun MovieDetailScreen(
                             tmdbBackdropUrl = tmdbHeroArt,
                             tmdbPosterArt = tmdbPosterArt,
                             hasResume = hasResume,
+                            onServer = rememberServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) != null,
                             isTv = false,
                             onPlay = { onPlay(false) },
                         )
@@ -493,7 +499,7 @@ fun MovieDetailScreen(
                         androidx.compose.material3.OutlinedButton(
                             onClick = { open(ServerRoutes.play(ratingKey)) },
                             modifier = Modifier.padding(horizontal = 16.dp),
-                        ) { Text("Play from Plex") }
+                        ) { Text(PlayLabels.server(resuming = false)) }
                     }
                     RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
                         val open = LocalOpenServerRoute.current
@@ -726,6 +732,7 @@ private fun HeroSection(
     /** TMDB poster (matched record, then the art cache); wins over the server's. */
     tmdbPosterArt: String? = null,
     hasResume: Boolean,
+    onServer: Boolean = false,
     isTv: Boolean,
     onPlay: () -> Unit,
     onPlayFocused: () -> Unit = {},
@@ -858,6 +865,7 @@ private fun HeroSection(
                 Spacer(Modifier.height(10.dp))
                 PlayCta(
                     hasResume = hasResume,
+                    onServer = onServer,
                     onClick = onPlay,
                     // Coming back UP the page, focus stopping on Play is not
                     // enough: bring-into-view scrolls only far enough to show
@@ -941,6 +949,7 @@ private fun MetaStrip(
 @Composable
 private fun PlayCta(
     hasResume: Boolean,
+    onServer: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -967,7 +976,7 @@ private fun PlayCta(
             tint = MaterialTheme.colorScheme.onPrimary,
         )
         Text(
-            text = if (hasResume) "Resume" else "Play",
+            text = PlayLabels.playlist(if (hasResume) "Resume" else "Play", onServer),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onPrimary,
             fontWeight = FontWeight.Bold,
