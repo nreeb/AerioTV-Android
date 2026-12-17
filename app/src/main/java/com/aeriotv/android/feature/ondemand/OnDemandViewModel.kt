@@ -569,6 +569,48 @@ class OnDemandViewModel @Inject constructor(
             .getOrDefault(emptySet())
     }
 
+    /** TMDB ids of the playlist titles behind [keys], in order; titles without one are skipped. */
+    suspend fun seedTmdbIds(isMovie: Boolean, keys: List<String>): List<Int> {
+        val catalog = catalogKeyFlow(isMovie).value ?: return emptyList()
+        return keys.distinct().take(RECOMMEND_SEEDS).mapNotNull { key ->
+            val itemKey = key.substringAfter(':')
+            val tmdbId = if (isMovie) catalogStore.movie(catalog, itemKey)?.tmdbId
+                else itemKey.toIntOrNull()?.let { catalogStore.series(catalog, it) }?.tmdbId
+            tmdbId?.toIntOrNull()
+        }
+    }
+
+    /** The playlist's copy of a title, and whether it was found by TMDB id rather than name. */
+    data class PlaylistCopy(val item: com.aeriotv.android.feature.movies.MediaItem, val byId: Boolean)
+
+    /** The playlist's copies of [titles] (TMDB id to name), by id or by cleaned name. */
+    suspend fun playlistCopies(isMovie: Boolean, titles: Map<Int, String>): Map<Int, PlaylistCopy> {
+        val catalog = catalogKeyFlow(isMovie).value ?: return emptyMap()
+        if (titles.isEmpty()) return emptyMap()
+        val ids = titles.keys.map { it.toString() }
+        val names = titles.values.map { cleanArtTitle(it) }
+        val byTmdb = HashMap<String, com.aeriotv.android.feature.movies.MediaItem>()
+        val byName = HashMap<String, com.aeriotv.android.feature.movies.MediaItem>()
+        if (isMovie) {
+            (catalogStore.moviesByTmdbIds(catalog, ids) + catalogStore.moviesByCleanTitles(catalog, names)).forEach {
+                val item = it.toMediaItem()
+                it.tmdbId?.let { id -> byTmdb.putIfAbsent(id, item) }
+                byName.putIfAbsent(cleanArtTitle(it.displayName), item)
+            }
+        } else {
+            (catalogStore.seriesByTmdbIds(catalog, ids) + catalogStore.seriesByCleanTitles(catalog, names)).forEach {
+                val item = it.toMediaItem()
+                it.tmdbId?.let { id -> byTmdb.putIfAbsent(id, item) }
+                byName.putIfAbsent(cleanArtTitle(it.displayName), item)
+            }
+        }
+        return titles.mapNotNull { (id, name) ->
+            val exact = byTmdb[id.toString()]
+            val item = exact ?: byName[cleanArtTitle(name)] ?: return@mapNotNull null
+            id to PlaylistCopy(item, exact != null)
+        }.toMap()
+    }
+
     /**
      * "Recommended for You" for the Movies or TV Shows tab (library titles
      * only, so every tile is playable).

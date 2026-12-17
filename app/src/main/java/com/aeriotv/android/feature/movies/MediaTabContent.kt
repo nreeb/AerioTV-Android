@@ -81,6 +81,9 @@ import kotlinx.coroutines.launch
  * rail on the right once the header has scrolled off. Pull to refresh sweeps
  * the provider. The hero deck lands above the header in a later pass.
  */
+private const val RECOMMEND_OTHERS = 20
+private const val COLLECTION_OTHERS = 40
+
 @Composable
 fun MediaTabContent(
     kind: MediaKind,
@@ -301,20 +304,42 @@ fun MediaTabContent(
     // without a TMDB key or when TMDB is unreachable: the build then falls
     // back to title and group keywords.
     var collectionIds by remember { mutableStateOf<Pair<SeasonalCollection, Set<String>>?>(null) }
+    var collectionTagged by remember { mutableStateOf<Pair<SeasonalCollection, Set<String>>?>(null) }
     LaunchedEffect(collection, kind) {
         val c = collection
         collectionIds = null
         if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
         collectionIds = c to viewModel.collectionTmdbIds(c)
     }
-    LaunchedEffect(collection, collectionIds, sortOrder, hiddenGroups, hiddenTitles, state.totalCount) {
+    LaunchedEffect(collection, collectionIds, collectionTagged, sortOrder, hiddenGroups, hiddenTitles, state.totalCount) {
         val c = collection
         if (c == null || kind != MediaKind.Movies) { collectionBuilt = null; return@LaunchedEffect }
         val ids = collectionIds?.takeIf { it.first == c }?.second ?: return@LaunchedEffect
-        collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids)
+        val tagged = collectionTagged?.takeIf { it.first == c }?.second.orEmpty()
+        collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + tagged)
     }
     val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
-    val collectionItems: List<MediaItem>? = activeCollection?.let { c -> collectionBuilt?.takeIf { it.first == c }?.second?.items }
+    // The holiday's titles the playlist does not have, from the request server, after the library's.
+    val suggestions = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.SuggestionsViewModel>()
+    var collectionOthers by remember { mutableStateOf<Pair<SeasonalCollection, List<MediaItem>>?>(null) }
+    LaunchedEffect(collection) {
+        val c = collection
+        collectionOthers = null
+        if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
+        val lists = suggestions.tagged(c.tmdbKeywords)
+        val copies = viewModel.playlistCopies(true, lists.flatten().associate { it.tmdbId to it.title })
+        // Copies known by id join the library's part of the collection; ones known only by name
+        // are added here, and the rest can be requested.
+        val others = com.aeriotv.android.feature.mediaserver.Suggestions.rank(lists, copies.keys, COLLECTION_OTHERS)
+        val byName = copies.values.filterNot { it.byId }.map { it.item }.distinctBy { it.key }
+        collectionTagged = c to copies.filterValues { it.byId }.keys.map { it.toString() }.toSet()
+        collectionOthers = c to byName + com.aeriotv.android.feature.mediaserver.RequestableResults.cards(others)
+    }
+    val collectionItems: List<MediaItem>? = activeCollection?.let { c ->
+        collectionBuilt?.takeIf { it.first == c }?.second?.items?.let { mine ->
+            com.aeriotv.android.feature.mediaserver.Suggestions.after(mine, collectionOthers?.takeIf { it.first == c }?.second.orEmpty())
+        }
+    }
 
     // The library build (title cleanup, diacritic folding and the sort over
     // tens of thousands of rows) runs off the main thread; the previous list
@@ -385,11 +410,11 @@ fun MediaTabContent(
     // shown while searching when the account list has two or more providers.
     val providerIds = remember(state.providerNames) { state.providerNames.keys.sorted() }
     val showProviderPills = isSearching && providerIds.size >= 2
-    // Titles the request server offers sit after the playable results, unless a provider,
-    // category or group filter is on (they belong to none of those).
+    // Titles the request server offers sit after the playable results, unless a provider or
+    // category filter is on (they belong to neither). Hidden groups do not remove them.
     val requestable = com.aeriotv.android.feature.mediaserver.rememberRequestableResults(kind == MediaKind.Movies, query)
-    val requestCards = remember(visibleResults, requestable, selectedProviderId, selectedGenre, hiddenGroups) {
-        if (selectedProviderId != null || selectedGenre != null || hiddenGroups.isNotEmpty()) emptyList()
+    val requestCards = remember(visibleResults, requestable, selectedProviderId, selectedGenre) {
+        if (selectedProviderId != null || selectedGenre != null) emptyList()
         else com.aeriotv.android.feature.mediaserver.RequestableResults.extras(visibleResults, requestable)
     }
     val gridItems = when {
@@ -539,6 +564,25 @@ fun MediaTabContent(
     val cardPosterUrlFor: (MediaItem) -> String? = { if (isRequestCard(it.key)) it.posterUrl else posterUrlFor(it) }
     val cardMetaFor: (MediaItem) -> MediaItem = { if (isRequestCard(it.key)) it else metaFor(it) }
     val discover = com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query)
+    // Sub-tabs exist only with a media or request server. A search or a picked collection is the
+    // library's business, so either one shows that view.
+    val subTabsEnabled by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<MediaSubTabViewModel>()
+        .enabled.collectAsStateWithLifecycle()
+    var chosenSubTab by androidx.compose.runtime.saveable.rememberSaveable(kind.name) { mutableStateOf(MediaSubTab.FOR_YOU) }
+    val subTab = if (!subTabsEnabled) null
+        else if (isSearching || searchActive || activeCollection != null) MediaSubTab.LIBRARY
+        else chosenSubTab
+    val selectSubTab: (MediaSubTab) -> Unit = { next ->
+        chosenSubTab = next
+        if (next == MediaSubTab.FOR_YOU) {
+            collection = null
+            if (searchActive) searchActive = false
+            submitQuery("")
+        }
+    }
+    val forYou = com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
+    // What has arrived comes early; what is still waiting goes to the bottom.
+    val (waiting, ready) = discover.partition { it.title == "My Requests" }
 
     // Recommended for You (Movies and TV Shows). Seeds: what was watched
     // (TMDB path) and the watchlist (no-TMDB path); everything watched, in
@@ -566,24 +610,46 @@ fun MediaTabContent(
         if (watchedKeys.isEmpty() && watchlistSeedKeys.isEmpty()) { recommended = emptyList(); return@LaunchedEffect }
         recommended = viewModel.recommendedFor(kind == MediaKind.Movies, watchedKeys, watchlistSeedKeys, hiddenTitles)
     }
+    var recommendedOthers by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    LaunchedEffect(tabIsActive, kind, watchedKeys, watchlistSeedKeys, libraryReady, subTabsEnabled, hiddenTitles) {
+        if (!tabIsActive || !subTabsEnabled) return@LaunchedEffect
+        val isMovie = kind == MediaKind.Movies
+        val seeds = viewModel.seedTmdbIds(isMovie, watchedKeys.ifEmpty { watchlistSeedKeys })
+        val lists = suggestions.recommendations(seeds, isMovie)
+        val copies = viewModel.playlistCopies(isMovie, lists.flatten().associate { it.tmdbId to it.title })
+        val ranked = com.aeriotv.android.feature.mediaserver.Suggestions.rank(lists, emptySet(), RECOMMEND_OTHERS)
+        val skip = (watchedKeys + watchlistSeedKeys).toSet() + hiddenTitles
+        // A suggestion the playlist has shows as that copy; the rest can be requested.
+        recommendedOthers = ranked.mapNotNull { title ->
+            val copy = copies[title.tmdbId]?.item
+            if (copy == null) com.aeriotv.android.feature.mediaserver.RequestableResults.cards(listOf(title)).first()
+            else copy.takeIf { it.key !in skip }
+        }.distinctBy { it.key }
+    }
+    val recommendedRow = remember(recommended, recommendedOthers) {
+        com.aeriotv.android.feature.mediaserver.Suggestions.alternate(recommended, recommendedOthers).distinctBy { it.key }
+    }
 
     val openItem: (MediaItem) -> Unit = { item ->
         item.movieUuid?.let { u -> viewModel.noteMovieTitle(u, item.title); onMovieClick(u) } ?: item.seriesId?.let(onSeriesClick)
         Unit
     }
     val extraRows = buildList {
-        if (recommended.isNotEmpty() && !isSearching && activeCollection == null) add(PageRow("recommended") {
+        if (recommendedRow.isNotEmpty() && !isSearching && activeCollection == null) add(PageRow("recommended") {
             Column {
                 PageSectionTitle("Recommended for You")
                 EdgeToEdgePillRow {
-                    items(recommended.size, key = { recommended[it].key }) { i ->
-                        val item = recommended[i]
+                    items(recommendedRow.size, key = { recommendedRow[it].key }) { i ->
+                        val item = recommendedRow[i]
+                        val request = com.aeriotv.android.feature.mediaserver.RequestableResults.routeOf(item.key)
                         MediaPosterCard(
-                            item = metaFor(item),
-                            posterUrl = posterUrlFor(item),
-                            onClick = { openItem(item) },
+                            item = cardMetaFor(item),
+                            posterUrl = cardPosterUrlFor(item),
+                            onClick = { if (request != null) openServerScreen(request) else openItem(item) },
                             modifier = Modifier.width(112.dp),
-                            menu = { close ->
+                            menu = if (request != null) { close ->
+                                DropdownMenuItem(text = { Text("Details") }, onClick = { close(); openServerScreen(request) })
+                            } else { close ->
                                 DropdownMenuItem(text = { Text("Details") }, onClick = { close(); openItem(item) })
                                 DropdownMenuItem(
                                     text = { Text(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") },
@@ -653,7 +719,7 @@ fun MediaTabContent(
             onQueryChange = { submitQuery(it) },
             onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
             onClearSearch = { submitQuery("") },
-            recommended = if (activeCollection == null && !isSearching) recommended else emptyList(),
+            recommended = if (activeCollection == null && !isSearching) recommendedRow else emptyList(),
             collections = if (kind == MediaKind.Movies && !isSearching) collectionOptions else emptyList(),
             activeCollection = activeCollection,
             onCollection = { collection = it },
@@ -666,7 +732,10 @@ fun MediaTabContent(
             onSort = { if (kind == MediaKind.Movies) settingsVm.setMoviesSortOrder(it.wire) else settingsVm.setSeriesSortOrder(it.wire) },
             onFilter = { showManageGroups = true }, filterActive = hiddenGroups.isNotEmpty(),
             filterOpen = showManageGroups,
-            extraShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(discover, openServerScreen),
+            extraShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(if (subTab == null) discover else waiting, openServerScreen),
+            subTab = subTab, onSubTab = selectSubTab,
+            readyShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(ready, openServerScreen),
+            discoverShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(forYou, openServerScreen),
             watchlistKeys = watchlistKeys, onToggleWatchlist = { watchlistVm.toggle(it) }, onRemoveWatchlist = { watchlistVm.remove(it) },
             hiddenKeys = hiddenTitles, onToggleHidden = { viewModel.toggleHidden(it.key) },
             onRemoveProgress = { watchVm.delete(it); plexContinue.hide(it) },
@@ -712,11 +781,18 @@ fun MediaTabContent(
     MediaPageScaffold(
         gridState = gridState,
         compact = compact,
-        decks = listOf(
+        top = subTab?.let { selected -> PageRow("subtabs") { SubTabRow(selected, selectSubTab) } },
+        showLibrary = subTab != MediaSubTab.FOR_YOU,
+        decks = if (subTab == MediaSubTab.LIBRARY) emptyList() else listOf(
             PageDeck("Continue Watching", heroPages, { it.key }, heroCard),
             PageDeck("Watchlist", watchlistPages, { it.key }, wlCard),
         ),
-        rows = com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen) + extraRows,
+        rows = when (subTab) {
+            null -> com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen) + extraRows
+            MediaSubTab.FOR_YOU -> com.aeriotv.android.feature.mediaserver.discoverPageRows(ready, openServerScreen) +
+                extraRows + com.aeriotv.android.feature.mediaserver.discoverPageRows(forYou + waiting, openServerScreen)
+            MediaSubTab.LIBRARY -> emptyList()
+        },
         headerTitle = when {
             isSearching -> "Results"
             activeCollection != null -> "${activeCollection.emoji} ${activeCollection.label}"

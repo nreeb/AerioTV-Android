@@ -18,9 +18,9 @@ class DiscoverBadgeTest {
         assertEquals("Downloading", DiscoverBadge.of(SeerrStatus.PROCESSING, SeerrDownload(100, 40)))
     }
 
-    @Test fun aTitleThatCanSimplyBeRequestedHasNoNote() {
-        assertNull(DiscoverBadge.of(SeerrStatus.UNKNOWN, null))
-        assertNull(DiscoverBadge.of(SeerrStatus.DELETED, null))
+    @Test fun aTitleThatCanBeRequestedSaysSoAndABlockedOneSaysNothing() {
+        assertEquals("Request", DiscoverBadge.of(SeerrStatus.UNKNOWN, null))
+        assertEquals("Request", DiscoverBadge.of(SeerrStatus.DELETED, null))
         assertNull(DiscoverBadge.of(SeerrStatus.BLOCKLISTED, null))
     }
 }

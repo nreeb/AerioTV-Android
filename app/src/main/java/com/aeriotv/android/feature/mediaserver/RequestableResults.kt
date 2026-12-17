@@ -1,23 +1,10 @@
 package com.aeriotv.android.feature.mediaserver
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aeriotv.android.core.media.seerr.SeerrDownload
 import com.aeriotv.android.core.media.seerr.SeerrStatus
 import com.aeriotv.android.core.media.seerr.SeerrTitle
-import com.aeriotv.android.core.media.state.TitleAction
-import com.aeriotv.android.core.media.state.TitleActions
 import com.aeriotv.android.feature.movies.MediaItem
 
 /**
@@ -54,6 +41,9 @@ object RequestableResults {
         }
     }
 
+    /** Cards for [titles], for rows that sit beside library titles. */
+    fun cards(titles: List<SeerrTitle>): List<MediaItem> = titles.map { it.asCard() }
+
     private fun SeerrTitle.asCard() = MediaItem(
         key = "$PREFIX${if (isMovie) "movie" else "tv"}:$tmdbId",
         title = title, year = year, rating = null,
@@ -62,23 +52,9 @@ object RequestableResults {
     )
 
     internal fun noteFor(status: SeerrStatus, download: SeerrDownload?): String =
-        when (TitleActions.of(false, status, download)) {
-            is TitleAction.Requested -> "Requested"
-            is TitleAction.Downloading -> "Downloading"
-            else -> "Request"
-        }
+        DiscoverBadge.of(status, download) ?: "Request"
 }
 
-/** The note along the bottom of a request card's poster. */
+/** The badge on a request card's poster. */
 @Composable
-fun BoxScope.RequestNote(note: String) {
-    Text(
-        note,
-        fontSize = 8.sp,
-        fontWeight = FontWeight.Bold,
-        color = Color.White,
-        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.75f)).padding(4.dp),
-        textAlign = TextAlign.Center,
-    )
-}
+fun BoxScope.RequestNote(note: String) = StatusBadge(note)

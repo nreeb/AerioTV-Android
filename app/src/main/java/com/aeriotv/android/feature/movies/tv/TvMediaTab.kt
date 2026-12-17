@@ -31,6 +31,8 @@ import com.aeriotv.android.feature.movies.MediaHeroPage
 import com.aeriotv.android.feature.movies.MediaItem
 import com.aeriotv.android.feature.movies.MediaKind
 import com.aeriotv.android.feature.movies.MediaSortOrder
+import com.aeriotv.android.feature.movies.MediaSubTab
+import com.aeriotv.android.feature.movies.subTabShelf
 import com.aeriotv.android.feature.movies.SeasonalCollection
 import com.aeriotv.android.feature.movies.formatRating
 import com.aeriotv.android.ui.tv.TvPill
@@ -105,6 +107,13 @@ internal fun TvMediaTab(
     onRemoveWatchlist: (String) -> Unit,
     /** Rows after the Watchlist, such as the request server's. */
     extraShelves: List<TvShelf<*>> = emptyList(),
+    /** Which sub-tab is showing; null when the tab has no sub-tabs. */
+    subTab: MediaSubTab? = null,
+    onSubTab: (MediaSubTab) -> Unit = {},
+    /** For You: what has arrived, shown right after Continue Watching. */
+    readyShelves: List<TvShelf<*>> = emptyList(),
+    /** For You: trending and the like, shown after Recommended. */
+    discoverShelves: List<TvShelf<*>> = emptyList(),
     onRemoveProgress: (String) -> Unit,
     onPlay: (videoId: String, title: String) -> Unit,
     /** "Play from Beginning": start at 0 and KEEP the Continue Watching row. */
@@ -206,7 +215,8 @@ internal fun TvMediaTab(
             title = item.title, year = metaFor(item).year, posterUrl = posterUrlFor(item),
             rating = formatRating(metaFor(item).rating),
             onClick = { open(item) }, modifier = modifier,
-            longPressActions = listOf(
+            overlay = item.note?.let { note -> { RequestNote(note) } },
+            longPressActions = if (item.note != null) listOf(TvMenuAction("Details") { open(item) }) else listOf(
                 TvMenuAction("Details") { open(item) },
                 TvMenuAction(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(item) },
                 TvMenuAction(if (item.key in hiddenKeys) "Unhide" else "Hide") { onToggleHidden(item) },
@@ -249,7 +259,13 @@ internal fun TvMediaTab(
         gridState = gridState,
         heroPages = emptyList(),
         heroSectionTitle = null,
-        shelves = listOf(continueShelf, watchlistShelf, recommendedShelf, collectionsShelf).filter { it.items.isNotEmpty() } + extraShelves,
+        shelves = when (subTab) {
+            null -> listOf(continueShelf, watchlistShelf, recommendedShelf, collectionsShelf) + extraShelves
+            MediaSubTab.FOR_YOU -> listOf(subTabShelf(subTab, onSubTab), continueShelf) + readyShelves +
+                recommendedShelf + discoverShelves + watchlistShelf + collectionsShelf + extraShelves
+            MediaSubTab.LIBRARY -> listOf(subTabShelf(subTab, onSubTab))
+        }.filter { it.items.isNotEmpty() },
+        showLibrary = subTab != MediaSubTab.FOR_YOU,
         headerTitle = when {
             activeCollection != null -> "${activeCollection.emoji} ${activeCollection.label}"
             isSearching -> "Results"

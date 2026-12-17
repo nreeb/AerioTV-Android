@@ -105,6 +105,14 @@ class SeerrRepository @Inject constructor(
 
     suspend fun search(query: String): SeerrPage? = signedIn { client, session -> client.search(query, session) }
 
+    suspend fun recommendations(tmdbId: Int, isMovie: Boolean): SeerrPage? =
+        signedIn { client, session -> client.recommendations(tmdbId, isMovie, session) }
+
+    suspend fun keywordId(name: String): Int? = signedIn { client, session -> client.keywordId(name, session) }
+
+    suspend fun moviesByKeyword(keywordId: Int): SeerrPage? =
+        signedIn { client, session -> client.moviesByKeyword(keywordId, session) }
+
     suspend fun detail(tmdbId: Int, isMovie: Boolean): SeerrDetail? =
         signedIn { client, session -> client.detail(tmdbId, isMovie, session) }
 
