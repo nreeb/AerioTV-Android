@@ -475,7 +475,25 @@ class OnDemandViewModel @Inject constructor(
         }
     }
 
-    fun mediaServerTabShown() = mediaServerLibrary.refreshIfStale()
+    val mediaRevision = mediaServerLibrary.revision
+    private val newTitleGate = com.aeriotv.android.core.media.RecheckGate()
+
+    fun mediaServerTabShown() {
+        mediaServerLibrary.refreshIfStale()
+        checkForNewPlaylistTitles()
+    }
+
+    /** With a media server connected, what it has is only marked right if the playlist is current. */
+    private fun checkForNewPlaylistTitles() {
+        if (!mediaServerLibrary.connected || !newTitleGate.pass(android.os.SystemClock.elapsedRealtime())) return
+        // A running sweep is already bringing them, and would swallow a second request.
+        if (movieSweepJob?.isActive == true || seriesSweepJob?.isActive == true) return
+        viewModelScope.launch {
+            val (movies, series) = probeLibraryChange() ?: return@launch
+            if (movies) startMovieSweep(background = true)
+            if (series) startSeriesSweep(background = true)
+        }
+    }
 
     suspend fun searchMediaServer(isMovie: Boolean, query: String) = mediaServerLibrary.search(kindOf(isMovie), query)
 
@@ -988,11 +1006,13 @@ class OnDemandViewModel @Inject constructor(
                 "${movieProbe?.count}/${movieProbe?.newest}, series ${seriesProbeCount}/${seriesProbeNewest} -> " +
                 "${seriesProbe?.count}/${seriesProbe?.newest}",
         )
+        val before = listOf(moviesProbeCount, moviesProbeNewest, seriesProbeCount, seriesProbeNewest)
         movieProbe?.let { moviesProbeCount = it.count; moviesProbeNewest = it.newest }
         seriesProbe?.let { seriesProbeCount = it.count; seriesProbeNewest = it.newest }
         // Record the (possibly first) baseline so a later launch can compare
         // even when nothing is swept now.
-        if (!moviesChanged && !seriesChanged) persistSnapshot()
+        val moved = before != listOf(moviesProbeCount, moviesProbeNewest, seriesProbeCount, seriesProbeNewest)
+        if (!moviesChanged && !seriesChanged && moved) persistSnapshot()
         return moviesChanged to seriesChanged
     }
 

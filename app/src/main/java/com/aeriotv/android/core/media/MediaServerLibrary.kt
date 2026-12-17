@@ -208,9 +208,14 @@ class MediaServerLibrary @Inject constructor(
         Copies(
             playlistItemKey = playlist.value?.let { key ->
                 dao.playlistByTmdb(key, kind, listOf(id)).firstOrNull()?.itemKey
-                    // Many playlists carry no ids: the name then, unless the years differ.
-                    ?: title?.let { dao.playlistByTitle(key, kind, listOf(cleanArtTitle(it))) }
-                        ?.firstOrNull { it.year == null || year == null || it.year == year }?.itemKey
+                    // Many playlists carry no ids: the name and year then, by the same rules as the match.
+                    ?: title?.let { named ->
+                        val clean = cleanArtTitle(named)
+                        val rows = dao.playlistByTitle(key, kind, listOf(clean))
+                            .map { MatchTitle(it.itemKey, it.tmdbId?.ifBlank { null }, it.cleanTitle, it.year) }
+                        val wanted = MatchTitle("", id.takeIf { tmdbId != NO_ID }, clean, year)
+                        TitleMatcher.match(listOf(wanted), rows).links.keys.firstOrNull()
+                    }
             },
             // Not gated on [connected]: a link can open a title before any tab has attached the
             // library, and sign-out leaves no server rows to find.
@@ -350,7 +355,7 @@ class MediaServerLibrary @Inject constructor(
         const val CHUNK = 500
         const val SEARCH_LIMIT = 100
         const val START_DELAY_MS = 8_000L
-        const val STALE_MS = 15 * 60_000L
+        const val STALE_MS = RECHECK_EVERY_MS
         const val RECHECK_MS = 2 * 60_000L
         /** A TMDB id no title has, for a lookup that can only go by name. */
         const val NO_ID = -1

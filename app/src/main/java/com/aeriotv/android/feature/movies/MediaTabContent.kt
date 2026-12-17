@@ -392,11 +392,12 @@ fun MediaTabContent(
     val personMatchName = if (kind == MediaKind.Movies) state.personMatchName else state.seriesPersonMatchName
     val selectedProviderId = if (kind == MediaKind.Movies) state.selectedProviderId else state.seriesSelectedProviderId
     // Titles only the media server has; empty when none is connected.
-    val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId) {
+    val mediaRevision by viewModel.mediaRevision.collectAsStateWithLifecycle()
+    val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId, mediaRevision) {
         value = if (query.isBlank() || selectedProviderId != null) emptyList()
         else viewModel.searchMediaServer(kind == MediaKind.Movies, query)
     }
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.mediaServerTabShown() }
+    com.aeriotv.android.feature.mediaserver.KeepMatchesCurrent(viewModel::mediaServerTabShown)
     val results: List<MediaItem> = remember(
         state.searchResults, state.seriesSearchResults, state.personMatches, state.seriesPersonMatches,
         selectedProviderId, kind, sortOrder, serverOnly,

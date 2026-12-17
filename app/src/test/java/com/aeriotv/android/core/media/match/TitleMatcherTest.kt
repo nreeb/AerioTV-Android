@@ -21,8 +21,17 @@ class TitleMatcherTest {
 
     @Test fun nameAndYearLinkOnlyWhenUnique() {
         assertEquals(mapOf("a" to "p1"), TitleMatcher.match(listOf(t("p1", "10")), listOf(t("a", null))).links)
-        assertEquals(emptyMap<String, String>(), TitleMatcher.match(listOf(t("p1", "10")), listOf(t("a", null), t("b", null))).links)
         assertEquals(emptyMap<String, String>(), TitleMatcher.match(listOf(t("p1", "1"), t("p2", "2")), listOf(t("a", null))).links)
+    }
+
+    @Test fun everyPlaylistCopyWithoutAnIdIsLinkedByName() {
+        val r = TitleMatcher.match(listOf(t("p1", "10")), listOf(t("a", null), t("b", null), t("c", "10")))
+        assertEquals(mapOf("c" to "p1", "a" to "p1", "b" to "p1"), r.links)
+    }
+
+    @Test fun aNameSharedByAnotherFilmIsNotLinked() {
+        assertEquals(emptyMap<String, String>(), TitleMatcher.match(listOf(t("p1", "10")), listOf(t("a", null), t("b", "11"))).links)
+        assertEquals(emptyMap<String, String>(), TitleMatcher.match(listOf(t("p1", null)), listOf(t("a", "10"), t("b", "11"))).links)
     }
 
     @Test fun aServerItemWithNoIdIsLinkedToAPlaylistRowThatHasOne() {
