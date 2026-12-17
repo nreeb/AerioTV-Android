@@ -23,6 +23,7 @@ fun BoxScope.StatusBadge(note: String) {
         BadgeKind.REQUESTED -> Color(0xFFFFB020) to Color(0xFF231600)
         BadgeKind.DOWNLOADING -> Color(0xFF8B5CF6) to Color.White
         BadgeKind.AVAILABLE -> Color(0xFF22A861) to Color.White
+        BadgeKind.PLAYLIST -> Color(0xFF0FB5AE) to Color(0xFF00201F)
         BadgeKind.OTHER -> Color(0xE6202733) to Color.White
     }
     val shape = RoundedCornerShape(50)

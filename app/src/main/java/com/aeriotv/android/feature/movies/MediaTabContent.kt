@@ -607,7 +607,10 @@ fun MediaTabContent(
     val isRequestCard = com.aeriotv.android.feature.mediaserver.RequestableResults::isRequestKey
     val cardPosterUrlFor: (MediaItem) -> String? = { if (isRequestCard(it.key)) it.posterUrl else posterUrlFor(it) }
     val cardMetaFor: (MediaItem) -> MediaItem = { if (isRequestCard(it.key)) it else metaFor(it) }
-    val discover = com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query)
+    val discover = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
+        com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query),
+        kind == MediaKind.Movies, viewModel,
+    )
     // Sub-tabs exist only with a media or request server. A search or a picked collection is the
     // library's business, so either one shows that view.
     val subTabsEnabled by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<MediaSubTabViewModel>()
@@ -625,7 +628,10 @@ fun MediaTabContent(
             submitQuery("")
         }
     }
-    val forYou = com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
+    val forYou = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
+        com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU),
+        kind == MediaKind.Movies, viewModel,
+    )
     val newArrivals = com.aeriotv.android.feature.mediaserver.rememberNewArrivals(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
         .filterNot { it.key in hiddenTitles }
     // What has arrived comes early; what is still waiting goes to the bottom.

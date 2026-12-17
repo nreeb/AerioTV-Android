@@ -184,10 +184,15 @@ class MediaServerLibrary @Inject constructor(
     }
 
     /** Where a TMDB title can be played from here: the playlist's item and the server's. */
-    suspend fun copiesOf(kind: String, tmdbId: Int): Copies = withContext(Dispatchers.IO) {
+    suspend fun copiesOf(kind: String, tmdbId: Int, title: String? = null, year: Int? = null): Copies = withContext(Dispatchers.IO) {
         val id = tmdbId.toString()
         Copies(
-            playlistItemKey = playlist.value?.let { dao.playlistByTmdb(it, kind, listOf(id)).firstOrNull()?.itemKey },
+            playlistItemKey = playlist.value?.let { key ->
+                dao.playlistByTmdb(key, kind, listOf(id)).firstOrNull()?.itemKey
+                    // Many playlists carry no ids: the name then, unless the years differ.
+                    ?: title?.let { dao.playlistByTitle(key, kind, listOf(cleanArtTitle(it))) }
+                        ?.firstOrNull { it.year == null || year == null || it.year == year }?.itemKey
+            },
             // Not gated on [connected]: a link can open a title before any tab has attached the
             // library, and sign-out leaves no server rows to find.
             serverRatingKey = dao.serverRatingKeyByTmdb(kind, id),

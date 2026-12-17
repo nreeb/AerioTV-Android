@@ -10,12 +10,15 @@ enum class BadgeKind {
     DOWNLOADING,
     /** On the server. */
     AVAILABLE,
+    /** Playable from the playlist, not from the media server. */
+    PLAYLIST,
     OTHER;
 
     companion object {
         fun of(note: String): BadgeKind = when {
             note == "Request" -> REQUEST
             note == "Requested" -> REQUESTED
+            note == "In Playlist" -> PLAYLIST
             note.startsWith("Downloading") || note.endsWith("%") -> DOWNLOADING
             note.endsWith("Available") || note == "Ready" || note.startsWith("New") -> AVAILABLE
             else -> OTHER
