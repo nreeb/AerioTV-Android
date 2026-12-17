@@ -3,7 +3,12 @@ package com.aeriotv.android.feature.ondemand
 import com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute
 import com.aeriotv.android.feature.mediaserver.ServerRoutes
 import com.aeriotv.android.feature.mediaserver.RequestCopy
+import com.aeriotv.android.feature.mediaserver.PlayFrom
+import com.aeriotv.android.feature.mediaserver.PlayFromRow
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.aeriotv.android.feature.mediaserver.PlayLabels
+import com.aeriotv.android.feature.mediaserver.rememberNextServerEpisode
 import com.aeriotv.android.feature.mediaserver.ServerCopy
 import com.aeriotv.android.feature.mediaserver.rememberServerCopy
 import com.aeriotv.android.ui.scale.subtext
@@ -138,6 +143,8 @@ fun SeriesDetailScreen(
     onOpenMovie: (String) -> Unit = {},
     onOpenSeries: (Int) -> Unit = {},
     viewModel: OnDemandViewModel = hiltViewModel(),
+    /** Set when "Play from Playlist" was pressed on another page: the next episode starts by itself. */
+    autoPlay: Boolean = false,
     watchVm: WatchProgressViewModel = hiltViewModel(),
     watchlistVm: com.aeriotv.android.feature.movies.WatchlistViewModel = hiltViewModel(),
     plexContinue: com.aeriotv.android.feature.mediaserver.ServerContinueViewModel = hiltViewModel(),
@@ -402,6 +409,18 @@ fun SeriesDetailScreen(
         onEpisodeClick(ep, fromStart)
     }
 
+    // Saved, so coming back from the player leaves the page rather than playing again.
+    var autoPlayed by rememberSaveable(seriesId) { mutableStateOf(false) }
+    LaunchedEffect(autoPlay, episodes.isNotEmpty(), isLoading) {
+        if (!autoPlay || autoPlayed || isLoading || episodes.isEmpty()) return@LaunchedEffect
+        // Read the positions rather than the state above, which starts out empty.
+        val progress = watchVm.observeSeriesEpisodes(seriesId.toString()).first()
+        seriesTarget(episodes, progress)?.let {
+            autoPlayed = true
+            playEpisode(it.episode, false)
+        }
+    }
+
     // With a media server connected, its positions for these episodes are read ahead of a play.
     val serverTmdbId = info?.tmdbId ?: series?.tmdbId
     LaunchedEffect(seriesId, episodes.size, serverTmdbId) {
@@ -579,10 +598,7 @@ fun SeriesDetailScreen(
                             TvHeroActionButton(
                                 title = when {
                                     isLoading && episodes.isEmpty() -> "Loading…"
-                                    else -> PlayLabels.playlist(
-                                        target?.label ?: "Play",
-                                        onServer = rememberServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) != null,
-                                    )
+                                    else -> PlayLabels.playlist(target?.label ?: "Play")
                                 },
                                 icon = Icons.Filled.PlayArrow,
                                 primary = true,
@@ -591,6 +607,22 @@ fun SeriesDetailScreen(
                                     .onFocusChanged { if (it.isFocused) maybeScrollHeroIntoView() },
                                 onClick = { target?.let { playEpisode(it.episode, false) } },
                             )
+                            ServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { ratingKey ->
+                                val open = LocalOpenServerRoute.current
+                                rememberNextServerEpisode(ratingKey)?.let { (episode, started) ->
+                                    TvHeroActionButton(
+                                        title = PlayLabels.serverEpisode(started, episode.season, episode.episode),
+                                        icon = Icons.Filled.PlayArrow,
+                                        primary = true,
+                                        onClick = { open(ServerRoutes.play(episode.ratingKey)) },
+                                    )
+                                }
+                                TvHeroActionButton(
+                                    title = PlayLabels.SERVER_EPISODES,
+                                    icon = Icons.Outlined.Tv,
+                                    onClick = { open(ServerRoutes.item(ratingKey)) },
+                                )
+                            }
                             if (target?.resuming == true) {
                                 TvHeroActionButton(
                                     title = "Play from Beginning",
@@ -609,14 +641,6 @@ fun SeriesDetailScreen(
                                         }
                                         runCatching { firstActionFocus.requestFocus() }
                                     },
-                                )
-                            }
-                            ServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { ratingKey ->
-                                val open = LocalOpenServerRoute.current
-                                TvHeroActionButton(
-                                    title = "Episodes on Plex",
-                                    icon = Icons.Filled.PlayArrow,
-                                    onClick = { open(ServerRoutes.item(ratingKey)) },
                                 )
                             }
                             RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
@@ -659,12 +683,22 @@ fun SeriesDetailScreen(
                 }
                 if (!isTv) {
                 item {
-                    ServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId) { ratingKey ->
-                        val open = LocalOpenServerRoute.current
+                    val serverKey = rememberServerCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId)
+                    val openServer = LocalOpenServerRoute.current
+                    val serverNext = rememberNextServerEpisode(serverKey)
+                    PlayFromRow(
+                        playlist = target?.let { next -> PlayFrom(PlayLabels.playlist(next.label)) { playEpisode(next.episode, false) } },
+                        server = serverNext?.let { (episode, started) ->
+                            PlayFrom(PlayLabels.serverEpisode(started, episode.season, episode.episode)) {
+                                openServer(ServerRoutes.play(episode.ratingKey))
+                            }
+                        },
+                    )
+                    serverKey?.let { key ->
                         androidx.compose.material3.OutlinedButton(
-                            onClick = { open(ServerRoutes.item(ratingKey)) },
+                            onClick = { openServer(ServerRoutes.item(key)) },
                             modifier = Modifier.padding(horizontal = 16.dp),
-                        ) { Text("Episodes on Plex") }
+                        ) { Text(PlayLabels.SERVER_EPISODES) }
                     }
                     RequestCopy("s", series.id.toString(), info?.tmdbId ?: series.tmdbId, series.displayName, series.year) { label, route ->
                         val open = LocalOpenServerRoute.current

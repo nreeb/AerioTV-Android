@@ -8,6 +8,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModel
 import com.aeriotv.android.core.media.MediaServerLibrary
+import com.aeriotv.android.core.media.MediaServerRepository
+import com.aeriotv.android.core.media.plex.ServerNextEpisode
+import com.aeriotv.android.core.media.server.ServerItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -15,13 +18,27 @@ import javax.inject.Inject
 val LocalOpenServerRoute = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 @HiltViewModel
-class ServerCopyViewModel @Inject constructor(private val library: MediaServerLibrary) : ViewModel() {
+class ServerCopyViewModel @Inject constructor(
+    private val library: MediaServerLibrary,
+    private val repository: MediaServerRepository,
+) : ViewModel() {
     val revision = library.revision
 
     suspend fun ratingKey(kind: String, itemKey: String, tmdbId: Int?): String? =
         // Not linked at sync, but the server may have the same TMDB title: the request button already
         // counts that as present, so it has to be playable too.
         library.resolveCopy(kind, itemKey, tmdbId)
+
+    suspend fun nextEpisode(showKey: String): Pair<ServerItem, Boolean>? =
+        repository.session()?.episodes(showKey)?.let(ServerNextEpisode::pick)
+}
+
+/** The episode the server's Play button starts for a show, and whether it is part way through it. */
+@Composable
+fun rememberNextServerEpisode(showKey: String?): Pair<ServerItem, Boolean>? {
+    val viewModel: ServerCopyViewModel = hiltViewModel()
+    val next by produceState<Pair<ServerItem, Boolean>?>(null, showKey) { value = showKey?.let { viewModel.nextEpisode(it) } }
+    return next
 }
 
 /** The media server's copy of a playlist title, or null. [kind] is "m" or "s". */

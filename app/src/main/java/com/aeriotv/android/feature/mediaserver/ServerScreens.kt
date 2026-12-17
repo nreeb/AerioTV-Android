@@ -155,6 +155,9 @@ fun ServerDetailScreen(
     onPlay: (ServerItem) -> Unit,
     onPlayFromStart: (ServerItem) -> Unit = onPlay,
     onOpenPlaylist: (String) -> Unit = {},
+    onBrowsePlaylist: (String) -> Unit = {},
+    /** Set when "Play from Plex" was pressed for a show on another page. */
+    autoPlay: Boolean = false,
     viewModel: ServerDetailViewModel = hiltViewModel(),
     continueVm: ServerContinueViewModel = hiltViewModel(),
 ) {
@@ -178,6 +181,14 @@ fun ServerDetailScreen(
         val item = state.item ?: return@Column
         // A show opens on the episode to watch next: the one part way through, else the next unwatched.
         val next = remember(state.episodes) { com.aeriotv.android.core.media.plex.ServerNextEpisode.pick(state.episodes) }
+        var autoPlayed by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(next?.first?.ratingKey) {
+            val episode = next?.first ?: return@LaunchedEffect
+            if (!autoPlay || autoPlayed) return@LaunchedEffect
+            autoPlayed = true
+            lastPlayed = episode.ratingKey
+            onPlay(episode)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Poster(state.poster, Modifier.width(if (isTv) 140.dp else 100.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -189,36 +200,50 @@ fun ServerDetailScreen(
                 item.summary?.let {
                     Text(it, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (item.type == ServerItemType.MOVIE) {
-                    val resuming = item.viewOffsetMs > 0 && item.viewCount == 0
-                    Button(
-                        onClick = { onPlay(item) },
-                        modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
-                    ) { Text(PlayLabels.server(resuming)) }
-                    if (resuming) {
+                val movie = item.type == ServerItemType.MOVIE
+                val episode = next?.takeIf { item.type == ServerItemType.SHOW }
+                val resuming = if (movie) item.viewOffsetMs > 0 && item.viewCount == 0 else episode?.second == true
+                // Wraps on a narrow phone rather than squeezing either button.
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.playlistRoute?.let { route ->
                         Button(
-                            onClick = { onPlayFromStart(item) },
+                            onClick = { onOpenPlaylist(route) },
                             modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
-                        ) { Text("Play from Beginning") }
+                        ) { Text(PlayLabels.playlist("Play")) }
+                    }
+                    if (movie) {
+                        Button(
+                            onClick = { onPlay(item) },
+                            modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
+                        ) { Text(PlayLabels.server(resuming)) }
+                    }
+                    episode?.let { (ep, started) ->
+                        Button(
+                            onClick = { lastPlayed = ep.ratingKey; onPlay(ep) },
+                            modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
+                        ) { Text(PlayLabels.serverEpisode(started, ep.season, ep.episode)) }
                     }
                 }
-                next?.takeIf { item.type == ServerItemType.SHOW }?.let { (episode, resuming) ->
-                    Button(
-                        onClick = { lastPlayed = episode.ratingKey; onPlay(episode) },
-                        modifier = Modifier.focusRequester(firstAction).dpadFocusRing(RoundedCornerShape(50)),
-                    ) { Text("${if (resuming) "Resume" else "Play"} S${episode.season ?: 0} E${episode.episode ?: 0} from Plex") }
-                    if (resuming) {
-                        Button(
-                            onClick = { lastPlayed = episode.ratingKey; onPlayFromStart(episode) },
+                if (!movie) {
+                    state.playlistRoute?.let { route ->
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { onBrowsePlaylist(route) },
                             modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
-                        ) { Text("Play from Beginning") }
+                        ) { Text(PlayLabels.PLAYLIST_EPISODES) }
                     }
                 }
-                state.playlistRoute?.let { route ->
+                if (resuming) {
                     Button(
-                        onClick = { onOpenPlaylist(route) },
+                        onClick = {
+                            val target = if (movie) item else episode?.first ?: return@Button
+                            if (!movie) lastPlayed = target.ratingKey
+                            onPlayFromStart(target)
+                        },
                         modifier = Modifier.dpadFocusRing(RoundedCornerShape(50)),
-                    ) { Text(PlayLabels.playlistCopy()) }
+                    ) { Text("Play from Beginning") }
                 }
                 if (item.ratingKey in rowKeys) {
                     Button(

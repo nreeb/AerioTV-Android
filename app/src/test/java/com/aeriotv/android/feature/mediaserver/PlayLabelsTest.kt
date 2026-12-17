@@ -4,13 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlayLabelsTest {
-    @Test fun thePlaylistButtonNamesItselfOnlyWhenThereIsAChoice() {
-        assertEquals("Play", PlayLabels.playlist("Play", onServer = false))
-        assertEquals("Resume from Playlist", PlayLabels.playlist("Resume", onServer = true))
+    @Test fun thePlaylistButtonAlwaysNamesItsSource() {
+        assertEquals("Play from Playlist", PlayLabels.playlist("Play"))
+        assertEquals("Resume S2 E3 from Playlist", PlayLabels.playlist("Resume S2 E3"))
     }
 
-    @Test fun theServerButtonAlwaysSaysPlex() {
-        assertEquals("Watch from Plex", PlayLabels.server(resuming = false))
+    @Test fun theServerButtonReadsTheSameWay() {
+        assertEquals("Play from Plex", PlayLabels.server(resuming = false))
         assertEquals("Resume from Plex", PlayLabels.server(resuming = true))
     }
 }

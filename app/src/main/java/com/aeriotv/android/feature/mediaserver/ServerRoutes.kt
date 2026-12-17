@@ -22,7 +22,7 @@ val LocalOpenServerLibrary = staticCompositionLocalOf<() -> Unit> { {} }
 object ServerRoutes {
     const val KEY = "ratingKey"
     const val BROWSE = "media/plex"
-    private const val DETAIL = "media/plex/item/{$KEY}"
+    private const val DETAIL = "media/plex/item/{$KEY}?play={play}"
     private const val FROM_START = "fromStart"
     private const val PLAY = "media/plex/play/{$KEY}?$FROM_START={$FROM_START}"
 
@@ -30,6 +30,9 @@ object ServerRoutes {
     fun item(key: String) = "media/plex/item/${Uri.encode(key)}"
     /** Plays one title straight away. */
     fun play(key: String) = "media/plex/play/${Uri.encode(key)}"
+    /** The route that plays a title from its [item] route: a show's page starts its next episode. */
+    fun playing(item: String, movie: Boolean) =
+        if (movie) item.replace("media/plex/item/", "media/plex/play/") else "$item?play=true"
     /** Plays one title from the start, whatever Plex remembers. */
     fun playFromStart(key: String) = "media/plex/play/${Uri.encode(key)}?$FROM_START=true"
 
@@ -39,11 +42,16 @@ object ServerRoutes {
         graph.composable(BROWSE) {
             ServerBrowseScreen(onOpen = { navController.navigate(item(it.ratingKey)) })
         }
-        graph.composable(DETAIL) {
+        graph.composable(
+            DETAIL,
+            arguments = listOf(androidx.navigation.navArgument("play") { type = androidx.navigation.NavType.BoolType; defaultValue = false }),
+        ) { entry ->
             ServerDetailScreen(
+                autoPlay = entry.arguments?.getBoolean("play") == true,
+                onBrowsePlaylist = { navController.navigate(it) },
                 onPlay = { navController.navigate(play(it.ratingKey)) },
                 onPlayFromStart = { navController.navigate(playFromStart(it.ratingKey)) },
-                onOpenPlaylist = { navController.navigate(it) },
+                onOpenPlaylist = { navController.navigate(com.aeriotv.android.Routes.playing(it)) },
             )
         }
         graph.composable(

@@ -93,8 +93,16 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
                 // Wraps: with both copies and a request there can be more buttons than the width takes.
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Every place this can be watched from, then what can be asked for.
-                    state.playlistRoute?.let { route -> Action("Watch from Playlist", focusFirst()) { onOpen(route) } }
-                    state.serverRoute?.let { route -> Action("Watch from Plex", focusFirst()) { onOpen(route) } }
+                    state.playlistRoute?.let { route ->
+                        Action(PlayLabels.playlist("Play"), focusFirst()) { onOpen(com.aeriotv.android.Routes.playing(route)) }
+                    }
+                    state.serverRoute?.let { route ->
+                        Action(PlayLabels.server(resuming = false), focusFirst()) { onOpen(ServerRoutes.playing(route, title.isMovie)) }
+                    }
+                    if (!title.isMovie) {
+                        state.playlistRoute?.let { route -> Action(PlayLabels.PLAYLIST_EPISODES, focusFirst()) { onOpen(route) } }
+                        state.serverRoute?.let { route -> Action(PlayLabels.SERVER_EPISODES, focusFirst()) { onOpen(route) } }
+                    }
                     val canRequest = state.action == TitleAction.Request ||
                         (state.action as? TitleAction.Play)?.canRequestMore == true
                     when {
