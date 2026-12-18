@@ -116,6 +116,10 @@ fun <T> MediaPageScaffold(
     top: PageRow? = null,
     /** False draws the decks and rows alone, with no library header, search, pills or grid. */
     showLibrary: Boolean = true,
+    /** In place of the header's title and count, such as the chip of a picked collection. */
+    headerLead: (@Composable () -> Unit)? = null,
+    /** Circles before Search, Sort and Filter, such as "Browse by". */
+    headerActions: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val bottomInset = LocalTabBarBottomInset.current
@@ -205,6 +209,8 @@ fun <T> MediaPageScaffold(
                         onSort = onSort,
                         onFilter = onFilter,
                         sortMenu = sortMenu,
+                        lead = headerLead,
+                        actions = headerActions,
                     )
                 }
                 if (searchActive && showLibrary) {
@@ -301,9 +307,11 @@ private fun LibraryHeader(
     onSort: () -> Unit,
     onFilter: (() -> Unit)?,
     sortMenu: @Composable () -> Unit,
+    lead: (@Composable () -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(
+        if (lead != null) Box(Modifier.weight(1f, fill = false)) { lead() } else Row(
             modifier = Modifier.clickable(onClick = onTitleTap),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -316,6 +324,7 @@ private fun LibraryHeader(
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            actions()
             if (onSearch != null) HeaderCircle(Icons.Filled.Search, "Search", onSearch)
             Box { HeaderCircle(Icons.Filled.SwapVert, "Sort", onSort); sortMenu() }
             if (onFilter != null) HeaderCircle(Icons.Filled.FilterList, "Filter", onFilter)
@@ -324,7 +333,7 @@ private fun LibraryHeader(
 }
 
 @Composable
-private fun HeaderCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+internal fun HeaderCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(38.dp)

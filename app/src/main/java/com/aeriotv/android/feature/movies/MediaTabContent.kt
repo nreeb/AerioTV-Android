@@ -358,13 +358,29 @@ fun MediaTabContent(
         var built: Pair<Int, Set<String>>? = null
         while (true) {
             val now = inputs.first { it != built }
-            // The tagged titles come straight from the index; the ones found only by group or
-            // title words take a read of every row, so they join when that is done.
-            if (ids.isNotEmpty() || now.second.isNotEmpty()) {
-                collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + now.second, words = false)
-            }
-            collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + now.second)
+            // With TMDB tags the group-word pass is skipped: on a 133,000 movie library it read
+            // every row for 28 s, found nothing, and held the database while posters waited.
+            collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + now.second, words = ids.isEmpty())
             built = now
+        }
+    }
+    // Build the holiday in season in the background while nothing is picked, so its pill or tile
+    // opens at once: a cold build takes about 12 s on a TV with 130,000 movies, and the result
+    // is kept (memory and disk) until the catalog changes.
+    LaunchedEffect(kind, collection == null, sortOrder, hiddenGroups, hiddenTitles, state.totalCount > 0) {
+        if (kind != MediaKind.Movies || collection != null || state.totalCount == 0) return@LaunchedEffect
+        val month = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
+        val season = SeasonalCollection.orderedFor(month).firstOrNull { month in it.months } ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(5_000)
+        // Leaving the tab (a title page, the player) cancels this within a few hundred rows, so it
+        // never runs alongside playback.
+        try {
+            val ids = viewModel.collectionTmdbIds(season)
+            viewModel.buildCollection(season, sortOrder, hiddenGroups, ids, words = ids.isEmpty())
+            android.util.Log.d("MediaTabContent", "warmed ${season.id}")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            android.util.Log.d("MediaTabContent", "warm-up of ${season.id} stopped: left the tab")
+            throw e
         }
     }
     val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
@@ -679,7 +695,8 @@ fun MediaTabContent(
         else chosenSubTab
     val selectSubTab: (MediaSubTab) -> Unit = { next ->
         chosenSubTab = next
-        if (next == MediaSubTab.FOR_YOU) {
+        // Leaving Library drops what narrowed it, or the view would stay on Library.
+        if (next != MediaSubTab.LIBRARY) {
             collection = null
             brand = null
             if (searchActive) searchActive = false
@@ -753,7 +770,14 @@ fun MediaTabContent(
     val hasRequests by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<MediaSubTabViewModel>()
         .requests.collectAsStateWithLifecycle()
     val brands = if (hasRequests) com.aeriotv.android.core.media.seerr.Brand.of(kind == MediaKind.Movies) else emptyList()
-    val brandsTitle = if (kind == MediaKind.Movies) "Studios" else "Networks"
+    val brandsTitle = BrowseModel.brandsTitle(kind == MediaKind.Movies)
+    // Browse: the holiday in season for the View row, and the picks the Browse tiles and the
+    // "Browse by" picker share. A pick narrows the library, which moves the view to Library.
+    val season = remember { BrowseModel.seasonal() }.takeIf { kind == MediaKind.Movies }
+    val browseCollections = if (kind == MediaKind.Movies) collectionOptions else emptyList()
+    val pickCollection: (SeasonalCollection?) -> Unit = { collection = it; brand = null }
+    val pickBrand: (com.aeriotv.android.core.media.seerr.Brand?) -> Unit = { brand = it; collection = null }
+    var showBrowseBy by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Below the discovery rows: useful, but not what the view leads with.
     val newRow = PageRow("new") {
         Column {
@@ -881,10 +905,11 @@ fun MediaTabContent(
             onClearSearch = { clearSearch() },
             recommended = if (!filtered && !isSearching) recommendedRow else emptyList(),
             brands = if (isSearching) emptyList() else brands, brandsTitle = brandsTitle, activeBrand = activeBrand,
-            onBrand = { brand = it; collection = null },
+            onBrand = pickBrand,
             collections = if (kind == MediaKind.Movies && !isSearching) collectionOptions else emptyList(),
             activeCollection = activeCollection,
-            onCollection = { collection = it; brand = null },
+            onCollection = pickCollection,
+            season = season, onSeason = { pickCollection(it) },
             newArrivals = newArrivals,
             collectionLoading = filtered && collectionItems == null && brandItems == null,
             personMatchName = personMatchName, showProviderPills = showProviderPills, providerIds = providerIds,
@@ -946,26 +971,35 @@ fun MediaTabContent(
         compact = compact,
         top = if (subTab == null && !askForPlex) null else PageRow("subtabs") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                subTab?.let { SubTabRow(it, selectSubTab) }
+                subTab?.let { SubTabRow(it, selectSubTab, season, season != null && activeCollection == season) { c -> pickCollection(c) } }
                 if (askForPlex) {
                     com.aeriotv.android.feature.mediaserver.PlexSignInCard({ signingIn = true }, plexPrompt::notNow)
                 }
             }
         },
-        showLibrary = subTab != MediaSubTab.FOR_YOU,
-        decks = if (subTab == MediaSubTab.LIBRARY) emptyList() else listOf(
+        showLibrary = subTab == null || subTab == MediaSubTab.LIBRARY,
+        decks = if (subTab == MediaSubTab.LIBRARY || subTab == MediaSubTab.BROWSE) emptyList() else listOf(
             PageDeck("Continue Watching", heroPages, { it.key }, heroCard),
             PageDeck("Watchlist", watchlistPages, { it.key }, wlCard),
         ),
         rows = when (subTab) {
             null -> com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen) + extraRows
+            // Collections, studios and networks moved to Browse.
             MediaSubTab.FOR_YOU -> com.aeriotv.android.feature.mediaserver.discoverPageRows(ready, openServerScreen) +
-                extraRows + com.aeriotv.android.feature.mediaserver.discoverPageRows(forYou, openServerScreen) +
+                extraRows.filter { it.key != "collections" && it.key != "brands" } +
+                com.aeriotv.android.feature.mediaserver.discoverPageRows(forYou, openServerScreen) +
                 listOfNotNull(newRow.takeIf { newArrivals.isNotEmpty() }) +
                 com.aeriotv.android.feature.mediaserver.discoverPageRows(waiting, openServerScreen)
-            // Only the row holding the filter in use, so it can be switched or cleared.
-            MediaSubTab.LIBRARY -> extraRows.filter {
-                (it.key == "collections" && activeCollection != null) || (it.key == "brands" && activeBrand != null)
+            // The pick in use shows as the header chip; "Browse by" switches it.
+            MediaSubTab.LIBRARY -> emptyList()
+            MediaSubTab.BROWSE -> browsePhoneRows(kind == MediaKind.Movies, browseCollections, brands, { pickCollection(it) }, { pickBrand(it) })
+        },
+        headerLead = if (subTab != null && filterLabel != null) ({
+            BrowseChip(filterLabel, gridItems.size, onClear = { clearSearch() })
+        }) else null,
+        headerActions = {
+            if (subTab != null && (browseCollections.isNotEmpty() || brands.isNotEmpty())) {
+                HeaderCircle(BrowseIcon, BrowseModel.BROWSE_BY, { showBrowseBy = true })
             }
         },
         headerTitle = when {
@@ -1044,6 +1078,13 @@ fun MediaTabContent(
         footer = { com.aeriotv.android.ui.TmdbAttribution(long = true, isTv = false) },
     )
 
+    if (showBrowseBy) {
+        BrowseBySheet(
+            isMovies = kind == MediaKind.Movies, collections = browseCollections, brands = brands,
+            active = filterLabel, onCollection = { pickCollection(it) }, onBrand = { pickBrand(it) },
+            onClear = { clearSearch() }, onDismiss = { showBrowseBy = false },
+        )
+    }
     if (showManageGroups && groupNames.isNotEmpty()) {
         ManageGroupsSheet(
             allGroups = filterGroups,

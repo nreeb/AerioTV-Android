@@ -86,6 +86,9 @@ internal fun TvMediaTab(
     onBrand: (Brand?) -> Unit = {},
     /** The selected collection's titles are still being found. */
     collectionLoading: Boolean = false,
+    /** The holiday in season, for its pill in the View row. */
+    season: SeasonalCollection? = null,
+    onSeason: (SeasonalCollection) -> Unit = {},
     searchActive: Boolean,
     query: String,
     onQueryChange: (String) -> Unit,
@@ -286,22 +289,55 @@ internal fun TvMediaTab(
         }
     }
 
+    val isMovies = kind == MediaKind.Movies
+    val viewShelf = subTab?.let {
+        subTabShelf(it, onSubTab, season, season != null && activeCollection == season, onSeason)
+    }
+    val pickLabel = activeCollection?.label ?: activeBrand?.label
+    val clearPick = { onCollection(null); onBrand(null) }
+    val browseByState = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val browseGuard = com.aeriotv.android.core.tv.rememberTvMenuGuard()
+    if (browseByState.value) {
+        com.aeriotv.android.core.tv.TvActionMenuDialog(
+            title = com.aeriotv.android.feature.movies.BrowseModel.BROWSE_BY,
+            actions = com.aeriotv.android.feature.movies.browseByActions(
+                isMovies, collections, brands, pickLabel,
+                onCollection = { onCollection(it) }, onBrand = { onBrand(it) }, onClear = clearPick,
+            ),
+            guard = browseGuard,
+            onDismiss = { browseByState.value = false },
+            width = 300.dp,
+        )
+    }
+
     TvMediaPage(
         gridState = gridState,
         heroPages = emptyList(),
         heroSectionTitle = null,
+        // Collections, studios and networks have their own view (Browse) once there are views;
+        // without them the rows stay here so nothing is lost.
         shelves = when (subTab) {
             null -> listOfNotNull(promptShelf, continueShelf, collectionsShelf, brandShelf, watchlistShelf, recommendedShelf) + extraShelves
-            MediaSubTab.FOR_YOU -> listOfNotNull(subTabShelf(subTab, onSubTab), promptShelf, continueShelf) + readyShelves +
-                collectionsShelf + brandShelf + recommendedShelf + discoverShelves + newShelf + watchlistShelf + extraShelves
-            MediaSubTab.LIBRARY -> listOfNotNull(
-                subTabShelf(subTab, onSubTab),
-                promptShelf,
-                collectionsShelf.takeIf { activeCollection != null },
-                brandShelf.takeIf { activeBrand != null },
+            MediaSubTab.FOR_YOU -> listOfNotNull(viewShelf, promptShelf, continueShelf) + readyShelves +
+                recommendedShelf + discoverShelves + newShelf + watchlistShelf + extraShelves
+            MediaSubTab.LIBRARY -> listOfNotNull(viewShelf, promptShelf)
+            MediaSubTab.BROWSE -> listOfNotNull(viewShelf, promptShelf) + com.aeriotv.android.feature.movies.browseTvShelves(
+                isMovies, collections, brands, onCollection = { onCollection(it) }, onBrand = { onBrand(it) },
             )
         }.filter { it.items.isNotEmpty() },
-        showLibrary = subTab != MediaSubTab.FOR_YOU,
+        showLibrary = subTab == null || subTab == MediaSubTab.LIBRARY,
+        headerLead = if (subTab != null && pickLabel != null) ({
+            com.aeriotv.android.feature.movies.BrowseChip(pickLabel, gridItems.size, onClear = clearPick, isTv = true)
+        }) else null,
+        headerActions = {
+            if (subTab != null && (collections.isNotEmpty() || brands.isNotEmpty())) {
+                TvPill(
+                    com.aeriotv.android.feature.movies.BrowseModel.BROWSE_BY, selected = false,
+                    onClick = { browseGuard.arm(); browseByState.value = true },
+                    icon = com.aeriotv.android.feature.movies.BrowseIcon,
+                )
+            }
+        },
         headerTitle = when {
             activeCollection != null -> "${activeCollection.emoji} ${activeCollection.label}"
             activeBrand != null -> activeBrand.label
