@@ -42,6 +42,7 @@ import javax.inject.Singleton
 @Singleton
 class VodCatalogStore @Inject constructor(
     private val db: AerioDatabase,
+    private val collectionCache: CollectionCache,
 ) {
     private val dao = db.vodCatalogDao()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
@@ -595,7 +596,17 @@ class VodCatalogStore @Inject constructor(
         if (useTmdb) {
             val hidden = q.hiddenTitleKeys.asSequence()
                 .filter { it.startsWith(kindPrefix0) }.map { it.removePrefix(kindPrefix0) }.toHashSet()
-            return@withContext indexedCollection(q, strongRegex, hidden)
+            // A built collection is kept until the catalog changes (its size or newest row).
+            val key = collectionKey(q)
+            collectionCache.get(key)?.let { hit ->
+                val list = VodWindowList(this@VodCatalogStore, q.playlistKey, q.kind, hit.ids, hit.buckets)
+                loadWindow(list.ids, 0)
+                android.util.Log.d("VodCatalogStore", "collection from cache: ${hit.ids.size}")
+                return@withContext list
+            }
+            val list = indexedCollection(q, strongRegex, hidden)
+            collectionCache.put(key, CollectionCache.Built(list.ids, list.bucketsArray()))
+            return@withContext list
         }
         val args = ArrayList<Any?>()
         val where = StringBuilder("playlistKey = ? AND kind = ?")
@@ -673,6 +684,7 @@ class VodCatalogStore @Inject constructor(
             }
         }
         val byTmdb = matched.size
+        val tTmdb = android.os.SystemClock.elapsedRealtime() - started
         // Title words through the cleanTitle index, which holds only the cleaned titles (and the
         // row id), so SQLite never reads the rows themselves: each row also carries the title's
         // full details, and reading 130,000 of those took minutes on a TV.
@@ -693,8 +705,9 @@ class VodCatalogStore @Inject constructor(
             runCatching { run("INDEXED BY index_vod_title_playlistKey_kind_cleanTitle") }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; run("") }
         }
-        // Group words: the group is only in the rows, so this reads every one. The page asks
-        // without it first and adds it after.
+        val tTitle = android.os.SystemClock.elapsedRealtime() - started
+        // Group words: the group is only in the rows, so this reads every one. Only asked for
+        // when there are no TMDB tags.
         var byGroup = 0
         if (q.words && q.categoryWords.isNotEmpty()) {
             coroutineContext.ensureActive()
@@ -712,6 +725,7 @@ class VodCatalogStore @Inject constructor(
         // The matches can be thousands (a large library holds several copies of a title), more
         // than one query may bind, so their rows are read by primary key in chunks and sorted
         // here, in the same order orderSql gives.
+        val tGroup = android.os.SystemClock.elapsedRealtime() - started
         val rows = ArrayList<CollectionRow>(matched.size)
         for (chunk in matched.chunked(MAX_BIND)) {
             coroutineContext.ensureActive()
@@ -732,13 +746,29 @@ class VodCatalogStore @Inject constructor(
                 }
             }
         }
+        val tRows = android.os.SystemClock.elapsedRealtime() - started
         rows.sortWith(collectionOrder(q.sort))
         val ids = LongArray(rows.size) { rows[it].id }
         val buckets = CharArray(rows.size) { rows[it].bucket }
         val list = VodWindowList(this, q.playlistKey, q.kind, ids, buckets)
+        val tSort = android.os.SystemClock.elapsedRealtime() - started
         loadWindow(list.ids, 0)
+        android.util.Log.d("VodCatalogStore", "collection phases ms: tmdb=$tTmdb title=$tTitle group=$tGroup rows=$tRows sort=$tSort window=${android.os.SystemClock.elapsedRealtime() - started}")
         android.util.Log.d("VodCatalogStore", "collection built: ${ids.size} shown; found tmdb=$byTmdb title=$byTitle group=$byGroup (groups ${if (q.words) "read" else "skipped"}) in ${android.os.SystemClock.elapsedRealtime() - started} ms")
         return list
+    }
+
+    private fun collectionKey(q: CollectionQuery): String {
+        var size = 0L
+        var newest = 0L
+        db.openHelper.readableDatabase.query(
+            SimpleSQLiteQuery("SELECT COUNT(*), MAX(id) FROM vod_title WHERE playlistKey = ? AND kind = ?", arrayOf<Any?>(q.playlistKey, q.kind)),
+        ).use { c -> if (c.moveToFirst()) { size = c.getLong(0); newest = c.getLong(1) } }
+        return listOf(
+            q.playlistKey, q.kind, size, newest, q.sort.name, q.words,
+            q.tmdbIds.sorted().hashCode(), q.strongWords, q.categoryWords,
+            q.hiddenGroups.sorted().hashCode(), q.hiddenTitleKeys.sorted().hashCode(),
+        ).joinToString("|")
     }
 
     private class CollectionRow(
@@ -941,6 +971,9 @@ class VodWindowList internal constructor(
 
     /** First index whose rail bucket is [letter], or -1. No row reads. */
     fun indexOfLetter(letter: Char): Int = buckets.indexOf(letter)
+
+    /** The rail letters in order, for [CollectionCache]. */
+    internal fun bucketsArray(): CharArray = buckets
 
     /** Index of the title with MediaItem key [key], or -1. */
     fun indexOfKey(key: Any): Int = (key as? String)?.let { store.indexOfKey(this, it) } ?: -1
