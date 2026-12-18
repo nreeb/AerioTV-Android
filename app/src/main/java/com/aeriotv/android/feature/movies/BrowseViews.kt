@@ -1,5 +1,8 @@
 package com.aeriotv.android.feature.movies
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,6 +70,9 @@ fun BrowseTile(
     modifier: Modifier = Modifier,
     isTv: Boolean = false,
     width: Dp = 150.dp,
+    /** A collection's backdrop, or with [logo] a studio's or network's logo; null shows the color alone. */
+    art: String? = null,
+    logo: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -87,9 +93,27 @@ fun BrowseTile(
                 },
                 shape = shape,
             )
+            .clip(shape)
             .clickable(interactionSource = interaction, indication = if (isTv) null else androidx.compose.foundation.LocalIndication.current, onClick = onClick)
-            .padding(10.dp),
+            .semantics { contentDescription = title },
     ) {
+        if (art != null && !logo) {
+            coil3.compose.AsyncImage(
+                model = art, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            // Dark at the bottom so the name reads over any picture.
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.78f)))))
+        }
+        if (art != null && logo) {
+            // Logos come in every color; drawn in white they all read on the tile and match.
+            coil3.compose.AsyncImage(
+                model = art, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
+                modifier = Modifier.matchParentSize().padding(horizontal = if (isTv) 22.dp else 24.dp, vertical = if (isTv) 18.dp else 20.dp),
+            )
+        }
+        Box(Modifier.matchParentSize().padding(10.dp)) {
         if (tag != null) {
             Text(
                 tag, fontSize = if (isTv) 8.sp else 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFC24D),
@@ -101,10 +125,13 @@ fun BrowseTile(
         if (emoji != null) {
             Text(emoji, fontSize = if (isTv) 20.sp else 24.sp, modifier = Modifier.align(Alignment.TopEnd))
         }
-        Text(
-            title, fontSize = if (isTv) 12.sp else 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart),
-        )
+        if (!(art != null && logo)) {
+            Text(
+                title, fontSize = if (isTv) 12.sp else 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart),
+            )
+        }
+        }
     }
 }
 
@@ -122,7 +149,7 @@ fun browsePhoneRows(
             EdgeToEdgePillRow {
                 items(collections.size, key = { collections[it].id }) { i ->
                     val c = collections[i]
-                    BrowseTile(c.label, c.emoji, BrowseModel.THIS_SEASON.takeIf { BrowseModel.inSeason(c) }, false, { onCollection(c) })
+                    BrowseTile(c.label, c.emoji, BrowseModel.THIS_SEASON.takeIf { BrowseModel.inSeason(c) }, false, { onCollection(c) }, art = rememberCollectionArt(c))
                 }
             }
         }
@@ -132,7 +159,7 @@ fun browsePhoneRows(
             PageSectionTitle(BrowseModel.brandsTitle(isMovies))
             EdgeToEdgePillRow {
                 items(brands.size, key = { brands[it].label }) { i ->
-                    BrowseTile(brands[i].label, null, null, false, { onBrand(brands[i]) })
+                    BrowseTile(brands[i].label, null, null, false, { onBrand(brands[i]) }, art = rememberBrandArt(brands[i]), logo = true)
                 }
             }
         }
@@ -155,7 +182,7 @@ fun browseTvShelves(
         key = { it.id },
         cardWidth = 150.dp,
     ) { c, modifier ->
-        BrowseTile(c.label, c.emoji, BrowseModel.THIS_SEASON.takeIf { BrowseModel.inSeason(c) }, false, { onCollection(c) }, modifier, isTv = true)
+        BrowseTile(c.label, c.emoji, BrowseModel.THIS_SEASON.takeIf { BrowseModel.inSeason(c) }, false, { onCollection(c) }, modifier, isTv = true, art = rememberCollectionArt(c))
     }
     val brandsShelf = TvShelf(
         title = BrowseModel.brandsTitle(isMovies),
@@ -163,7 +190,7 @@ fun browseTvShelves(
         key = { it.label },
         cardWidth = 150.dp,
     ) { b, modifier ->
-        BrowseTile(b.label, null, null, false, { onBrand(b) }, modifier, isTv = true)
+        BrowseTile(b.label, null, null, false, { onBrand(b) }, modifier, isTv = true, art = rememberBrandArt(b), logo = true)
     }
     return (if (isMovies) listOf(collectionsShelf, brandsShelf) else listOf(brandsShelf, collectionsShelf))
         .filter { it.items.isNotEmpty() }

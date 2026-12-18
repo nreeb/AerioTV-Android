@@ -2986,6 +2986,10 @@ class OnDemandViewModel @Inject constructor(
      * provenance note uses it to pick between "add a key in Settings" and
      * "no matching title" when a title has no artwork (iOS tmdbSourceNote).
      */
+    /** Whether a TMDB key is set, kept current. */
+    fun tmdbKeySet(): kotlinx.coroutines.flow.Flow<Boolean> =
+        appPreferences.tmdbApiKey.map { it.isNotBlank() }.distinctUntilChanged()
+
     suspend fun isTmdbConfigured(): Boolean =
         appPreferences.programPostersTmdbEnabled.first() && appPreferences.tmdbApiKey.first().isNotBlank()
 

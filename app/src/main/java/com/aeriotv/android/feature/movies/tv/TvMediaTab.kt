@@ -87,6 +87,8 @@ internal fun TvMediaTab(
     onBrand: (Brand?) -> Unit = {},
     /** The selected collection's titles are still being found. */
     collectionLoading: Boolean = false,
+    /** A TMDB key is set, so the footer leaves out the line asking for one. */
+    tmdbKeySet: Boolean = true,
     /** The holiday in season, for its pill in the View row. */
     season: SeasonalCollection? = null,
     onSeason: (SeasonalCollection) -> Unit = {},
@@ -291,12 +293,24 @@ internal fun TvMediaTab(
     }
 
     val isMovies = kind == MediaKind.Movies
+    // While the holiday in season is the filter its chip in the views row is lit and clears
+    // it, and the header shows its name and count, so no second chip sits over the grid.
+    val seasonOn = season != null && activeCollection == season
+    val seasonFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     val viewShelf = subTab?.let {
-        subTabShelf(it, onSubTab, season, onSeason, seasonOn = season != null && activeCollection == season)
+        subTabShelf(it, onSubTab, season, onSeason, seasonOn = seasonOn, seasonFocus = seasonFocus)
     }
     val pickLabel = activeCollection?.label ?: activeBrand?.label
     // Counts picks made from the Browse tiles, so the page moves focus to the pick's chip.
     var browsePicks by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    // A holiday picked from its Browse tile: the remote goes to its lit chip in the views row.
+    androidx.compose.runtime.LaunchedEffect(browsePicks, seasonOn) {
+        if (browsePicks == 0 || !seasonOn) return@LaunchedEffect
+        repeat(60) {
+            androidx.compose.runtime.withFrameNanos { }
+            if (runCatching { seasonFocus.requestFocus() }.getOrNull() == true) return@LaunchedEffect
+        }
+    }
     val clearPick = { onCollection(null); onBrand(null) }
     val browseByState = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val browseGuard = com.aeriotv.android.core.tv.rememberTvMenuGuard()
@@ -330,10 +344,11 @@ internal fun TvMediaTab(
             )
         }.filter { it.items.isNotEmpty() },
         showLibrary = subTab == null || subTab == MediaSubTab.LIBRARY,
-        headerLead = if (subTab != null && pickLabel != null) ({
-            com.aeriotv.android.feature.movies.BrowseChip(pickLabel, gridItems.size, onClear = clearPick, isTv = true)
+        headerLead = if (subTab != null && pickLabel != null && !seasonOn) ({
+            // No count until the titles are in: "0" would read as none found.
+            com.aeriotv.android.feature.movies.BrowseChip(pickLabel, gridItems.size.takeUnless { collectionLoading }, onClear = clearPick, isTv = true)
         }) else null,
-        focusLeadOn = browsePicks.takeIf { it > 0 },
+        focusLeadOn = browsePicks.takeIf { it > 0 && !seasonOn },
         headerActions = {
             if (subTab != null && (collections.isNotEmpty() || brands.isNotEmpty())) {
                 TvPill(
@@ -404,6 +419,7 @@ internal fun TvMediaTab(
         pageId = pageId,
         // TMDB's terms ask for the logo and wording wherever their data and
         // images are shown; the posters in this grid are TMDB art.
-        footer = { com.aeriotv.android.ui.TmdbAttribution(long = true, isTv = true) },
+        // Under the titles only: not under a spinner or an empty page.
+        footer = if (gridItems.isEmpty()) null else ({ com.aeriotv.android.ui.TmdbAttribution(long = true, isTv = true, keyHint = !tmdbKeySet) }),
     )
 }

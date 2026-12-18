@@ -1405,7 +1405,8 @@ fun <T> TvMediaPage(
                                     .focusRequester(searchCircle)
                                     .onFocusChanged { if (it.isFocused) TvFocusTrace.focus("header:Search") },
                             )
-                            if (isSearching) {
+                            // Only with typed words: a collection or studio alone has its own chip with its x.
+                            if (isSearching && query.isNotBlank()) {
                                 TvActionCircle(
                                     icon = Icons.Filled.Close, contentDescription = "Clear search", onClick = onClearSearch,
                                     modifier = Modifier.onFocusChanged { if (it.isFocused) TvFocusTrace.focus("header:Clear") },
