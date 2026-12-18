@@ -275,6 +275,8 @@ class TvShelf<T>(
     val items: List<T>,
     val key: (T) -> Any,
     val cardWidth: Dp,
+    /** No title and tight padding: the View tabs, which are a control rather than a row of titles. */
+    val compact: Boolean = false,
     val card: @Composable (item: T, modifier: Modifier) -> Unit,
 )
 
@@ -2054,7 +2056,7 @@ private fun <T> TvShelfRow(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Text(
+        if (!shelf.compact) Text(
             shelf.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = TvPage.overscan + TvPage.contentInset, bottom = 4.dp),
@@ -2075,8 +2077,13 @@ private fun <T> TvShelfRow(
         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
         LazyRow(
             state = rowState,
-            horizontalArrangement = Arrangement.spacedBy(TvPage.columnSpacing),
-            contentPadding = PaddingValues(start = TvPage.overscan + TvPage.contentInset, end = TvPage.overscan + TvPage.heroInset, top = 6.dp, bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (shelf.compact) 4.dp else TvPage.columnSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+            contentPadding = PaddingValues(
+                start = TvPage.overscan + TvPage.contentInset - if (shelf.compact) 12.dp else 0.dp,
+                end = TvPage.overscan + TvPage.heroInset,
+                top = if (shelf.compact) 2.dp else 6.dp, bottom = if (shelf.compact) 2.dp else 6.dp,
+            ),
         ) {
             items(shelf.items.size, key = { shelf.key(shelf.items[it]) }) { i ->
                 val cardRequester = cardRequesters?.getOrPut("$shelfIndex|$i") { FocusRequester() }

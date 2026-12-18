@@ -1,12 +1,11 @@
 package com.aeriotv.android.feature.movies
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.seerr.SeerrRepository
-import com.aeriotv.android.ui.tv.TvPill
 import com.aeriotv.android.feature.movies.tv.TvShelf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -18,7 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 /** The views of the Movies and TV Shows tabs. */
 enum class MediaSubTab(val label: String) {
     FOR_YOU("For You"),
-    LIBRARY("Search and Library"),
+    LIBRARY("Library"),
     /** Collections, then studios or networks, as tiles (see BrowseModel). */
     BROWSE("Browse"),
 }
@@ -36,45 +35,34 @@ class MediaSubTabViewModel @Inject constructor(library: MediaServerLibrary, seer
 
 /**
  * The switcher on TV: a shelf, so D-pad focus and the return from a detail page work as for any
- * other row. The holiday in season ([season]) follows the views; pressing it opens that collection.
+ * other row, drawn compact (no title) as text tabs with the holiday shortcut at the end (see
+ * ViewTabs). Pressing the shortcut opens that collection in Library.
  */
 fun subTabShelf(
     selected: MediaSubTab,
     onSelect: (MediaSubTab) -> Unit,
     season: SeasonalCollection? = null,
-    seasonActive: Boolean = false,
     onSeason: (SeasonalCollection) -> Unit = {},
 ): TvShelf<ViewChoice> = TvShelf(
     title = "View",
     items = BrowseModel.viewChoices(season),
     key = { it.key },
-    cardWidth = 150.dp,
+    cardWidth = Dp.Unspecified,
+    compact = true,
 ) { choice, modifier ->
     when (choice) {
-        is ViewChoice.Tab -> TvPill(choice.tab.label, selected == choice.tab, onClick = { onSelect(choice.tab) }, modifier = modifier)
-        is ViewChoice.Season -> TvPill(
-            "${choice.collection.emoji} ${choice.collection.label}", seasonActive,
-            onClick = { onSeason(choice.collection) }, modifier = modifier,
-        )
+        is ViewChoice.Tab -> TvViewTab(choice.tab.label, selected == choice.tab, onClick = { onSelect(choice.tab) }, modifier = modifier)
+        is ViewChoice.Season -> TvSeasonChip(choice.collection, onClick = { onSeason(choice.collection) }, modifier = modifier)
     }
 }
 
-/** The switcher on phones, with the holiday in season after the views. */
+/** The switcher on phones, with the holiday shortcut after the views. */
 @Composable
 fun SubTabRow(
     selected: MediaSubTab,
     onSelect: (MediaSubTab) -> Unit,
     season: SeasonalCollection? = null,
-    seasonActive: Boolean = false,
     onSeason: (SeasonalCollection) -> Unit = {},
 ) {
-    EdgeToEdgePillRow {
-        items(MediaSubTab.entries.size, key = { MediaSubTab.entries[it].name }) { i ->
-            val tab = MediaSubTab.entries[i]
-            GenrePill(tab.label, selected == tab) { onSelect(tab) }
-        }
-        if (season != null) item(key = "season") {
-            GenrePill("${season.emoji} ${season.label}", seasonActive) { onSeason(season) }
-        }
-    }
+    PhoneViewTabs(selected, onSelect, season, onSeason)
 }

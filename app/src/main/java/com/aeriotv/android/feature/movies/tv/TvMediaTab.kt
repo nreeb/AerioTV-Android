@@ -291,7 +291,7 @@ internal fun TvMediaTab(
 
     val isMovies = kind == MediaKind.Movies
     val viewShelf = subTab?.let {
-        subTabShelf(it, onSubTab, season, season != null && activeCollection == season, onSeason)
+        subTabShelf(it, onSubTab, season, onSeason)
     }
     val pickLabel = activeCollection?.label ?: activeBrand?.label
     val clearPick = { onCollection(null); onBrand(null) }
