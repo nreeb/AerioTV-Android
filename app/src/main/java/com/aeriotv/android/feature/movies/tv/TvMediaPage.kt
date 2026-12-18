@@ -296,6 +296,11 @@ fun <T> TvMediaPage(
     headerCount: Int,
     /** In place of the header's title and count, such as the chip of a picked collection. */
     headerLead: (@Composable () -> Unit)? = null,
+    /**
+     * Changes when focus should move to [headerLead]: a Browse tile was picked, its shelf is gone,
+     * and the pick's chip is where the remote belongs (it otherwise fell to the top bar).
+     */
+    focusLeadOn: Any? = null,
     /** After Sort and Filter, such as "Browse by". */
     headerActions: @Composable () -> Unit = {},
     columns: Int,
@@ -958,6 +963,15 @@ fun <T> TvMediaPage(
     // MoviesView.swift:2452-2464): removing the field while it held focus
     // parked focus on the hero, whose scroll-to-top rule then fired.
     val searchCircle = remember { FocusRequester() }
+    val leadRequester = remember { FocusRequester() }
+    LaunchedEffect(focusLeadOn) {
+        if (focusLeadOn == null) return@LaunchedEffect
+        // The chip composes a few frames after the view switches to Library.
+        repeat(LEAD_FOCUS_FRAMES) {
+            withFrameNanos { }
+            if (runCatching { leadRequester.requestFocus() }.getOrNull() == true) return@LaunchedEffect
+        }
+    }
     val closeOrToggleSearch: () -> Unit = {
         if (searchActive) runCatching { searchCircle.requestFocus() }
         onSearchToggle()
@@ -1357,7 +1371,9 @@ fun <T> TvMediaPage(
                         .onFocusChanged { if (it.hasFocus) sendAnchor(TvPageAnchor.Header, "header") },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        if (headerLead != null) headerLead() else {
+                        if (headerLead != null) {
+                            Box(Modifier.focusRequester(leadRequester)) { headerLead() }
+                        } else {
                             Text(
                                 headerTitle, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
@@ -2531,3 +2547,6 @@ internal class TvPageGeometry(
 internal object TvNoBringIntoViewSpec : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
 }
+
+/** Frames to keep trying to focus the header chip after a Browse pick (about a second). */
+private const val LEAD_FOCUS_FRAMES = 60
