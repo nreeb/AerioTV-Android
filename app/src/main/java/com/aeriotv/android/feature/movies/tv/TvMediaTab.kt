@@ -120,6 +120,8 @@ internal fun TvMediaTab(
     onSubTab: (MediaSubTab) -> Unit = {},
     /** For You: what has arrived, shown right after Continue Watching. */
     readyShelves: List<TvShelf<*>> = emptyList(),
+    /** "Sign in to Plex", while this profile has not. */
+    promptShelf: TvShelf<*>? = null,
     /** For You: trending and the like, shown after Recommended. */
     discoverShelves: List<TvShelf<*>> = emptyList(),
     onRemoveProgress: (String) -> Unit,
@@ -289,11 +291,12 @@ internal fun TvMediaTab(
         heroPages = emptyList(),
         heroSectionTitle = null,
         shelves = when (subTab) {
-            null -> listOf(continueShelf, watchlistShelf, recommendedShelf, collectionsShelf, brandShelf) + extraShelves
-            MediaSubTab.FOR_YOU -> listOf(subTabShelf(subTab, onSubTab), continueShelf) + readyShelves +
+            null -> listOfNotNull(promptShelf, continueShelf, watchlistShelf, recommendedShelf, collectionsShelf, brandShelf) + extraShelves
+            MediaSubTab.FOR_YOU -> listOfNotNull(subTabShelf(subTab, onSubTab), promptShelf, continueShelf) + readyShelves +
                 recommendedShelf + discoverShelves + newShelf + watchlistShelf + collectionsShelf + brandShelf + extraShelves
             MediaSubTab.LIBRARY -> listOfNotNull(
                 subTabShelf(subTab, onSubTab),
+                promptShelf,
                 collectionsShelf.takeIf { activeCollection != null },
                 brandShelf.takeIf { activeBrand != null },
             )

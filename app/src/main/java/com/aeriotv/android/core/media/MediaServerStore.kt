@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.media
 
+import com.aeriotv.android.core.profiles.ProfileScope
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -76,6 +77,23 @@ class MediaServerStore @Inject constructor(
         .distinctUntilChanged()
 
     private fun now() = System.currentTimeMillis() / 1000
+
+    /** Whether the default profile, which sets the household up, is signed in. */
+    suspend fun defaultSignedIn(): Boolean =
+        context.mediaServerDataStore.data.first()[MediaScope.stringKey("plex_token", "")] != null
+
+    /** "Not Now" on the sign-in card, kept for each profile whether or not accounts are shared. */
+    val promptDismissed: Flow<Boolean> = combine(context.mediaServerDataStore.data, ProfileScope.token) { prefs, token ->
+        prefs[dismissedKey(token)] == true
+    }.distinctUntilChanged()
+
+    suspend fun dismissPrompt() {
+        val key = dismissedKey(ProfileScope.current())
+        context.mediaServerDataStore.edit { it[key] = true }
+    }
+
+    private fun dismissedKey(token: String) =
+        booleanPreferencesKey("plex_prompt_dismissed" + MediaScope.suffix(perProfile = true, token = token))
 
     /** Whether each non-default AerioTV profile signs in to Plex on its own. Off: all share one sign-in. */
     val perProfile: Flow<Boolean> = context.mediaServerDataStore.data.map { it[PER_PROFILE] == true }

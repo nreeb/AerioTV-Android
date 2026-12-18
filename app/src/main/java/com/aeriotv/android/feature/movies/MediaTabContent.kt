@@ -686,6 +686,12 @@ fun MediaTabContent(
         com.aeriotv.android.feature.mediaserver.Suggestions.alternate(recommended, recommendedOthers).distinctBy { it.key }
     }
 
+    // A household with Plex asks a profile that has not signed in, until it does or says not now.
+    val plexPrompt = com.aeriotv.android.feature.mediaserver.plexPromptViewModel()
+    val askForPlex by plexPrompt.show.collectAsStateWithLifecycle()
+    var signingIn by remember { mutableStateOf(false) }
+    if (signingIn) com.aeriotv.android.feature.mediaserver.PlexSignInDialog(onClose = { signingIn = false })
+
     val openItem: (MediaItem) -> Unit = { item ->
         item.movieUuid?.let { u -> viewModel.noteMovieTitle(u, item.title); onMovieClick(u) } ?: item.seriesId?.let(onSeriesClick)
         Unit
@@ -800,6 +806,11 @@ fun MediaTabContent(
     }
     if (isTv) {
         com.aeriotv.android.feature.movies.tv.TvMediaTab(
+            promptShelf = if (askForPlex) {
+                com.aeriotv.android.feature.mediaserver.plexSignInShelf({ signingIn = true }, plexPrompt::notNow)
+            } else {
+                null
+            },
             kind = kind, gridState = gridState, heroPages = heroPages, watchlistPages = watchlistPages,
             backdrops = backdrops, library = library, gridItems = gridItems, available = available,
             railIndexOf = libraryBuilt.indexOfLetter,
@@ -879,7 +890,14 @@ fun MediaTabContent(
     MediaPageScaffold(
         gridState = gridState,
         compact = compact,
-        top = subTab?.let { selected -> PageRow("subtabs") { SubTabRow(selected, selectSubTab) } },
+        top = if (subTab == null && !askForPlex) null else PageRow("subtabs") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                subTab?.let { SubTabRow(it, selectSubTab) }
+                if (askForPlex) {
+                    com.aeriotv.android.feature.mediaserver.PlexSignInCard({ signingIn = true }, plexPrompt::notNow)
+                }
+            }
+        },
         showLibrary = subTab != MediaSubTab.FOR_YOU,
         decks = if (subTab == MediaSubTab.LIBRARY) emptyList() else listOf(
             PageDeck("Continue Watching", heroPages, { it.key }, heroCard),
