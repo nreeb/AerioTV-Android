@@ -1104,11 +1104,20 @@ fun AerioTVNavHost(
                 // After a Dispatcharr handover: the onboarding Add Profiles step, so
                 // more users can be added (server list, search, QR import).
                 var addProfilesFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+                // Then the optional media server step, before Home.
+                var tvServerStepFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
                 val addPid = addProfilesFor
-                if (addPid != null) {
+                val tvServerPid = tvServerStepFor
+                if (tvServerPid != null) {
+                    com.aeriotv.android.feature.mediaserver.ServerSetupStepScreen(
+                        playlistId = tvServerPid,
+                        childOnly = false,
+                        onDone = { if (tvServerStepFor != null) { tvServerStepFor = null; toMain() } },
+                    )
+                } else if (addPid != null) {
                     com.aeriotv.android.feature.onboarding.AddProfilesStepScreen(
                         playlistId = addPid,
-                        onDone = { if (addProfilesFor != null) { addProfilesFor = null; toMain() } },
+                        onDone = { if (addProfilesFor != null) { tvServerStepFor = addProfilesFor; addProfilesFor = null } },
                         onboarding = true,
                     )
                 } else com.aeriotv.android.feature.devicesetup.TvSetupScreen(
@@ -1164,6 +1173,7 @@ fun AerioTVNavHost(
                 var roleStepFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
                 var childOnly by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                 var profileStepFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+                var serverStepFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
                 // Entered from a Welcome Drive restore: open straight on the
                 // sync step for the restored playlist; Back goes to MAIN.
                 val restorePid = androidx.compose.runtime.saveable.rememberSaveable {
@@ -1236,7 +1246,14 @@ fun AerioTVNavHost(
                     profileStepFor = null
                     toMain()
                 }
-                if (rolePid != null) {
+                val serverPid = serverStepFor
+                if (serverPid != null) {
+                    com.aeriotv.android.feature.mediaserver.ServerSetupStepScreen(
+                        playlistId = serverPid,
+                        childOnly = childOnly,
+                        onDone = { if (serverStepFor != null) { serverStepFor = null; toMain() } },
+                    )
+                } else if (rolePid != null) {
                     com.aeriotv.android.feature.onboarding.ProfileRoleStepScreen(
                         playlistId = rolePid,
                         onDone = { child ->
@@ -1253,8 +1270,9 @@ fun AerioTVNavHost(
                         playlistId = stepPid,
                         onDone = {
                             if (profileStepFor == null) return@AddProfilesStepScreen
+                            // The optional media server step comes before Home.
+                            serverStepFor = profileStepFor
                             profileStepFor = null
-                            toMain()
                         },
                         onSetUpTv = if (onboardingIsTv) null else ({ setUpTvOpen = true }),
                         onboarding = true,
