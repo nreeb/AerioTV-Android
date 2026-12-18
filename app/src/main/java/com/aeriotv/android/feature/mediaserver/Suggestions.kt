@@ -39,4 +39,39 @@ object Suggestions {
             override val size get() = library.size + others.size
             override fun get(index: Int): T = if (index < library.size) library[index] else others[index - library.size]
         }
+
+    /**
+     * [library] and [others] as one list in [order], both already sorted by it, without reading
+     * [library] through: each of [others] finds its place by binary search, so a 2,600-title
+     * windowed collection is read at about a dozen places per title added. Titles the request
+     * server adds (on Plex, or to request) then sit among the playlist's instead of after all
+     * of them, where nobody scrolled.
+     */
+    fun <T> merged(library: List<T>, others: List<T>, order: Comparator<in T>): List<T> {
+        if (others.isEmpty()) return library
+        if (library.isEmpty()) return others
+        // finalAt[k]: where others[k] lands; strictly increasing because both lists are sorted.
+        val finalAt = IntArray(others.size)
+        var low = 0
+        for (k in others.indices) {
+            var lo = low
+            var hi = library.size
+            while (lo < hi) {
+                val mid = (lo + hi) ushr 1
+                // Ties keep the library's title first.
+                if (order.compare(library[mid], others[k]) <= 0) lo = mid + 1 else hi = mid
+            }
+            low = lo
+            finalAt[k] = lo + k
+        }
+        return object : AbstractList<T>() {
+            override val size get() = library.size + others.size
+            override fun get(index: Int): T {
+                if (index !in 0 until size) throw IndexOutOfBoundsException("$index of $size")
+                val k = finalAt.binarySearch(index)
+                if (k >= 0) return others[k]
+                return library[index - (-k - 1)]
+            }
+        }
+    }
 }

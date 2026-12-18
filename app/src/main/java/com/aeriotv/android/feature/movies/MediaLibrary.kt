@@ -151,13 +151,17 @@ private fun bucketFor(sortKey: String): Char {
     return if (u in 'A'..'Z') u else '#'
 }
 
-fun List<MediaItem>.sortedBy(order: MediaSortOrder): List<MediaItem> = when (order) {
-    MediaSortOrder.TitleAZ -> sortedWith(compareBy({ it.sortKey }, { it.title }))
-    MediaSortOrder.TitleZA -> sortedWith(compareByDescending<MediaItem> { it.sortKey }.thenBy { it.title })
-    MediaSortOrder.YearNewest -> sortedWith(compareByDescending<MediaItem> { it.year ?: Int.MIN_VALUE }.thenBy { it.sortKey })
-    MediaSortOrder.YearOldest -> sortedWith(compareBy<MediaItem> { it.year ?: Int.MAX_VALUE }.thenBy { it.sortKey })
-    MediaSortOrder.RatingHighest -> sortedWith(compareByDescending<MediaItem> { it.ratingValue ?: -1.0 }.thenBy { it.sortKey })
-}
+fun List<MediaItem>.sortedBy(order: MediaSortOrder): List<MediaItem> = sortedWith(order.comparator)
+
+/** The order [sortedBy] gives, for merging into a list already in that order. */
+val MediaSortOrder.comparator: Comparator<MediaItem>
+    get() = when (this) {
+        MediaSortOrder.TitleAZ -> compareBy({ it.sortKey }, { it.title })
+        MediaSortOrder.TitleZA -> compareByDescending<MediaItem> { it.sortKey }.thenBy { it.title }
+        MediaSortOrder.YearNewest -> compareByDescending<MediaItem> { it.year ?: Int.MIN_VALUE }.thenBy { it.sortKey }
+        MediaSortOrder.YearOldest -> compareBy<MediaItem> { it.year ?: Int.MAX_VALUE }.thenBy { it.sortKey }
+        MediaSortOrder.RatingHighest -> compareByDescending<MediaItem> { it.ratingValue ?: -1.0 }.thenBy { it.sortKey }
+    }
 
 /** The rail letters: "#" then A to Z. */
 val railLetters: List<Char> = listOf('#') + ('A'..'Z')
