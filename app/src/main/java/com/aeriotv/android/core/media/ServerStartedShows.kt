@@ -16,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Episodes the media server says this account is part way through, for Continue Watching. A
+ * Episodes the media server says this account is part way through, or up next, for Continue Watching. A
  * server lists a show but not where you are in it, so this asks for it. With nothing signed in
  * there is no request.
  */
@@ -45,7 +45,8 @@ class ServerStartedShows @Inject constructor(
             val deck = session.onDeck() ?: return@runCatching
             _episodes.value = deck.mapNotNull { e ->
                 val show = e.showKey ?: return@mapNotNull null
-                if (e.viewOffsetMs <= 0L) return@mapNotNull null
+                // On Deck also holds the next unwatched episode of a show you are watching, at
+                // position 0, so the show stays on the row between episodes.
                 ServerStartedEpisode(
                     episodeKey = e.ratingKey, showKey = show, showTitle = e.showTitle ?: return@mapNotNull null,
                     showThumb = e.showThumb, season = e.season, episode = e.episode,
