@@ -167,6 +167,12 @@ class MediaServerLibrary @Inject constructor(
     }
 
     /** The server's copy of a playlist title, or null. One indexed read. */
+    /** Every playlist title of [kind] the server also has, in one read, for badging long lists. */
+    suspend fun linkedItemKeys(kind: String): Set<String> = withContext(Dispatchers.IO) {
+        val key = playlist.value?.takeIf { connected } ?: return@withContext emptySet()
+        dao.linkedItemKeys(key, kind).toHashSet()
+    }
+
     suspend fun ratingKeyFor(kind: String, itemKey: String): String? = withContext(Dispatchers.IO) {
         val key = playlist.value?.takeIf { connected } ?: return@withContext null
         dao.linkedRatingKey(key, kind, itemKey)

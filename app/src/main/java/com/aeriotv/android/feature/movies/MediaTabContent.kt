@@ -74,6 +74,8 @@ import com.aeriotv.android.feature.ondemand.OnDemandViewModel
 import com.aeriotv.android.feature.settings.SettingsViewModel
 import com.aeriotv.android.ui.adaptive.LocalTabBarBottomInset
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -365,23 +367,39 @@ fun MediaTabContent(
         }
     }
     // Build the holiday in season in the background while nothing is picked, so its pill or tile
-    // opens at once: a cold build takes about 12 s on a TV with 130,000 movies, and the result
-    // is kept (memory and disk) until the catalog changes.
-    // Kept-alive tabs stay composed while hidden (Live TV, a playing channel), so this waits for
-    // the Movies tab to be on screen and stops the moment it is not: never alongside playback.
-    LaunchedEffect(kind, collection == null, sortOrder, hiddenGroups, hiddenTitles, state.totalCount > 0, tabIsActive) {
-        if (!tabIsActive || kind != MediaKind.Movies || collection != null || state.totalCount == 0) return@LaunchedEffect
+    // opens at once: a cold build takes about 6 s on a TV with 130,000 movies, and the result is
+    // kept (memory and disk) until the catalog changes. Any screen may be showing, but never
+    // alongside playback: it waits while a player exists and stops within half a second when one
+    // starts, then tries again once playback ends.
+    LaunchedEffect(kind, collection == null, sortOrder, hiddenGroups, hiddenTitles, state.totalCount > 0) {
+        if (kind != MediaKind.Movies || collection != null || state.totalCount == 0) return@LaunchedEffect
         val month = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
         val season = SeasonalCollection.orderedFor(month).firstOrNull { month in it.months } ?: return@LaunchedEffect
+        val playing = { com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive }
         kotlinx.coroutines.delay(5_000)
-        try {
-            val ids = viewModel.collectionTmdbIds(season)
-            viewModel.buildCollection(season, sortOrder, hiddenGroups, ids, words = ids.isEmpty())
-            android.util.Log.d("MediaTabContent", "warmed ${season.id}")
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            android.util.Log.d("MediaTabContent", "warm-up of ${season.id} stopped: left the tab")
-            throw e
+        while (true) {
+            while (playing()) kotlinx.coroutines.delay(2_000)
+            val done = kotlinx.coroutines.coroutineScope {
+                val build = async {
+                    val ids = viewModel.collectionTmdbIds(season)
+                    viewModel.buildCollection(season, sortOrder, hiddenGroups, ids, words = ids.isEmpty())
+                }
+                val watch = launch {
+                    while (true) { kotlinx.coroutines.delay(500); if (playing()) build.cancel() }
+                }
+                try {
+                    build.await(); true
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    if (!kotlinx.coroutines.currentCoroutineContext().isActive) throw e
+                    android.util.Log.d("MediaTabContent", "warm-up of ${season.id} paused: playback started")
+                    false
+                } finally {
+                    watch.cancel()
+                }
+            }
+            if (done) break
         }
+        android.util.Log.d("MediaTabContent", "warmed ${season.id}")
     }
     val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
     // A studio (movies) or network (shows) filter, from the request server.

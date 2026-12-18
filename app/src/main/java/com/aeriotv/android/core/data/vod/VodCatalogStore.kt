@@ -689,8 +689,16 @@ class VodCatalogStore @Inject constructor(
         // row id), so SQLite never reads the rows themselves: each row also carries the title's
         // full details, and reading 130,000 of those took minutes on a TV.
         var byTitle = 0
-        if (strongRegex != null && q.strongWords.isNotEmpty()) {
+        // The title match is the slow step (4 to 5 s on a TV with 130,000 movies) and depends only
+        // on the catalog and the words, so it is kept on its own: a rebuild for a few more tagged
+        // titles then skips it.
+        val titleKey = "title|" + catalogStamp(q) + "|" + q.strongWords.joinToString(",")
+        val titleHit = if (strongRegex != null && q.strongWords.isNotEmpty()) collectionCache.get(titleKey) else null
+        if (titleHit != null) {
+            titleHit.ids.forEach { if (matched.add(it)) byTitle++ }
+        } else if (strongRegex != null && q.strongWords.isNotEmpty()) {
             coroutineContext.ensureActive()
+            val found = ArrayList<Long>()
             val likes = q.strongWords.joinToString(" OR ") { "cleanTitle LIKE ? ESCAPE '\\'" }
             val args = arrayOf<Any?>(q.playlistKey, q.kind, *q.strongWords.map { "%" + escapeLike(it) + "%" }.toTypedArray())
             suspend fun run(hint: String) = db.query(SimpleSQLiteQuery(
@@ -699,11 +707,13 @@ class VodCatalogStore @Inject constructor(
                 var scanned = 0
                 while (c.moveToNext()) {
                     if (++scanned and 255 == 0) coroutineContext.ensureActive()
-                    if (strongRegex.containsMatchIn(c.getString(1) ?: "") && matched.add(c.getLong(0))) byTitle++
+                    if (strongRegex.containsMatchIn(c.getString(1) ?: "")) found += c.getLong(0)
                 }
             }
             runCatching { run("INDEXED BY index_vod_title_playlistKey_kind_cleanTitle") }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; run("") }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; found.clear(); run("") }
+            found.forEach { if (matched.add(it)) byTitle++ }
+            collectionCache.put(titleKey, CollectionCache.Built(found.toLongArray(), CharArray(found.size)))
         }
         val tTitle = android.os.SystemClock.elapsedRealtime() - started
         // Group words: the group is only in the rows, so this reads every one. Only asked for
@@ -754,18 +764,23 @@ class VodCatalogStore @Inject constructor(
         val tSort = android.os.SystemClock.elapsedRealtime() - started
         loadWindow(list.ids, 0)
         android.util.Log.d("VodCatalogStore", "collection phases ms: tmdb=$tTmdb title=$tTitle group=$tGroup rows=$tRows sort=$tSort window=${android.os.SystemClock.elapsedRealtime() - started}")
-        android.util.Log.d("VodCatalogStore", "collection built: ${ids.size} shown; found tmdb=$byTmdb title=$byTitle group=$byGroup (groups ${if (q.words) "read" else "skipped"}) in ${android.os.SystemClock.elapsedRealtime() - started} ms")
+        android.util.Log.d("VodCatalogStore", "collection built: ${ids.size} shown; found tmdb=$byTmdb title=$byTitle${if (titleHit != null) " (cached)" else ""} group=$byGroup (groups ${if (q.words) "read" else "skipped"}) in ${android.os.SystemClock.elapsedRealtime() - started} ms")
         return list
     }
 
-    private fun collectionKey(q: CollectionQuery): String {
+    /** The catalog's playlist, kind, size and newest row: any import changes it. */
+    private fun catalogStamp(q: CollectionQuery): String {
         var size = 0L
         var newest = 0L
         db.openHelper.readableDatabase.query(
             SimpleSQLiteQuery("SELECT COUNT(*), MAX(id) FROM vod_title WHERE playlistKey = ? AND kind = ?", arrayOf<Any?>(q.playlistKey, q.kind)),
         ).use { c -> if (c.moveToFirst()) { size = c.getLong(0); newest = c.getLong(1) } }
+        return listOf(q.playlistKey, q.kind, size, newest).joinToString("|")
+    }
+
+    private fun collectionKey(q: CollectionQuery): String {
         return listOf(
-            q.playlistKey, q.kind, size, newest, q.sort.name, q.words,
+            catalogStamp(q), q.sort.name, q.words,
             q.tmdbIds.sorted().hashCode(), q.strongWords, q.categoryWords,
             q.hiddenGroups.sorted().hashCode(), q.hiddenTitleKeys.sorted().hashCode(),
         ).joinToString("|")
