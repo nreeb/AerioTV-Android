@@ -568,6 +568,7 @@ class OnDemandViewModel @Inject constructor(
         sort: com.aeriotv.android.feature.movies.MediaSortOrder,
         hiddenGroups: Set<String>,
         tmdbIds: Set<String> = emptySet(),
+        words: Boolean = true,
     ): MediaLibrary {
         val key = movieCatalogKey.value ?: return MediaLibrary()
         val list = catalogStore.buildCollection(
@@ -575,7 +576,7 @@ class OnDemandViewModel @Inject constructor(
                 playlistKey = key, kind = VodCatalogStore.KIND_MOVIE,
                 titleWords = collection.titleWords, categoryWords = collection.categoryWords,
                 hiddenGroups = hiddenGroups, hiddenTitleKeys = hiddenTitles.value, sort = sort,
-                tmdbIds = tmdbIds, strongWords = collection.strongWords,
+                tmdbIds = tmdbIds, strongWords = collection.strongWords, words = words,
             ),
         )
         val letters = withContext(Dispatchers.Default) { list.letters }

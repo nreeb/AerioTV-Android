@@ -358,6 +358,11 @@ fun MediaTabContent(
         var built: Pair<Int, Set<String>>? = null
         while (true) {
             val now = inputs.first { it != built }
+            // The tagged titles come straight from the index; the ones found only by group or
+            // title words take a read of every row, so they join when that is done.
+            if (ids.isNotEmpty() || now.second.isNotEmpty()) {
+                collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + now.second, words = false)
+            }
             collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + now.second)
             built = now
         }
