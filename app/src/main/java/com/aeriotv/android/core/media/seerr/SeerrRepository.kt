@@ -92,7 +92,8 @@ class SeerrRepository @Inject constructor(
     }
 
     /** The last list read, however old. Never calls the server. */
-    fun cached(list: SeerrList): SeerrPage? = synchronized(cache) { cache[list]?.page }
+    fun cached(list: SeerrList): SeerrPage? =
+        if (com.aeriotv.android.core.profiles.ProfileRoles.isChild()) null else synchronized(cache) { cache[list]?.page }
 
     suspend fun list(list: SeerrList): SeerrPage? {
         synchronized(cache) { cache[list] }
@@ -142,7 +143,7 @@ class SeerrRepository @Inject constructor(
      * [call] returns null to say it did not work.
      */
     private suspend fun <T> signedIn(call: suspend (SeerrClient, String) -> T?): T? {
-        val setup = store.setup.first() ?: return null
+        val setup = store.available.first() ?: return null
         val client = SeerrClient(transport, addressFor(setup))
         val session = setup.session
         if (session != null) {
