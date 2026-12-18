@@ -39,7 +39,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # The runner keeps ~/.gradle between runs, so GitHub's cache is not needed.
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleGithubDebug
       - uses: actions/upload-artifact@v4
@@ -69,11 +72,9 @@ jobs:
           mkdir -p out/tv
           adb exec-out screencap -p > out/tv/failure.png || true
           adb logcat -d > out/tv/failure-logcat.txt || true
-      - name: Shut down emulator
+      - name: Shut down emulator and clean up
         if: always()
-        run: |
-          adb emu kill || true
-          for _ in $(seq 1 30); do adb devices | grep -q emulator || break; sleep 2; done
+        run: bash .github/scripts/emulator-cleanup.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -104,11 +105,9 @@ jobs:
           mkdir -p out/phone
           adb exec-out screencap -p > out/phone/failure.png || true
           adb logcat -d > out/phone/failure-logcat.txt || true
-      - name: Shut down emulator
+      - name: Shut down emulator and clean up
         if: always()
-        run: |
-          adb emu kill || true
-          for _ in $(seq 1 30); do adb devices | grep -q emulator || break; sleep 2; done
+        run: bash .github/scripts/emulator-cleanup.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

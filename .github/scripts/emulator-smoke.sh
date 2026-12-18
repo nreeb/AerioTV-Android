@@ -15,6 +15,8 @@ sleep 3
 echo "Booting $avd"
 DISPLAY=:99 nohup emulator -avd "$avd" -gpu swiftshader -no-audio -no-boot-anim -no-snapshot-save \
   > "$out/emulator.log" 2>&1 &
+# The shutdown step kills this process if adb emu kill does not stop it.
+echo $! > "$RUNNER_TEMP/emulator.pid"
 
 timeout 120 adb wait-for-device
 booted=""
@@ -33,20 +35,48 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 done
 adb shell input keyevent 82 || true  # wakes and unlocks the screen
 
+# With software drawing the system is still busy for a while after boot_completed and can
+# show "System UI isn't responding". Wait for the home screen to take focus, then clear
+# any system dialog, so the check below sees AerioTV and not the system catching up.
+focus() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
+for _ in $(seq 1 60); do
+  f=$(focus)
+  case "$f" in *null*|"") sleep 3 ;; *"Not Responding"*|*"isn't responding"*) adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 3 ;; *) break ;; esac
+done
+sleep 15
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+
+# Start from a fresh install every time, as on first run.
+adb uninstall "$pkg" >/dev/null 2>&1 || true
 echo "Installing $(basename "$apk")"
-adb install -r -g "$apk"
+adb install -g "$apk"
 adb logcat -c
 
 echo "Launching with $category"
 adb shell monkey -p "$pkg" -c "android.intent.category.$category" 1 >/dev/null
-sleep 30
+
+# Up to 90 s for AerioTV to be the app in front; a system dialog in the way is closed.
+front=""
+for _ in $(seq 1 30); do
+  f=$(focus)
+  case "$f" in
+    *"$pkg"*) front=1; break ;;
+    *"Not Responding"*|*"isn't responding"*) adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 ;;
+  esac
+  sleep 3
+done
+sleep 10  # let the first screen finish drawing
 
 adb exec-out screencap -p > "$out/launch.png"
 adb logcat -d > "$out/logcat.txt"
 
 status=0
+if [ -z "$front" ] || ! focus | grep -q "$pkg"; then
+  echo "::error::AerioTV is not the app in front on $avd ($(focus))"
+  status=1
+fi
 if ! adb shell pidof "$pkg" >/dev/null 2>&1; then
-  echo "::error::AerioTV is not running 30 s after launch on $avd"
+  echo "::error::AerioTV is not running after launch on $avd"
   status=1
 fi
 if grep -E "FATAL EXCEPTION|ANR in $pkg" -A 25 "$out/logcat.txt" | grep -q "$pkg"; then
