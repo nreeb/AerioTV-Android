@@ -25,17 +25,30 @@ class LibraryBadgesViewModel @Inject constructor(private val library: MediaServe
     /** Moves when what the media server or playlist has was matched again. */
     val revision = library.revision
 
-    suspend fun badged(items: List<MediaItem>): List<MediaItem> = items.map { item ->
+    /**
+     * [items] with badges, read lazily: the server's links are fetched once, and each card is
+     * badged when the grid asks for it, so a 2,600-title collection is never walked up front
+     * (doing so read every row first and the badges came seconds after the posters).
+     */
+    suspend fun badged(items: List<MediaItem>): List<MediaItem> {
+        val linkedMovies = library.linkedItemKeys("m")
+        val linkedSeries = library.linkedItemKeys("s")
+        return object : AbstractList<MediaItem>() {
+            override val size get() = items.size
+            override fun get(index: Int): MediaItem = badge(items[index], linkedMovies, linkedSeries)
+        }
+    }
+
+    private fun badge(item: MediaItem, linkedMovies: Set<String>, linkedSeries: Set<String>): MediaItem {
         // A request card already says where it stands.
-        if (item.note != null) return@map item
+        if (item.note != null) return item
         val series = item.seriesId
         val movie = item.movieUuid
         val serverOnly = movie?.let { ServerKeys.movieRatingKey(it) != null }
             ?: series?.let { ServerKeys.seriesRatingKey(it) != null }
-            ?: return@map item
-        val linked = !serverOnly &&
-            library.ratingKeyFor(if (movie != null) "m" else "s", movie ?: series.toString()) != null
-        item.copy(badge = LibraryBadges.badge(serverOnly, linked))
+            ?: return item
+        val linked = !serverOnly && if (movie != null) movie in linkedMovies else series.toString() in linkedSeries
+        return item.copy(badge = LibraryBadges.badge(serverOnly, linked))
     }
 }
 
@@ -54,6 +67,6 @@ fun rememberLibraryBadged(
         value = items
         if (wanted) value = viewModel.badged(items)
     }
-    // Never a stale list: the badged one is shown only once it matches [items].
-    return if (wanted && badged.size == items.size && badged.indices.all { badged[it].key == items[it].key }) badged else items
+    // Never a stale list: the badged one wraps [items] itself, so it is shown only for that list.
+    return if (wanted && badged.size == items.size && badged !== items) badged else items
 }

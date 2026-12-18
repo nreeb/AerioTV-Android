@@ -36,6 +36,9 @@ interface MediaServerDao {
     @Query("SELECT ratingKey FROM media_server_link WHERE playlistKey = :playlistKey AND kind = :kind AND itemKey = :itemKey")
     suspend fun linkedRatingKey(playlistKey: String, kind: String, itemKey: String): String?
 
+    @Query("SELECT itemKey FROM media_server_link WHERE playlistKey = :playlistKey AND kind = :kind")
+    suspend fun linkedItemKeys(playlistKey: String, kind: String): List<String>
+
     @Query("DELETE FROM media_server_link WHERE playlistKey = :playlistKey AND kind = :kind")
     suspend fun deleteLinks(playlistKey: String, kind: String)
 
