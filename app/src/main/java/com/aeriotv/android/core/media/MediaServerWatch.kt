@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.aeriotv.android.core.media.server.MediaServerSession
 
 /**
  * Keeps the media server's watch state in step with what is played here. A server title's state
@@ -99,7 +100,7 @@ class MediaServerWatch @Inject constructor(
                 if (!repository.store.reportsPlaylistWatch()) return@launch
                 val show = library.resolveCopy("s", seriesId, tmdbId?.toIntOrNull()) ?: return@launch
                 val session = repository.session() ?: return@launch
-                val theirs = session.client.episodes(session.link, session.token, show) ?: return@launch
+                val theirs = session.episodes(show) ?: return@launch
                 val byNumber = theirs.groupBy { it.season to it.episode }
                 val read = HashMap<String, ServerMarks.Server>()
                 refs.forEach { ref ->
@@ -125,7 +126,7 @@ class MediaServerWatch @Inject constructor(
                 val key = library.resolveCopy("m", videoId, tmdbId?.toIntOrNull()) ?: return@launch
                 // Live when the server answers, else what the last sync read.
                 val session = repository.session()
-                val live = session?.client?.item(session.link, session.token, key)
+                val live = session?.item(key)
                 val item = live?.let { ServerMarks.Server(it.viewOffsetMs, it.durationMs, it.viewCount, it.lastViewedAt) }
                     ?: dao.item(key)?.let { ServerMarks.Server(it.viewOffsetMs, it.durationMs, it.viewCount, it.lastViewedAt) }
                     ?: return@launch
@@ -241,13 +242,12 @@ class MediaServerWatch @Inject constructor(
         }
     }
 
-    private suspend fun deliver(session: PlexSession, report: PendingReports.Report, state: String): Boolean = runCatching {
+    private suspend fun deliver(session: MediaServerSession, report: PendingReports.Report, state: String): Boolean = runCatching {
         val watched = report.watched
         if (watched != null) {
-            session.client.markWatched(session.link, session.token, report.ratingKey, watched)
+            session.markWatched(report.ratingKey, watched)
         } else {
-            session.client.timeline(
-                session.link, session.token, report.ratingKey, state, report.positionMs, report.durationMs,
+            session.timeline(report.ratingKey, state, report.positionMs, report.durationMs,
             )
         }
     }.getOrDefault(false)
@@ -257,13 +257,13 @@ class MediaServerWatch @Inject constructor(
         val held = repository.store.pendingReports()
         if (held.isEmpty()) return
         val session = runCatching { repository.session() }.getOrNull() ?: return
-        val serverId = session.setup.server?.id ?: return
+        val serverId = session.serverId
         for (report in held) {
             val now = System.currentTimeMillis()
             val done = if (report.serverId != serverId || PendingReports.isStale(report, 0, now)) {
                 true
             } else {
-                val item = runCatching { session.client.item(session.link, session.token, report.ratingKey) }.getOrNull()
+                val item = runCatching { session.item(report.ratingKey) }.getOrNull()
                     ?: continue
                 PendingReports.isStale(report, item.lastViewedAt, now) || deliver(session, report, "stopped")
             }
@@ -290,7 +290,7 @@ class MediaServerWatch @Inject constructor(
             }
             val show = library.ratingKeyFor("s", seriesId) ?: return null.also { unknown.add(videoId) }
             val session = repository.session() ?: return null
-            val episodes = session.client.episodes(session.link, session.token, show) ?: return null
+            val episodes = session.episodes(show) ?: return null
             val match = episodes.singleOrNull { it.season == season && it.episode == episode }
                 ?: return null.also { unknown.add(videoId) }
             ratingKey = match.ratingKey

@@ -358,6 +358,8 @@ fun <T> TvMediaPage(
      *  so the row's measured height carries it and every rest top below the
      *  hero shifts down by itself: no scroll target needs a new constant. */
     heroSectionTitle: String? = null,
+    /** False draws the hero and shelves alone, with no library header, pills or grid. */
+    showLibrary: Boolean = true,
     /** Full-width content appended as the LAST row of the grid (the TMDB
      *  attribution on the pages that render TMDB art and metadata). It carries
      *  no focusable and is placed after the cells, so it reports no leading
@@ -376,7 +378,8 @@ fun <T> TvMediaPage(
     // (search extras), (pills).
     val headerIndex = 1 + (if (hasHero) 1 else 0) + visibleShelves.size
     val pillRow = !isSearching && pills.isNotEmpty()
-    val leadingCount = headerIndex + 1 + (if (isSearching) searchExtras.size else 0) + (if (pillRow) 1 else 0)
+    val leadingCount = if (!showLibrary) headerIndex else
+        headerIndex + 1 + (if (isSearching) searchExtras.size else 0) + (if (pillRow) 1 else 0)
 
     /** Does anything inside this page's root Box hold focus? Read by the Back
      *  ladder and by the focus watchdog below. */
@@ -492,15 +495,17 @@ fun <T> TvMediaPage(
     val shelfUpGapPx = with(density) { 86.dp.roundToPx() }
     val edgeMarginPx = with(density) { 100.dp.roundToPx() }
     /** Emission order of the full-span rows (must match the grid below exactly). */
-    val leadingKeys: List<Any> = remember(hasHero, visibleShelves.map { it.title }, isSearching, searchExtras.size, pillRow, gridItems.isEmpty()) {
+    val leadingKeys: List<Any> = remember(hasHero, visibleShelves.map { it.title }, isSearching, searchExtras.size, pillRow, gridItems.isEmpty(), showLibrary) {
         buildList {
             add("catcher")
             if (hasHero) add("hero")
             visibleShelves.forEach { add("shelf:" + it.title) }
-            add("header")
-            if (isSearching) repeat(searchExtras.size) { add("extra:$it") }
-            if (pillRow) add("pills")
-            if (gridItems.isEmpty()) add("empty")
+            if (showLibrary) {
+                add("header")
+                if (isSearching) repeat(searchExtras.size) { add("extra:$it") }
+                if (pillRow) add("pills")
+                if (gridItems.isEmpty()) add("empty")
+            }
         }
     }
     /** Design-height fallbacks for leading rows that can be INSERTED while the
@@ -1337,7 +1342,7 @@ fun <T> TvMediaPage(
                     )
                 }
             }
-            fullSpan("header", onMeasured = recordLeadingHeight) {
+            if (showLibrary) fullSpan("header", onMeasured = recordLeadingHeight) {
                 Column(
                     modifier = Modifier
                         // No hero and no shelves: the header is the first row.
@@ -1432,14 +1437,14 @@ fun <T> TvMediaPage(
                     }
                 }
             }
-            if (isSearching) {
+            if (isSearching && showLibrary) {
                 searchExtras.forEachIndexed { i, extra ->
                     fullSpan("extra:$i", onMeasured = recordLeadingHeight) {
                         Box(modifier = Modifier.padding(start = TvPage.overscan + TvPage.contentInset, top = 6.dp)) { extra() }
                     }
                 }
             }
-            if (pillRow) {
+            if (pillRow && showLibrary) {
                 fullSpan("pills", onMeasured = recordLeadingHeight) {
                     // Its own HORIZONTAL spec: inheriting the page's vertical
                     // one made an off-screen pill unreachable (report C 4.3).
@@ -1481,12 +1486,13 @@ fun <T> TvMediaPage(
                     }
                 }
             }
-            if (gridItems.isEmpty()) {
+            if (gridItems.isEmpty() && showLibrary) {
                 fullSpan("empty", onMeasured = recordLeadingHeight) {
                     Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) { emptyContent() }
                 }
             }
-            itemsIndexed(items = gridItems, key = { _, it -> gridKey(it) }) { index, item ->
+            // For You is shelves only; the full list belongs to the Library view.
+            itemsIndexed(items = if (showLibrary) gridItems else emptyList(), key = { _, it -> gridKey(it) }) { index, item ->
                 val k = gridKey(item)
                 val requester = remember(k) { cellRequesters.getOrPut(k) { FocusRequester() } }
                 val cellModifier = Modifier

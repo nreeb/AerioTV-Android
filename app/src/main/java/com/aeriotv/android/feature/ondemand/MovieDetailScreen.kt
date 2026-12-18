@@ -1,9 +1,13 @@
 package com.aeriotv.android.feature.ondemand
 
-import com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute
-import com.aeriotv.android.feature.mediaserver.PlexRoutes
+import com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute
+import com.aeriotv.android.feature.mediaserver.ServerRoutes
 import com.aeriotv.android.feature.mediaserver.RequestCopy
+import com.aeriotv.android.feature.mediaserver.PlayFrom
+import com.aeriotv.android.feature.mediaserver.PlayFromRow
+import com.aeriotv.android.feature.mediaserver.PlayLabels
 import com.aeriotv.android.feature.mediaserver.ServerCopy
+import com.aeriotv.android.feature.mediaserver.rememberServerCopy
 import com.aeriotv.android.ui.scale.subtext
 import com.aeriotv.android.ui.theme.textAccent
 import android.content.Intent
@@ -128,7 +132,7 @@ fun MovieDetailScreen(
     viewModel: OnDemandViewModel = hiltViewModel(),
     watchVm: WatchProgressViewModel = hiltViewModel(),
     watchlistVm: com.aeriotv.android.feature.movies.WatchlistViewModel = hiltViewModel(),
-    plexContinue: com.aeriotv.android.feature.mediaserver.PlexContinueViewModel = hiltViewModel(),
+    plexContinue: com.aeriotv.android.feature.mediaserver.ServerContinueViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movie = viewModel.movieByUuid(movieUuid)
@@ -390,7 +394,9 @@ fun MovieDetailScreen(
                             plot = heroPlot,
                         ) {
                             TvHeroActionButton(
-                                title = if (hasResume) "Resume" else "Play",
+                                title = PlayLabels.playlist(
+                                    if (hasResume) "Resume" else "Play",
+                                ),
                                 icon = Icons.Filled.PlayArrow,
                                 primary = true,
                                 modifier = Modifier
@@ -404,6 +410,15 @@ fun MovieDetailScreen(
                                     },
                                 onClick = { onPlay(false) },
                             )
+                            ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
+                                val open = LocalOpenServerRoute.current
+                                TvHeroActionButton(
+                                    title = PlayLabels.server(resuming = false),
+                                    icon = Icons.Filled.PlayArrow,
+                                    primary = true,
+                                    onClick = { open(ServerRoutes.play(ratingKey)) },
+                                )
+                            }
                             if (hasResume) {
                                 TvHeroActionButton(
                                     title = "Play from Beginning",
@@ -422,16 +437,8 @@ fun MovieDetailScreen(
                                     },
                                 )
                             }
-                            ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
-                                val open = LocalOpenPlexRoute.current
-                                TvHeroActionButton(
-                                    title = "Play from Plex",
-                                    icon = Icons.Filled.PlayArrow,
-                                    onClick = { open(PlexRoutes.play(ratingKey)) },
-                                )
-                            }
-                            RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
-                                val open = LocalOpenPlexRoute.current
+                            RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route, _ ->
+                                val open = LocalOpenServerRoute.current
                                 TvHeroActionButton(title = label, icon = Icons.Filled.Add, onClick = { open(route) })
                             }
                             if (versionOptions.size > 1) {
@@ -480,27 +487,32 @@ fun MovieDetailScreen(
                             tmdbDetails = tmdb,
                             tmdbBackdropUrl = tmdbHeroArt,
                             tmdbPosterArt = tmdbPosterArt,
-                            hasResume = hasResume,
                             isTv = false,
-                            onPlay = { onPlay(false) },
                         )
                     }
                 }
                 if (!isTv) {
                 item {
-                    ServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId) { ratingKey ->
-                        val open = LocalOpenPlexRoute.current
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { open(PlexRoutes.play(ratingKey)) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        ) { Text("Play from Plex") }
-                    }
-                    RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route ->
-                        val open = LocalOpenPlexRoute.current
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = { open(route) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        ) { Text(label) }
+                    val serverKey = rememberServerCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId)
+                    val openServer = LocalOpenServerRoute.current
+                    PlayFromRow(
+                        playlist = PlayFrom(PlayLabels.playlist(if (hasResume) "Resume" else "Play")) { onPlay(false) },
+                        server = serverKey?.let { key -> PlayFrom(PlayLabels.server(resuming = false)) { openServer(ServerRoutes.play(key)) } },
+                    )
+                    RequestCopy("m", movie.uuid, info?.tmdbId ?: movie.tmdbId, movie.displayName, movie.year) { label, route, isStatus ->
+                        val open = LocalOpenServerRoute.current
+                        if (isStatus) {
+                            Text(
+                                label,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        } else {
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = { open(route) },
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            ) { Text(label) }
+                        }
                     }
                 }
                 item {
@@ -725,10 +737,7 @@ private fun HeroSection(
     tmdbBackdropUrl: String? = null,
     /** TMDB poster (matched record, then the art cache); wins over the server's. */
     tmdbPosterArt: String? = null,
-    hasResume: Boolean,
     isTv: Boolean,
-    onPlay: () -> Unit,
-    onPlayFocused: () -> Unit = {},
 ) {
     val heroUrl = tmdbBackdropUrl ?: info?.backdropUrl ?: movie.logo?.url ?: tmdbPosterUrl
     val posterUrl = tmdbPosterArt ?: movie.logo?.url ?: info?.posterUrl ?: tmdbPosterUrl
@@ -856,19 +865,6 @@ private fun HeroSection(
                     typeLabel = "MOVIE",
                 )
                 Spacer(Modifier.height(10.dp))
-                PlayCta(
-                    hasResume = hasResume,
-                    onClick = onPlay,
-                    // Coming back UP the page, focus stopping on Play is not
-                    // enough: bring-into-view scrolls only far enough to show
-                    // the CTA, which sits low in the hero, so the artwork above
-                    // it stayed cut off and the hero never looked whole again
-                    // (Logan, 2026-08-15). Reaching Play means we are at the
-                    // top, so put the list back to a true zero offset.
-                    modifier = Modifier
-                        .focusRequester(playFocus)
-                        .onFocusChanged { if (it.isFocused) onPlayFocused() },
-                )
             }
         }
     }
@@ -934,44 +930,6 @@ private fun MetaStrip(
                 )
             }
         }
-    }
-}
-
-/** Big rounded cyan Play / Resume button. */
-@Composable
-private fun PlayCta(
-    hasResume: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var focused by remember { mutableStateOf(false) }
-    Row(
-        modifier = modifier
-            .onFocusChanged { focused = it.isFocused }
-            .tvFocusScale(focused)
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.primary)
-            .border(
-                width = 2.dp,
-                color = if (focused) Color.White else Color.Transparent,
-                shape = RoundedCornerShape(50),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Filled.PlayArrow,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
-        )
-        Text(
-            text = if (hasResume) "Resume" else "Play",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontWeight = FontWeight.Bold,
-        )
     }
 }
 

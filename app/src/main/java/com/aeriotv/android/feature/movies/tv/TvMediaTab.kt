@@ -31,6 +31,10 @@ import com.aeriotv.android.feature.movies.MediaHeroPage
 import com.aeriotv.android.feature.movies.MediaItem
 import com.aeriotv.android.feature.movies.MediaKind
 import com.aeriotv.android.feature.movies.MediaSortOrder
+import com.aeriotv.android.feature.movies.MediaSubTab
+import com.aeriotv.android.feature.movies.subTabShelf
+import com.aeriotv.android.feature.movies.SeasonalCollection
+import com.aeriotv.android.core.media.seerr.Brand
 import com.aeriotv.android.feature.movies.formatRating
 import com.aeriotv.android.ui.tv.TvPill
 
@@ -66,6 +70,22 @@ internal fun TvMediaTab(
     /** Grid index of an item key without walking [gridItems]; null for a plain list. */
     gridIndexOfKey: ((Any) -> Int)? = null,
     isSearching: Boolean,
+    /** "Recommended for You" titles (empty hides the shelf). */
+    recommended: List<MediaItem> = emptyList(),
+    /** Holiday collections offered on the Movies tab (empty hides the shelf). */
+    collections: List<SeasonalCollection> = emptyList(),
+    /** The selected collection; [isSearching] is true while one is selected. */
+    activeCollection: SeasonalCollection? = null,
+    onCollection: (SeasonalCollection?) -> Unit = {},
+    /** For You: what the media server added lately, below the discovery rows. */
+    newArrivals: List<MediaItem> = emptyList(),
+    /** Studios or networks to filter by (empty hides the shelf). */
+    brands: List<Brand> = emptyList(),
+    brandsTitle: String = "Studios",
+    activeBrand: Brand? = null,
+    onBrand: (Brand?) -> Unit = {},
+    /** The selected collection's titles are still being found. */
+    collectionLoading: Boolean = false,
     searchActive: Boolean,
     query: String,
     onQueryChange: (String) -> Unit,
@@ -95,6 +115,15 @@ internal fun TvMediaTab(
     onRemoveWatchlist: (String) -> Unit,
     /** Rows after the Watchlist, such as the request server's. */
     extraShelves: List<TvShelf<*>> = emptyList(),
+    /** Which sub-tab is showing; null when the tab has no sub-tabs. */
+    subTab: MediaSubTab? = null,
+    onSubTab: (MediaSubTab) -> Unit = {},
+    /** For You: what has arrived, shown right after Continue Watching. */
+    readyShelves: List<TvShelf<*>> = emptyList(),
+    /** "Sign in to Plex", while this profile has not. */
+    promptShelf: TvShelf<*>? = null,
+    /** For You: trending and the like, shown after Recommended. */
+    discoverShelves: List<TvShelf<*>> = emptyList(),
     onRemoveProgress: (String) -> Unit,
     onPlay: (videoId: String, title: String) -> Unit,
     /** "Play from Beginning": start at 0 and KEEP the Continue Watching row. */
@@ -186,6 +215,56 @@ internal fun TvMediaTab(
             ),
         )
     }
+    val recommendedShelf = TvShelf(
+        title = "Recommended for You",
+        items = recommended,
+        key = { it.key },
+        cardWidth = TV_POSTER_WIDTH,
+    ) { item, modifier ->
+        TvPosterCard(
+            title = item.title, year = metaFor(item).year, posterUrl = posterUrlFor(item),
+            rating = formatRating(metaFor(item).rating),
+            onClick = { open(item) }, modifier = modifier,
+            overlay = com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { note -> { RequestNote(note) } },
+            longPressActions = if (item.note != null) listOf(TvMenuAction("Details") { open(item) }) else listOf(
+                TvMenuAction("Details") { open(item) },
+                TvMenuAction(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(item) },
+                TvMenuAction(if (item.key in hiddenKeys) "Unhide" else "Hide") { onToggleHidden(item) },
+            ),
+        )
+    }
+    val brandShelf = TvShelf(
+        title = brandsTitle,
+        items = brands,
+        key = { it.label },
+        cardWidth = 150.dp,
+    ) { picked, modifier ->
+        TvPill(picked.label, activeBrand == picked, onClick = { onBrand(if (activeBrand == picked) null else picked) }, modifier = modifier)
+    }
+    val newShelf = TvShelf(
+        title = "New in Your Library",
+        items = newArrivals,
+        key = { it.key },
+        cardWidth = TV_POSTER_WIDTH,
+    ) { item, modifier ->
+        TvPosterCard(
+            title = item.title, year = item.year, posterUrl = item.posterUrl, rating = "",
+            onClick = { open(item) }, modifier = modifier,
+            overlay = com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { note -> { RequestNote(note) } },
+            longPressActions = listOf(TvMenuAction("Details") { open(item) }),
+        )
+    }
+    // Pills in a shelf: the shelf machinery already owns D-pad focus, the
+    // return-from-detail memory and the scroll anchors, so the Collections
+    // row rides on it. Select a pill to filter, select it again to clear.
+    val collectionsShelf = TvShelf(
+        title = "Collections",
+        items = collections,
+        key = { it.id },
+        cardWidth = 118.dp,
+    ) { c, modifier ->
+        TvPill("${c.emoji} ${c.label}", activeCollection == c, onClick = { onCollection(if (activeCollection == c) null else c) }, modifier = modifier)
+    }
     val sortActions = MediaSortOrder.entries.map { order ->
         TvMenuAction(if (order == sortOrder) order.label + "  ✓" else order.label) { onSort(order) }
     }
@@ -211,8 +290,24 @@ internal fun TvMediaTab(
         gridState = gridState,
         heroPages = emptyList(),
         heroSectionTitle = null,
-        shelves = listOf(continueShelf, watchlistShelf).filter { it.items.isNotEmpty() } + extraShelves,
-        headerTitle = if (isSearching) "Results" else kind.libraryTitle,
+        shelves = when (subTab) {
+            null -> listOfNotNull(promptShelf, continueShelf, collectionsShelf, brandShelf, watchlistShelf, recommendedShelf) + extraShelves
+            MediaSubTab.FOR_YOU -> listOfNotNull(subTabShelf(subTab, onSubTab), promptShelf, continueShelf) + readyShelves +
+                collectionsShelf + brandShelf + recommendedShelf + discoverShelves + newShelf + watchlistShelf + extraShelves
+            MediaSubTab.LIBRARY -> listOfNotNull(
+                subTabShelf(subTab, onSubTab),
+                promptShelf,
+                collectionsShelf.takeIf { activeCollection != null },
+                brandShelf.takeIf { activeBrand != null },
+            )
+        }.filter { it.items.isNotEmpty() },
+        showLibrary = subTab != MediaSubTab.FOR_YOU,
+        headerTitle = when {
+            activeCollection != null -> "${activeCollection.emoji} ${activeCollection.label}"
+            activeBrand != null -> activeBrand.label
+            isSearching -> "Results"
+            else -> kind.libraryTitle
+        },
         headerCount = if (isSearching) gridItems.count { it.note == null } else gridItems.size,
         columns = 7,
         gridRowSpacing = 24.dp,
@@ -239,7 +334,7 @@ internal fun TvMediaTab(
             TvPosterCard(
                 title = item.title, year = metaFor(item).year, posterUrl = posterUrlFor(item), rating = formatRating(metaFor(item).rating),
                 onClick = { open(item) }, modifier = scope.modifier,
-                overlay = item.note?.let { note -> { RequestNote(note) } },
+                overlay = com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { note -> { RequestNote(note) } },
                 longPressActions = if (item.note != null) emptyList() else listOf(
                     TvMenuAction("Details") { open(item) },
                     TvMenuAction(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(item) },
@@ -248,7 +343,10 @@ internal fun TvMediaTab(
             )
         },
         emptyContent = {
-            if (isLoading || (!isSearching && libraryPending) || (isSearching && isSearchBusy)) com.aeriotv.android.ui.tv.TvGatedSpinner()
+            if (activeCollection != null || activeBrand != null) {
+                if (collectionLoading) com.aeriotv.android.ui.tv.TvGatedSpinner()
+                else Text("No ${activeCollection?.label ?: activeBrand?.label} titles found", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (isLoading || (!isSearching && libraryPending) || (isSearching && isSearchBusy)) com.aeriotv.android.ui.tv.TvGatedSpinner()
             else Text(if (isSearching) "No results" else kind.emptyTitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         },
         isLoading = isLoading,

@@ -69,7 +69,7 @@ class RequestWatcher @Inject constructor(
                     first = false
                     do {
                         checkNow()
-                        delay(REPEAT_MS)
+                        delay(if (repository.downloading()) STALE_MS else REPEAT_MS)
                     } while (repository.waiting())
                 }
         }

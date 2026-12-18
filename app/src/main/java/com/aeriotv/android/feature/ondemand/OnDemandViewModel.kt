@@ -471,9 +471,38 @@ class OnDemandViewModel @Inject constructor(
         }
     }
 
-    fun mediaServerTabShown() = mediaServerLibrary.refreshIfStale()
+    val mediaRevision = mediaServerLibrary.revision
+    private val newTitleGate = com.aeriotv.android.core.media.RecheckGate()
 
-    suspend fun searchMediaServer(isMovie: Boolean, query: String) = mediaServerLibrary.search(kindOf(isMovie), query)
+    fun mediaServerTabShown() {
+        mediaServerLibrary.refreshIfStale()
+        checkForNewPlaylistTitles()
+    }
+
+    /** With a media server connected, what it has is only marked right if the playlist is current. */
+    private fun checkForNewPlaylistTitles() {
+        if (!mediaServerLibrary.connected || !newTitleGate.pass(android.os.SystemClock.elapsedRealtime())) return
+        // A running sweep is already bringing them, and would swallow a second request.
+        if (movieSweepJob?.isActive == true || seriesSweepJob?.isActive == true) return
+        viewModelScope.launch {
+            val (movies, series) = probeLibraryChange() ?: return@launch
+            if (movies) startMovieSweep(background = true)
+            if (series) startSeriesSweep(background = true)
+        }
+    }
+
+    /** The server's own titles for a search, less the ones the playlist's results already show. */
+    suspend fun searchMediaServer(isMovie: Boolean, query: String): List<com.aeriotv.android.feature.movies.MediaItem> {
+        val now = _state.value
+        val live = if (isMovie) now.searchResults.map { liveTitle(it.uuid, it.tmdbId, it.displayName, it.year) }
+            else now.seriesSearchResults.map { liveTitle(it.id.toString(), it.tmdbId, it.displayName, it.year) }
+        return mediaServerLibrary.search(kindOf(isMovie), query, live)
+    }
+
+    private fun liveTitle(id: String, tmdbId: String?, name: String, year: Int?) =
+        com.aeriotv.android.core.media.match.MatchTitle(
+            id, tmdbId?.ifBlank { null }, com.aeriotv.android.feature.movies.cleanArtTitle(name), year,
+        )
 
     private fun startLibraryPipeline(isMovie: Boolean) {
         viewModelScope.launch {
@@ -527,6 +556,157 @@ class OnDemandViewModel @Inject constructor(
         )
         val letters = withContext(Dispatchers.Default) { list.letters }
         return MediaLibrary(list, letters, list::indexOfLetter, list::indexOfKey)
+    }
+
+    /**
+     * The Movies tab's holiday collection: every stored movie matching the
+     * collection's keywords, across all provider groups, in [sort] order.
+     * Hidden titles and hidden groups stay out, like the main grid.
+     */
+    suspend fun buildCollection(
+        collection: com.aeriotv.android.feature.movies.SeasonalCollection,
+        sort: com.aeriotv.android.feature.movies.MediaSortOrder,
+        hiddenGroups: Set<String>,
+        tmdbIds: Set<String> = emptySet(),
+    ): MediaLibrary {
+        val key = movieCatalogKey.value ?: return MediaLibrary()
+        val list = catalogStore.buildCollection(
+            VodCatalogStore.CollectionQuery(
+                playlistKey = key, kind = VodCatalogStore.KIND_MOVIE,
+                titleWords = collection.titleWords, categoryWords = collection.categoryWords,
+                hiddenGroups = hiddenGroups, hiddenTitleKeys = hiddenTitles.value, sort = sort,
+                tmdbIds = tmdbIds, strongWords = collection.strongWords,
+            ),
+        )
+        val letters = withContext(Dispatchers.Default) { list.letters }
+        return MediaLibrary(list, letters, list::indexOfLetter, list::indexOfKey)
+    }
+
+    /**
+     * TMDB ids of the movies tagged with any of the collection's keywords, or empty
+     * when TMDB is not configured or unreachable (the collection then falls
+     * back to title and group keywords). Cached per keyword by TMDBService.
+     */
+    suspend fun collectionTmdbIds(collection: com.aeriotv.android.feature.movies.SeasonalCollection): Set<String> {
+        if (!isTmdbConfigured()) return emptySet()
+        return runCatching { tmdbService.movieIdsForKeywords(collection.tmdbKeywords, appPreferences.tmdbApiKey.first()) }
+            .onFailure { warnUnlessCancelled("Collection TMDB keyword lookup failed", it) }
+            .getOrDefault(emptySet())
+    }
+
+    /** TMDB ids of the playlist titles behind [keys], in order; titles without one are skipped. */
+    suspend fun seedTmdbIds(isMovie: Boolean, keys: List<String>): List<Int> {
+        val catalog = catalogKeyFlow(isMovie).value ?: return emptyList()
+        return keys.distinct().take(RECOMMEND_SEEDS).mapNotNull { key ->
+            val itemKey = key.substringAfter(':')
+            val tmdbId = if (isMovie) catalogStore.movie(catalog, itemKey)?.tmdbId
+                else itemKey.toIntOrNull()?.let { catalogStore.series(catalog, it) }?.tmdbId
+            tmdbId?.toIntOrNull()
+        }
+    }
+
+    /** The playlist's copy of a title, and whether it was found by TMDB id rather than name. */
+    data class PlaylistCopy(val item: com.aeriotv.android.feature.movies.MediaItem, val byId: Boolean)
+
+    /** The playlist's copies of [titles] (TMDB id to name), by id or by cleaned name. */
+    suspend fun playlistCopies(isMovie: Boolean, titles: Map<Int, String>): Map<Int, PlaylistCopy> {
+        val catalog = catalogKeyFlow(isMovie).value ?: return emptyMap()
+        if (titles.isEmpty()) return emptyMap()
+        val ids = titles.keys.map { it.toString() }
+        val names = titles.values.map { cleanArtTitle(it) }
+        val byTmdb = HashMap<String, com.aeriotv.android.feature.movies.MediaItem>()
+        val byName = HashMap<String, com.aeriotv.android.feature.movies.MediaItem>()
+        if (isMovie) {
+            (catalogStore.moviesByTmdbIds(catalog, ids) + catalogStore.moviesByCleanTitles(catalog, names)).forEach {
+                val item = it.toMediaItem()
+                it.tmdbId?.let { id -> byTmdb.putIfAbsent(id, item) }
+                byName.putIfAbsent(cleanArtTitle(it.displayName), item)
+            }
+        } else {
+            (catalogStore.seriesByTmdbIds(catalog, ids) + catalogStore.seriesByCleanTitles(catalog, names)).forEach {
+                val item = it.toMediaItem()
+                it.tmdbId?.let { id -> byTmdb.putIfAbsent(id, item) }
+                byName.putIfAbsent(cleanArtTitle(it.displayName), item)
+            }
+        }
+        return titles.mapNotNull { (id, name) ->
+            val exact = byTmdb[id.toString()]
+            val item = exact ?: byName[cleanArtTitle(name)] ?: return@mapNotNull null
+            id to PlaylistCopy(item, exact != null)
+        }.toMap()
+    }
+
+    /**
+     * "Recommended for You" for the Movies or TV Shows tab (library titles
+     * only, so every tile is playable).
+     *
+     * With a TMDB key: TMDB's recommendations for the titles the user has
+     * WATCHED ([watchedKeys], newest first), matched to the library via
+     * [relatedTitles]. A title several watched titles point at ranks higher,
+     * and more recent watches weigh more.
+     *
+     * Without a key: a rudimentary pass over the WATCHLIST ([watchlistKeys];
+     * the watch history stands in when the watchlist is empty). It takes the
+     * provider groups those titles sit in, pulls the best-rated titles from
+     * the same groups, and shuffles them with a per-day seed so the row
+     * changes daily but not on every redraw.
+     *
+     * Anything in [excludeKeys] (watched, in progress, on the watchlist,
+     * hidden) is never suggested. Keys are MediaItem keys ("m:uuid" / "s:id").
+     */
+    suspend fun recommendedFor(
+        isMovie: Boolean,
+        watchedKeys: List<String>,
+        watchlistKeys: List<String>,
+        excludeKeys: Set<String>,
+    ): List<com.aeriotv.android.feature.movies.MediaItem> {
+        val catalog = catalogKeyFlow(isMovie).value ?: return emptyList()
+        val kind = kindOf(isMovie)
+        val skip = excludeKeys + watchedKeys + watchlistKeys
+        val out = LinkedHashMap<String, com.aeriotv.android.feature.movies.MediaItem>()
+
+        if (isTmdbConfigured()) {
+            val scores = HashMap<String, Int>()
+            val items = HashMap<String, com.aeriotv.android.feature.movies.MediaItem>()
+            val seeds = watchedKeys.distinct().take(RECOMMEND_SEEDS)
+            for ((i, seedKey) in seeds.withIndex()) {
+                val itemKey = seedKey.substringAfter(':')
+                var tmdbId: String? = null
+                var title: String? = null
+                if (isMovie) {
+                    catalogStore.movie(catalog, itemKey)?.let { tmdbId = it.tmdbId; title = it.displayName }
+                } else {
+                    itemKey.toIntOrNull()?.let { catalogStore.series(catalog, it) }?.let { tmdbId = it.tmdbId; title = it.displayName }
+                }
+                val seedTitle = title ?: continue
+                val related = runCatching { relatedTitles(tmdbId, seedTitle, isMovie, seedKey) }
+                    .onFailure { warnUnlessCancelled("Recommendations seed failed", it) }
+                    .getOrDefault(emptyList())
+                for (r in related) {
+                    if (r.key in skip) continue
+                    scores[r.key] = (scores[r.key] ?: 0) + (RECOMMEND_SEEDS - i)
+                    items.putIfAbsent(r.key, r)
+                }
+            }
+            scores.entries.sortedByDescending { it.value }.take(RECOMMEND_MAX).forEach { e -> items[e.key]?.let { out[e.key] = it } }
+        }
+
+        // No key, or TMDB left the row short: the rudimentary watchlist pass.
+        if (out.size < RECOMMEND_MIN) {
+            val seedKeys = (watchlistKeys.ifEmpty { watchedKeys }).distinct().take(RECOMMEND_SEEDS)
+            val seedRows = catalogStore.itemsByKeys(catalog, kind, seedKeys.map { it.substringAfter(':') })
+            val groups = seedRows.mapNotNull { it.category }
+                .groupingBy { it }.eachCount().entries
+                .sortedByDescending { it.value }.take(RECOMMEND_GROUPS).map { it.key }
+            if (groups.isNotEmpty()) {
+                val pool = catalogStore.topRatedInCategories(catalog, kind, groups, RECOMMEND_POOL)
+                    .filter { it.key !in skip && it.key !in out }
+                    .take(RECOMMEND_MAX * 3)
+                    .shuffled(kotlin.random.Random(System.currentTimeMillis() / 86_400_000L))
+                for (p in pool) { if (out.size >= RECOMMEND_MAX) break; out[p.key] = p }
+            }
+        }
+        return out.values.toList()
     }
 
     // Debounced server-side search jobs, cancelled + restarted per keystroke so
@@ -833,11 +1013,13 @@ class OnDemandViewModel @Inject constructor(
                 "${movieProbe?.count}/${movieProbe?.newest}, series ${seriesProbeCount}/${seriesProbeNewest} -> " +
                 "${seriesProbe?.count}/${seriesProbe?.newest}",
         )
+        val before = listOf(moviesProbeCount, moviesProbeNewest, seriesProbeCount, seriesProbeNewest)
         movieProbe?.let { moviesProbeCount = it.count; moviesProbeNewest = it.newest }
         seriesProbe?.let { seriesProbeCount = it.count; seriesProbeNewest = it.newest }
         // Record the (possibly first) baseline so a later launch can compare
         // even when nothing is swept now.
-        if (!moviesChanged && !seriesChanged) persistSnapshot()
+        val moved = before != listOf(moviesProbeCount, moviesProbeNewest, seriesProbeCount, seriesProbeNewest)
+        if (!moviesChanged && !seriesChanged && moved) persistSnapshot()
         return moviesChanged to seriesChanged
     }
 
@@ -2217,6 +2399,8 @@ class OnDemandViewModel @Inject constructor(
         val groups = if (cats.isEmpty()) catalogStore.distinctCategories(identity, kind)
             else lanes.filter { it.hasContent }.map { it.lane }.sorted()
         var closed = false
+        // Matched even when a lane is unfinished: what did arrive is already in the grid.
+        if (!complete) mediaServerLibrary.rematch(identity)
         if (complete) {
             val deleted = catalogStore.finishSweep(identity, kind, plan.generation, givenUp.map { it.lane })
             if (deleted < 0) {
@@ -3856,6 +4040,15 @@ class OnDemandViewModel @Inject constructor(
         /** Page size for the one-shot Known For fallback search. The query
          *  is an exact display title, so a small page is plenty. */
         const val KNOWN_FOR_SEARCH_PAGE_SIZE = 25
+
+        /** Recommended for You: watched titles used as TMDB seeds, row length,
+         *  the length below which the rudimentary pass tops the row up, the
+         *  provider groups it samples and the candidate pool it ranks. */
+        const val RECOMMEND_SEEDS = 8
+        const val RECOMMEND_MAX = 20
+        const val RECOMMEND_MIN = 8
+        const val RECOMMEND_GROUPS = 4
+        const val RECOMMEND_POOL = 300
     }
 
     /** VOD category fetches are cancelled wholesale whenever the user leaves

@@ -8,8 +8,8 @@ import org.junit.Test
 
 class DiscoverBadgeTest {
     @Test fun availableAndPartlyAvailableSayWhatIsThere() {
-        assertEquals("Available", DiscoverBadge.of(SeerrStatus.AVAILABLE, null))
-        assertEquals("Partly Available", DiscoverBadge.of(SeerrStatus.PARTIALLY_AVAILABLE, null))
+        assertEquals("On Plex", DiscoverBadge.of(SeerrStatus.AVAILABLE, null))
+        assertEquals("Partly on Plex", DiscoverBadge.of(SeerrStatus.PARTIALLY_AVAILABLE, null))
     }
 
     @Test fun askedForTitlesSayRequestedUntilADownloadStarts() {
@@ -18,9 +18,9 @@ class DiscoverBadgeTest {
         assertEquals("Downloading", DiscoverBadge.of(SeerrStatus.PROCESSING, SeerrDownload(100, 40)))
     }
 
-    @Test fun aTitleThatCanSimplyBeRequestedHasNoNote() {
-        assertNull(DiscoverBadge.of(SeerrStatus.UNKNOWN, null))
-        assertNull(DiscoverBadge.of(SeerrStatus.DELETED, null))
+    @Test fun aTitleThatCanBeRequestedSaysSoAndABlockedOneSaysNothing() {
+        assertEquals("Request", DiscoverBadge.of(SeerrStatus.UNKNOWN, null))
+        assertEquals("Request", DiscoverBadge.of(SeerrStatus.DELETED, null))
         assertNull(DiscoverBadge.of(SeerrStatus.BLOCKLISTED, null))
     }
 }

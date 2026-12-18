@@ -5,11 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
 import com.aeriotv.android.core.data.db.dao.MediaServerDao.ServerStartedRow
 import com.aeriotv.android.core.data.vod.VodCatalogStore
-import com.aeriotv.android.core.media.PlexContinueStore
-import com.aeriotv.android.core.media.PlexStartedShows
+import com.aeriotv.android.core.media.ServerContinueStore
+import com.aeriotv.android.core.media.ServerStartedShows
 import com.aeriotv.android.core.media.ServerKeys
 import com.aeriotv.android.core.media.state.ContinueHide
-import com.aeriotv.android.core.media.state.PlexStartedEpisode
+import com.aeriotv.android.core.media.state.ServerStartedEpisode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,10 +19,10 @@ import kotlinx.coroutines.launch
 
 /** Titles partly watched on the media server. Empty, and no work, when none is connected. */
 @HiltViewModel
-class PlexContinueViewModel @Inject constructor(
+class ServerContinueViewModel @Inject constructor(
     dao: MediaServerDao,
-    private val shows: PlexStartedShows,
-    private val store: PlexContinueStore,
+    private val shows: ServerStartedShows,
+    private val store: ServerContinueStore,
 ) : ViewModel() {
     val movies = combine(dao.observeStarted(VodCatalogStore.KIND_MOVIE, LIMIT), store.hidden) { rows, hidden ->
         rows.filter { ContinueHide.visible(it.lastViewedAt, hidden[ContinueHide.movieKey(it.ratingKey)]) }
@@ -30,7 +30,7 @@ class PlexContinueViewModel @Inject constructor(
 
     val episodes = combine(shows.episodes, store.hidden) { list, hidden ->
         list.filter { ContinueHide.visible(it.lastViewedAt, hidden[ContinueHide.showKey(it.showKey)]) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList<PlexStartedEpisode>())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList<ServerStartedEpisode>())
 
     /** Ids, as the screens name them, of every server entry now on the row. */
     val entryIds = combine(movies, episodes) { m, e ->

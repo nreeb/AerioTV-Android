@@ -59,7 +59,7 @@ fun MediaServerSettingsScreen(
     val perProfile by viewModel.perProfile.collectAsStateWithLifecycle()
     val hasOtherProfiles by viewModel.hasOtherProfiles.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    val openLibrary = LocalOpenPlexLibrary.current
+    val openLibrary = LocalOpenServerLibrary.current
     val server = setup?.server
 
     LaunchedEffect(server?.id) { if (server != null) viewModel.refresh() }

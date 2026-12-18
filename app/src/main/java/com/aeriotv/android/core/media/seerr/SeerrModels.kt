@@ -31,6 +31,8 @@ data class SeerrTitle(
     val overview: String?,
     val status: SeerrStatus,
     val download: SeerrDownload?,
+    /** TMDB's score out of ten, when anyone has voted. */
+    val rating: Double? = null,
 )
 
 data class SeerrPage(val items: List<SeerrTitle>, val page: Int, val totalPages: Int)

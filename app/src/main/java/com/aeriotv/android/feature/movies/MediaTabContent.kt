@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.aeriotv.android.core.preferences.WatchlistStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -81,6 +82,10 @@ import kotlinx.coroutines.launch
  * rail on the right once the header has scrolled off. Pull to refresh sweeps
  * the provider. The hero deck lands above the header in a later pass.
  */
+private const val RECOMMEND_OTHERS = 20
+private const val COLLECTION_OTHERS = 40
+private const val BRAND_TYPING_PAUSE_MS = 600L
+
 @Composable
 fun MediaTabContent(
     kind: MediaKind,
@@ -104,7 +109,31 @@ fun MediaTabContent(
     val hiddenTitles by viewModel.hiddenTitles.collectAsStateWithLifecycle()
     // Watchlist (Apple parity): a second deck under Continue Watching, and
     // Add / Remove entries on every poster and hero menu.
-    val watchlistEntries by watchlistVm.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val localWatchlist by watchlistVm.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    // Titles on the Plex watchlist that the library holds (playlist, server or both) join the
+    // same row, once each. Matched by TMDB id only, so a look-alike name never lands there.
+    val plexWatch by watchlistVm.plexItems.collectAsStateWithLifecycle()
+    var plexResolved by remember { mutableStateOf<List<Pair<WatchlistStore.Entry, String>>>(emptyList()) }
+    LaunchedEffect(Unit) { watchlistVm.refreshPlex() }
+    LaunchedEffect(plexWatch, state.catalogMovies.size, state.catalogSeries.size) {
+        plexResolved = if (plexWatch.isEmpty()) emptyList() else listOf(true, false).flatMap { isMovie ->
+            val wanted = plexWatch.filter { it.isMovie == isMovie && it.tmdbId?.toIntOrNull() != null }
+            val copies = viewModel.playlistCopies(isMovie, wanted.associate { it.tmdbId!!.toInt() to it.title })
+            wanted.mapNotNull { w ->
+                val copy = copies[w.tmdbId!!.toInt()]?.takeIf { it.byId } ?: return@mapNotNull null
+                val i = copy.item
+                WatchlistStore.Entry(
+                    key = i.key, title = i.title, posterUrl = i.posterUrl, year = i.year, rating = i.rating,
+                    isMovie = isMovie, addedAt = 0L,
+                ) to w.discoverKey
+            }
+        }
+        watchlistVm.setPlexResolved(plexResolved.associate { it.first.key to it.second })
+    }
+    val watchlistEntries = remember(localWatchlist, plexResolved) {
+        val have = localWatchlist.map { it.key }.toSet()
+        localWatchlist + plexResolved.map { it.first }.filter { it.key !in have }
+    }
     val watchlistKeys = remember(watchlistEntries) { watchlistEntries.map { it.key }.toSet() }
     val watchlistPages: List<MediaHeroPage> = remember(watchlistEntries, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
         watchlistEntries.filter { it.isMovie == (kind == MediaKind.Movies) && it.key !in hiddenTitles }.map { e ->
@@ -133,14 +162,12 @@ fun MediaTabContent(
     val recentFlow = remember(watchVm) { watchVm.observeRecent(40) }
     val recentProgress by recentFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     // Movies the media server has partly watched join the row. Empty when none is connected.
-    val plexContinue = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.PlexContinueViewModel>()
+    val plexContinue = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.ServerContinueViewModel>()
     val plexStarted by plexContinue.movies.collectAsStateWithLifecycle()
     val plexEpisodes by plexContinue.episodes.collectAsStateWithLifecycle()
     if (kind == MediaKind.TVShows) LaunchedEffect(Unit) { plexContinue.showsTabShown() }
     val heroPages: List<MediaHeroPage> = remember(recentProgress, plexStarted, plexEpisodes, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
-        val rows = recentProgress.filter { r ->
-            r.positionMs > 0L && !r.isFinished && (r.durationMs <= 0L || r.positionMs < r.durationMs - 5 * 60_000L)
-        }
+        val rows = com.aeriotv.android.feature.watchprogress.continueWatching(recentProgress)
         if (kind == MediaKind.Movies) {
             rows.filter { it.vodType == "movie" }.mapNotNull { r ->
                 val m = viewModel.movieByUuid(r.videoId)
@@ -158,7 +185,7 @@ fun MediaTabContent(
                 )
             }.filter { it.item?.key !in hiddenTitles }.let { local ->
                 val listed = local.mapNotNull { it.item?.movieUuid }.toSet()
-                val fromServer = com.aeriotv.android.core.media.state.PlexContinue.choose(plexStarted, listed).mapNotNull { p ->
+                val fromServer = com.aeriotv.android.core.media.state.ServerContinue.choose(plexStarted, listed).mapNotNull { p ->
                     val m = if (p.onlyOnServer) null else viewModel.movieByUuid(p.movieId)
                     val id = if (p.onlyOnServer || m != null) p.movieId else com.aeriotv.android.core.media.ServerKeys.movieId(p.row.ratingKey)
                     val poster = p.row.thumb?.let(com.aeriotv.android.core.media.ServerKeys::poster)
@@ -190,7 +217,7 @@ fun MediaTabContent(
                     )
                 }.filter { it.item?.key !in hiddenTitles }.let { local ->
                     val listed = local.mapNotNull { it.item?.seriesId?.toString() }.toSet()
-                    val fromServer = com.aeriotv.android.core.media.state.PlexContinue.chooseEpisodes(plexEpisodes, listed).mapNotNull { e ->
+                    val fromServer = com.aeriotv.android.core.media.state.ServerContinue.chooseEpisodes(plexEpisodes, listed).mapNotNull { e ->
                         val series = e.linkedSeriesKey?.toIntOrNull()?.let { viewModel.seriesById(it) }
                         val sid = e.seriesId.toIntOrNull()
                         val poster = e.showThumb?.let(com.aeriotv.android.core.media.ServerKeys::poster)
@@ -231,12 +258,14 @@ fun MediaTabContent(
     // Genre pill selection lives in the view model with the built list, so a
     // tab return finds the same page it left (tvos_movies_spec 1.3).
     val selectedGenre by viewModel.selectedGenre(kind == MediaKind.Movies).collectAsStateWithLifecycle()
-    // Deliberately NOT rememberSaveable: a search left open must not be
-    // restored when this tab re-mounts (the minimize / PiP return path), or
-    // the field's focus effect runs again and the keyboard pops up.
-    var searchActive by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    com.aeriotv.android.ui.search.CloseSearchOnLeave(searchActive) {
+    // rememberSaveable so a detail route pushed over this tab (which disposes
+    // it) returns to the same search. Leaving the tab or entering the
+    // fullscreen player still closes it via CloseSearchOnLeave, and the
+    // scaffold only focuses the field when it is newly opened, so a restored
+    // search does not re-summon the keyboard.
+    var searchActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    com.aeriotv.android.ui.search.CloseSearchOnLeave(searchActive, keepOnDispose = true) {
         searchActive = false
         query = ""
     }
@@ -288,6 +317,66 @@ fun MediaTabContent(
     }
     val isSearching = query.isNotBlank()
 
+    // Holiday collections (Movies only): a filter across the whole library,
+    // built in SQL off the main thread. The built list is kept with the
+    // collection it was built for, so switching collections never shows the
+    // previous one's titles, and a rebuild (sort change, sweep publish) keeps
+    // the old list up until the new one lands.
+    val collectionOptions = remember { SeasonalCollection.orderedFor() }
+    // Held outside this composable: opening a title disposes the tab, and the pick has to be there on the way back.
+    val memory = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<FilterMemory>(key = "filter-${kind.name}")
+    var collection by memory::collection
+    var collectionBuilt by memory.collectionBuilt
+    // TMDB keyword ids for the collection, fetched once per collection (its
+    // own effect, so a sweep publish never cancels the network walk). Empty
+    // without a TMDB key or when TMDB is unreachable: the build then falls
+    // back to title and group keywords.
+    var collectionIds by memory.collectionIds
+    var collectionTagged by memory.collectionTagged
+    LaunchedEffect(collection, kind) {
+        val c = collection
+        if (collectionIds?.first != c) collectionIds = null
+        if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
+        collectionIds = c to viewModel.collectionTmdbIds(c)
+    }
+    LaunchedEffect(collection, collectionIds, collectionTagged, sortOrder, hiddenGroups, hiddenTitles, state.totalCount) {
+        val c = collection
+        if (c == null || kind != MediaKind.Movies) { collectionBuilt = null; return@LaunchedEffect }
+        val ids = collectionIds?.takeIf { it.first == c }?.second ?: return@LaunchedEffect
+        val tagged = collectionTagged?.takeIf { it.first == c }?.second.orEmpty()
+        collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + tagged)
+    }
+    val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
+    // A studio (movies) or network (shows) filter, from the request server.
+    var brand by memory::brand
+    val activeBrand = brand?.takeIf { !isSearching }
+    val filtered = activeCollection != null || activeBrand != null
+    val filterLabel = activeCollection?.label ?: activeBrand?.label
+    // The holiday's titles the playlist does not have, from the request server, after the library's.
+    val suggestions = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.SuggestionsViewModel>()
+    var collectionOthers by memory.collectionOthers
+    LaunchedEffect(collection) {
+        val c = collection
+        if (collectionOthers?.first != c) collectionOthers = null
+        if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
+        val lists = suggestions.tagged(c.tmdbKeywords)
+        val copies = viewModel.playlistCopies(true, lists.flatten().associate { it.tmdbId to it.title })
+        // Copies known by id join the library's part of the collection; ones known only by name
+        // are added here, and the rest can be requested.
+        val others = com.aeriotv.android.feature.mediaserver.Suggestions.rank(lists, copies.keys, COLLECTION_OTHERS)
+        val byName = copies.values.filterNot { it.byId }.map { it.item }.distinctBy { it.key }
+        collectionTagged = c to copies.filterValues { it.byId }.keys.map { it.toString() }.toSet()
+        collectionOthers = c to byName + com.aeriotv.android.feature.mediaserver.RequestableResults.cards(others)
+    }
+    val sortedOthers = remember(collectionOthers, sortOrder) {
+        collectionOthers?.let { it.first to it.second.sortedBy(sortOrder) }
+    }
+    val collectionItems: List<MediaItem>? = activeCollection?.let { c ->
+        collectionBuilt?.takeIf { it.first == c }?.second?.items?.let { mine ->
+            com.aeriotv.android.feature.mediaserver.Suggestions.after(mine, sortedOthers?.takeIf { it.first == c }?.second.orEmpty())
+        }
+    }
+
     // The library build (title cleanup, diacritic folding and the sort over
     // tens of thousands of rows) runs off the main thread; the previous list
     // stays on screen until the new one lands. Built inline it stalled the
@@ -330,11 +419,13 @@ fun MediaTabContent(
     val personMatchName = if (kind == MediaKind.Movies) state.personMatchName else state.seriesPersonMatchName
     val selectedProviderId = if (kind == MediaKind.Movies) state.selectedProviderId else state.seriesSelectedProviderId
     // Titles only the media server has; empty when none is connected.
-    val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId) {
+    val mediaRevision by viewModel.mediaRevision.collectAsStateWithLifecycle()
+    val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId, mediaRevision,
+        state.searchResults, state.seriesSearchResults) {
         value = if (query.isBlank() || selectedProviderId != null) emptyList()
         else viewModel.searchMediaServer(kind == MediaKind.Movies, query)
     }
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.mediaServerTabShown() }
+    com.aeriotv.android.feature.mediaserver.KeepMatchesCurrent(viewModel::mediaServerTabShown)
     val results: List<MediaItem> = remember(
         state.searchResults, state.seriesSearchResults, state.personMatches, state.seriesPersonMatches,
         selectedProviderId, kind, sortOrder, serverOnly,
@@ -357,14 +448,54 @@ fun MediaTabContent(
     // shown while searching when the account list has two or more providers.
     val providerIds = remember(state.providerNames) { state.providerNames.keys.sorted() }
     val showProviderPills = isSearching && providerIds.size >= 2
-    // Titles the request server offers sit after the playable results, unless a provider,
-    // category or group filter is on (they belong to none of those).
+    // Titles the request server offers sit after the playable results, unless a provider or
+    // category filter is on (they belong to neither). Hidden groups do not remove them.
     val requestable = com.aeriotv.android.feature.mediaserver.rememberRequestableResults(kind == MediaKind.Movies, query)
-    val requestCards = remember(visibleResults, requestable, selectedProviderId, selectedGenre, hiddenGroups) {
-        if (selectedProviderId != null || selectedGenre != null || hiddenGroups.isNotEmpty()) emptyList()
+    val requestCards = remember(visibleResults, requestable, selectedProviderId, selectedGenre) {
+        if (selectedProviderId != null || selectedGenre != null) emptyList()
         else com.aeriotv.android.feature.mediaserver.RequestableResults.extras(visibleResults, requestable)
     }
-    val gridItems = if (isSearching) visibleResults + requestCards else library
+    // A studio's or network's titles: the playlist's copies first, then the ones to request.
+    suspend fun titlesOf(picked: com.aeriotv.android.core.media.seerr.Brand): Pair<List<MediaItem>, List<MediaItem>> {
+        val isMovie = kind == MediaKind.Movies
+        val titles = suggestions.branded(picked)
+        val copies = viewModel.playlistCopies(isMovie, titles.associate { it.tmdbId to it.title })
+        val mine = titles.mapNotNull { copies[it.tmdbId]?.item }.distinctBy { it.key }.filterNot { it.key in hiddenTitles }
+        val others = com.aeriotv.android.feature.mediaserver.RequestableResults.cards(titles.filterNot { it.tmdbId in copies })
+        return mine to others
+    }
+    var brandBuilt by memory.brandBuilt
+    LaunchedEffect(brand, hiddenTitles) {
+        brandBuilt = brand?.let { it to titlesOf(it) }
+    }
+    val brandItems: List<MediaItem>? = activeBrand?.let { picked ->
+        brandBuilt?.takeIf { it.first == picked }?.second?.let { (mine, others) ->
+            remember(mine, others, sortOrder) { mine.sortedBy(sortOrder) + others.sortedBy(sortOrder) }
+        }
+    }
+    // A search naming a studio or network brings in its titles too.
+    var named by memory.named
+    val namedCards = named?.takeIf { it.first == query }?.second.orEmpty()
+    LaunchedEffect(query, kind) {
+        if (query.isBlank()) return@LaunchedEffect
+        kotlinx.coroutines.delay(BRAND_TYPING_PAUSE_MS)
+        val match = suggestions.brandNamed(query, kind == MediaKind.Movies) ?: return@LaunchedEffect
+        val (mine, others) = titlesOf(match)
+        named = query to mine + others
+    }
+    val searchItems = remember(visibleResults, requestCards, namedCards, selectedProviderId, selectedGenre, sortOrder) {
+        val named = if (selectedProviderId != null || selectedGenre != null) emptyList() else namedCards
+        // One list in the chosen order, whether a title is already here or has to be requested.
+        if (requestCards.isEmpty() && named.isEmpty()) visibleResults
+        else (visibleResults + requestCards + named).distinctBy { it.key }.sortedBy(sortOrder)
+    }
+    val shownItems = when {
+        isSearching -> searchItems
+        activeCollection != null -> collectionItems ?: emptyList()
+        activeBrand != null -> brandItems ?: emptyList()
+        else -> library
+    }
+    val gridItems = com.aeriotv.android.feature.mediaserver.rememberLibraryBadged(shownItems, show = isSearching || filtered)
     val available: Set<Char> = libraryBuilt.letters
 
     // Persistent TMDB art (Logan 2026-09-04: TMDB first when a key is set,
@@ -430,8 +561,13 @@ fun MediaTabContent(
 
     fun submitQuery(v: String) {
         query = v
+        // Searching leaves any holiday collection.
+        if (v.isNotBlank()) { collection = null; brand = null }
         if (kind == MediaKind.Movies) viewModel.setSearchQuery(v) else viewModel.setSeriesSearchQuery(v)
     }
+
+    // Re-sync a restored query (back from a detail route) with the view model.
+    LaunchedEffect(Unit) { if (query.isNotBlank()) submitQuery(query) }
 
     val heroCard: @Composable (MediaHeroPage) -> Unit = { page ->
         val videoId = page.key.removePrefix("cw:")
@@ -497,11 +633,176 @@ fun MediaTabContent(
     }
 
     val isTv = rememberLiveTvFormFactor().isTv
-    val openServerScreen = com.aeriotv.android.feature.mediaserver.LocalOpenPlexRoute.current
+    val openServerScreen = com.aeriotv.android.feature.mediaserver.LocalOpenServerRoute.current
     val isRequestCard = com.aeriotv.android.feature.mediaserver.RequestableResults::isRequestKey
     val cardPosterUrlFor: (MediaItem) -> String? = { if (isRequestCard(it.key)) it.posterUrl else posterUrlFor(it) }
     val cardMetaFor: (MediaItem) -> MediaItem = { if (isRequestCard(it.key)) it else metaFor(it) }
-    val discover = com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query)
+    val discover = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
+        com.aeriotv.android.feature.mediaserver.rememberDiscoverRows(kind == MediaKind.Movies, isSearching, query),
+    )
+    // Sub-tabs exist only with a media or request server. A search or a picked collection is the
+    // library's business, so either one shows that view.
+    val subTabsEnabled by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<MediaSubTabViewModel>()
+        .enabled.collectAsStateWithLifecycle()
+    var chosenSubTab by androidx.compose.runtime.saveable.rememberSaveable(kind.name) { mutableStateOf(MediaSubTab.FOR_YOU) }
+    val subTab = if (!subTabsEnabled) null
+        else if (isSearching || searchActive || filtered) MediaSubTab.LIBRARY
+        else chosenSubTab
+    val selectSubTab: (MediaSubTab) -> Unit = { next ->
+        chosenSubTab = next
+        if (next == MediaSubTab.FOR_YOU) {
+            collection = null
+            brand = null
+            if (searchActive) searchActive = false
+            submitQuery("")
+        }
+    }
+    val forYou = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
+        com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU),
+    )
+    val newArrivals = com.aeriotv.android.feature.mediaserver.rememberNewArrivals(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
+        .filterNot { it.key in hiddenTitles }
+    // What has arrived comes early; what is still waiting goes to the bottom.
+    val (waiting, ready) = discover.partition { it.title == "My Requests" }
+
+    // Recommended for You (Movies and TV Shows). Seeds: what was watched
+    // (TMDB path) and the watchlist (no-TMDB path); everything watched, in
+    // progress, on the watchlist or hidden is excluded. Recomputed when the
+    // seeds change or the library first has titles, only while this tab is
+    // on screen (MainScaffold keeps hidden tabs composed).
+    val historyFlow = remember(watchVm) { watchVm.observeRecent(400) }
+    val history by historyFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val watchedKeys: List<String> = remember(history, kind) {
+        history.mapNotNull { r ->
+            when {
+                kind == MediaKind.Movies && r.vodType == "movie" -> "m:" + r.videoId
+                kind == MediaKind.TVShows && r.vodType == "episode" && r.seriesId != null -> "s:" + r.seriesId
+                else -> null
+            }
+        }.distinct()
+    }
+    val watchlistSeedKeys: List<String> = remember(watchlistEntries, kind) {
+        watchlistEntries.filter { it.isMovie == (kind == MediaKind.Movies) }.map { it.key }
+    }
+    var recommended by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    val libraryReady = library.isNotEmpty()
+    LaunchedEffect(tabIsActive, kind, watchedKeys, watchlistSeedKeys, libraryReady, hiddenTitles) {
+        if (!tabIsActive || !libraryReady) return@LaunchedEffect
+        if (watchedKeys.isEmpty() && watchlistSeedKeys.isEmpty()) { recommended = emptyList(); return@LaunchedEffect }
+        recommended = viewModel.recommendedFor(kind == MediaKind.Movies, watchedKeys, watchlistSeedKeys, hiddenTitles)
+    }
+    var recommendedOthers by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    LaunchedEffect(tabIsActive, kind, watchedKeys, watchlistSeedKeys, libraryReady, subTabsEnabled, hiddenTitles) {
+        if (!tabIsActive || !subTabsEnabled) return@LaunchedEffect
+        val isMovie = kind == MediaKind.Movies
+        val seeds = viewModel.seedTmdbIds(isMovie, watchedKeys.ifEmpty { watchlistSeedKeys })
+        val lists = suggestions.recommendations(seeds, isMovie)
+        val copies = viewModel.playlistCopies(isMovie, lists.flatten().associate { it.tmdbId to it.title })
+        val ranked = com.aeriotv.android.feature.mediaserver.Suggestions.rank(lists, emptySet(), RECOMMEND_OTHERS)
+        val skip = (watchedKeys + watchlistSeedKeys).toSet() + hiddenTitles
+        // A suggestion the playlist has shows as that copy; the rest can be requested.
+        recommendedOthers = ranked.mapNotNull { title ->
+            val copy = copies[title.tmdbId]?.item
+            if (copy == null) com.aeriotv.android.feature.mediaserver.RequestableResults.cards(listOf(title)).first()
+            else copy.takeIf { it.key !in skip }
+        }.distinctBy { it.key }
+    }
+    val recommendedRow = remember(recommended, recommendedOthers) {
+        com.aeriotv.android.feature.mediaserver.Suggestions.alternate(recommended, recommendedOthers).distinctBy { it.key }
+    }
+
+    // A household with Plex asks a profile that has not signed in, until it does or says not now.
+    val plexPrompt = com.aeriotv.android.feature.mediaserver.plexPromptViewModel()
+    val askForPlex by plexPrompt.show.collectAsStateWithLifecycle()
+    var signingIn by remember { mutableStateOf(false) }
+    if (signingIn) com.aeriotv.android.feature.mediaserver.PlexSignInDialog(onClose = { signingIn = false })
+
+    val openItem: (MediaItem) -> Unit = { item ->
+        item.movieUuid?.let { u -> viewModel.noteMovieTitle(u, item.title); onMovieClick(u) } ?: item.seriesId?.let(onSeriesClick)
+        Unit
+    }
+    val hasRequests by androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<MediaSubTabViewModel>()
+        .requests.collectAsStateWithLifecycle()
+    val brands = if (hasRequests) com.aeriotv.android.core.media.seerr.Brand.of(kind == MediaKind.Movies) else emptyList()
+    val brandsTitle = if (kind == MediaKind.Movies) "Studios" else "Networks"
+    // Below the discovery rows: useful, but not what the view leads with.
+    val newRow = PageRow("new") {
+        Column {
+            PageSectionTitle("New in Your Library")
+            EdgeToEdgePillRow {
+                items(newArrivals.size, key = { newArrivals[it].key }) { i ->
+                    val item = newArrivals[i]
+                    MediaPosterCard(
+                        item = item,
+                        posterUrl = item.posterUrl,
+                        onClick = { openItem(item) },
+                        modifier = Modifier.width(112.dp),
+                        menu = { close ->
+                            DropdownMenuItem(text = { Text("Details") }, onClick = { close(); openItem(item) })
+                        },
+                    )
+                }
+            }
+        }
+    }
+    val extraRows = buildList {
+        if (recommendedRow.isNotEmpty() && !isSearching && !filtered) add(PageRow("recommended") {
+            Column {
+                PageSectionTitle("Recommended for You")
+                EdgeToEdgePillRow {
+                    items(recommendedRow.size, key = { recommendedRow[it].key }) { i ->
+                        val item = recommendedRow[i]
+                        val request = com.aeriotv.android.feature.mediaserver.RequestableResults.routeOf(item.key)
+                        MediaPosterCard(
+                            item = cardMetaFor(item),
+                            posterUrl = cardPosterUrlFor(item),
+                            onClick = { if (request != null) openServerScreen(request) else openItem(item) },
+                            modifier = Modifier.width(112.dp),
+                            menu = if (request != null) { close ->
+                                DropdownMenuItem(text = { Text("Details") }, onClick = { close(); openServerScreen(request) })
+                            } else { close ->
+                                DropdownMenuItem(text = { Text("Details") }, onClick = { close(); openItem(item) })
+                                DropdownMenuItem(
+                                    text = { Text(if (item.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") },
+                                    onClick = { close(); watchlistVm.toggle(item) },
+                                )
+                                DropdownMenuItem(text = { Text("Hide") }, onClick = { close(); viewModel.toggleHidden(item.key) })
+                            },
+                        )
+                    }
+                }
+            }
+        })
+        if (kind == MediaKind.Movies && !isSearching) add(PageRow("collections") {
+            Column {
+                PageSectionTitle("Collections")
+                EdgeToEdgePillRow {
+                    items(collectionOptions.size, key = { collectionOptions[it].id }) { i ->
+                        val c = collectionOptions[i]
+                        GenrePill("${c.emoji} ${c.label}", collection == c) {
+                            collection = if (collection == c) null else c
+                            brand = null
+                        }
+                    }
+                }
+            }
+        })
+        if (brands.isNotEmpty() && !isSearching) add(PageRow("brands") {
+            Column {
+                PageSectionTitle(brandsTitle)
+                EdgeToEdgePillRow {
+                    items(brands.size, key = { brands[it].label }) { i ->
+                        val picked = brands[i]
+                        GenrePill(picked.label, brand == picked) {
+                            brand = if (brand == picked) null else picked
+                            collection = null
+                        }
+                    }
+                }
+            }
+        })
+    }
+
     // TV hero "Play" for a SERIES: the library / watchlist hero used to fall
     // through to Details because a series carries no movieUuid. Resolve the
     // same target episode the series detail page does (Apple tvSeriesTarget,
@@ -530,19 +831,33 @@ fun MediaTabContent(
     }
     if (isTv) {
         com.aeriotv.android.feature.movies.tv.TvMediaTab(
+            promptShelf = if (askForPlex) {
+                com.aeriotv.android.feature.mediaserver.plexSignInShelf({ signingIn = true }, plexPrompt::notNow)
+            } else {
+                null
+            },
             kind = kind, gridState = gridState, heroPages = heroPages, watchlistPages = watchlistPages,
             backdrops = backdrops, library = library, gridItems = gridItems, available = available,
             railIndexOf = libraryBuilt.indexOfLetter,
             // Search hits are a plain list; only the catalog window needs the
             // indexed key lookup for the return-from-detail restore.
-            gridIndexOfKey = if (isSearching) null else libraryBuilt.indexOfKey,
+            gridIndexOfKey = if (isSearching || activeCollection != null) null else libraryBuilt.indexOfKey,
             posterUrlFor = cardPosterUrlFor,
             metaFor = cardMetaFor,
             heroMetaFor = heroMetaFor,
-            isSearching = isSearching, searchActive = searchActive, query = query,
+            // A collection hides the genre pills and the rail, like a search.
+            isSearching = isSearching || filtered, searchActive = searchActive, query = query,
             onQueryChange = { submitQuery(it) },
             onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
             onClearSearch = { submitQuery("") },
+            recommended = if (!filtered && !isSearching) recommendedRow else emptyList(),
+            brands = if (isSearching) emptyList() else brands, brandsTitle = brandsTitle, activeBrand = activeBrand,
+            onBrand = { brand = it; collection = null },
+            collections = if (kind == MediaKind.Movies && !isSearching) collectionOptions else emptyList(),
+            activeCollection = activeCollection,
+            onCollection = { collection = it; brand = null },
+            newArrivals = newArrivals,
+            collectionLoading = filtered && collectionItems == null && brandItems == null,
             personMatchName = personMatchName, showProviderPills = showProviderPills, providerIds = providerIds,
             providerNames = state.providerNames, selectedProviderId = selectedProviderId,
             onSelectProvider = { viewModel.selectProvider(it, kind == MediaKind.Movies) },
@@ -551,7 +866,10 @@ fun MediaTabContent(
             onSort = { if (kind == MediaKind.Movies) settingsVm.setMoviesSortOrder(it.wire) else settingsVm.setSeriesSortOrder(it.wire) },
             onFilter = { showManageGroups = true }, filterActive = hiddenGroups.isNotEmpty(),
             filterOpen = showManageGroups,
-            extraShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(discover, openServerScreen),
+            extraShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(if (subTab == null) discover else waiting, openServerScreen),
+            subTab = subTab, onSubTab = selectSubTab,
+            readyShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(ready, openServerScreen),
+            discoverShelves = com.aeriotv.android.feature.mediaserver.discoverShelves(forYou, openServerScreen),
             watchlistKeys = watchlistKeys, onToggleWatchlist = { watchlistVm.toggle(it) }, onRemoveWatchlist = { watchlistVm.remove(it) },
             hiddenKeys = hiddenTitles, onToggleHidden = { viewModel.toggleHidden(it.key) },
             onRemoveProgress = { watchVm.delete(it); plexContinue.hide(it) },
@@ -597,13 +915,37 @@ fun MediaTabContent(
     MediaPageScaffold(
         gridState = gridState,
         compact = compact,
-        decks = listOf(
+        top = if (subTab == null && !askForPlex) null else PageRow("subtabs") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                subTab?.let { SubTabRow(it, selectSubTab) }
+                if (askForPlex) {
+                    com.aeriotv.android.feature.mediaserver.PlexSignInCard({ signingIn = true }, plexPrompt::notNow)
+                }
+            }
+        },
+        showLibrary = subTab != MediaSubTab.FOR_YOU,
+        decks = if (subTab == MediaSubTab.LIBRARY) emptyList() else listOf(
             PageDeck("Continue Watching", heroPages, { it.key }, heroCard),
             PageDeck("Watchlist", watchlistPages, { it.key }, wlCard),
         ),
-        rows = com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen),
-        headerTitle = if (isSearching) "Results" else kind.libraryTitle,
-        headerCount = if (isSearching) visibleResults.size else gridItems.size,
+        rows = when (subTab) {
+            null -> com.aeriotv.android.feature.mediaserver.discoverPageRows(discover, openServerScreen) + extraRows
+            MediaSubTab.FOR_YOU -> com.aeriotv.android.feature.mediaserver.discoverPageRows(ready, openServerScreen) +
+                extraRows + com.aeriotv.android.feature.mediaserver.discoverPageRows(forYou, openServerScreen) +
+                listOfNotNull(newRow.takeIf { newArrivals.isNotEmpty() }) +
+                com.aeriotv.android.feature.mediaserver.discoverPageRows(waiting, openServerScreen)
+            // Only the row holding the filter in use, so it can be switched or cleared.
+            MediaSubTab.LIBRARY -> extraRows.filter {
+                (it.key == "collections" && activeCollection != null) || (it.key == "brands" && activeBrand != null)
+            }
+        },
+        headerTitle = when {
+            isSearching -> "Results"
+            activeCollection != null -> "${activeCollection.emoji} ${activeCollection.label}"
+            activeBrand != null -> activeBrand.label
+            else -> kind.libraryTitle
+        },
+        headerCount = if (isSearching) searchItems.count { it.note == null } else gridItems.size,
         sortMenu = {
             DropdownMenu(expanded = showSort, onDismissRequest = { showSort = false }) {
                 MediaSortOrder.entries.forEach { order ->
@@ -627,7 +969,8 @@ fun MediaTabContent(
         onQueryChange = { submitQuery(it) },
         onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
         searchPlaceholder = if (kind == MediaKind.Movies) "Search movies" else "Search TV shows",
-        isSearching = isSearching,
+        // A collection hides the genre pills and the alphabet rail, like a search.
+        isSearching = isSearching || filtered,
         searchExtras = searchExtras,
         pills = genrePills,
         selectedPill = selectedGenre,
@@ -655,7 +998,10 @@ fun MediaTabContent(
             )
         },
         emptyContent = {
-            if (isLoading || (!isSearching && libraryPending) || (isSearching && (state.isSearching || state.isSearchingSeries))) CircularProgressIndicator()
+            if (filtered) {
+                if (collectionItems == null && brandItems == null) CircularProgressIndicator()
+                else Text("No ${filterLabel} titles found", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (isLoading || (!isSearching && libraryPending) || (isSearching && (state.isSearching || state.isSearchingSeries))) CircularProgressIndicator()
             else Text(if (isSearching) "No results" else kind.emptyTitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         },
         railLetters = available,
@@ -766,7 +1112,7 @@ fun MediaPosterCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            item.note?.let { RequestNote(it) }
+            com.aeriotv.android.feature.mediaserver.posterTag(item)?.let { RequestNote(it) }
             // One decimal like iOS ("5.851" -> "5.9"); blank when not a number.
             val rating = formatRating(item.rating)
             if (rating.isNotEmpty()) {

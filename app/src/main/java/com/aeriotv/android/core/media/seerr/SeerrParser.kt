@@ -24,6 +24,15 @@ object SeerrParser {
         )
     }
 
+    /** The id of the keyword called [name] in a keyword search, ignoring case. A near match is not one. */
+    fun keywordId(body: String, name: String): Int? {
+        val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
+        val results = root["results"] as? JsonArray ?: return null
+        return results.filterIsInstance<JsonObject>()
+            .firstOrNull { (it["name"] as? JsonPrimitive)?.content.equals(name, ignoreCase = true) }
+            ?.long("id")?.toInt()
+    }
+
     /** A movie or show page. The answer does not say which it is, so the caller does. */
     fun detail(body: String, isMovie: Boolean): SeerrDetail? {
         val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
@@ -110,6 +119,7 @@ object SeerrParser {
             overview = o.str("overview"),
             status = SeerrStatus.of(media?.long("status")?.toInt()),
             download = download(media),
+            rating = (o["voteAverage"] as? JsonPrimitive)?.content?.toDoubleOrNull()?.takeIf { it > 0 },
         )
     }
 

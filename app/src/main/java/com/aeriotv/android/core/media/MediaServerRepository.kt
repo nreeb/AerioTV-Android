@@ -3,15 +3,14 @@ package com.aeriotv.android.core.media
 import com.aeriotv.android.core.media.plex.PlexClient
 import com.aeriotv.android.core.media.plex.PlexEndpoints
 import com.aeriotv.android.core.media.plex.PlexLink
+import com.aeriotv.android.core.media.plex.PlexMediaSession
+import com.aeriotv.android.core.media.server.MediaServerSession
 import com.aeriotv.android.core.media.plex.PlexTransport
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** A server that answered, ready for requests. */
-data class PlexSession(val client: PlexClient, val link: PlexLink, val token: String, val setup: PlexSetup)
 
 /**
  * The media server connection. Nothing here runs until a screen asks for it, so a user who has not
@@ -32,7 +31,7 @@ class MediaServerRepository @Inject constructor(
      * Null when not signed in, no server is picked, or the server cannot be reached. With
      * [reconnect] the addresses are tried again, for after the network changed.
      */
-    suspend fun session(reconnect: Boolean = false): PlexSession? = mutex.withLock {
+    suspend fun session(reconnect: Boolean = false): MediaServerSession? = mutex.withLock {
         val setup = store.plex.first() ?: return null
         var server = setup.server ?: return null
         val client = client()
@@ -53,7 +52,7 @@ class MediaServerRepository @Inject constructor(
         }
         val connected = link ?: return null
         cached = server.id to connected
-        return PlexSession(client, connected, server.accessToken, setup.copy(server = server))
+        return PlexMediaSession(client, connected, server.accessToken, server.id, setup.libraryKeys)
     }
 
     suspend fun signOut() = mutex.withLock {

@@ -112,13 +112,17 @@ fun <T> MediaPageScaffold(
      *  cells so it never shifts the leading-item indices the rail and the
      *  search scroll depend on. */
     footer: (@Composable () -> Unit)? = null,
+    /** Drawn above the decks, such as the sub-tab switcher. */
+    top: PageRow? = null,
+    /** False draws the decks and rows alone, with no library header, search, pills or grid. */
+    showLibrary: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val bottomInset = LocalTabBarBottomInset.current
     val visibleDecks = decks.filter { it.items.isNotEmpty() }
     // Full-span items before the grid cells: room, decks, rows, header,
     // (search), (search extras), (pills).
-    val headerIndex = 1 + visibleDecks.size + rows.size
+    val headerIndex = 1 + (if (top != null) 1 else 0) + visibleDecks.size + rows.size
     val leadingCount = headerIndex + 1 + (if (searchActive) 1 else 0) +
         (if (isSearching) searchExtras.size else 0) + (if (!isSearching && pills.isNotEmpty()) 1 else 0)
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -181,6 +185,9 @@ fun <T> MediaPageScaffold(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "room", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(22.dp)) }
+                if (top != null) {
+                    item(key = "top", span = { GridItemSpan(maxLineSpan) }) { top.content() }
+                }
                 visibleDecks.forEach { deck ->
                     item(key = "deck:" + deck.title, span = { GridItemSpan(maxLineSpan) }) {
                         DeckSection(deck, compact)
@@ -189,7 +196,7 @@ fun <T> MediaPageScaffold(
                 rows.forEach { row ->
                     item(key = "row:" + row.key, span = { GridItemSpan(maxLineSpan) }) { row.content() }
                 }
-                item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                if (showLibrary) item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
                     LibraryHeader(
                         title = headerTitle,
                         count = headerCount,
@@ -200,7 +207,7 @@ fun <T> MediaPageScaffold(
                         sortMenu = sortMenu,
                     )
                 }
-                if (searchActive) {
+                if (searchActive && showLibrary) {
                     item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
                         SearchPillField(
                             query = query,
@@ -211,12 +218,12 @@ fun <T> MediaPageScaffold(
                         )
                     }
                 }
-                if (isSearching) {
+                if (isSearching && showLibrary) {
                     searchExtras.forEach { row ->
                         item(key = "extra:" + row.key, span = { GridItemSpan(maxLineSpan) }) { row.content() }
                     }
                 }
-                if (!isSearching && pills.isNotEmpty()) {
+                if (!isSearching && pills.isNotEmpty() && showLibrary) {
                     item(key = "pills", span = { GridItemSpan(maxLineSpan) }) {
                         EdgeToEdgePillRow {
                             item(key = "all") { GenrePill("All", selectedPill == null) { onPill(null) } }
@@ -226,12 +233,12 @@ fun <T> MediaPageScaffold(
                         }
                     }
                 }
-                if (gridItems.isEmpty()) {
+                if (gridItems.isEmpty() && showLibrary) {
                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                         Box(modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) { emptyContent() }
                     }
                 }
-                items(gridItems, key = gridKey) { item -> cell(item) }
+                if (showLibrary) items(gridItems, key = gridKey) { item -> cell(item) }
                 if (footer != null) {
                     item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
                         Box(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { footer() }

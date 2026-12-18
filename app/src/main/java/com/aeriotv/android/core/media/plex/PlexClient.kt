@@ -5,9 +5,18 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
+import com.aeriotv.android.core.media.server.ServerLibrary
+import com.aeriotv.android.core.media.server.ServerItemType
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerPage
 
 /** Where the Plex account services live. Only test builds point these elsewhere. */
-data class PlexEndpoints(val account: String, val resources: String)
+data class PlexEndpoints(
+    val account: String,
+    val resources: String,
+    /** Plex's own catalog, where the account's watchlist lives. */
+    val discover: String = "https://discover.provider.plex.tv",
+)
 
 /** A connection that answered, and what the server says about itself. */
 data class PlexLink(val connection: PlexConnection, val serverHasPass: Boolean)
@@ -56,25 +65,25 @@ class PlexClient(
         link
     }
 
-    suspend fun libraries(link: PlexLink, token: String): List<PlexLibrary>? =
+    suspend fun libraries(link: PlexLink, token: String): List<ServerLibrary>? =
         ok("GET", "${link.connection.uri}/library/sections", token).parsed(PlexParser::libraries)
 
-    suspend fun libraryPage(link: PlexLink, token: String, libraryKey: String, start: Int, size: Int): PlexPage? =
+    suspend fun libraryPage(link: PlexLink, token: String, libraryKey: String, start: Int, size: Int): ServerPage? =
         page(link, token, "/library/sections/${encode(libraryKey)}/all?sort=titleSort&includeGuids=1&X-Plex-Container-Start=$start&X-Plex-Container-Size=$size")
 
     /** Episodes the account is part way through or is up next in, newest first. */
-    suspend fun onDeck(link: PlexLink, token: String): List<PlexItem>? =
+    suspend fun onDeck(link: PlexLink, token: String): List<ServerItem>? =
         page(link, token, "/library/onDeck?X-Plex-Container-Start=0&X-Plex-Container-Size=50")?.items
-            ?.filter { it.type == PlexItemType.EPISODE }
+            ?.filter { it.type == ServerItemType.EPISODE }
 
     /** One movie or episode, with the file to play. */
-    suspend fun item(link: PlexLink, token: String, ratingKey: String): PlexItem? =
+    suspend fun item(link: PlexLink, token: String, ratingKey: String): ServerItem? =
         page(link, token, "/library/metadata/${encode(ratingKey)}")?.items?.firstOrNull()
 
     /** Every episode of a show, in season and episode order. */
-    suspend fun episodes(link: PlexLink, token: String, showKey: String): List<PlexItem>? =
+    suspend fun episodes(link: PlexLink, token: String, showKey: String): List<ServerItem>? =
         page(link, token, "/library/metadata/${encode(showKey)}/allLeaves")?.items
-            ?.filter { it.type == PlexItemType.EPISODE }
+            ?.filter { it.type == ServerItemType.EPISODE }
             ?.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
 
     /** Where this account is in a title. [state] is "playing", "paused" or "stopped". */
@@ -95,9 +104,36 @@ class PlexClient(
         ) != null
     }
 
+    /** The latest additions to a library: movies, or for a show library its episodes. */
+    suspend fun recentlyAdded(link: PlexLink, token: String, libraryKey: String, movies: Boolean): List<ServerItem>? =
+        page(
+            link, token,
+            "/library/sections/${encode(libraryKey)}/all?type=${if (movies) 1 else 4}&sort=addedAt:desc" +
+                "&X-Plex-Container-Start=0&X-Plex-Container-Size=${if (movies) 40 else 200}",
+        )?.items
+
+    suspend fun introMarker(link: PlexLink, token: String, ratingKey: String): Pair<Long, Long>? =
+        ok("GET", "${link.connection.uri}/library/metadata/${encode(ratingKey)}?includeMarkers=1", token)
+            .parsed(PlexParser::introMarker)
+
     suspend fun markWatched(link: PlexLink, token: String, ratingKey: String, watched: Boolean): Boolean {
         val action = if (watched) "scrobble" else "unscrobble"
         return ok("GET", "${link.connection.uri}/:/$action?identifier=$LIBRARY&key=${encode(ratingKey)}", token) != null
+    }
+
+    /** The account's watchlist, or null when Plex could not be reached. */
+    suspend fun watchlist(token: String): List<PlexWatch>? =
+        ok("GET", "${endpoints.discover}/library/sections/watchlist/all?includeGuids=1&X-Plex-Container-Start=0&X-Plex-Container-Size=500", token)
+            .parsed(PlexWatchlistParser::list)
+
+    /** Titles in Plex's catalog that match [query], for finding the id a title is watchlisted by. */
+    suspend fun catalogSearch(token: String, query: String): List<PlexWatch>? =
+        ok("GET", "${endpoints.discover}/library/search?query=${encode(query)}&limit=12&searchTypes=movies,tv&includeGuids=1", token)
+            .parsed(PlexWatchlistParser::search)
+
+    suspend fun setWatchlisted(token: String, discoverKey: String, on: Boolean): Boolean {
+        val action = if (on) "addToWatchlist" else "removeFromWatchlist"
+        return ok("PUT", "${endpoints.discover}/actions/$action?ratingKey=${encode(discoverKey)}", token) != null
     }
 
     /** Address of the original file. Send [playbackHeaders] with it. */
@@ -108,10 +144,10 @@ class PlexClient(
      * stream is on, so Plex keeps video and audio it can and converts only the rest. Send
      * [playbackHeaders] with it; the token is never in the address.
      */
-    fun transcodeUrl(link: PlexLink, ratingKey: String, session: String): String =
+    fun transcodeUrl(link: PlexLink, ratingKey: String, session: String, maxKbps: Int = 20_000): String =
         "${link.connection.uri}/video/:/transcode/universal/start.m3u8?hasMDE=1" +
             "&path=${encode("/library/metadata/$ratingKey")}&mediaIndex=0&partIndex=0&protocol=hls" +
-            "&fastSeek=1&directPlay=0&directStream=1&videoQuality=100&maxVideoBitrate=20000" +
+            "&fastSeek=1&directPlay=0&directStream=1&videoQuality=100&maxVideoBitrate=$maxKbps" +
             "&session=${encode(session)}&X-Plex-Platform=Android&X-Plex-Product=$PRODUCT" +
             "&X-Plex-Client-Identifier=${encode(clientId)}"
 
@@ -122,7 +158,7 @@ class PlexClient(
     fun playbackHeaders(token: String): Map<String, String> =
         mapOf("X-Plex-Token" to token, "X-Plex-Client-Identifier" to clientId, "X-Plex-Product" to PRODUCT)
 
-    private suspend fun page(link: PlexLink, token: String, path: String): PlexPage? =
+    private suspend fun page(link: PlexLink, token: String, path: String): ServerPage? =
         ok("GET", link.connection.uri + path, token).parsed(PlexParser::page)
 
     private suspend fun ok(

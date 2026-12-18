@@ -1,15 +1,6 @@
 package com.aeriotv.android.feature.mediaserver
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
@@ -31,9 +22,8 @@ import com.aeriotv.android.feature.movies.tv.TvPosterCard
 import com.aeriotv.android.feature.movies.tv.TvShelf
 
 /**
- * The request server's rows on the Movies or TV Shows tab: what has arrived and what is waiting,
- * or while searching the titles that can be requested. Trending, popular and upcoming are on the
- * Discover tab. Empty when no request server is set up.
+ * The request server's own rows on the Movies or TV Shows tab: what has arrived and what is waiting.
+ * Empty when no request server is set up, and while searching.
  */
 @Composable
 fun rememberDiscoverRows(
@@ -46,6 +36,18 @@ fun rememberDiscoverRows(
     LaunchedEffect(movies) { viewModel.checkRequests() }
     // While searching, requestable titles are cards in the results grid, not a row.
     return if (searching) emptyList() else mine[movies].orEmpty()
+}
+
+/** For You's discovery rows: trending, popular and upcoming for this kind. Empty without a request server. */
+@Composable
+fun rememberForYouRows(
+    movies: Boolean,
+    shown: Boolean,
+    viewModel: DiscoverViewModel = hiltViewModel(),
+): List<DiscoverRow> {
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
+    LaunchedEffect(movies, shown) { if (shown) viewModel.load(movies) }
+    return if (shown) rows[movies].orEmpty() else emptyList()
 }
 
 /** Titles the request server offers for [query]; empty when nothing is typed or no server is set up. */
@@ -72,21 +74,9 @@ fun discoverShelves(rows: List<DiscoverRow>, open: (String) -> Unit): List<TvShe
             year = title.year,
             posterUrl = seerrPosterUrl(title.posterPath),
             rating = "",
-            onClick = { open(SeerrRoutes.title(title)) },
+            onClick = { open(row.routes[title.tmdbId] ?: SeerrRoutes.title(title)) },
             modifier = modifier,
-            overlay = row.notes[title.tmdbId]?.let { note ->
-                {
-                    Text(
-                        note,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                            .background(Color.Black.copy(alpha = 0.75f)).padding(4.dp),
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            },
+            overlay = row.notes[title.tmdbId]?.let { note -> { StatusBadge(note) } },
         )
     }
 }
@@ -104,7 +94,7 @@ internal fun PhoneRow(row: DiscoverRow, open: (String) -> Unit) {
                 Column(Modifier.width(110.dp)) {
                     MediaPosterCard(
                         item = title.asMediaItem(row.notes[title.tmdbId]),
-                        onClick = { open(SeerrRoutes.title(title)) },
+                        onClick = { open(row.routes[title.tmdbId] ?: SeerrRoutes.title(title)) },
                         modifier = Modifier.width(110.dp),
                     )
                 }

@@ -80,6 +80,8 @@ data class DiscoverRow(
     val items: List<SeerrTitle>,
     /** A line under a card, by TMDB id: where a request stands. */
     val notes: Map<Int, String> = emptyMap(),
+    /** Titles the library has, by TMDB id: the details page each one opens. */
+    val routes: Map<Int, String> = emptyMap(),
 )
 
 /** The request server's rows and search results. Empty, with no calls, when none is set up. */
@@ -167,8 +169,9 @@ data class SeerrTitleState(
     val loading: Boolean = true,
     val detail: SeerrDetail? = null,
     val action: TitleAction = TitleAction.Unavailable,
-    /** Screen route of the copy in the library, when there is one. */
-    val libraryRoute: String? = null,
+    /** Screen routes of the playlist's copy and the media server's, for those that exist. */
+    val playlistRoute: String? = null,
+    val serverRoute: String? = null,
     val sending: Boolean = false,
     val message: String? = null,
 )
@@ -233,14 +236,7 @@ class SeerrTitleViewModel @Inject constructor(
             _state.update { it.copy(loading = false, message = "The server cannot be reached right now.") }
             return
         }
-        val copies = library.copiesOf(if (isMovie) "m" else "s", tmdbId)
-        val route = copies.playlistItemKey?.let {
-            if (isMovie) {
-                com.aeriotv.android.Routes.movieDetail(it)
-            } else {
-                it.toIntOrNull()?.let(com.aeriotv.android.Routes::seriesDetail)
-            }
-        } ?: copies.serverRatingKey?.let(PlexRoutes::item)
+        val copies = library.copiesOf(if (isMovie) "m" else "s", tmdbId, detail.title.title, detail.title.year)
         _state.update {
             it.copy(
                 loading = false,
@@ -248,7 +244,8 @@ class SeerrTitleViewModel @Inject constructor(
                 // Only the server's copy rules out a request: a title only the playlist has can still be
                 // requested, which is what "Request for Plex" on its page opens this for.
                 action = TitleActions.of(copies.serverRatingKey != null, detail.title.status, detail.title.download),
-                libraryRoute = route,
+                playlistRoute = PlaylistMarks.playlistRoute(isMovie, copies),
+                serverRoute = copies.serverRatingKey?.let(ServerRoutes::item),
             )
         }
     }

@@ -1,14 +1,13 @@
 package com.aeriotv.android.core.media.plex
 
+import com.aeriotv.android.core.media.server.ServerRoute
 /** How a server is currently being reached. */
-enum class PlexRoute { LOCAL, REMOTE, RELAY }
-
 /** Decisions about reaching a server and what it will allow. */
 object PlexAccess {
-    fun route(connection: PlexConnection): PlexRoute = when {
-        connection.relay -> PlexRoute.RELAY
-        connection.local -> PlexRoute.LOCAL
-        else -> PlexRoute.REMOTE
+    fun route(connection: PlexConnection): ServerRoute = when {
+        connection.relay -> ServerRoute.RELAY
+        connection.local -> ServerRoute.LOCAL
+        else -> ServerRoute.REMOTE
     }
 
     /** Best first: home network, then direct over the internet, then Plex's relay. */
@@ -25,9 +24,9 @@ object PlexAccess {
         else -> "Watching away from home needs a Plex Pass or Remote Watch Pass. Watching at home works."
     }
 
-    fun routeLabel(route: PlexRoute): String = when (route) {
-        PlexRoute.LOCAL -> "Home network"
-        PlexRoute.REMOTE -> "Over the internet"
-        PlexRoute.RELAY -> "Plex relay (lower quality)"
+    fun routeLabel(route: ServerRoute): String = when (route) {
+        ServerRoute.LOCAL -> "Home network"
+        ServerRoute.REMOTE -> "Over the internet"
+        ServerRoute.RELAY -> "Plex relay (lower quality)"
     }
 }

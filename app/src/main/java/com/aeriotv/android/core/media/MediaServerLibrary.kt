@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import com.aeriotv.android.core.data.db.AerioDatabase
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
+import com.aeriotv.android.core.data.db.dao.ServerSearchRow
 import com.aeriotv.android.core.data.db.dao.VodMatchRow
 import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
 import com.aeriotv.android.core.data.db.entity.MediaServerLinkEntity
@@ -12,8 +13,8 @@ import com.aeriotv.android.core.data.vod.VodCatalogStore
 import com.aeriotv.android.core.data.vod.normalizeVodTitle
 import com.aeriotv.android.core.media.match.MatchTitle
 import com.aeriotv.android.core.media.match.TitleMatcher
-import com.aeriotv.android.core.media.plex.PlexItem
-import com.aeriotv.android.core.media.plex.PlexLibraryType
+import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerLibraryType
 import com.aeriotv.android.feature.movies.MediaItem
 import com.aeriotv.android.feature.movies.cleanArtTitle
 import com.aeriotv.android.feature.movies.tmdbArtKey
@@ -129,7 +130,8 @@ class MediaServerLibrary @Inject constructor(
     fun rematch(playlistKey: String) {
         if (!connected) return
         matchedIdentity = null
-        scope.launch { lock.withLock { runCatching { write(playlistKey) } } }
+        // Published even when no row changed: the links the badges read may have.
+        scope.launch { lock.withLock { runCatching { write(playlistKey); publish() } } }
     }
 
     suspend fun refresh(playlistKey: String) = lock.withLock {
@@ -183,11 +185,38 @@ class MediaServerLibrary @Inject constructor(
         found
     }
 
+    /**
+     * The playlist's copy of a server title, looked for now: the last match may be older than the
+     * playlist's newest titles. Finding one the match missed runs the match again.
+     */
+    suspend fun playlistCopyOfServer(kind: String, ratingKey: String, tmdbId: String?, title: String, year: Int?): String? {
+        val found = copiesOf(kind, tmdbId?.toIntOrNull() ?: NO_ID, title, year).playlistItemKey ?: return null
+        if (ratingKeyFor(kind, found) == null) heal()
+        return found
+    }
+
+    /** Matches again, now, against what was already read from the server. */
+    private suspend fun heal() = withContext(Dispatchers.IO) {
+        val key = playlist.value?.takeIf { connected } ?: return@withContext
+        lock.withLock { runCatching { write(key); publish() } }
+        Unit
+    }
+
     /** Where a TMDB title can be played from here: the playlist's item and the server's. */
-    suspend fun copiesOf(kind: String, tmdbId: Int): Copies = withContext(Dispatchers.IO) {
+    suspend fun copiesOf(kind: String, tmdbId: Int, title: String? = null, year: Int? = null): Copies = withContext(Dispatchers.IO) {
         val id = tmdbId.toString()
         Copies(
-            playlistItemKey = playlist.value?.let { dao.playlistByTmdb(it, kind, listOf(id)).firstOrNull()?.itemKey },
+            playlistItemKey = playlist.value?.let { key ->
+                dao.playlistByTmdb(key, kind, listOf(id)).firstOrNull()?.itemKey
+                    // Many playlists carry no ids: the name and year then, by the same rules as the match.
+                    ?: title?.let { named ->
+                        val clean = cleanArtTitle(named)
+                        val rows = dao.playlistByTitle(key, kind, listOf(clean))
+                            .map { MatchTitle(it.itemKey, it.tmdbId?.ifBlank { null }, it.cleanTitle, it.year) }
+                        val wanted = MatchTitle("", id.takeIf { tmdbId != NO_ID }, clean, year)
+                        TitleMatcher.match(listOf(wanted), rows).links.keys.firstOrNull()
+                    }
+            },
             // Not gated on [connected]: a link can open a title before any tab has attached the
             // library, and sign-out leaves no server rows to find.
             serverRatingKey = dao.serverRatingKeyByTmdb(kind, id),
@@ -199,11 +228,22 @@ class MediaServerLibrary @Inject constructor(
     }
 
     /** Titles only the server has whose name contains [query], for the tabs' search field. */
-    suspend fun search(kind: String, query: String): List<MediaItem> = withContext(Dispatchers.IO) {
+    suspend fun search(kind: String, query: String, live: List<MatchTitle> = emptyList()): List<MediaItem> = withContext(Dispatchers.IO) {
         val key = playlist.value?.takeIf { connected } ?: return@withContext emptyList()
         val escaped = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         if (escaped.isEmpty()) return@withContext emptyList()
-        dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT).map { row ->
+        var rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT)
+        // A server-only row the playlist has since caught up with would show the title twice.
+        val stale = rows.any { row ->
+            val copy = copiesOf(kind, row.tmdbIdOrNone(kind), row.title, row.year).playlistItemKey
+            copy != null
+        }
+        if (stale) {
+            heal()
+            rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT)
+        }
+        rows = withoutLiveHits(key, kind, rows, live)
+        rows.map { row ->
             val movie = kind == VodCatalogStore.KIND_MOVIE
             MediaItem(
                 key = "$kind:${row.itemKey}", title = row.title, year = row.year, rating = null,
@@ -214,18 +254,57 @@ class MediaServerLibrary @Inject constructor(
         }
     }
 
+    /**
+     * The playlist server's own search can return titles the stored catalog lacks, which the match
+     * never saw. Server rows that are one of those are dropped here and linked, so the playlist's
+     * card carries both.
+     */
+    private suspend fun withoutLiveHits(
+        key: String,
+        kind: String,
+        rows: List<ServerSearchRow>,
+        live: List<MatchTitle>,
+    ): List<ServerSearchRow> {
+        if (live.isEmpty() || rows.isEmpty()) return rows
+        val server = rows.map {
+            val id = it.tmdbIdOrNone(kind).takeIf { n -> n != NO_ID }?.toString()
+            MatchTitle(it.itemKey, id, cleanArtTitle(it.title), it.year)
+        }
+        val links = TitleMatcher.match(server, live).links
+        val added = links.mapNotNull { (itemKey, serverKey) ->
+            val ratingKey = ratingKeyOf(kind, serverKey) ?: return@mapNotNull null
+            if (dao.linkedRatingKey(key, kind, itemKey) != null) return@mapNotNull null
+            MediaServerLinkEntity(key, kind, itemKey, ratingKey)
+        }
+        if (added.isNotEmpty()) {
+            dao.insertLinks(added)
+            publish()
+        }
+        val shown = links.values.toHashSet()
+        return rows.filterNot { it.itemKey in shown }
+    }
+
+    private fun ratingKeyOf(kind: String, itemKey: String): String? =
+        if (kind == VodCatalogStore.KIND_MOVIE) ServerKeys.movieRatingKey(itemKey)
+        else itemKey.toIntOrNull()?.let(ServerKeys::seriesRatingKey)
+
+    private suspend fun ServerSearchRow.tmdbIdOrNone(kind: String): Int {
+        val ratingKey = ratingKeyOf(kind, itemKey)
+        return ratingKey?.let { dao.serverTmdbId(it) }?.toIntOrNull() ?: NO_ID
+    }
+
     /** Everything in the chosen libraries, or null if any page failed: a partial list would delete titles. */
     private suspend fun fetch(): List<MediaServerItemEntity>? {
         val session = repository.session() ?: return null
-        val wanted = session.setup.libraryKeys
-        val libraries = session.client.libraries(session.link, session.token) ?: return null
+        val wanted = session.libraryKeys
+        val libraries = session.libraries() ?: return null
         val out = ArrayList<MediaServerItemEntity>()
         for (library in libraries) {
             if (wanted != null && library.key !in wanted) continue
-            val kind = if (library.type == PlexLibraryType.MOVIE) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
+            val kind = if (library.type == ServerLibraryType.MOVIE) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
             var start = 0
             while (true) {
-                val page = session.client.libraryPage(session.link, session.token, library.key, start, PAGE) ?: return null
+                val page = session.libraryPage(library.key, start, PAGE) ?: return null
                 page.items.forEach { out += it.entity(kind) }
                 start += PAGE
                 if (page.items.isEmpty() || start >= page.totalSize) break
@@ -234,7 +313,7 @@ class MediaServerLibrary @Inject constructor(
         return out
     }
 
-    private fun PlexItem.entity(kind: String) = MediaServerItemEntity(
+    private fun ServerItem.entity(kind: String) = MediaServerItemEntity(
         ratingKey = ratingKey, kind = kind, title = title, year = year, tmdbId = tmdbId, thumb = thumb,
         durationMs = durationMs, viewOffsetMs = viewOffsetMs, viewCount = viewCount, lastViewedAt = lastViewedAt,
     )
@@ -310,7 +389,9 @@ class MediaServerLibrary @Inject constructor(
         const val CHUNK = 500
         const val SEARCH_LIMIT = 100
         const val START_DELAY_MS = 8_000L
-        const val STALE_MS = 15 * 60_000L
+        const val STALE_MS = RECHECK_EVERY_MS
         const val RECHECK_MS = 2 * 60_000L
+        /** A TMDB id no title has, for a lookup that can only go by name. */
+        const val NO_ID = -1
     }
 }

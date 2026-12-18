@@ -88,6 +88,9 @@ interface MediaServerDao {
     )
     suspend fun searchServerRows(playlistKey: String, kind: String, query: String, limit: Int): List<ServerSearchRow>
 
+    @Query("SELECT tmdbId FROM media_server_item WHERE ratingKey = :ratingKey LIMIT 1")
+    suspend fun serverTmdbId(ratingKey: String): String?
+
     @Query("SELECT ratingKey FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId LIMIT 1")
     suspend fun serverRatingKeyByTmdb(kind: String, tmdbId: String): String?
 

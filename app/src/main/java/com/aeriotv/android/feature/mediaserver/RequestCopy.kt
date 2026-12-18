@@ -21,7 +21,7 @@ class RequestCopyViewModel @Inject constructor(
     private val library: MediaServerLibrary,
 ) : ViewModel() {
     /** The button to show and the request page it opens. */
-    data class Offer(val label: String, val tmdbId: Int)
+    data class Offer(val label: String, val tmdbId: Int, val isStatus: Boolean = false)
 
     /**
      * Null when there is nothing to offer: no request server, or the media server has the title.
@@ -37,9 +37,11 @@ class RequestCopyViewModel @Inject constructor(
             TitleAction.Request -> "Request for Plex"
             TitleAction.Requested -> "Requested for Plex"
             is TitleAction.Downloading -> DownloadEta.label(action.percent, action.finishesAtMs, System.currentTimeMillis())
+                .replaceFirst("Downloading", "Downloading to Plex")
             is TitleAction.Play, TitleAction.NotInLibraryYet, TitleAction.Unavailable -> return null
         }
-        return Offer(label, id)
+        // Only "Request for Plex" is something to press; the rest says where it stands.
+        return Offer(label, id, isStatus = !label.startsWith("Request for"))
     }
 
     private suspend fun findId(isMovie: Boolean, title: String, year: Int?): Int? =
@@ -57,12 +59,12 @@ fun RequestCopy(
     tmdbId: String?,
     title: String,
     year: Int?,
-    content: @Composable (label: String, route: String) -> Unit,
+    content: @Composable (label: String, route: String, isStatus: Boolean) -> Unit,
 ) {
     val id = tmdbId?.toIntOrNull()
     val viewModel: RequestCopyViewModel = hiltViewModel()
     val offer by produceState<RequestCopyViewModel.Offer?>(null, kind, itemKey, id, title, year) {
         value = viewModel.offer(kind, itemKey, id, title, year)
     }
-    offer?.let { content(it.label, SeerrRoutes.title(it.tmdbId, kind == "m")) }
+    offer?.let { content(it.label, SeerrRoutes.title(it.tmdbId, kind == "m"), it.isStatus) }
 }

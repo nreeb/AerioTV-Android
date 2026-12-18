@@ -49,7 +49,7 @@ enum class DsyncKey(
     TmdbKey("tmdbKey", null),
     /** DVR recording resume points: see [RecProgressRow]. Gated by the Watch Progress toggle. */
     RecProgress("recProgress", SyncCategory.WatchProgress),
-    /** Plex and Seerr setup, without sign-ins: see [com.aeriotv.android.core.media.share.SharedSetup]. */
+    /** Plex and Seerr setup, plus each profile's own Plex sign-in: see [com.aeriotv.android.core.media.share.SharedSetup]. */
     MediaServers("mediaServers", null),
     ;
 

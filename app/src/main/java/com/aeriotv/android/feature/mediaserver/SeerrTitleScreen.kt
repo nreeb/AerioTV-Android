@@ -50,7 +50,7 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
     val clearable by viewModel.clearable.collectAsStateWithLifecycle()
     val isTv = rememberIsTvDevice()
     val firstAction = remember { FocusRequester() }
-    LaunchedEffect(state.loading, state.action, state.libraryRoute) {
+    LaunchedEffect(state.loading, state.action, state.playlistRoute, state.serverRoute) {
         if (isTv && !state.loading) {
             // The button that had focus may just have been replaced.
             withFrameNanos {}
@@ -90,9 +90,18 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
                 title.overview?.let {
                     Text(it, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    state.libraryRoute?.let { route ->
-                        Action("Go to Title", focusFirst()) { onOpen(route) }
+                // Wraps: with both copies and a request there can be more buttons than the width takes.
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Every place this can be watched from, then what can be asked for.
+                    state.playlistRoute?.let { route ->
+                        Action(PlayLabels.playlist("Play"), focusFirst()) { onOpen(com.aeriotv.android.Routes.playing(route)) }
+                    }
+                    state.serverRoute?.let { route ->
+                        Action(PlayLabels.server(resuming = false), focusFirst()) { onOpen(ServerRoutes.playing(route, title.isMovie)) }
+                    }
+                    if (!title.isMovie) {
+                        state.playlistRoute?.let { route -> Action(PlayLabels.PLAYLIST_EPISODES, focusFirst()) { onOpen(route) } }
+                        state.serverRoute?.let { route -> Action(PlayLabels.SERVER_EPISODES, focusFirst()) { onOpen(route) } }
                     }
                     val canRequest = state.action == TitleAction.Request ||
                         (state.action as? TitleAction.Play)?.canRequestMore == true
@@ -141,4 +150,4 @@ private fun statusLabel(action: TitleAction): String? = when (action) {
     TitleAction.Unavailable -> "Not Available"
 }
 
-private fun seasonLabel(season: SeerrSeason): String = if (season.available) "Available" else "Requested"
+private fun seasonLabel(season: SeerrSeason): String = if (season.available) SourceBadge.PLEX else "Requested"
