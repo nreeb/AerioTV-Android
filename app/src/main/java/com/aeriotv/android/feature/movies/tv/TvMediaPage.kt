@@ -292,6 +292,10 @@ fun <T> TvMediaPage(
     shelves: List<TvShelf<*>>,
     headerTitle: String,
     headerCount: Int,
+    /** In place of the header's title and count, such as the chip of a picked collection. */
+    headerLead: (@Composable () -> Unit)? = null,
+    /** After Sort and Filter, such as "Browse by". */
+    headerActions: @Composable () -> Unit = {},
     columns: Int,
     gridRowSpacing: Dp,
     sortActions: List<TvMenuAction>,
@@ -1351,14 +1355,16 @@ fun <T> TvMediaPage(
                         .onFocusChanged { if (it.hasFocus) sendAnchor(TvPageAnchor.Header, "header") },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(
-                            headerTitle, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
-                        )
-                        Text(
-                            headerCount.toString(), fontSize = 10.sp.subtext(), fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = 5.dp),
-                        )
+                        if (headerLead != null) headerLead() else {
+                            Text(
+                                headerTitle, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
+                            )
+                            Text(
+                                headerCount.toString(), fontSize = 10.sp.subtext(), fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = 5.dp),
+                            )
+                        }
                         if (searchEnabled && searchActive) {
                             val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                             TvSearchCapsule(
@@ -1403,6 +1409,7 @@ fun <T> TvMediaPage(
                                     .onFocusChanged { if (it.isFocused) TvFocusTrace.focus("header:Filter") },
                             )
                         }
+                        headerActions()
                     }
                     // The row's space is RESERVED whether or not the spinner
                     // is showing: the header changing height mid-walk moved
