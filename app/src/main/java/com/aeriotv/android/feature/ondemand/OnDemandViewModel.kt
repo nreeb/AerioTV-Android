@@ -2249,7 +2249,9 @@ class OnDemandViewModel @Inject constructor(
         val laneNames = cats.ifEmpty { listOf(UNFILTERED_LANE) }
         val plan = catalogStore.beginSweep(identity, kind, laneNames) { dispatcharrClient.vodCategoryQuery(isMovie, it) }
         val base = playlistRepository.effectiveBaseUrl(playlist)
-        val active = ArrayDeque(plan.lanes.filter { it.nextQuery != null })
+        // A lane already given up in this generation (a timed-out page, or repeated failures) is
+        // not walked again when an interrupted refresh resumes; the next refresh tries it afresh.
+        val active = ArrayDeque(plan.lanes.filter { it.nextQuery != null && it.failures < LANE_MAX_FAILURES })
         Log.i(
             TAG,
             "[VOD] $label sweep: generation ${plan.generation} (${if (plan.resumed) "resumed" else "new"}), " +
@@ -2277,7 +2279,22 @@ class OnDemandViewModel @Inject constructor(
         var written = 0
         var aborted = false
         var firstPainted = false
+        var waitedForPlayback = false
         while (active.isNotEmpty()) {
+            // Never beside playback: page parsing and database writes compete with the player for
+            // a TV's few cores and its storage. The refresh holds between pages while anything
+            // plays and goes on from the same page after. A library still empty (first setup)
+            // keeps filling, one page at a time at the background pace.
+            if (!startedEmpty) {
+                while (com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive) {
+                    if (!waitedForPlayback) {
+                        waitedForPlayback = true
+                        Log.i(TAG, "[VOD-CAT] $label refresh holding while playback runs (positions kept)")
+                    }
+                    kotlinx.coroutines.delay(PLAYBACK_HOLD_POLL_MS)
+                }
+            }
+            val playingNow = com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive
             // FAST MODE (Logan 2026-09-16): a foreground sweep with the Movies
             // or TV Shows page actually on screen is the user waiting for the
             // grid, so it runs with NO artificial pause and up to
@@ -2285,7 +2302,7 @@ class OnDemandViewModel @Inject constructor(
             // concurrent requests, page_size stays 100). Anything else - a
             // quiet background sweep, or a foreground sweep whose tab the user
             // has left - keeps the paced, strictly one-at-a-time walk.
-            val fast = !background && aLibraryIsOnScreen()
+            val fast = !background && !playingNow && aLibraryIsOnScreen()
             val batch = buildList {
                 while (size < (if (fast) SWEEP_FOREGROUND_LANES else 1) && active.isNotEmpty()) {
                     val candidate = active.removeFirst()
@@ -2293,7 +2310,7 @@ class OnDemandViewModel @Inject constructor(
                 }
             }
             if (batch.isEmpty()) continue
-            if (!fast) pace(background)
+            if (!fast) pace(background || playingNow)
             val results = coroutineScope {
                 batch.map { lane ->
                     async {
@@ -2320,12 +2337,24 @@ class OnDemandViewModel @Inject constructor(
                         } catch (r: DispatcharrError.RateLimited) {
                             failure = r
                             null
+                        } catch (t: LanePageTimedOut) {
+                            failure = t
+                            null
                         }
                         Triple(lane, fetched, failure)
                     }
                 }.awaitAll()
             }
             for ((lane, page, failure) in results) {
+                if (failure is LanePageTimedOut) {
+                    // Set aside for this refresh, position and stored titles kept, so the
+                    // refresh can finish; the next one tries the lane once more.
+                    catalogStore.saveLane(
+                        lane.copy(failures = SweepTimeouts.failuresAfter(lane.failures, timedOut = true, giveUpAt = LANE_MAX_FAILURES)),
+                    )
+                    Log.i(TAG, "[VOD-CAT] lane='${lane.lane}' timed out; set aside for this refresh (titles kept)")
+                    continue
+                }
                 if (failure != null) {
                     // The broker already tried to recover the key (or the
                     // server is parked after a 429); every other lane would
@@ -2502,6 +2531,11 @@ class OnDemandViewModel @Inject constructor(
                 // positions kept; the next sweep resumes after the pause.
                 throw r
             } catch (t: Throwable) {
+                // A page that took the whole timeout is not retried: see SweepTimeouts.
+                if (SweepTimeouts.isTimeout(t)) {
+                    warnUnlessCancelled("$label page timed out; set aside for this refresh", t)
+                    throw LanePageTimedOut(t)
+                }
                 warnUnlessCancelled("$label page failed (attempt $attempt of $PAGE_RETRY_ATTEMPTS)", t)
                 if (attempt < PAGE_RETRY_ATTEMPTS) {
                     kotlinx.coroutines.delay(backoff)
@@ -3998,6 +4032,8 @@ class OnDemandViewModel @Inject constructor(
         // totalCap) and needs the same change.
 
         /** Attempts per page before a lane is left for the next sweep. */
+        /** How often a refresh held for playback checks whether it may go on. */
+        const val PLAYBACK_HOLD_POLL_MS = 3_000L
         const val PAGE_RETRY_ATTEMPTS = 3
 
         /** First retry wait; each later one is three times longer. */
