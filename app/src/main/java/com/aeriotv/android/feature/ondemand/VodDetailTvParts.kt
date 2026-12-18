@@ -389,12 +389,15 @@ internal fun TvRelatedSection(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TvDetailHero(
-    artUrl: String?,
+    /** A URL, or any image model the loader takes (a media server poster with its headers). */
+    artUrl: Any?,
     title: String,
     metaParts: List<String>,
     rating: String?,
     plot: String?,
     modifier: Modifier = Modifier,
+    /** Where it plays from and any request status, under the meta line. */
+    badges: List<String> = emptyList(),
     actions: @Composable () -> Unit,
 ) {
     val background = MaterialTheme.colorScheme.background
@@ -406,7 +409,7 @@ internal fun TvDetailHero(
             .height(310.dp)
             .clip(RoundedCornerShape(12.dp)),
     ) {
-        if (!artUrl.isNullOrBlank()) {
+        if (artUrl != null && (artUrl !is String || artUrl.isNotBlank())) {
             AsyncImage(
                 model = artUrl,
                 contentDescription = null,
@@ -501,6 +504,7 @@ internal fun TvDetailHero(
                     }
                 }
             }
+            com.aeriotv.android.feature.detail.DetailBadgeRow(rating = null, ratingLabel = null, badges = badges, large = true)
             if (!plot.isNullOrBlank()) {
                 Text(
                     text = plot,
