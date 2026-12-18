@@ -28,7 +28,7 @@ class RequestCopyViewModel @Inject constructor(
      * A playlist often carries no TMDB id, so the request server is searched by title and year then.
      */
     suspend fun offer(kind: String, itemKey: String, tmdbId: Int?, title: String, year: Int?): Offer? {
-        if (repository.store.setup.first() == null) return null
+        if (repository.store.available.first() == null) return null
         if (library.ratingKeyFor(kind, itemKey) != null) return null
         val id = tmdbId ?: findId(kind == "m", title, year) ?: return null
         if (library.copiesOf(kind, id).serverRatingKey != null) return null

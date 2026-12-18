@@ -92,7 +92,9 @@ class DiscoverViewModel @Inject constructor(
     private val watcher: RequestWatcher,
 ) : ViewModel() {
     /** Arrivals and waiting requests, by tab, above the discover rows. */
-    val mine = combine(requests.board, requests.open) { board, open -> requestRows(board.ready, open) }
+    val mine = combine(requests.board, requests.open, repository.store.available) { board, open, setup ->
+        if (setup == null) emptyMap() else requestRows(board.ready, open)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _rows = MutableStateFlow<Map<Boolean, List<DiscoverRow>>>(emptyMap())
@@ -107,7 +109,7 @@ class DiscoverViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(repository.store.setup, repository.requested) { setup, _ -> setup?.baseUrl }
+            combine(repository.store.available, repository.requested) { setup, _ -> setup?.baseUrl }
                 .collect { url ->
                     if (url == null) {
                         _rows.value = emptyMap()

@@ -25,11 +25,11 @@ enum class MediaSubTab(val label: String) {
 /** The sub-tabs exist only with a media server or request server connected; without one the tab is as before. */
 @HiltViewModel
 class MediaSubTabViewModel @Inject constructor(library: MediaServerLibrary, seerr: SeerrRepository) : ViewModel() {
-    val enabled = combine(library.serverConnected, seerr.store.setup) { server, setup -> server || setup != null }
+    val enabled = combine(library.serverConnected, seerr.store.available) { server, setup -> server || setup != null }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Whether there is a request server, which the studio and network rows need. */
-    val requests = seerr.store.setup.map { it != null }
+    val requests = seerr.store.available.map { it != null }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 }
 
@@ -43,6 +43,7 @@ fun subTabShelf(
     onSelect: (MediaSubTab) -> Unit,
     season: SeasonalCollection? = null,
     onSeason: (SeasonalCollection) -> Unit = {},
+    seasonOn: Boolean = false,
 ): TvShelf<ViewChoice> = TvShelf(
     title = "View",
     items = BrowseModel.viewChoices(season),
@@ -52,7 +53,7 @@ fun subTabShelf(
 ) { choice, modifier ->
     when (choice) {
         is ViewChoice.Tab -> TvViewTab(choice.tab.label, selected == choice.tab, onClick = { onSelect(choice.tab) }, modifier = modifier)
-        is ViewChoice.Season -> TvSeasonChip(choice.collection, onClick = { onSeason(choice.collection) }, modifier = modifier)
+        is ViewChoice.Season -> TvSeasonChip(choice.collection, on = seasonOn, onClick = { onSeason(choice.collection) }, modifier = modifier)
     }
 }
 
@@ -63,6 +64,7 @@ fun SubTabRow(
     onSelect: (MediaSubTab) -> Unit,
     season: SeasonalCollection? = null,
     onSeason: (SeasonalCollection) -> Unit = {},
+    seasonOn: Boolean = false,
 ) {
-    PhoneViewTabs(selected, onSelect, season, onSeason)
+    PhoneViewTabs(selected, onSelect, season, onSeason, seasonOn)
 }

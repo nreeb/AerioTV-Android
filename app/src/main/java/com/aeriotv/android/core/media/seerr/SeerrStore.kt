@@ -41,6 +41,15 @@ class SeerrStore @Inject constructor(
         )
     }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
+    /**
+     * The request server as the active profile may use it: none on a Kids profile, so every
+     * request button, row and search result disappears there. Settings and sync read [setup].
+     */
+    val available: Flow<SeerrSetup?> =
+        kotlinx.coroutines.flow.combine(setup, com.aeriotv.android.core.profiles.ProfileRoles.active) { s, role ->
+            SeerrAccess.visible(s, role)
+        }.distinctUntilChanged()
+
     suspend fun connect(baseUrl: String, session: String, localUrl: String? = null) {
         val url = MediaScope.stringKey("seerr_url")
         val sessionKey = MediaScope.stringKey("seerr_session")

@@ -24,7 +24,7 @@ class NextEpisodeViewModel @Inject constructor(
 
     /** The line to show, or null with no request server, no match, or nothing left to air. */
     suspend fun label(tmdbId: Int?, title: String, year: Int?): String? {
-        if (repository.store.setup.first() == null) return null
+        if (repository.store.available.first() == null) return null
         // A playlist often carries no TMDB id, so the request server is searched by title and year.
         val id = tmdbId ?: SeerrTitleLookup.idFor(repository, isMovie = false, title = title, year = year) ?: return null
         val next = if (seen.containsKey(id)) seen[id] else repository.detail(id, isMovie = false)?.nextEpisode.also { seen[id] = it }
