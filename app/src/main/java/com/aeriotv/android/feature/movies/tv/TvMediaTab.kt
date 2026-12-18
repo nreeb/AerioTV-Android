@@ -20,6 +20,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -293,6 +295,8 @@ internal fun TvMediaTab(
         subTabShelf(it, onSubTab, season, onSeason, seasonOn = season != null && activeCollection == season)
     }
     val pickLabel = activeCollection?.label ?: activeBrand?.label
+    // Counts picks made from the Browse tiles, so the page moves focus to the pick's chip.
+    var browsePicks by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     val clearPick = { onCollection(null); onBrand(null) }
     val browseByState = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val browseGuard = com.aeriotv.android.core.tv.rememberTvMenuGuard()
@@ -321,13 +325,15 @@ internal fun TvMediaTab(
                 recommendedShelf + discoverShelves + newShelf + watchlistShelf + extraShelves
             MediaSubTab.LIBRARY -> listOfNotNull(viewShelf, promptShelf)
             MediaSubTab.BROWSE -> listOfNotNull(viewShelf, promptShelf) + com.aeriotv.android.feature.movies.browseTvShelves(
-                isMovies, collections, brands, onCollection = { onCollection(it) }, onBrand = { onBrand(it) },
+                isMovies, collections, brands,
+                onCollection = { onCollection(it); browsePicks++ }, onBrand = { onBrand(it); browsePicks++ },
             )
         }.filter { it.items.isNotEmpty() },
         showLibrary = subTab == null || subTab == MediaSubTab.LIBRARY,
         headerLead = if (subTab != null && pickLabel != null) ({
             com.aeriotv.android.feature.movies.BrowseChip(pickLabel, gridItems.size, onClear = clearPick, isTv = true)
         }) else null,
+        focusLeadOn = browsePicks.takeIf { it > 0 },
         headerActions = {
             if (subTab != null && (collections.isNotEmpty() || brands.isNotEmpty())) {
                 TvPill(
