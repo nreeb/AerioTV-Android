@@ -1,0 +1,117 @@
+# Smoke test on the self-hosted emulator runner: builds the debug APK, then boots
+# the Android TV emulator and the phone emulator one at a time, launches AerioTV on
+# each and checks it stays up. Screenshots and logcat are kept as artifacts.
+#
+# Fork only: this file lives on EnhancedMain, which never goes to the parent repo.
+# It runs on pushes to EnhancedMain and by hand (any branch or commit via "ref").
+# It never runs for pull requests, so code from other forks cannot reach the runner.
+name: Emulator smoke test
+
+on:
+  push:
+    branches: [EnhancedMain]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to test (blank for this branch)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# One emulator at a time on the one runner.
+concurrency:
+  group: emulator-runner
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :app:assembleGithubDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/github/debug/app-github-debug.apk
+          retention-days: 3
+
+  tv:
+    needs: build
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 30
+    steps:
+      # The script comes from this branch; the APK under test may come from another ref.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Launch on Android TV (tv_api34)
+        run: bash .github/scripts/emulator-smoke.sh tv_api34 LEANBACK_LAUNCHER apk/app-github-debug.apk out/tv
+      - name: Screenshot and logcat on failure
+        if: failure()
+        run: |
+          mkdir -p out/tv
+          adb exec-out screencap -p > out/tv/failure.png || true
+          adb logcat -d > out/tv/failure-logcat.txt || true
+      - name: Shut down emulator
+        if: always()
+        run: |
+          adb emu kill || true
+          for _ in $(seq 1 30); do adb devices | grep -q emulator || break; sleep 2; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tv
+          path: out/tv
+          retention-days: 7
+
+  phone:
+    needs: [build, tv]
+    # Runs after the TV emulator is gone, even when the TV check failed.
+    if: always() && needs.build.result == 'success'
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 30
+    steps:
+      # The script comes from this branch; the APK under test may come from another ref.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Launch on phone (phone_api34)
+        run: bash .github/scripts/emulator-smoke.sh phone_api34 LAUNCHER apk/app-github-debug.apk out/phone
+      - name: Screenshot and logcat on failure
+        if: failure()
+        run: |
+          mkdir -p out/phone
+          adb exec-out screencap -p > out/phone/failure.png || true
+          adb logcat -d > out/phone/failure-logcat.txt || true
+      - name: Shut down emulator
+        if: always()
+        run: |
+          adb emu kill || true
+          for _ in $(seq 1 30); do adb devices | grep -q emulator || break; sleep 2; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone
+          path: out/phone
+          retention-days: 7
