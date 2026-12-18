@@ -367,13 +367,13 @@ fun MediaTabContent(
     // Build the holiday in season in the background while nothing is picked, so its pill or tile
     // opens at once: a cold build takes about 12 s on a TV with 130,000 movies, and the result
     // is kept (memory and disk) until the catalog changes.
-    LaunchedEffect(kind, collection == null, sortOrder, hiddenGroups, hiddenTitles, state.totalCount > 0) {
-        if (kind != MediaKind.Movies || collection != null || state.totalCount == 0) return@LaunchedEffect
+    // Kept-alive tabs stay composed while hidden (Live TV, a playing channel), so this waits for
+    // the Movies tab to be on screen and stops the moment it is not: never alongside playback.
+    LaunchedEffect(kind, collection == null, sortOrder, hiddenGroups, hiddenTitles, state.totalCount > 0, tabIsActive) {
+        if (!tabIsActive || kind != MediaKind.Movies || collection != null || state.totalCount == 0) return@LaunchedEffect
         val month = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
         val season = SeasonalCollection.orderedFor(month).firstOrNull { month in it.months } ?: return@LaunchedEffect
         kotlinx.coroutines.delay(5_000)
-        // Leaving the tab (a title page, the player) cancels this within a few hundred rows, so it
-        // never runs alongside playback.
         try {
             val ids = viewModel.collectionTmdbIds(season)
             viewModel.buildCollection(season, sortOrder, hiddenGroups, ids, words = ids.isEmpty())
