@@ -11,7 +11,12 @@ import com.aeriotv.android.core.media.server.ServerItem
 import com.aeriotv.android.core.media.server.ServerPage
 
 /** Where the Plex account services live. Only test builds point these elsewhere. */
-data class PlexEndpoints(val account: String, val resources: String)
+data class PlexEndpoints(
+    val account: String,
+    val resources: String,
+    /** Plex's own catalog, where the account's watchlist lives. */
+    val discover: String = "https://discover.provider.plex.tv",
+)
 
 /** A connection that answered, and what the server says about itself. */
 data class PlexLink(val connection: PlexConnection, val serverHasPass: Boolean)
@@ -114,6 +119,21 @@ class PlexClient(
     suspend fun markWatched(link: PlexLink, token: String, ratingKey: String, watched: Boolean): Boolean {
         val action = if (watched) "scrobble" else "unscrobble"
         return ok("GET", "${link.connection.uri}/:/$action?identifier=$LIBRARY&key=${encode(ratingKey)}", token) != null
+    }
+
+    /** The account's watchlist, or null when Plex could not be reached. */
+    suspend fun watchlist(token: String): List<PlexWatch>? =
+        ok("GET", "${endpoints.discover}/library/sections/watchlist/all?includeGuids=1&X-Plex-Container-Start=0&X-Plex-Container-Size=500", token)
+            .parsed(PlexWatchlistParser::list)
+
+    /** Titles in Plex's catalog that match [query], for finding the id a title is watchlisted by. */
+    suspend fun catalogSearch(token: String, query: String): List<PlexWatch>? =
+        ok("GET", "${endpoints.discover}/library/search?query=${encode(query)}&limit=12&searchTypes=movies,tv&includeGuids=1", token)
+            .parsed(PlexWatchlistParser::search)
+
+    suspend fun setWatchlisted(token: String, discoverKey: String, on: Boolean): Boolean {
+        val action = if (on) "addToWatchlist" else "removeFromWatchlist"
+        return ok("PUT", "${endpoints.discover}/actions/$action?ratingKey=${encode(discoverKey)}", token) != null
     }
 
     /** Address of the original file. Send [playbackHeaders] with it. */

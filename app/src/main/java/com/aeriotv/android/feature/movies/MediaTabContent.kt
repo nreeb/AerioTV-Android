@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.aeriotv.android.core.preferences.WatchlistStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -108,7 +109,31 @@ fun MediaTabContent(
     val hiddenTitles by viewModel.hiddenTitles.collectAsStateWithLifecycle()
     // Watchlist (Apple parity): a second deck under Continue Watching, and
     // Add / Remove entries on every poster and hero menu.
-    val watchlistEntries by watchlistVm.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    val localWatchlist by watchlistVm.entries.collectAsStateWithLifecycle(initialValue = emptyList())
+    // Titles on the Plex watchlist that the library holds (playlist, server or both) join the
+    // same row, once each. Matched by TMDB id only, so a look-alike name never lands there.
+    val plexWatch by watchlistVm.plexItems.collectAsStateWithLifecycle()
+    var plexResolved by remember { mutableStateOf<List<Pair<WatchlistStore.Entry, String>>>(emptyList()) }
+    LaunchedEffect(Unit) { watchlistVm.refreshPlex() }
+    LaunchedEffect(plexWatch, state.catalogMovies.size, state.catalogSeries.size) {
+        plexResolved = if (plexWatch.isEmpty()) emptyList() else listOf(true, false).flatMap { isMovie ->
+            val wanted = plexWatch.filter { it.isMovie == isMovie && it.tmdbId?.toIntOrNull() != null }
+            val copies = viewModel.playlistCopies(isMovie, wanted.associate { it.tmdbId!!.toInt() to it.title })
+            wanted.mapNotNull { w ->
+                val copy = copies[w.tmdbId!!.toInt()]?.takeIf { it.byId } ?: return@mapNotNull null
+                val i = copy.item
+                WatchlistStore.Entry(
+                    key = i.key, title = i.title, posterUrl = i.posterUrl, year = i.year, rating = i.rating,
+                    isMovie = isMovie, addedAt = 0L,
+                ) to w.discoverKey
+            }
+        }
+        watchlistVm.setPlexResolved(plexResolved.associate { it.first.key to it.second })
+    }
+    val watchlistEntries = remember(localWatchlist, plexResolved) {
+        val have = localWatchlist.map { it.key }.toSet()
+        localWatchlist + plexResolved.map { it.first }.filter { it.key !in have }
+    }
     val watchlistKeys = remember(watchlistEntries) { watchlistEntries.map { it.key }.toSet() }
     val watchlistPages: List<MediaHeroPage> = remember(watchlistEntries, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
         watchlistEntries.filter { it.isMovie == (kind == MediaKind.Movies) && it.key !in hiddenTitles }.map { e ->
