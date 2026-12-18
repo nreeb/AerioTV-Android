@@ -25,6 +25,11 @@ object BrowseArtParse {
     fun key(brand: Brand): String = "brand:${if (brand.isStudio) "studio" else "network"}:${brand.id}"
     fun key(collection: SeasonalCollection): String = "collection:${collection.id}"
 
+    /** Logos whose letters are cut out of a solid shape (the Warner Bros. shield, the ABC disc):
+     *  drawn in white they become a blank shape, so they keep their own colors. */
+    private val solidLogos = setOf("brand:studio:174", "brand:network:2")
+    fun drawsWhite(brand: Brand): Boolean = key(brand) !in solidLogos
+
     /** TMDB's /company/{id} or /network/{id}: the logo, or null when it has none. */
     fun logoUrl(body: String): String? = runCatching {
         json.parseToJsonElement(body).jsonObject["logo_path"]?.jsonPrimitive?.contentOrNull

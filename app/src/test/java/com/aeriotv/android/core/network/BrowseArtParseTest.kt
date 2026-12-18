@@ -29,6 +29,13 @@ class BrowseArtParseTest {
         assertNull(BrowseArtParse.backdropUrl("""{"results":[]}"""))
     }
 
+    @Test fun solidLogosKeepTheirColors() {
+        assertEquals(false, BrowseArtParse.drawsWhite(Brand(174, "Warner Bros.", true)))
+        assertEquals(false, BrowseArtParse.drawsWhite(Brand(2, "ABC", false)))
+        assertEquals(true, BrowseArtParse.drawsWhite(Brand(174, "AMC", false)))
+        assertEquals(true, BrowseArtParse.drawsWhite(Brand(2, "Disney", true)))
+    }
+
     @Test fun keysSeparateStudiosNetworksAndCollections() {
         assertEquals("brand:studio:2", BrowseArtParse.key(Brand(2, "Disney", true)))
         assertEquals("brand:network:2", BrowseArtParse.key(Brand(2, "ABC", false)))
