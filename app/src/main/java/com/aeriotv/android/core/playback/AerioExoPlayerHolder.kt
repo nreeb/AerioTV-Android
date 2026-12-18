@@ -3391,8 +3391,8 @@ class AerioExoPlayerHolder @Inject constructor(
             .setHandleAudioBecomingNoisy(true)
             .build()
             .apply {
-                PlaybackActivityTracker.playerCreated()
                 ViewingState.attach(this)
+                addListener(PlaybackActivityListener)
                 addListener(LoggingPlayerListener)
                 addListener(watchdogListener)
                 // Always-on: network LOAD errors into the shareable log (GH #32).
@@ -5011,7 +5011,8 @@ class AerioExoPlayerHolder @Inject constructor(
             staleCalls.forEach { it.cancelAll() }
             pendingRetireGate?.countDown()
             pendingRetireGate = null
-            PlaybackActivityTracker.playerReleased()
+            p.removeListener(PlaybackActivityListener)
+            PlaybackActivityTracker.mainPlayerPlaying(false)
         }
     }
 
