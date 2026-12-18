@@ -260,7 +260,7 @@ class TMDBService @Inject constructor(
             .filter { it.isNotEmpty() }
             .distinct()
 
-    private suspend fun getJsonOrNull(path: String, query: String, key: String): String? =
+    internal suspend fun getJsonOrNull(path: String, query: String, key: String): String? =
         withContext(Dispatchers.IO) {
             runCatching {
                 val bearer = isBearerToken(key)

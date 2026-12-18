@@ -1,5 +1,6 @@
 package com.aeriotv.android.feature.movies
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
@@ -44,6 +45,8 @@ fun subTabShelf(
     season: SeasonalCollection? = null,
     onSeason: (SeasonalCollection) -> Unit = {},
     seasonOn: Boolean = false,
+    /** Lets the page move the remote to the holiday chip. */
+    seasonFocus: androidx.compose.ui.focus.FocusRequester? = null,
 ): TvShelf<ViewChoice> = TvShelf(
     title = "View",
     items = BrowseModel.viewChoices(season),
@@ -53,7 +56,10 @@ fun subTabShelf(
 ) { choice, modifier ->
     when (choice) {
         is ViewChoice.Tab -> TvViewTab(choice.tab.label, selected == choice.tab, onClick = { onSelect(choice.tab) }, modifier = modifier)
-        is ViewChoice.Season -> TvSeasonChip(choice.collection, on = seasonOn, onClick = { onSeason(choice.collection) }, modifier = modifier)
+        is ViewChoice.Season -> TvSeasonChip(
+            choice.collection, on = seasonOn, onClick = { onSeason(choice.collection) },
+            modifier = if (seasonFocus != null) modifier.then(androidx.compose.ui.Modifier.focusRequester(seasonFocus)) else modifier,
+        )
     }
 }
 

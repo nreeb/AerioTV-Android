@@ -320,6 +320,9 @@ fun MediaTabContent(
         state.isLoadingSeries || state.sweepingSeries
     }
     val isSearching = query.isNotBlank()
+    val tmdbKeySet by androidx.compose.runtime.produceState(true) {
+        viewModel.tmdbKeySet().collect { value = it }
+    }
 
     // Holiday collections (Movies only): a filter across the whole library,
     // built in SQL off the main thread. The built list is kept with the
@@ -955,6 +958,7 @@ fun MediaTabContent(
             season = season, onSeason = { pickCollection(if (activeCollection == it) null else it) },
             newArrivals = newArrivals,
             collectionLoading = filtered && collectionItems == null && brandItems == null,
+            tmdbKeySet = tmdbKeySet,
             personMatchName = personMatchName, showProviderPills = showProviderPills, providerIds = providerIds,
             providerNames = state.providerNames, selectedProviderId = selectedProviderId,
             onSelectProvider = { viewModel.selectProvider(it, kind == MediaKind.Movies) },
@@ -1037,8 +1041,10 @@ fun MediaTabContent(
             MediaSubTab.LIBRARY -> emptyList()
             MediaSubTab.BROWSE -> browsePhoneRows(kind == MediaKind.Movies, browseCollections, brands, { pickCollection(it) }, { pickBrand(it) })
         },
-        headerLead = if (subTab != null && filterLabel != null) ({
-            BrowseChip(filterLabel, gridItems.size, onClear = { clearSearch() })
+        // The holiday in season clears from its lit chip in the views row, and the header shows
+        // its name and count; other picks get this chip, with no count until the titles are in.
+        headerLead = if (subTab != null && filterLabel != null && !(season != null && activeCollection == season)) ({
+            BrowseChip(filterLabel, gridItems.size.takeUnless { collectionItems == null && brandItems == null }, onClear = { clearSearch() })
         }) else null,
         headerActions = {
             if (subTab != null && (browseCollections.isNotEmpty() || brands.isNotEmpty())) {
@@ -1118,7 +1124,7 @@ fun MediaTabContent(
         onRefresh = { if (kind == MediaKind.Movies) viewModel.refresh() else viewModel.refreshSeries() },
         // TMDB's terms ask for the logo and wording wherever their data and
         // images are shown; the posters in this grid are TMDB art.
-        footer = { com.aeriotv.android.ui.TmdbAttribution(long = true, isTv = false) },
+        footer = if (gridItems.isEmpty()) null else ({ com.aeriotv.android.ui.TmdbAttribution(long = true, isTv = false, keyHint = !tmdbKeySet) }),
     )
 
     if (showBrowseBy) {
