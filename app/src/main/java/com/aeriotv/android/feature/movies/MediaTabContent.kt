@@ -407,7 +407,7 @@ fun MediaTabContent(
     val activeBrand = brand?.takeIf { !isSearching }
     val filtered = activeCollection != null || activeBrand != null
     val filterLabel = activeCollection?.label ?: activeBrand?.label
-    // The holiday's titles the playlist does not have, from the request server, after the library's.
+    // The holiday's titles the playlist does not have, from the request server, mixed into the library's order.
     val suggestions = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<com.aeriotv.android.feature.mediaserver.SuggestionsViewModel>()
     var collectionOthers by memory.collectionOthers
     LaunchedEffect(collection) {
@@ -428,7 +428,7 @@ fun MediaTabContent(
     }
     val collectionItems: List<MediaItem>? = activeCollection?.let { c ->
         collectionBuilt?.takeIf { it.first == c }?.second?.items?.let { mine ->
-            com.aeriotv.android.feature.mediaserver.Suggestions.after(mine, sortedOthers?.takeIf { it.first == c }?.second.orEmpty())
+            com.aeriotv.android.feature.mediaserver.Suggestions.merged(mine, sortedOthers?.takeIf { it.first == c }?.second.orEmpty(), sortOrder.comparator)
         }
     }
 
@@ -510,7 +510,7 @@ fun MediaTabContent(
         if (selectedProviderId != null || selectedGenre != null) emptyList()
         else com.aeriotv.android.feature.mediaserver.RequestableResults.extras(visibleResults, requestable)
     }
-    // A studio's or network's titles: the playlist's copies first, then the ones to request.
+    // A studio's or network's titles: the playlist's copies and the ones to request.
     suspend fun titlesOf(picked: com.aeriotv.android.core.media.seerr.Brand): Pair<List<MediaItem>, List<MediaItem>> {
         val isMovie = kind == MediaKind.Movies
         val titles = suggestions.branded(picked)
@@ -525,7 +525,8 @@ fun MediaTabContent(
     }
     val brandItems: List<MediaItem>? = activeBrand?.let { picked ->
         brandBuilt?.takeIf { it.first == picked }?.second?.let { (mine, others) ->
-            remember(mine, others, sortOrder) { mine.sortedBy(sortOrder) + others.sortedBy(sortOrder) }
+            // One list in the chosen order: a title to request sits among the playlist's.
+            remember(mine, others, sortOrder) { (mine + others).sortedBy(sortOrder) }
         }
     }
     // A search naming a studio or network brings in its titles too.
@@ -989,7 +990,7 @@ fun MediaTabContent(
         compact = compact,
         top = if (subTab == null && !askForPlex) null else PageRow("subtabs") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                subTab?.let { SubTabRow(it, selectSubTab, season, season != null && activeCollection == season) { c -> pickCollection(c) } }
+                subTab?.let { SubTabRow(it, selectSubTab, season) { c -> pickCollection(c) } }
                 if (askForPlex) {
                     com.aeriotv.android.feature.mediaserver.PlexSignInCard({ signingIn = true }, plexPrompt::notNow)
                 }

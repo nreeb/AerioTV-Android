@@ -35,4 +35,33 @@ class SuggestionsTest {
         assertEquals(2, SeerrParser.keywordId(body, "easter"))
         assertNull(SeerrParser.keywordId(body, "christmas"))
     }
+
+    @Test fun mergedPutsEachOtherInItsPlace() {
+        val order = Comparator<String> { a, b -> a.compareTo(b) }
+        val merged = Suggestions.merged(listOf("b", "d", "f"), listOf("a", "c", "e", "g"), order)
+        assertEquals(listOf("a", "b", "c", "d", "e", "f", "g"), merged.toList())
+        assertEquals(7, merged.size)
+    }
+
+    @Test fun mergedKeepsTheLibraryFirstOnTiesAndHandlesEmptyLists() {
+        val byFirst = Comparator<String> { a, b -> a[0].compareTo(b[0]) }
+        assertEquals(listOf("a1", "a2", "b1"), Suggestions.merged(listOf("a1", "b1"), listOf("a2"), byFirst).toList())
+        assertEquals(listOf("x"), Suggestions.merged(emptyList(), listOf("x"), byFirst).toList())
+        assertEquals(listOf("x"), Suggestions.merged(listOf("x"), emptyList(), byFirst).toList())
+    }
+
+    @Test fun mergedReadsTheLibraryOnlyAtItsSearchPoints() {
+        var reads = 0
+        val library = object : AbstractList<Int>() {
+            override val size = 2600
+            override fun get(index: Int): Int { reads++; return index * 2 }
+        }
+        val merged = Suggestions.merged(library, listOf(1, 2001, 5001), naturalOrder())
+        assert(reads <= 3 * 13) { "read $reads times" }
+        assertEquals(1, merged[1])
+        assertEquals(2001, merged[1002])
+        assertEquals(5001, merged[2503])
+        assertEquals(5198, merged.last())
+        assertEquals(2603, merged.size)
+    }
 }
