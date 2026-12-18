@@ -38,6 +38,12 @@ import coil3.compose.AsyncImage
 import com.aeriotv.android.core.media.seerr.SeerrSeason
 import com.aeriotv.android.core.media.state.DownloadEta
 import com.aeriotv.android.core.media.state.TitleAction
+import com.aeriotv.android.feature.detail.DetailAction
+import com.aeriotv.android.feature.detail.DetailCopy
+import com.aeriotv.android.feature.detail.DetailHeader
+import com.aeriotv.android.feature.detail.DetailIcon
+import com.aeriotv.android.feature.detail.DetailPlay
+import com.aeriotv.android.feature.detail.DetailStatus
 import com.aeriotv.android.ui.settings.dpadFocusRing
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
 
@@ -58,10 +64,8 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
-            .padding(horizontal = if (isTv) 40.dp else 16.dp, vertical = if (isTv) 24.dp else 12.dp),
-    ) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+        val inset = if (isTv) 40.dp else 16.dp
         val detail = state.detail
         if (detail == null) {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -72,61 +76,68 @@ fun SeerrTitleScreen(onOpen: (String) -> Unit, viewModel: SeerrTitleViewModel = 
         }
         val title = detail.title
         val missing = detail.seasons.filter { it.requestable }
-        // Something is always focusable, so a remote has somewhere to stand.
-        var focusGiven = false
-        fun focusFirst(): Modifier = if (focusGiven) Modifier else Modifier.focusRequester(firstAction).also { focusGiven = true }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AsyncImage(
-                model = seerrPosterUrl(title.posterPath),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.width(if (isTv) 140.dp else 100.dp).aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
-                title.year?.let { Text(it.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                title.overview?.let {
-                    Text(it, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                // Wraps: with both copies and a request there can be more buttons than the width takes.
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Every place this can be watched from, then what can be asked for.
-                    state.playlistRoute?.let { route ->
-                        Action(PlayLabels.playlist("Play"), focusFirst()) { onOpen(com.aeriotv.android.Routes.playing(route)) }
-                    }
-                    state.serverRoute?.let { route ->
-                        Action(PlayLabels.server(resuming = false), focusFirst()) { onOpen(ServerRoutes.playing(route, title.isMovie)) }
-                    }
-                    if (!title.isMovie) {
-                        state.playlistRoute?.let { route -> Action(PlayLabels.PLAYLIST_EPISODES, focusFirst()) { onOpen(route) } }
-                        state.serverRoute?.let { route -> Action(PlayLabels.SERVER_EPISODES, focusFirst()) { onOpen(route) } }
-                    }
-                    val canRequest = state.action == TitleAction.Request ||
-                        (state.action as? TitleAction.Play)?.canRequestMore == true
-                    when {
-                        canRequest && (title.isMovie || missing.isNotEmpty()) -> Action(
-                            when {
-                                state.sending -> "Requesting..."
-                                title.isMovie -> "Request"
-                                missing.size == detail.seasons.size -> "Request All Seasons"
-                                else -> "Request Missing Seasons"
-                            },
-                            focusFirst(),
-                        ) { viewModel.request(null) }
-                        // A status, drawn as a button so it can hold the remote's focus.
-                        else -> statusLabel(state.action)?.let { Action(it, focusFirst()) {} }
-                    }
-                    if (arrived) Action("Remove from Ready to Watch") { viewModel.dismissArrival() }
-                    if (clearable) Action("Remove from My Requests") { viewModel.dismissArrival() }
-                }
-                state.message?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
-            }
+        // Every place this can be watched from.
+        val plays = listOfNotNull(
+            state.serverRoute?.let { route -> DetailPlay(PlayLabels.server(resuming = false)) { onOpen(ServerRoutes.playing(route, title.isMovie)) } },
+            state.playlistRoute?.let { route -> DetailPlay(PlayLabels.playlist("Play")) { onOpen(com.aeriotv.android.Routes.playing(route)) } },
+        )
+        val canRequest = (state.action == TitleAction.Request ||
+            (state.action as? TitleAction.Play)?.canRequestMore == true) && (title.isMovie || missing.isNotEmpty())
+        val requestLabel = when {
+            state.sending -> "Requesting..."
+            !title.isMovie && missing.size == detail.seasons.size -> "Request All Seasons"
+            !title.isMovie -> "Request Missing Seasons"
+            plays.isNotEmpty() -> DetailCopy.GET
+            else -> DetailCopy.REQUEST
         }
-        LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val request = if (canRequest) {
+            DetailAction(requestLabel, DetailIcon.REQUEST, accent = true, tvRow = true) { viewModel.request(null) }
+        } else null
+        val actions = listOfNotNull(
+            // With nothing to play the request is the big button; otherwise it joins the round ones.
+            request?.takeIf { plays.isNotEmpty() },
+            state.playlistRoute?.takeIf { !title.isMovie }?.let { route ->
+                DetailAction(PlayLabels.PLAYLIST_EPISODES, DetailIcon.EPISODES, tvRow = true) { onOpen(route) }
+            },
+            state.serverRoute?.takeIf { !title.isMovie }?.let { route ->
+                DetailAction(PlayLabels.SERVER_EPISODES, DetailIcon.EPISODES, tvRow = true) { onOpen(route) }
+            },
+            if (arrived) DetailAction("Remove from Ready to Watch", DetailIcon.REMOVE) { viewModel.dismissArrival() } else null,
+            if (clearable) DetailAction("Remove from My Requests", DetailIcon.REMOVE) { viewModel.dismissArrival() } else null,
+        ).toMutableList()
+        val card = DetailCopy.statusCard(state.action, System.currentTimeMillis())
+            ?: statusLabel(state.action)?.takeIf { plays.isEmpty() && request == null }?.let { DetailStatus(it, null, null) }
+        // A remote needs somewhere to stand: with nothing to press, the status takes the focus.
+        val status = if (isTv && plays.isEmpty() && request == null && actions.isEmpty() && card != null) {
+            actions += DetailAction(card.title, DetailIcon.INFO, tvRow = true) {}
+            null
+        } else card
+        val onServer = state.serverRoute != null
+        val inPlaylist = state.playlistRoute != null
+        LazyColumn(contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item(key = "header") {
+                DetailHeader(
+                    isTv = isTv,
+                    art = seerrPosterUrl(title.posterPath),
+                    title = title.title,
+                    meta = listOfNotNull(title.year?.toString(), if (title.isMovie) "Movie" else "Series"),
+                    rating = title.rating?.takeIf { it > 0 }?.let { String.format("%.1f", it) },
+                    plot = title.overview,
+                    badges = listOfNotNull(
+                        if (onServer || inPlaylist || canRequest) DetailCopy.sourceBadge(onServer, inPlaylist) else null,
+                        DetailCopy.statusBadge(state.action),
+                    ),
+                    plays = plays,
+                    status = status,
+                    actions = actions,
+                    firstFocus = firstAction,
+                    request = request?.takeIf { plays.isEmpty() },
+                    requestHint = DetailCopy.REQUEST_HINT.takeIf { plays.isEmpty() && request != null && title.isMovie },
+                )
+                state.message?.let { Text(it, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(horizontal = inset, vertical = 8.dp)) }
+            }
             items(detail.seasons, key = { it.number }) { season ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Season ${season.number}", Modifier.width(140.dp), color = MaterialTheme.colorScheme.onBackground)
                     if (season.requestable) Action("Request") { viewModel.request(listOf(season.number)) }
                     else Text(seasonLabel(season), color = MaterialTheme.colorScheme.onSurfaceVariant)
