@@ -43,6 +43,8 @@ class CollectionCache(private val dir: File) {
     }
 
     suspend fun put(key: String, built: Built) {
+        // Each catalog change makes new keys; the old ones are never read again.
+        if (memory.size >= MEMORY_KEEP) memory.clear()
         memory[key] = built
         withContext(Dispatchers.IO) {
             runCatching {
@@ -56,8 +58,23 @@ class CollectionCache(private val dir: File) {
                     built.buckets.forEach { out.writeChar(it.code) }
                 }
                 tmp.renameTo(file)
+                prune(keep = FILES_KEEP)
             }
         }
+    }
+
+    /** Keeps the [keep] newest files: older ones were built for a catalog that has since changed. */
+    internal fun prune(keep: Int) {
+        val files = dir.listFiles { f -> f.name.endsWith(".bin") }.orEmpty()
+        if (files.size <= keep) return
+        files.sortedByDescending { it.lastModified() }.drop(keep).forEach { it.delete() }
+    }
+
+    private companion object {
+        /** Built lists held in memory, a few hundred kB each at most. */
+        const val MEMORY_KEEP = 12
+        /** Files on disk: a few holidays and title matches, each for a sort or two. */
+        const val FILES_KEEP = 24
     }
 
     // One file per collection and settings; the full key is stored inside to rule out a clash.

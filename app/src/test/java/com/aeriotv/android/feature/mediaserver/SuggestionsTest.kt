@@ -27,7 +27,6 @@ class SuggestionsTest {
 
     @Test fun rowsMixOrFollow() {
         assertEquals(listOf("a", "x", "b", "c"), Suggestions.alternate(listOf("a", "b", "c"), listOf("x")))
-        assertEquals(listOf("a", "x", "y"), Suggestions.after(listOf("a"), listOf("x", "y")).toList())
     }
 
     @Test fun aKeywordIsTakenOnlyByItsExactName() {

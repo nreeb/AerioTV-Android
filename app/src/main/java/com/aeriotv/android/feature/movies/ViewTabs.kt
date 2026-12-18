@@ -44,6 +44,9 @@ import com.aeriotv.android.ui.tv.tvFocusScale
 /** The shortcut's text: "🎄 Christmas". */
 internal fun seasonChipLabel(season: SeasonalCollection): String = "${season.emoji} ${season.label}"
 
+/** The arrow that opens the holiday, or the cross that clears it while it is the filter. */
+internal fun seasonChipMark(on: Boolean): String = if (on) "×" else "→"
+
 /** One TV tab: the label, lifted and washed when focused, with a 2 dp underline when selected. */
 @Composable
 internal fun TvViewTab(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -73,9 +76,13 @@ internal fun TvViewTab(label: String, selected: Boolean, onClick: () -> Unit, mo
     }
 }
 
-/** The TV shortcut to the holiday in season: a small outlined chip with an arrow. */
+/**
+ * The TV shortcut to the holiday in season: a small outlined chip with an arrow. While that
+ * holiday is the library's filter ([on]) it fills in and shows a cross, and pressing it again
+ * clears the filter, so it reads as the filter's switch rather than a second copy of it.
+ */
 @Composable
-internal fun TvSeasonChip(season: SeasonalCollection, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TvSeasonChip(season: SeasonalCollection, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
@@ -84,10 +91,16 @@ internal fun TvSeasonChip(season: SeasonalCollection, onClick: () -> Unit, modif
             .padding(start = 6.dp)
             .tvFocusScale(focused, focusedScale = 1.05f)
             .clip(CircleShape)
-            .background(if (focused) colors.onSurface.copy(alpha = 0.12f).compositeOver(colors.background) else Color.Transparent)
+            .background(
+                when {
+                    focused -> colors.onSurface.copy(alpha = 0.12f).compositeOver(colors.background)
+                    on -> colors.primary.copy(alpha = 0.18f).compositeOver(colors.background)
+                    else -> Color.Transparent
+                },
+            )
             .border(
                 width = if (focused) TvChrome.ringWidth else 1.dp,
-                color = if (focused) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.45f),
+                color = if (focused || on) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.45f),
                 shape = CircleShape,
             )
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
@@ -95,8 +108,8 @@ internal fun TvSeasonChip(season: SeasonalCollection, onClick: () -> Unit, modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text(seasonChipLabel(season), fontSize = TvChrome.pillFontSize, maxLines = 1, color = if (focused) colors.onSurface else colors.onSurfaceVariant)
-        Text("→", fontSize = TvChrome.pillFontSize, color = colors.primary)
+        Text(seasonChipLabel(season), fontSize = TvChrome.pillFontSize, maxLines = 1, color = if (focused || on) colors.onSurface else colors.onSurfaceVariant)
+        Text(seasonChipMark(on), fontSize = TvChrome.pillFontSize, color = colors.primary)
     }
 }
 
@@ -110,6 +123,7 @@ internal fun PhoneViewTabs(
     onSelect: (MediaSubTab) -> Unit,
     season: SeasonalCollection?,
     onSeason: (SeasonalCollection) -> Unit,
+    seasonOn: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -147,14 +161,15 @@ internal fun PhoneViewTabs(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .border(1.dp, colors.onSurfaceVariant.copy(alpha = 0.45f), CircleShape)
+                    .background(if (seasonOn) colors.primary.copy(alpha = 0.18f) else Color.Transparent)
+                    .border(1.dp, if (seasonOn) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.45f), CircleShape)
                     .clickable(role = Role.Button) { onSeason(season) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(seasonChipLabel(season), fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, color = colors.onSurfaceVariant)
-                Text("→", fontSize = 14.sp, lineHeight = 18.sp, color = colors.primary)
+                Text(seasonChipLabel(season), fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, color = if (seasonOn) colors.onSurface else colors.onSurfaceVariant)
+                Text(seasonChipMark(seasonOn), fontSize = 14.sp, lineHeight = 18.sp, color = colors.primary)
             }
         }
     }

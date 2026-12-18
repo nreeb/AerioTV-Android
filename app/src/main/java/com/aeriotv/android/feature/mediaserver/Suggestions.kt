@@ -33,12 +33,6 @@ object Suggestions {
         }
     }
 
-    /** [library] followed by [others], without reading [library], which may be a long windowed list. */
-    fun <T> after(library: List<T>, others: List<T>): List<T> =
-        if (others.isEmpty()) library else object : AbstractList<T>() {
-            override val size get() = library.size + others.size
-            override fun get(index: Int): T = if (index < library.size) library[index] else others[index - library.size]
-        }
 
     /**
      * [library] and [others] as one list in [order], both already sorted by it, without reading
