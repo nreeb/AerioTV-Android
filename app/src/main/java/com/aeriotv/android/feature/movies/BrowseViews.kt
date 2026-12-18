@@ -73,6 +73,8 @@ fun BrowseTile(
     /** A collection's backdrop, or with [logo] a studio's or network's logo; null shows the color alone. */
     art: String? = null,
     logo: Boolean = false,
+    /** Draw the logo in white; off for logos that would turn into a blank shape. */
+    logoWhite: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -109,7 +111,7 @@ fun BrowseTile(
             // Logos come in every color; drawn in white they all read on the tile and match.
             coil3.compose.AsyncImage(
                 model = art, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
+                colorFilter = if (logoWhite) androidx.compose.ui.graphics.ColorFilter.tint(Color.White) else null,
                 modifier = Modifier.matchParentSize().padding(horizontal = if (isTv) 22.dp else 24.dp, vertical = if (isTv) 18.dp else 20.dp),
             )
         }
@@ -159,7 +161,8 @@ fun browsePhoneRows(
             PageSectionTitle(BrowseModel.brandsTitle(isMovies))
             EdgeToEdgePillRow {
                 items(brands.size, key = { brands[it].label }) { i ->
-                    BrowseTile(brands[i].label, null, null, false, { onBrand(brands[i]) }, art = rememberBrandArt(brands[i]), logo = true)
+                    BrowseTile(brands[i].label, null, null, false, { onBrand(brands[i]) }, art = rememberBrandArt(brands[i]), logo = true,
+                        logoWhite = com.aeriotv.android.core.network.BrowseArtParse.drawsWhite(brands[i]))
                 }
             }
         }
@@ -190,7 +193,8 @@ fun browseTvShelves(
         key = { it.label },
         cardWidth = 150.dp,
     ) { b, modifier ->
-        BrowseTile(b.label, null, null, false, { onBrand(b) }, modifier, isTv = true, art = rememberBrandArt(b), logo = true)
+        BrowseTile(b.label, null, null, false, { onBrand(b) }, modifier, isTv = true, art = rememberBrandArt(b), logo = true,
+            logoWhite = com.aeriotv.android.core.network.BrowseArtParse.drawsWhite(b))
     }
     return (if (isMovies) listOf(collectionsShelf, brandsShelf) else listOf(brandsShelf, collectionsShelf))
         .filter { it.items.isNotEmpty() }
