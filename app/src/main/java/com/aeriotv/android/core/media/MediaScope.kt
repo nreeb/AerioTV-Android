@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * Whose media server sign-in is in use. Off, every AerioTV profile shares the one sign-in, which is
@@ -21,7 +22,13 @@ object MediaScope {
     /** Mirrors the setting; set by [MediaServerStore] when it is read or changed. */
     val perProfile: StateFlow<Boolean> = _perProfile
 
-    fun setPerProfile(on: Boolean) { _perProfile.value = on }
+    /** False until the setting has been read once, so no store answers for the wrong profile first. */
+    private val loaded = MutableStateFlow(false)
+
+    fun setPerProfile(on: Boolean) {
+        _perProfile.value = on
+        loaded.value = true
+    }
 
     /** The key suffix for [token] ("" for the default profile): none unless each profile has its own. */
     fun suffix(perProfile: Boolean, token: String): String =
@@ -32,7 +39,9 @@ object MediaScope {
 
     /** Emits again whenever the setting or the active profile changes, so a store re-reads its own keys. */
     val changes: Flow<String> =
-        combine(_perProfile, ProfileScope.token) { on, token -> suffix(on, token) }.distinctUntilChanged()
+        combine(_perProfile, ProfileScope.token, loaded) { on, token, ready -> if (ready) suffix(on, token) else null }
+            .filterNotNull()
+            .distinctUntilChanged()
 
     fun stringKey(base: String, suffix: String = suffixNow()) = stringPreferencesKey(base + suffix)
     fun boolKey(base: String, suffix: String = suffixNow()) = booleanPreferencesKey(base + suffix)

@@ -95,8 +95,9 @@ class MediaServerLibrary @Inject constructor(
                 .collectLatest { pair ->
                     connected = pair != null
                     val (server, key) = pair ?: run {
-                        // A profile with no sign-in of its own must not show another's titles.
-                        if (serverId != null) {
+                        // A profile with no sign-in of its own must not show another's titles, nor
+                        // ones a profile left behind when the app last closed.
+                        if (serverId != null || hasServerRows(playlist.value)) {
                             serverId = null
                             clear()
                         }
@@ -130,11 +131,21 @@ class MediaServerLibrary @Inject constructor(
     fun rematch(playlistKey: String) {
         if (!connected) return
         matchedIdentity = null
-        // Published even when no row changed: the links the badges read may have.
-        scope.launch { lock.withLock { runCatching { write(playlistKey); publish() } } }
+        // write() publishes when a row or a link changed, and only then.
+        scope.launch { awaitNoPlayback(); lock.withLock { runCatching { write(playlistKey) } } }
     }
 
-    suspend fun refresh(playlistKey: String) = lock.withLock {
+    /**
+     * Reading the server's libraries rewrites thousands of rows; it waits for a show to stop so
+     * the player never shares the storage and the processor with it.
+     */
+    private suspend fun awaitNoPlayback() {
+        while (com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive) delay(PLAYBACK_POLL_MS)
+    }
+
+    suspend fun refresh(playlistKey: String) = awaitNoPlayback().let { refreshLocked(playlistKey) }
+
+    private suspend fun refreshLocked(playlistKey: String) = lock.withLock {
         runCatching {
             lastAttemptMs = System.currentTimeMillis()
             val items = fetch() ?: return@runCatching
@@ -148,8 +159,17 @@ class MediaServerLibrary @Inject constructor(
             write(playlistKey)
             matchedIdentity = identity
             matchedPlaylist = playlistKey
-        }.onFailure { Log.w(TAG, "library sync failed: ${it.javaClass.simpleName}") }
+        }.onFailure {
+            // A profile switch or a new server cancels a sync on purpose; that is not a failure.
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            Log.w(TAG, "library sync failed: ${it.javaClass.simpleName}")
+        }
         Unit
+    }
+
+    private suspend fun hasServerRows(playlistKey: String?): Boolean = withContext(Dispatchers.IO) {
+        playlistKey != null && listOf(VodCatalogStore.KIND_MOVIE, VodCatalogStore.KIND_SERIES)
+            .any { dao.serverRowKeys(playlistKey, it).isNotEmpty() }
     }
 
     /** Signed out: every server row and link goes. */
@@ -204,7 +224,7 @@ class MediaServerLibrary @Inject constructor(
     /** Matches again, now, against what was already read from the server. */
     private suspend fun heal() = withContext(Dispatchers.IO) {
         val key = playlist.value?.takeIf { connected } ?: return@withContext
-        lock.withLock { runCatching { write(key); publish() } }
+        lock.withLock { runCatching { write(key) } }
         Unit
     }
 
@@ -238,15 +258,11 @@ class MediaServerLibrary @Inject constructor(
         val key = playlist.value?.takeIf { connected } ?: return@withContext emptyList()
         val escaped = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         if (escaped.isEmpty()) return@withContext emptyList()
-        var rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT)
-        // A server-only row the playlist has since caught up with would show the title twice.
-        val stale = rows.any { row ->
-            val copy = copiesOf(kind, row.tmdbIdOrNone(kind), row.title, row.year).playlistItemKey
-            copy != null
-        }
-        if (stale) {
-            heal()
-            rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT)
+        // A server-only row the playlist has since caught up with would show the title twice, so it
+        // is left out. Search never re-runs the match: a title the match refuses (two server copies
+        // of one name, neither with a TMDB id) would look caught up on every keystroke.
+        var rows = dao.searchServerRows(key, kind, escaped, SEARCH_LIMIT).filter { row ->
+            copiesOf(kind, row.tmdbIdOrNone(kind), row.title, row.year).playlistItemKey == null
         }
         rows = withoutLiveHits(key, kind, rows, live)
         rows.map { row ->
@@ -341,9 +357,13 @@ class MediaServerLibrary @Inject constructor(
             val byKey = items.associateBy { it.ratingKey }
             val rows = result.serverOnly.mapNotNull { byKey[it]?.row(playlistKey, kind) }
             db.withTransaction {
-                dao.deleteLinks(playlistKey, kind)
-                result.links.map { (itemKey, ratingKey) -> MediaServerLinkEntity(playlistKey, kind, itemKey, ratingKey) }
-                    .chunked(CHUNK).forEach { dao.insertLinks(it) }
+                val links = result.links.map { (itemKey, ratingKey) -> MediaServerLinkEntity(playlistKey, kind, itemKey, ratingKey) }
+                // Rewritten only when the pairs moved; the badges read them, so a move is a change.
+                if (dao.links(playlistKey, kind).toHashSet() != links.toHashSet()) {
+                    dao.deleteLinks(playlistKey, kind)
+                    links.chunked(CHUNK).forEach { dao.insertLinks(it) }
+                    changed = true
+                }
                 val keep = rows.mapTo(HashSet()) { it.itemKey }
                 val old = dao.serverRowKeys(playlistKey, kind)
                 old.filterNot { it in keep }.chunked(VodCatalogStore.MAX_BIND)
@@ -397,6 +417,7 @@ class MediaServerLibrary @Inject constructor(
         const val START_DELAY_MS = 8_000L
         const val STALE_MS = RECHECK_EVERY_MS
         const val RECHECK_MS = 2 * 60_000L
+        const val PLAYBACK_POLL_MS = 3_000L
         /** A TMDB id no title has, for a lookup that can only go by name. */
         const val NO_ID = -1
     }

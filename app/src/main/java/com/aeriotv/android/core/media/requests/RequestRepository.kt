@@ -26,6 +26,7 @@ class RequestRepository @Inject constructor(
 ) {
     private val lock = Mutex()
     private val names = ConcurrentHashMap<String, RequestedTitle>()
+    private val rechecks = ArrivalRechecks()
 
     private var latest = emptyList<OpenRequest>()
     private val _open = MutableStateFlow<List<OpenRequest>>(emptyList())
@@ -49,7 +50,10 @@ class RequestRepository @Inject constructor(
         val items = seerr.myRequests() ?: return@withLock emptyList()
         var viewed = items.associate { it.key to viewedAt(it) }
         // Arrived on the request server but not seen on the media server: read the library again.
-        if (items.any { viewed[it.key] == null && RequestRules.state(it.status, it.media, false, false, it.seasonsDone) == RequestState.NOT_ON_SERVER_YET }) {
+        val missing = items.filter {
+            viewed[it.key] == null && RequestRules.state(it.status, it.media, false, false, it.seasonsDone) == RequestState.NOT_ON_SERVER_YET
+        }.mapTo(HashSet()) { it.key }
+        if (rechecks.shouldRead(missing)) {
             playlistDao.firstActive()?.id?.let { library.refreshNow(it) }
             viewed = items.associate { it.key to viewedAt(it) }
         }
