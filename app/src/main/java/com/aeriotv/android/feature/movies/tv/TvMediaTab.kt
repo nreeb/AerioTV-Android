@@ -291,9 +291,9 @@ internal fun TvMediaTab(
         heroPages = emptyList(),
         heroSectionTitle = null,
         shelves = when (subTab) {
-            null -> listOfNotNull(promptShelf, continueShelf, watchlistShelf, recommendedShelf, collectionsShelf, brandShelf) + extraShelves
+            null -> listOfNotNull(promptShelf, continueShelf, collectionsShelf, brandShelf, watchlistShelf, recommendedShelf) + extraShelves
             MediaSubTab.FOR_YOU -> listOfNotNull(subTabShelf(subTab, onSubTab), promptShelf, continueShelf) + readyShelves +
-                recommendedShelf + discoverShelves + newShelf + watchlistShelf + collectionsShelf + brandShelf + extraShelves
+                collectionsShelf + brandShelf + recommendedShelf + discoverShelves + newShelf + watchlistShelf + extraShelves
             MediaSubTab.LIBRARY -> listOfNotNull(
                 subTabShelf(subTab, onSubTab),
                 promptShelf,

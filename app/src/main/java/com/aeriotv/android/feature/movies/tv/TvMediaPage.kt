@@ -1491,7 +1491,8 @@ fun <T> TvMediaPage(
                     Box(modifier = Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) { emptyContent() }
                 }
             }
-            itemsIndexed(items = gridItems, key = { _, it -> gridKey(it) }, contentType = { _, _ -> "cell" }) { index, item ->
+            // For You is shelves only; the full list belongs to the Library view.
+            itemsIndexed(items = if (showLibrary) gridItems else emptyList(), key = { _, it -> gridKey(it) }, contentType = { _, _ -> "cell" }) { index, item ->
                 val k = gridKey(item)
                 val requester = remember(k) { cellRequesters.getOrPut(k) { FocusRequester() } }
                 val cellModifier = Modifier
