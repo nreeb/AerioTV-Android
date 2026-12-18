@@ -63,10 +63,10 @@ fun rememberLibraryBadged(
     val enabled by servers.enabled.collectAsStateWithLifecycle()
     val wanted = show && enabled
     val revision by viewModel.revision.collectAsStateWithLifecycle()
-    val badged by produceState(items, items, wanted, revision) {
-        value = items
-        if (wanted) value = viewModel.badged(items)
+    // Kept with the list it was made for: a re-sort has the same size, and its badges must not
+    // be drawn over the old order for a frame.
+    val badged by produceState<Pair<List<MediaItem>, List<MediaItem>>?>(null, items, wanted, revision) {
+        if (wanted) value = items to viewModel.badged(items)
     }
-    // Never a stale list: the badged one wraps [items] itself, so it is shown only for that list.
-    return if (wanted && badged.size == items.size && badged !== items) badged else items
+    return badged?.takeIf { wanted && it.first === items }?.second ?: items
 }

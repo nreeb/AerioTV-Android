@@ -382,7 +382,13 @@ fun MediaTabContent(
             val done = kotlinx.coroutines.coroutineScope {
                 val build = async {
                     val ids = viewModel.collectionTmdbIds(season)
-                    viewModel.buildCollection(season, sortOrder, hiddenGroups, ids, words = ids.isEmpty())
+                    // Without TMDB ids (no key, or TMDB unreachable) the build is a word scan of the
+                    // whole catalog, minutes on a TV, and it is not kept: only a pick runs that.
+                    if (ids.isEmpty()) {
+                        android.util.Log.d("MediaTabContent", "warm-up of ${season.id} skipped: no TMDB ids")
+                    } else {
+                        viewModel.buildCollection(season, sortOrder, hiddenGroups, ids, words = false)
+                    }
                 }
                 val watch = launch {
                     while (true) { kotlinx.coroutines.delay(500); if (playing()) build.cancel() }
@@ -426,10 +432,23 @@ fun MediaTabContent(
     val sortedOthers = remember(collectionOthers, sortOrder) {
         collectionOthers?.let { it.first to it.second.sortedBy(sortOrder) }
     }
-    val collectionItems: List<MediaItem>? = activeCollection?.let { c ->
-        collectionBuilt?.takeIf { it.first == c }?.second?.items?.let { mine ->
-            com.aeriotv.android.feature.mediaserver.Suggestions.merged(mine, sortedOthers?.takeIf { it.first == c }?.second.orEmpty(), sortOrder.comparator)
+    val collectionMine = activeCollection?.let { c -> collectionBuilt?.takeIf { it.first == c }?.second?.items }
+    val collectionExtras = activeCollection?.let { c -> sortedOthers?.takeIf { it.first == c }?.second }.orEmpty()
+    // The merge reads the windowed list, and each read can be a database query: off the main
+    // thread. The collection shows without the request server's titles until it lands.
+    val mergedFor = remember { arrayOfNulls<Any>(1) }
+    val collectionItems: List<MediaItem>? by androidx.compose.runtime.produceState(collectionMine, collectionMine, collectionExtras, sortOrder) {
+        val mine = collectionMine
+        if (mine == null || collectionExtras.isEmpty()) {
+            value = mine
+            mergedFor[0] = mine
+            return@produceState
         }
+        if (mergedFor[0] !== mine) value = mine
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.aeriotv.android.feature.mediaserver.Suggestions.merged(mine, collectionExtras, sortOrder.comparator)
+        }
+        mergedFor[0] = mine
     }
 
     // The library build (title cleanup, diacritic folding and the sort over
@@ -478,7 +497,11 @@ fun MediaTabContent(
     val serverOnly by androidx.compose.runtime.produceState(emptyList<MediaItem>(), query, kind, selectedProviderId, mediaRevision,
         state.searchResults, state.seriesSearchResults) {
         value = if (query.isBlank() || selectedProviderId != null) emptyList()
-        else viewModel.searchMediaServer(kind == MediaKind.Movies, query)
+        else {
+            // Typing restarts this; only a pause in typing reaches the database.
+            kotlinx.coroutines.delay(SERVER_SEARCH_PAUSE_MS)
+            viewModel.searchMediaServer(kind == MediaKind.Movies, query)
+        }
     }
     com.aeriotv.android.feature.mediaserver.KeepMatchesCurrent(viewModel::mediaServerTabShown)
     val results: List<MediaItem> = remember(
@@ -909,7 +932,7 @@ fun MediaTabContent(
                 null
             },
             kind = kind, gridState = gridState, heroPages = heroPages, watchlistPages = watchlistPages,
-            backdrops = backdrops, library = library, gridItems = gridItems, available = available,
+            library = library, gridItems = gridItems, available = available,
             railIndexOf = libraryBuilt.indexOfLetter,
             // Search hits are a plain list; only the catalog window needs the
             // indexed key lookup for the return-from-detail restore.
@@ -928,7 +951,8 @@ fun MediaTabContent(
             collections = if (kind == MediaKind.Movies && !isSearching) collectionOptions else emptyList(),
             activeCollection = activeCollection,
             onCollection = pickCollection,
-            season = season, onSeason = { pickCollection(it) },
+            // The chip is the holiday filter's switch: on when off, off when on.
+            season = season, onSeason = { pickCollection(if (activeCollection == it) null else it) },
             newArrivals = newArrivals,
             collectionLoading = filtered && collectionItems == null && brandItems == null,
             personMatchName = personMatchName, showProviderPills = showProviderPills, providerIds = providerIds,
@@ -990,7 +1014,7 @@ fun MediaTabContent(
         compact = compact,
         top = if (subTab == null && !askForPlex) null else PageRow("subtabs") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                subTab?.let { SubTabRow(it, selectSubTab, season) { c -> pickCollection(c) } }
+                subTab?.let { SubTabRow(it, selectSubTab, season, { c -> pickCollection(if (activeCollection == c) null else c) }, seasonOn = season != null && activeCollection == season) }
                 if (askForPlex) {
                     com.aeriotv.android.feature.mediaserver.PlexSignInCard({ signingIn = true }, plexPrompt::notNow)
                 }
@@ -1232,3 +1256,6 @@ fun MediaPosterCard(
         )
     }
 }
+
+/** How long typing must pause before the media server's own titles are searched. */
+private const val SERVER_SEARCH_PAUSE_MS = 300L

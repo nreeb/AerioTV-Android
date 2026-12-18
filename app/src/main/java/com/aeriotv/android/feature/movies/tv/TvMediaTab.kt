@@ -55,7 +55,6 @@ internal fun TvMediaTab(
     gridState: LazyGridState,
     heroPages: List<MediaHeroPage>,
     watchlistPages: List<MediaHeroPage>,
-    backdrops: Map<String, String?>,
     /** Resolved poster per item: the cached TMDB art first, the provider's
      *  otherwise. Re-created by the tab on each art-cache version bump. */
     posterUrlFor: (MediaItem) -> String?,
@@ -192,8 +191,8 @@ internal fun TvMediaTab(
             }) else null,
             longPressActions = listOfNotNull(
                 item?.let { TvMenuAction("Details") { open(it) } },
-                TvMenuAction(if (page.hasProgress) "Resume" else "Play") { armHero(); onPlay(videoId, page.title) },
-                if (page.hasProgress) TvMenuAction("Play from Beginning") { armHero(); onPlayFromStart(videoId, page.title) } else null,
+                TvMenuAction(com.aeriotv.android.feature.mediaserver.PlayLabels.continueWatching(videoId, page.hasProgress, named = subTab != null)) { armHero(); onPlay(videoId, page.title) },
+                if (page.hasProgress) TvMenuAction(com.aeriotv.android.feature.mediaserver.PlayLabels.fromBeginning(videoId, named = subTab != null)) { armHero(); onPlayFromStart(videoId, page.title) } else null,
                 item?.let { TvMenuAction(if (it.key in watchlistKeys) "Remove from Watchlist" else "Add to Watchlist") { onToggleWatchlist(it) } },
                 TvMenuAction("Remove from Continue Watching", destructive = true) { onRemoveProgress(videoId) },
             ),
@@ -291,7 +290,7 @@ internal fun TvMediaTab(
 
     val isMovies = kind == MediaKind.Movies
     val viewShelf = subTab?.let {
-        subTabShelf(it, onSubTab, season, onSeason)
+        subTabShelf(it, onSubTab, season, onSeason, seasonOn = season != null && activeCollection == season)
     }
     val pickLabel = activeCollection?.label ?: activeBrand?.label
     val clearPick = { onCollection(null); onBrand(null) }
