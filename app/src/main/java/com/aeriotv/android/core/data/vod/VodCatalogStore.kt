@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.data.vod
 
+import kotlinx.coroutines.ensureActive
 import android.database.Cursor
 import android.util.Log
 import androidx.room.withTransaction
@@ -520,6 +521,8 @@ class VodCatalogStore @Inject constructor(
         var n = 0
         db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray())).use { c ->
             while (c.moveToNext()) {
+                // A query nobody waits for must stop: it holds one of the two connections.
+                if (n and 1023 == 0) ensureActive()
                 if (hiddenSet != null) {
                     val hidden = c.getString(2) in hiddenSet
                     if (hidden != onlyHidden) continue
@@ -605,8 +608,12 @@ class VodCatalogStore @Inject constructor(
         var ids = LongArray(256)
         var buckets = CharArray(256)
         var n = 0
+        var scanned = 0
         db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray())).use { c ->
             while (c.moveToNext()) {
+                // Leaving the page cancels this, but the cursor does not know; without this
+                // check a whole-kind scan keeps a connection for minutes on a slow TV.
+                if (++scanned and 255 == 0) ensureActive()
                 if (c.getString(4) in hiddenItemKeys) continue
                 val title = c.getString(2) ?: ""
                 val category = if (c.isNull(3)) null else c.getString(3)
