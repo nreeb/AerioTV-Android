@@ -25,6 +25,18 @@ object ServerKeys {
 
     fun seriesRatingKey(seriesId: Int): String? = seriesId.takeIf { it < 0 }?.let { (-it).toString() }
 
+    /**
+     * True for a watchlist or hidden-title key ("m:<id>" or "s:<id>") that names a title only the
+     * server has. Such a title never goes into Dispatcharr Sync or Google Drive rows: an app without
+     * the media server feature would show it as a blank tile. It stays on this device, and a
+     * watchlisted one also rides the account's Plex watchlist.
+     */
+    fun isServerMark(key: String): Boolean = when {
+        key.startsWith("m:") -> movieRatingKey(key.substring(2)) != null
+        key.startsWith("s:") -> key.substring(2).toIntOrNull()?.let(::seriesRatingKey) != null
+        else -> false
+    }
+
     fun poster(thumb: String): String = THUMB + thumb
 
     fun posterThumb(model: String): String? = model.takeIf { it.startsWith(THUMB) }?.removePrefix(THUMB)

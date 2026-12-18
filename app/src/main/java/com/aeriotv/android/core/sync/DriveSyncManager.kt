@@ -12,6 +12,7 @@ import com.aeriotv.android.core.data.db.entity.FavoriteChannelEntity
 import com.aeriotv.android.core.data.db.entity.PlaylistEntity
 import com.aeriotv.android.core.data.db.entity.ReminderEntity
 import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
+import com.aeriotv.android.core.media.ServerKeys
 import com.aeriotv.android.core.preferences.AppPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -691,7 +692,11 @@ class DriveSyncManager @Inject constructor(
                 val (ok, remote) = decodeRemote<WatchlistSnapshot>(category, remoteBody)
                 if (!ok) return null
                 val local = withCanonicalIds(buildWatchlistSnapshot())
-                val (entries, hidden) = DriveMerge.mergeWatchlist(remote, local)
+                // Rows for titles only a media server has are dropped, also ones an earlier build
+                // wrote: apps without the feature would show them as blank tiles.
+                val (entries, hidden) = DriveMerge.mergeWatchlist(remote, local).let { (e, h) ->
+                    e.filterNot { serverRow(it.vodId, it.vodType) } to h.filterNot { serverRow(it.vodId, it.vodType) }
+                }
                 if (remote != null && entries == remote.entries && hidden == remote.hidden) return null
                 val times = entries.map { maxOf(it.addedAt, it.removedAt ?: 0L) } + hidden.map { maxOf(it.hiddenAt, it.unhiddenAt ?: 0L) }
                 json.encodeToString(local.copy(envelope = mergedEnvelope(remote?.envelope, times), entries = entries, hidden = hidden)) to done
@@ -1628,10 +1633,14 @@ class DriveSyncManager @Inject constructor(
     }
 
     /** Task #52: favorites + the user's manual order (iOS parity). */
+    /** A Drive watchlist or hidden row naming a title only a media server has. */
+    private fun serverRow(vodId: String, vodType: String): Boolean =
+        ServerKeys.isServerMark((if (vodType == "series") "s:" else "m:") + vodId)
+
     private suspend fun buildWatchlistSnapshot(): WatchlistSnapshot =
         WatchlistSnapshot(
             envelope = envelope(),
-            entries = watchlistStore.allOnce().map { e ->
+            entries = watchlistStore.allOnce().filterNot { ServerKeys.isServerMark(it.key) }.map { e ->
                 WatchlistSnapshotEntry(
                     vodId = e.key.substringAfter(':'),
                     vodType = if (e.isMovie) "movie" else "series",
@@ -1646,7 +1655,7 @@ class DriveSyncManager @Inject constructor(
             },
             // Hidden Titles off in Sync Categories: send none (readers treat an
             // empty list as "nothing to merge", so other devices keep theirs).
-            hidden = if (!appPreferences.syncItemOnOnce("hiddenTitles")) emptyList() else hiddenTitlesStore.allOnce().map { e ->
+            hidden = if (!appPreferences.syncItemOnOnce("hiddenTitles")) emptyList() else hiddenTitlesStore.allOnce().filterNot { ServerKeys.isServerMark(it.key) }.map { e ->
                 HiddenTitleSnapshotEntry(
                     vodId = e.key.substringAfter(':'),
                     vodType = if (e.key.startsWith("s:")) "series" else "movie",
@@ -2160,7 +2169,10 @@ class DriveSyncManager @Inject constructor(
         var localLive = 0
         var removed = 0
         watchlistStore.rewrite { cur ->
-            val inScope = { e: com.aeriotv.android.core.preferences.WatchlistStore.Entry -> e.playlistId == null || e.playlistId == host }
+            // A title only a media server has never travels in this file, so it is not removed here.
+            val inScope = { e: com.aeriotv.android.core.preferences.WatchlistStore.Entry ->
+                (e.playlistId == null || e.playlistId == host) && !ServerKeys.isServerMark(e.key)
+            }
             localLive = DriveCanon.liveInScope(cur, { it.isLive }, inScope)
             val ids = remote.map { it.key to it.playlistId }.toSet()
             removed = cur.count { it.isLive && inScope(it) && (it.key to it.playlistId) !in ids }
@@ -2177,7 +2189,9 @@ class DriveSyncManager @Inject constructor(
         var hLocal = 0
         var hRemoved = 0
         hiddenTitlesStore.rewrite { cur ->
-            val inScope = { e: com.aeriotv.android.core.preferences.HiddenTitlesStore.Entry -> e.playlistId == null || e.playlistId == host }
+            val inScope = { e: com.aeriotv.android.core.preferences.HiddenTitlesStore.Entry ->
+                (e.playlistId == null || e.playlistId == host) && !ServerKeys.isServerMark(e.key)
+            }
             hLocal = DriveCanon.liveInScope(cur, { it.isLive }, inScope)
             val ids = hidden.map { it.key to it.playlistId }.toSet()
             hRemoved = cur.count { it.isLive && inScope(it) && (it.key to it.playlistId) !in ids }
