@@ -170,7 +170,9 @@ data class TmdbEpisodeInfo(
  * the key.
  */
 @Singleton
-class TMDBService @Inject constructor() {
+class TMDBService @Inject constructor(
+    private val keywordIdsCache: KeywordIdsCache,
+) {
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -221,6 +223,7 @@ class TMDBService @Inject constructor() {
         personBioCache.clear()
         seasonCache.clear()
         keywordMoviesCache.clear()
+        keywordIdsCache.clear()
     }
 
     /** v4 read-access token = a JWT: starts with "eyJ" and has exactly 2 dots. */
@@ -667,6 +670,11 @@ class TMDBService @Inject constructor() {
         if (key.isEmpty() || names.isEmpty()) return emptySet()
         val cacheKey = names.joinToString("|")
         keywordMoviesCache[cacheKey]?.let { return it }
+        keywordIdsCache.get(cacheKey)?.let { saved ->
+            keywordMoviesCache[cacheKey] = saved
+            Log.d(TAG, "keywords from disk -> ${saved.size} movie ids")
+            return saved
+        }
 
         val keywordIds = coroutineScope {
             names.map { name ->
@@ -703,7 +711,10 @@ class TMDBService @Inject constructor() {
             next += PAGE_BATCH
         }
         Log.d(TAG, "keywords ${keywordIds.size}/${names.size} resolved -> ${out.size} movie ids")
-        if (out.isNotEmpty()) keywordMoviesCache[cacheKey] = out
+        if (out.isNotEmpty()) {
+            keywordMoviesCache[cacheKey] = out
+            keywordIdsCache.put(cacheKey, out)
+        }
         return out
     }
 
