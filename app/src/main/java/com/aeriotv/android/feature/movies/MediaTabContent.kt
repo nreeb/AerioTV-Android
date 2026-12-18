@@ -46,6 +46,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -339,12 +341,26 @@ fun MediaTabContent(
         if (c == null || kind != MediaKind.Movies) return@LaunchedEffect
         collectionIds = c to viewModel.collectionTmdbIds(c)
     }
-    LaunchedEffect(collection, collectionIds, collectionTagged, sortOrder, hiddenGroups, hiddenTitles, state.totalCount) {
+    // The catalog count and the request server's tagged titles change while the sweep runs. With
+    // TMDB ids a build reads the whole movie table, which takes longer on a TV than the sweep takes
+    // to publish again, so restarting on every change meant no build ever finished and the
+    // collection spun forever. A build now runs to the end, and the next one starts only if the
+    // count or the tagged titles moved meanwhile.
+    val latestCount by rememberUpdatedState(state.totalCount)
+    val latestTagged by rememberUpdatedState(collectionTagged)
+    LaunchedEffect(collection, collectionIds, sortOrder, hiddenGroups, hiddenTitles) {
         val c = collection
         if (c == null || kind != MediaKind.Movies) { collectionBuilt = null; return@LaunchedEffect }
         val ids = collectionIds?.takeIf { it.first == c }?.second ?: return@LaunchedEffect
-        val tagged = collectionTagged?.takeIf { it.first == c }?.second.orEmpty()
-        collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + tagged)
+        val inputs = androidx.compose.runtime.snapshotFlow {
+            latestCount to latestTagged?.takeIf { it.first == c }?.second.orEmpty()
+        }
+        var built: Pair<Int, Set<String>>? = null
+        while (true) {
+            val now = inputs.first { it != built }
+            collectionBuilt = c to viewModel.buildCollection(c, sortOrder, hiddenGroups, ids + now.second)
+            built = now
+        }
     }
     val activeCollection = collection?.takeIf { kind == MediaKind.Movies && !isSearching }
     // A studio (movies) or network (shows) filter, from the request server.
@@ -564,6 +580,14 @@ fun MediaTabContent(
         // Searching leaves any holiday collection.
         if (v.isNotBlank()) { collection = null; brand = null }
         if (kind == MediaKind.Movies) viewModel.setSearchQuery(v) else viewModel.setSeriesSearchQuery(v)
+    }
+
+    // The X (or closing search) clears everything that narrows the grid: the text, and a picked
+    // collection, studio or network, which share the search bar's place on screen.
+    fun clearSearch() {
+        collection = null
+        brand = null
+        submitQuery("")
     }
 
     // Re-sync a restored query (back from a detail route) with the view model.
@@ -848,8 +872,8 @@ fun MediaTabContent(
             // A collection hides the genre pills and the rail, like a search.
             isSearching = isSearching || filtered, searchActive = searchActive, query = query,
             onQueryChange = { submitQuery(it) },
-            onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
-            onClearSearch = { submitQuery("") },
+            onSearchToggle = { searchActive = !searchActive; if (!searchActive) clearSearch() },
+            onClearSearch = { clearSearch() },
             recommended = if (!filtered && !isSearching) recommendedRow else emptyList(),
             brands = if (isSearching) emptyList() else brands, brandsTitle = brandsTitle, activeBrand = activeBrand,
             onBrand = { brand = it; collection = null },
@@ -967,7 +991,7 @@ fun MediaTabContent(
         searchActive = searchActive,
         query = query,
         onQueryChange = { submitQuery(it) },
-        onSearchToggle = { searchActive = !searchActive; if (!searchActive) submitQuery("") },
+        onSearchToggle = { searchActive = !searchActive; if (!searchActive) clearSearch() },
         searchPlaceholder = if (kind == MediaKind.Movies) "Search movies" else "Search TV shows",
         // A collection hides the genre pills and the alphabet rail, like a search.
         isSearching = isSearching || filtered,
