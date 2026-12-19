@@ -2,6 +2,7 @@ package com.aeriotv.android.core.media
 
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
@@ -34,11 +35,21 @@ import com.aeriotv.android.core.media.server.MediaServerSession
  * Only the default profile is reported: the server account is one person's.
  */
 @Singleton
-class MediaServerWatch @Inject constructor(
+class MediaServerWatch internal constructor(
     private val repository: MediaServerRepository,
     private val library: MediaServerLibrary,
     private val dao: MediaServerDao,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
+    private val appLifecycle: () -> Lifecycle,
 ) {
+    @Inject constructor(repository: MediaServerRepository, library: MediaServerLibrary, dao: MediaServerDao) : this(
+        repository, library, dao,
+        CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        System::currentTimeMillis,
+        { ProcessLifecycleOwner.get().lifecycle },
+    )
+
     private class Target(val ratingKey: String, val serverDurationMs: Long, val playlistCopy: Boolean) {
         @Volatile var lastSentMs = 0L
         @Volatile var marked = false
@@ -46,7 +57,6 @@ class MediaServerWatch @Inject constructor(
 
     private class Offset(val positionMs: Long, val durationMs: Long)
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sending = Mutex()
     private val targets = ConcurrentHashMap<String, Target>()
     private val offsets = ConcurrentHashMap<String, Offset>()
@@ -81,7 +91,7 @@ class MediaServerWatch @Inject constructor(
                 _marks.value = emptyMap()
             }
         }
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+        appLifecycle().addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 scope.launch {
                     // Out of the way of the launch work.
@@ -187,7 +197,7 @@ class MediaServerWatch @Inject constructor(
         }
         scope.launch {
             val target = targetFor(videoId, seriesId, season, episode) ?: return@launch
-            val now = System.currentTimeMillis()
+            val now = clock()
             val watched = WatchRules.isWatched(positionMs, durationMs)
             if (watched && !target.marked) {
                 target.marked = true
@@ -227,7 +237,7 @@ class MediaServerWatch @Inject constructor(
         // In order, so a late "playing" cannot undo a "stopped".
         sending.withLock {
             val serverId = repository.store.plex.first()?.server?.id ?: return@withLock
-            val report = PendingReports.Report(serverId, ratingKey, positionMs, durationMs, watched, System.currentTimeMillis())
+            val report = PendingReports.Report(serverId, ratingKey, positionMs, durationMs, watched, clock())
             val session = runCatching { repository.session() }.getOrNull()
             val ok = session != null && deliver(session, report, state)
             val held = repository.store.pendingReports()
@@ -259,7 +269,7 @@ class MediaServerWatch @Inject constructor(
         val session = runCatching { repository.session() }.getOrNull() ?: return
         val serverId = session.serverId
         for (report in held) {
-            val now = System.currentTimeMillis()
+            val now = clock()
             val done = if (report.serverId != serverId || PendingReports.isStale(report, 0, now)) {
                 true
             } else {
@@ -301,7 +311,7 @@ class MediaServerWatch @Inject constructor(
 
     private fun row(videoId: String, positionMs: Long, durationMs: Long) = WatchProgressEntity(
         videoId = videoId, title = "", posterUrl = null, positionMs = positionMs, durationMs = durationMs,
-        updatedAt = System.currentTimeMillis(),
+        updatedAt = clock(),
     )
 
     /** The default profile's account, or the profile's own when each profile signs in on its own. */
