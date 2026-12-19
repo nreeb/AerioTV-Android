@@ -3,6 +3,7 @@ package com.aeriotv.android.core.media.requests
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.aeriotv.android.core.media.seerr.SeerrRepository
@@ -28,14 +29,29 @@ import javax.inject.Singleton
  * nothing waiting there is no repeat check, and with no request server there is none at all.
  */
 @Singleton
-class RequestWatcher @Inject constructor(
-    @ApplicationContext private val context: Context,
+class RequestWatcher internal constructor(
+    private val context: Context,
     private val repository: RequestRepository,
     private val seerr: SeerrRepository,
     private val store: RequestStore,
     private val notifier: ReadyNotifier,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
+    private val appLifecycle: () -> Lifecycle,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject constructor(
+        @ApplicationContext context: Context,
+        repository: RequestRepository,
+        seerr: SeerrRepository,
+        store: RequestStore,
+        notifier: ReadyNotifier,
+    ) : this(
+        context, repository, seerr, store, notifier,
+        CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        System::currentTimeMillis,
+        { ProcessLifecycleOwner.get().lifecycle },
+    )
+
     private val foreground = MutableStateFlow(false)
     private var started = false
 
@@ -47,7 +63,7 @@ class RequestWatcher @Inject constructor(
     fun start() {
         if (started) return
         started = true
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+        appLifecycle().addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) { foreground.value = true }
             override fun onStop(owner: LifecycleOwner) { foreground.value = false }
         })
@@ -77,7 +93,7 @@ class RequestWatcher @Inject constructor(
 
     /** A tab was opened: look again if the last answer is not fresh. */
     fun checkIfStale() {
-        if (System.currentTimeMillis() - repository.checkedAtMs < STALE_MS) return
+        if (clock() - repository.checkedAtMs < STALE_MS) return
         scope.launch { checkNow() }
     }
 
