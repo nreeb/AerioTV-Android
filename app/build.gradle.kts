@@ -158,6 +158,12 @@ android {
         sourceSets.getByName("release").res.srcDir("src/sideload/res")
     }
 
+    lint {
+        // Lint issues that were already in the app are recorded here, so CI fails only on new ones.
+        // Regenerate with ./gradlew :app:updateLintBaseline after fixing some of them.
+        baseline = file("lint-baseline.xml")
+    }
+
     // Distribution split (in-app updater). The GitHub/sideload channel carries
     // the self-updater + REQUEST_INSTALL_PACKAGES (github manifest overlay);
     // the Play channel must contain NEITHER -- Play policy forbids self-update
