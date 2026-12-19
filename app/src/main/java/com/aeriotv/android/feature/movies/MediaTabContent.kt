@@ -748,6 +748,12 @@ fun MediaTabContent(
             submitQuery("")
         }
     }
+    // Leaving the tab from the top bar resets the view, so the next visit lands on For You.
+    // Moving around inside the tab (views, detail pages, the player) keeps it: those leave
+    // LocalTabIsActive true. Reset on the way out so the return shows no frame of the old view.
+    LaunchedEffect(tabIsActive) {
+        if (!tabIsActive) selectSubTab(MediaSubTab.FOR_YOU)
+    }
     val forYou = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
         com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU),
     )
