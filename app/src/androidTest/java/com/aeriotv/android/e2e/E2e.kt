@@ -348,25 +348,31 @@ object E2e {
      */
     fun tvTab(tab: String) {
         key(KeyEvent.KEYCODE_DPAD_UP, 6)
-        repeat(12) {
-            if (focusedOn(tab)) {
+        repeat(14) {
+            freshTree()
+            // Positions are read at once: the tree changes under any object held across a press.
+            val pill = runCatching {
+                device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
+                    .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
+                    ?.visibleBounds
+            }.getOrNull() ?: run {
+                snap("no-tab-${tab.take(20)}")
+                throw AssertionError("No \"$tab\" tab in the top bar (${onScreenText().take(40)})")
+            }
+            val focused = runCatching { device.findObject(By.focused(true))?.visibleBounds }.getOrNull()
+            // On the pill itself, not on a row that merely contains it.
+            if (focused != null && focused.contains(pill.centerX(), pill.centerY()) &&
+                focused.width() < device.displayWidth / 6
+            ) {
                 // Selection follows focus after a short rest.
                 Thread.sleep(2_000)
                 device.waitForIdle()
                 return
             }
-            // Positions are read at once: the tree changes under any object held across a press.
-            val pill = device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
-                .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
-                ?.visibleBounds
-                ?: run {
-                    snap("no-tab-${tab.take(20)}")
-                    throw AssertionError("No \"$tab\" tab in the top bar (${onScreenText().take(40)})")
-                }
-            val focused = runCatching { device.findObject(By.focused(true))?.visibleBounds }.getOrNull()
             when {
                 focused == null -> key(KeyEvent.KEYCODE_DPAD_UP)
                 focused.top > device.displayHeight / 8 -> key(KeyEvent.KEYCODE_DPAD_UP)
+                focused.width() >= device.displayWidth / 6 -> key(KeyEvent.KEYCODE_DPAD_RIGHT)
                 focused.centerX() < pill.centerX() -> key(KeyEvent.KEYCODE_DPAD_RIGHT)
                 else -> key(KeyEvent.KEYCODE_DPAD_LEFT)
             }

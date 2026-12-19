@@ -305,6 +305,14 @@ class MediaServerE2eTest {
     private fun openMediaServerSettings() {
         openTab("Settings")
         if (isTv) {
+            // The Settings page may need a press to open, and its row may sit below the fold.
+            if (find("Media Server", 5_000) == null) key(KeyEvent.KEYCODE_DPAD_CENTER)
+            var downs = 0
+            while (find("Media Server", 1_500) == null && downs < 30) {
+                key(KeyEvent.KEYCODE_DPAD_DOWN)
+                downs++
+            }
+            snap("settings")
             E2e.dpadFocus("Media Server")
             key(KeyEvent.KEYCODE_DPAD_CENTER)
         } else {
