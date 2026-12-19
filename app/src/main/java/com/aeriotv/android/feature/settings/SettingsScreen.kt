@@ -30,6 +30,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ContentCopy
@@ -157,6 +159,9 @@ fun SettingsScreen(
     onOpenLicenses: () -> Unit = {},
     /** Phase 2b: the Child profile's Manage Profiles row (Admin PIN gate). */
     onOpenManageProfiles: () -> Unit = {},
+    /** The search row at the top of the stacked root; null hides it (pane hosts
+     *  carry Search in their sidebar / rail instead). */
+    onOpenSearch: (() -> Unit)? = null,
     viewModel: PlaylistViewModel = hiltViewModel(),
     // Phase B3: the two-pane hosts render the Playlists and About blocks as
     // detail panes. Rather than duplicate either block (and risk the copy
@@ -283,6 +288,11 @@ fun SettingsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(com.aeriotv.android.ui.settings.settingsSectionSpacing(com.aeriotv.android.ui.settings.SettingsCardMetrics.sectionSpacing)),
         ) {
+            // MARK: Search
+            if (fullRoot && onOpenSearch != null) item("search") {
+                SettingsSearchRow(onClick = onOpenSearch)
+            }
+
             // MARK: Set up a TV banner
             //
             // Phones and tablets: the TV the dock card offers (one shared
@@ -884,10 +894,45 @@ private fun SectionNavRow(
     // groupRowFocus was noticeably weaker on TV).
     SettingsNavRow(
         title = section.title,
-        subtitle = subtitleOverride ?: settingsSectionSubtitle(section, syncEnabled, mediaServers),
+        subtitle = subtitleOverride ?: settingsSectionSubtitle(section, syncEnabled, mediaServers, rememberIsTvDevice()),
         icon = section.icon,
         onClick = onClick,
     )
+}
+
+// MARK: - Search row
+
+/**
+ * The root's search entry: reads as a search field, opens Search Settings
+ * (which owns the real field and its keyboard).
+ */
+@Composable
+private fun SettingsSearchRow(onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(com.aeriotv.android.ui.settings.SettingsCardMetrics.rowCorner))
+            .background(com.aeriotv.android.ui.settings.settingsCardFill())
+            .onFocusChanged { focused = it.isFocused }
+            .groupRowFocus(focused)
+            .clickable(onClick = onClick)
+            .padding(horizontal = com.aeriotv.android.ui.settings.settingsRowInsetH(), vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.size(10.dp))
+        Text(
+            text = "Search settings",
+            style = settingsRowValueStyle().subtext(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 // MARK: - Set up another device
@@ -1336,6 +1381,12 @@ enum class SettingsSection(
         subtitle = "Startup, refresh, network",
         icon = Icons.Filled.Tune,
     ),
+    RecommendedSettings(
+        // Subtitle from [settingsSectionSubtitle]: "this TV" on a TV.
+        title = "Recommended Settings",
+        subtitle = "Tuned for this device",
+        icon = Icons.Filled.AutoFixHigh,
+    ),
     RemoteControl(
         title = "Remote Control",
         subtitle = "Customize remote buttons",
@@ -1372,8 +1423,9 @@ enum class SettingsSection(
  * rail. Everything but Sync uses its static enum subtitle; Sync reports whether
  * Drive sync is currently on.
  */
-fun settingsSectionSubtitle(section: SettingsSection, syncEnabled: String, mediaServers: String = "Plex"): String? =
+fun settingsSectionSubtitle(section: SettingsSection, syncEnabled: String, mediaServers: String = "Plex", isTv: Boolean = false): String? =
     when (section) {
+        SettingsSection.RecommendedSettings -> if (isTv) "Tuned for this TV" else section.subtitle
         // The provider label: Off, Google Drive, or Dispatcharr.
         SettingsSection.Sync -> syncEnabled
         SettingsSection.MediaServer -> mediaServers

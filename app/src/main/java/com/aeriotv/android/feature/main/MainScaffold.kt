@@ -3564,6 +3564,8 @@ private fun SettingsTabContent(
             },
             onOpenLicenses = { nav.push(SettingsRoute.Licenses) },
             onOpenManageProfiles = { nav.push(SettingsRoute.ManageProfiles) },
+            // The pane hosts carry Search in their sidebar / rail.
+            onOpenSearch = if (twoPane) null else ({ nav.push(SettingsRoute.Search) }),
             viewModel = playlistVm,
         )
         is SettingsRoute.About -> SettingsScreen(
@@ -3584,6 +3586,8 @@ private fun SettingsTabContent(
             },
             onOpenLicenses = { nav.push(SettingsRoute.Licenses) },
             onOpenManageProfiles = { nav.push(SettingsRoute.ManageProfiles) },
+            // The pane hosts carry Search in their sidebar / rail.
+            onOpenSearch = if (twoPane) null else ({ nav.push(SettingsRoute.Search) }),
             viewModel = playlistVm,
         )
         is SettingsRoute.AddPlaylist -> when (val st = r.step) {
@@ -3682,6 +3686,33 @@ private fun SettingsTabContent(
         is SettingsRoute.AddMoreCategories -> AddMoreCategoriesScreen(onBack = { nav.pop() })
         is SettingsRoute.ManageProfiles ->
             com.aeriotv.android.feature.settings.ManageProfilesPage(onBack = { nav.pop() })
+        is SettingsRoute.Search -> com.aeriotv.android.feature.settings.search.SettingsSearchScreen(
+            onBack = { nav.pop() },
+            autoFocus = !twoPane,
+            pageVisible = { target ->
+                target !is SettingsRoute.Section ||
+                    visibleSettingsSections(isTv = isTvDevice, updaterEnabled = updaterEnabled, role = activeRole)
+                        .any { g -> target.section in g.sections }
+            },
+            onOpen = { target ->
+                if (twoPane) {
+                    // Same as a deep link: a page a pane can hold becomes the
+                    // selection, and the TV rail moves focus into it.
+                    nav.popToRoot()
+                    if (target.isPaneBaseline) {
+                        selection = target
+                    } else {
+                        selection = SettingsRoute.Playlists
+                        nav.push(target)
+                    }
+                    deepLinkPaneFocus++
+                } else {
+                    // Replace Search with the page, so Back returns to the root.
+                    nav.pop()
+                    nav.push(target)
+                }
+            },
+        )
         is SettingsRoute.SyncCategories ->
             com.aeriotv.android.feature.settings.SyncCategoriesScreen(onBack = { nav.pop() })
         is SettingsRoute.LogViewer -> com.aeriotv.android.feature.settings.LogViewerScreen(
@@ -3702,6 +3733,8 @@ private fun SettingsTabContent(
                 com.aeriotv.android.feature.mediaserver.MediaServerSettingsScreen(onBack = { nav.pop() })
             SettingsSection.Appearance -> AppearanceSettingsScreen(onBack = { nav.pop() })
             SettingsSection.General -> GeneralSettingsScreen(onBack = { nav.pop() })
+            SettingsSection.RecommendedSettings ->
+                com.aeriotv.android.feature.settings.recommend.RecommendedSettingsScreen(onBack = { nav.pop() })
             SettingsSection.RemoteControl ->
                 com.aeriotv.android.feature.settings.RemoteControlSettingsScreen(
                     onBack = { nav.pop() },

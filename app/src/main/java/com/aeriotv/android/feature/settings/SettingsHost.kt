@@ -86,6 +86,7 @@ import androidx.compose.material.icons.filled.LocalMovies
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.layout.positionInWindow
 
 /**
@@ -291,6 +292,17 @@ private fun SettingsSidebar(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 10.dp),
+            )
+        }
+        item("search") {
+            SettingsNavRow(
+                title = "Search",
+                subtitle = null,
+                icon = Icons.Filled.Search,
+                onClick = { onSelect(SettingsRoute.Search) },
+                selected = selection is SettingsRoute.Search,
+                trailingChevron = false,
+                flat = true,
             )
         }
         // Canon order: Playlists first, then the section groups (About is the
@@ -655,6 +667,7 @@ private fun SettingsTvRail(
     val mediaServers = com.aeriotv.android.feature.mediaserver.rememberMediaServerSubtitle()
     val rows = remember(sections, activePlaylistName, syncEnabled, railChild, mediaServers) {
         buildList {
+            add(Triple(SettingsRoute.Search as SettingsRoute, "Search", null as String?))
             // Phase 2b: a Child has no Playlists row; Manage Profiles closes the rail.
             if (!railChild) add(Triple(SettingsRoute.Playlists as SettingsRoute, "Playlists", activePlaylistName))
             sections.forEach { group ->
@@ -663,7 +676,7 @@ private fun SettingsTvRail(
                         Triple(
                             SettingsRoute.Section(section),
                             section.title,
-                            settingsSectionSubtitle(section, syncEnabled, mediaServers),
+                            settingsSectionSubtitle(section, syncEnabled, mediaServers, isTv = true),
                         ),
                     )
                 }
@@ -797,6 +810,7 @@ private fun tvRailIcon(route: SettingsRoute): androidx.compose.ui.graphics.vecto
     SettingsRoute.Section(SettingsSection.Developer) -> Icons.Filled.BugReport
     SettingsRoute.Section(SettingsSection.About), SettingsRoute.About -> Icons.Filled.Info
     SettingsRoute.ManageProfiles -> Icons.Filled.ManageAccounts
+    SettingsRoute.Search -> Icons.Filled.Search
     else -> settingsRouteIcon(route)
 }
 
