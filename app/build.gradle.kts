@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Properties
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 
 plugins {
     alias(libs.plugins.android.application)
@@ -117,6 +118,11 @@ android {
     }
 
     buildTypes {
+        // Unit-test coverage (JaCoCo) only when asked: ./gradlew -Pcoverage
+        // :app:createGithubDebugUnitTestCoverageReport. CI gates the media server code on it.
+        debug {
+            enableUnitTestCoverage = project.hasProperty("coverage")
+        }
         // LOCAL PERF BUILD (not for distribution): release settings but signed
         // with the DEBUG key, so it installs over an existing debug install
         // without wiping app data. Debug builds run non-optimized with Compose
@@ -153,6 +159,12 @@ android {
         sourceSets.getByName("release").res.srcDir("src/sideload/res")
     }
 
+    lint {
+        // Lint issues that were already in the app are recorded here, so CI fails only on new ones.
+        // Regenerate with ./gradlew :app:updateLintBaseline after fixing some of them.
+        baseline = file("lint-baseline.xml")
+    }
+
     // Distribution split (in-app updater). The GitHub/sideload channel carries
     // the self-updater + REQUEST_INSTALL_PACKAGES (github manifest overlay);
     // the Play channel must contain NEITHER -- Play policy forbids self-update
@@ -184,6 +196,12 @@ android {
         // Gradle's -D flags configure Gradle's JVM, not the test JVM. Forward the
         // benchmark knobs so `-Pperf.scale=1.0` (or -Dperf.scale) reaches the tests.
         unitTests.all { test ->
+            // Robolectric loads app classes through its own class loader; without this the coverage
+            // report counts every Robolectric test's lines as missed.
+            test.extensions.findByType(JacocoTaskExtension::class.java)?.apply {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
             val scale = (project.findProperty("perf.scale") as String?)
                 ?: System.getProperty("perf.scale")
             if (scale != null) test.systemProperty("perf.scale", scale)
@@ -294,10 +312,16 @@ dependencies {
 
     // Pure-JVM unit tests for the cast HLS proxy remuxer (test scope only).
     testImplementation(libs.junit)
-    // End-to-end refresh benchmarks (perf/): real repository code on the JVM via Robolectric.
+    // Robolectric also runs the end-to-end refresh benchmarks (perf/).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.ktor.client.mock)
+    // Compose screens driven under Robolectric (versions from the Compose BOM).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.ktor.client.core)

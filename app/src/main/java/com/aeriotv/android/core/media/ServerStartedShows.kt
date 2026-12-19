@@ -21,11 +21,15 @@ import javax.inject.Singleton
  * there is no request.
  */
 @Singleton
-class ServerStartedShows @Inject constructor(
+class ServerStartedShows internal constructor(
     private val repository: MediaServerRepository,
     private val dao: MediaServerDao,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject constructor(repository: MediaServerRepository, dao: MediaServerDao) :
+        this(repository, dao, CoroutineScope(SupervisorJob() + Dispatchers.IO), System::currentTimeMillis)
+
     private val lock = Mutex()
     @Volatile private var lastMs = 0L
 
@@ -34,13 +38,13 @@ class ServerStartedShows @Inject constructor(
 
     /** The TV Shows tab came on screen: look again if it has been a minute. */
     fun refreshIfStale() {
-        if (System.currentTimeMillis() - lastMs < MIN_GAP_MS) return
+        if (clock() - lastMs < MIN_GAP_MS) return
         scope.launch { refresh() }
     }
 
     private suspend fun refresh() = lock.withLock {
         runCatching {
-            lastMs = System.currentTimeMillis()
+            lastMs = clock()
             val session = repository.session() ?: run { _episodes.value = emptyList(); return@runCatching }
             val deck = session.onDeck() ?: return@runCatching
             _episodes.value = deck.mapNotNull { e ->

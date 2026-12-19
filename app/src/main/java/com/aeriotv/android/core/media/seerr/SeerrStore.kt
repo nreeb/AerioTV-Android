@@ -28,11 +28,14 @@ data class SeerrSetup(
 
 /** The request server on this device. Address and sign-in are encrypted at rest. */
 @Singleton
-class SeerrStore @Inject constructor(
-    @ApplicationContext private val context: Context,
+class SeerrStore internal constructor(
+    private val dataStore: DataStore<Preferences>,
     private val cipher: CredentialCipher,
 ) {
-    val setup: Flow<SeerrSetup?> = kotlinx.coroutines.flow.combine(context.seerrDataStore.data, MediaScope.changes) { prefs, s ->
+    @Inject constructor(@ApplicationContext context: Context, cipher: CredentialCipher) :
+        this(context.seerrDataStore, cipher)
+
+    val setup: Flow<SeerrSetup?> = kotlinx.coroutines.flow.combine(dataStore.data, MediaScope.changes) { prefs, s ->
         val url = cipher.decrypt(prefs[MediaScope.stringKey("seerr_url", s)]) ?: return@combine null
         SeerrSetup(
             url,
@@ -54,7 +57,7 @@ class SeerrStore @Inject constructor(
         val url = MediaScope.stringKey("seerr_url")
         val sessionKey = MediaScope.stringKey("seerr_session")
         val local = MediaScope.stringKey("seerr_local_url")
-        context.seerrDataStore.edit {
+        dataStore.edit {
             it[url] = cipher.encrypt(baseUrl).orEmpty()
             it[sessionKey] = cipher.encrypt(session).orEmpty()
             if (localUrl != null) it[local] = cipher.encrypt(localUrl).orEmpty() else it.remove(local)
@@ -64,16 +67,16 @@ class SeerrStore @Inject constructor(
     /** A new sign-in to the same server; the addresses stay as they were. */
     suspend fun renewSession(session: String) {
         val key = MediaScope.stringKey("seerr_session")
-        context.seerrDataStore.edit { it[key] = cipher.encrypt(session).orEmpty() }
+        dataStore.edit { it[key] = cipher.encrypt(session).orEmpty() }
     }
 
     suspend fun endSession() {
         val key = MediaScope.stringKey("seerr_session")
-        context.seerrDataStore.edit { it.remove(key) }
+        dataStore.edit { it.remove(key) }
     }
 
     suspend fun disconnect() {
         val keys = listOf("seerr_url", "seerr_session", "seerr_local_url").map { MediaScope.stringKey(it) }
-        context.seerrDataStore.edit { prefs -> keys.forEach { prefs.remove(it) } }
+        dataStore.edit { prefs -> keys.forEach { prefs.remove(it) } }
     }
 }
