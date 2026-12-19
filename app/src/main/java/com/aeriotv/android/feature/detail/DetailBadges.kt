@@ -28,9 +28,9 @@ import com.aeriotv.android.core.media.state.BadgeKind
 /** The fill and ink of one badge on a title page, readable on the dark and the light theme. */
 internal data class BadgeTone(val fill: Color, val ink: Color)
 
-private enum class Tone { RATING, AVAILABLE, PLAYLIST, REQUEST, REQUESTED, DOWNLOADING, OTHER }
+internal enum class Tone { RATING, AVAILABLE, PLAYLIST, REQUEST, REQUESTED, DOWNLOADING, OTHER }
 
-private fun toneOf(text: String): Tone = when {
+internal fun toneOf(text: String): Tone = when {
     text.startsWith("Not on") -> Tone.REQUEST
     else -> when (BadgeKind.of(text)) {
         BadgeKind.REQUEST -> Tone.REQUEST
