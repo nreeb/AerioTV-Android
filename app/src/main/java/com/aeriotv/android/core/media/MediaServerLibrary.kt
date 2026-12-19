@@ -405,18 +405,27 @@ class MediaServerLibrary @Inject constructor(
      */
     private suspend fun recheckNew(playlistKey: String, kind: String, server: List<MatchTitle>, serverOnly: List<String>): Boolean {
         val byKey = server.associateBy { it.id }
+        // Only a server title the playlist has a same-named copy of can be showing twice.
+        val names = serverOnly.mapNotNull { byKey[it]?.cleanTitle?.takeIf(String::isNotEmpty) }.distinct()
+        val named = HashSet<String>()
+        names.chunked(VodCatalogStore.MAX_BIND).forEach { chunk -> dao.playlistByTitle(playlistKey, kind, chunk).forEach { named += it.cleanTitle } }
+        val suspects = serverOnly.filter { byKey[it]?.cleanTitle in named }
+        val picked = NewTitleRecheck.pick(suspects, rechecked)
+        if (picked.isEmpty()) return false
         var changed = false
-        for (ratingKey in NewTitleRecheck.pick(serverOnly, rechecked)) {
+        var answered = 0
+        for (ratingKey in picked) {
             rechecked += ratingKey
             val title = byKey[ratingKey] ?: continue
             val name = dao.serverTitle(ratingKey) ?: continue
             awaitNoPlayback()
             val live = lookup.find(kind, name) ?: continue
+            answered++
             for (copy in NewTitleRecheck.sameTitle(title, live)) {
                 if (dao.refreshMatchFields(playlistKey, kind, copy.id, copy.tmdbId, copy.year) > 0) changed = true
             }
         }
-        if (changed) Log.i(TAG, "new server titles rechecked against the playlist; a saved copy was corrected")
+        Log.i(TAG, "rechecked ${picked.size} of ${suspects.size} same-named server titles, $answered answered, corrected=$changed")
         return changed
     }
 
