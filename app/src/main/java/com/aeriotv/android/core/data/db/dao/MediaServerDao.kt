@@ -97,6 +97,18 @@ interface MediaServerDao {
     @Query("SELECT tmdbId FROM media_server_item WHERE ratingKey = :ratingKey LIMIT 1")
     suspend fun serverTmdbId(ratingKey: String): String?
 
+    @Query("SELECT title FROM media_server_item WHERE ratingKey = :ratingKey LIMIT 1")
+    suspend fun serverTitle(ratingKey: String): String?
+
+    /** A saved playlist copy's id and year, corrected from the playlist's own answer; 0 when already so. */
+    @Query(
+        "UPDATE vod_title SET tmdbId = COALESCE(:tmdbId, tmdbId), year = COALESCE(:year, year) " +
+            "WHERE playlistKey = :playlistKey AND kind = :kind AND itemKey = :itemKey " +
+            "AND generation <> $SERVER_GENERATION " +
+            "AND (IFNULL(tmdbId, '') <> IFNULL(:tmdbId, IFNULL(tmdbId, '')) OR IFNULL(year, -1) <> IFNULL(:year, IFNULL(year, -1)))"
+    )
+    suspend fun refreshMatchFields(playlistKey: String, kind: String, itemKey: String, tmdbId: String?, year: Int?): Int
+
     @Query("SELECT ratingKey FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId LIMIT 1")
     suspend fun serverRatingKeyByTmdb(kind: String, tmdbId: String): String?
 
