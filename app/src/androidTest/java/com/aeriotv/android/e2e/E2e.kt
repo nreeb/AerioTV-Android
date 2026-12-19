@@ -215,19 +215,28 @@ object E2e {
 
     /** Scrolls the biggest scrolling list down (then back up) until [text] shows. */
     fun scrollTo(text: String, contains: Boolean = false, maxSwipes: Int = 12): UiObject2 {
-        val pick = { if (contains) findContaining(text, 500) else find(text, 500) }
+        val h = device.displayHeight
+        val w = device.displayWidth
+        val look = { if (contains) findContaining(text, 500) else find(text, 500) }
+        // Something found in the bottom fifth may sit under the phone's floating bottom bar, where
+        // a tap lands on the bar: nudge the list up a little first.
+        val pick = pick@{
+            val o = look() ?: return@pick null
+            val y = runCatching { o.visibleBounds.centerY() }.getOrDefault(0)
+            if (y < h * 4 / 5) return@pick o
+            device.swipe(w / 2, h * 6 / 10, w / 2, h * 4 / 10, 30)
+            Thread.sleep(400)
+            device.waitForIdle()
+            look()
+        }
         pick()?.let { return it }
         for (direction in listOf(Direction.DOWN, Direction.UP)) {
             repeat(maxSwipes) {
-                val list = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.height() * it.visibleBounds.width() }
-                if (list == null) {
-                    val h = device.displayHeight
-                    val w = device.displayWidth
-                    if (direction == Direction.DOWN) device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20)
-                    else device.swipe(w / 2, h / 4, w / 2, h * 3 / 4, 20)
-                } else {
-                    list.scroll(direction, 0.7f)
-                }
+                // A plain swipe in the middle band: clear of the phone's floating bottom bar, and
+                // it moves whatever list is under it (the largest "scrollable" node can be a pager).
+                if (direction == Direction.DOWN) device.swipe(w / 2, h * 7 / 10, w / 2, h * 3 / 10, 30)
+                else device.swipe(w / 2, h * 3 / 10, w / 2, h * 7 / 10, 30)
+                Thread.sleep(400)
                 device.waitForIdle()
                 pick()?.let { return it }
             }
@@ -237,10 +246,11 @@ object E2e {
     }
 
     /** Every piece of text on screen, for failure messages. */
-    fun onScreenText(): List<String> =
+    fun onScreenText(): List<String> = runCatching {
         device.findObjects(By.pkg(PKG)).flatMap { o ->
-            listOfNotNull(o.text, o.contentDescription)
+            runCatching { listOfNotNull(o.text, o.contentDescription) }.getOrDefault(emptyList())
         }.filter { it.isNotBlank() }.distinct()
+    }.getOrDefault(emptyList())
 
     // ------------------------------------------------------------------ D-pad (TV)
 

@@ -193,29 +193,34 @@ class MediaServerE2eTest {
     }
 
     @Test
-    fun t06_watchlist_plexTitle_addAndRemoveReachPlexTv_andStayOutOfSync() {
+    fun t06_watchlist_matchedTitle_addAndRemoveReachPlexTv_andSyncRulesHold() {
+        // The detail page's Watchlist button belongs to playlist titles; for one Plex also has it
+        // puts the title on the Plex watchlist too, found through the Plex catalog search.
         E2e.seedAll()
         E2e.resetFakes()
         E2e.launch()
         openTab("Movies")
         openSubTab("Library")
-        openTitle("Paper Planets")
+        openTitle("The Harbour Light")
+        require("from Plex", contains = true, timeoutMs = 30_000)
         pressAction("Watchlist")
+        awaitRequest("plex.tv", "GET", "/library/search?query=The")
         val add = awaitRequest("plex.tv", "PUT", "/actions/addToWatchlist")
-        assertTrue(add.getString("path"), add.getString("path").contains("ratingKey=d900104"))
+        assertTrue(add.getString("path"), add.getString("path").contains("ratingKey=d900101"))
         require("On Watchlist")
         snap("on-watchlist")
 
-        // On this device it is watchlisted under a server key, which sync never sends.
+        // The playlist title's row syncs; no row for a title only a server has ever does.
         val entries = runBlocking { E2e.hooks.watchlist().allOnce() }
-        val serverRows = entries.filter { ServerKeys.isServerMark(it.key) && it.isLive }
-        assertTrue("no server-only watchlist row: ${entries.map { it.key }}", serverRows.isNotEmpty())
         val outgoing = SyncableMarks.outgoing(entries).map { it.key }
-        assertTrue("a server-only title would be uploaded: $outgoing", serverRows.none { it.key in outgoing })
+        val row = entries.firstOrNull { it.title == "The Harbour Light" && it.isLive }
+        assertTrue("no watchlist row for the title: ${entries.map { it.title }}", row != null)
+        assertTrue("the playlist title would not sync: $outgoing", row!!.key in outgoing)
+        assertTrue("a server-only row would be uploaded: $outgoing", outgoing.none { ServerKeys.isServerMark(it) })
 
         pressAction("On Watchlist")
         val remove = awaitRequest("plex.tv", "PUT", "/actions/removeFromWatchlist")
-        assertTrue(remove.getString("path"), remove.getString("path").contains("ratingKey=d900104"))
+        assertTrue(remove.getString("path"), remove.getString("path").contains("ratingKey=d900101"))
         require("Watchlist")
         snap("off-watchlist")
     }
