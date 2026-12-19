@@ -91,7 +91,21 @@ shot() {
   sleep 8
   adb exec-out screencap -p > "$out/settings-$1.png" || true
 }
+# A fresh install opens on onboarding: tap "Skip for now" (found in the UI dump).
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
+  b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -m1 "text=\"$1\"" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  [ -n "$b" ] || return 1
+  set -- $b
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+}
+for _ in 1 2 3; do tap_text "Skip for now" && break; sleep 5; done
+sleep 8
+adb exec-out screencap -p > "$out/after-skip.png" || true
 for page in root recommended search general player; do shot "$page"; done
+shot search
+tap_text "Search" || true
+sleep 2
 adb shell input text buffer || true
 sleep 4
 adb exec-out screencap -p > "$out/settings-search-buffer.png" || true
