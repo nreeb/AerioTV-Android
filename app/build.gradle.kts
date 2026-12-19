@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Properties
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 
 plugins {
     alias(libs.plugins.android.application)
@@ -195,6 +196,12 @@ android {
         // Gradle's -D flags configure Gradle's JVM, not the test JVM. Forward the
         // benchmark knobs so `-Pperf.scale=1.0` (or -Dperf.scale) reaches the tests.
         unitTests.all { test ->
+            // Robolectric loads app classes through its own class loader; without this the coverage
+            // report counts every Robolectric test's lines as missed.
+            test.extensions.findByType(JacocoTaskExtension::class.java)?.apply {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
             val scale = (project.findProperty("perf.scale") as String?)
                 ?: System.getProperty("perf.scale")
             if (scale != null) test.systemProperty("perf.scale", scale)
