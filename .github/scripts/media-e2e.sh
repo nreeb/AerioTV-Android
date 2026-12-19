@@ -44,6 +44,17 @@ install() {
 echo "Installing $(basename "$app_apk") and $(basename "$test_apk")"
 install "$app_apk"
 install "$test_apk"
+# A debug build runs interpreted, and on this runner the phone image is busy for minutes after
+# a wipe (Play services set up); the app's main thread then stalls long enough for an ANR kill.
+# Compile the app ahead of time and wait for the system to quieten down first.
+echo "Runner: $(nproc) CPUs, $(free -m | awk '/Mem:/ {print $2 " MB RAM, " $7 " MB free"}')"
+adb shell cmd package compile -m speed -f "$pkg" || true
+for i in $(seq 1 30); do
+  busy=$(adb shell dumpsys cpuinfo 2>/dev/null | grep -m1 'TOTAL' | awk '{print int($1)}')
+  echo "System CPU ${busy:-?}% (check $i)"
+  [ -n "$busy" ] && [ "$busy" -lt 50 ] && break
+  sleep 10
+done
 adb logcat -c
 
 echo "Running instrumented tests on $avd"

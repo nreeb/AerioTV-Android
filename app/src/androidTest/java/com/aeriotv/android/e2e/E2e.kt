@@ -283,26 +283,34 @@ object E2e {
     }
 
     /**
-     * On TV, selects the tab named [tab] in the top bar. The bar's pills are only focusable and the
-     * page follows focus, so this goes to the leftmost pill and counts presses to the right.
+     * On TV, selects the tab named [tab] in the top bar with the D-pad. The bar's pills are only
+     * focusable and the page follows focus, so focus is walked left or right until it rests on the
+     * pill (the bar also holds refresh and search buttons with no text).
      */
     fun tvTab(tab: String) {
         key(KeyEvent.KEYCODE_DPAD_UP, 6)
-        key(KeyEvent.KEYCODE_DPAD_LEFT, 8)
-        freshTree()
-        val pills = device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
-            .filter { it.visibleBounds.bottom < device.displayHeight / 8 && !it.text.isNullOrBlank() }
-            .sortedBy { it.visibleBounds.left }
-            .map { it.text }
-        val index = pills.indexOfFirst { it.equals(tab, true) }
-        if (index < 0) {
-            snap("no-tab-${tab.take(20)}")
-            throw AssertionError("No \"$tab\" tab in the top bar ($pills)")
+        repeat(12) {
+            freshTree()
+            val pill = device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
+                .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
+                ?: run {
+                    snap("no-tab-${tab.take(20)}")
+                    throw AssertionError("No \"$tab\" tab in the top bar (${onScreenText().take(40)})")
+                }
+            if (focusedOn(tab)) {
+                // Selection follows focus after a short rest.
+                Thread.sleep(2_000)
+                device.waitForIdle()
+                return
+            }
+            val focused = device.findObject(By.focused(true))
+            val dir = if (focused == null || focused.visibleBounds.centerX() < pill.visibleBounds.centerX())
+                KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+            if (focused != null && focused.visibleBounds.top > device.displayHeight / 8) key(KeyEvent.KEYCODE_DPAD_UP)
+            else key(dir)
         }
-        key(KeyEvent.KEYCODE_DPAD_RIGHT, index)
-        // Selection follows focus after a short rest.
-        Thread.sleep(2_000)
-        device.waitForIdle()
+        snap("tab-missing-${tab.take(20)}")
+        throw AssertionError("Focus did not reach the \"$tab\" tab")
     }
 
     // ------------------------------------------------------------------ captures

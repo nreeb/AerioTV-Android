@@ -310,12 +310,17 @@ class MediaServerE2eTest {
         device.waitForIdle()
     }
 
+    /** The library's own search: the round Search button over the grid, then the field. */
     private fun search(query: String) {
-        if (isTv) {
-            E2e.dpadTo("Search", KeyEvent.KEYCODE_DPAD_DOWN)
-            key(KeyEvent.KEYCODE_DPAD_CENTER)
-        } else {
-            if (find("Search movies", 1_000) == null) tap("Search")
+        if (find("Search movies", 1_000) == null) {
+            E2e.freshTree()
+            // The library's Search button is the topmost one below the TV top bar (whose own Search
+            // opens app-wide search); on a phone the tab bar's Search is at the bottom.
+            val button = device.findObjects(By.desc("Search"))
+                .filter { !isTv || it.visibleBounds.top > device.displayHeight / 8 }
+                .minByOrNull { it.visibleBounds.top }
+                ?: throw AssertionError("No Search button (${E2e.onScreenText().take(40)})")
+            button.click()
         }
         val field = device.wait(androidx.test.uiautomator.Until.findObject(By.clazz("android.widget.EditText")), 10_000)
             ?: throw AssertionError("No search field")
