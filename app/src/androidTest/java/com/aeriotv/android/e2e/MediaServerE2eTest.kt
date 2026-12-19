@@ -279,15 +279,9 @@ class MediaServerE2eTest {
         device.waitForIdle()
     }
 
+    /** The view tabs (For You, Library, Browse) are clickable on both phone and TV. */
     private fun openSubTab(sub: String) {
-        if (isTv) {
-            // The sub-tabs sit at the top of the page, under the tab bar.
-            key(KeyEvent.KEYCODE_DPAD_DOWN)
-            E2e.dpadTo(sub, KeyEvent.KEYCODE_DPAD_RIGHT, 6)
-            key(KeyEvent.KEYCODE_DPAD_CENTER)
-        } else {
-            tap(sub, timeoutMs = 30_000)
-        }
+        tap(sub, timeoutMs = 30_000)
         Thread.sleep(1_000)
         device.waitForIdle()
     }
@@ -306,24 +300,13 @@ class MediaServerE2eTest {
     }
 
     private fun openTitle(title: String) {
-        val card = scrollTo(title)
-        if (isTv) {
-            E2e.dpadTo(title, KeyEvent.KEYCODE_DPAD_DOWN)
-            key(KeyEvent.KEYCODE_DPAD_CENTER)
-        } else {
-            card.click()
-        }
+        scrollTo(title).click()
         device.waitForIdle()
         Thread.sleep(1_000)
     }
 
     private fun pressAction(label: String) {
-        if (isTv) {
-            E2e.dpadTo(label, KeyEvent.KEYCODE_DPAD_RIGHT)
-            key(KeyEvent.KEYCODE_DPAD_CENTER)
-        } else {
-            scrollTo(label).click()
-        }
+        scrollTo(label).click()
         device.waitForIdle()
     }
 

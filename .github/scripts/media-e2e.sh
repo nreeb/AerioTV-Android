@@ -30,9 +30,20 @@ adb reverse --list
 
 adb uninstall "$pkg" >/dev/null 2>&1 || true
 adb uninstall "$pkg.test" >/dev/null 2>&1 || true
+# On a freshly wiped Play image, Play Protect checks every adb install and can time out.
+adb shell settings put global verifier_verify_adb_installs 0 || true
+adb shell settings put global package_verifier_enable 0 || true
+install() {
+  for attempt in 1 2 3; do
+    adb install -g "$1" && return 0
+    echo "Install of $(basename "$1") failed (attempt $attempt); retrying"
+    sleep 10
+  done
+  return 1
+}
 echo "Installing $(basename "$app_apk") and $(basename "$test_apk")"
-adb install -g "$app_apk"
-adb install -g "$test_apk"
+install "$app_apk"
+install "$test_apk"
 adb logcat -c
 
 echo "Running instrumented tests on $avd"
