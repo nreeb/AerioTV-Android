@@ -117,6 +117,11 @@ android {
     }
 
     buildTypes {
+        // Unit-test coverage (JaCoCo) only when asked: ./gradlew -Pcoverage
+        // :app:createGithubDebugUnitTestCoverageReport. CI gates the media server code on it.
+        debug {
+            enableUnitTestCoverage = project.hasProperty("coverage")
+        }
         // LOCAL PERF BUILD (not for distribution): release settings but signed
         // with the DEBUG key, so it installs over an existing debug install
         // without wiping app data. Debug builds run non-optimized with Compose
@@ -294,10 +299,13 @@ dependencies {
 
     // Pure-JVM unit tests for the cast HLS proxy remuxer (test scope only).
     testImplementation(libs.junit)
-    // End-to-end refresh benchmarks (perf/): real repository code on the JVM via Robolectric.
+    // Robolectric also runs the end-to-end refresh benchmarks (perf/).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.ktor.client.mock)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.ktor.client.core)
