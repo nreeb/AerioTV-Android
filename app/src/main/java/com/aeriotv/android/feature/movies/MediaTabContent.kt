@@ -577,7 +577,7 @@ fun MediaTabContent(
         activeBrand != null -> brandItems ?: emptyList()
         else -> library
     }
-    val gridItems = com.aeriotv.android.feature.mediaserver.rememberLibraryBadged(shownItems, show = isSearching || filtered)
+    val gridItems = com.aeriotv.android.feature.mediaserver.rememberLibraryBadged(shownItems, show = true)
     val available: Set<Char> = libraryBuilt.letters
 
     // Persistent TMDB art (Logan 2026-09-04: TMDB first when a key is set,
@@ -751,7 +751,10 @@ fun MediaTabContent(
     val forYou = com.aeriotv.android.feature.mediaserver.rememberPlaylistMarked(
         com.aeriotv.android.feature.mediaserver.rememberForYouRows(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU),
     )
-    val newArrivals = com.aeriotv.android.feature.mediaserver.rememberNewArrivals(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU)
+    val newArrivals = com.aeriotv.android.feature.mediaserver.rememberLibraryBadged(
+        com.aeriotv.android.feature.mediaserver.rememberNewArrivals(kind == MediaKind.Movies, subTab == MediaSubTab.FOR_YOU),
+        show = true,
+    )
         .filterNot { it.key in hiddenTitles }
     // What has arrived comes early; what is still waiting goes to the bottom.
     val (waiting, ready) = discover.partition { it.title == "My Requests" }
@@ -798,9 +801,12 @@ fun MediaTabContent(
             else copy.takeIf { it.key !in skip }
         }.distinctBy { it.key }
     }
-    val recommendedRow = remember(recommended, recommendedOthers) {
-        com.aeriotv.android.feature.mediaserver.Suggestions.alternate(recommended, recommendedOthers).distinctBy { it.key }
-    }
+    val recommendedRow = com.aeriotv.android.feature.mediaserver.rememberLibraryBadged(
+        remember(recommended, recommendedOthers) {
+            com.aeriotv.android.feature.mediaserver.Suggestions.alternate(recommended, recommendedOthers).distinctBy { it.key }
+        },
+        show = true,
+    )
 
     // A household with Plex asks a profile that has not signed in, until it does or says not now.
     val plexPrompt = com.aeriotv.android.feature.mediaserver.plexPromptViewModel()
@@ -934,7 +940,9 @@ fun MediaTabContent(
             } else {
                 null
             },
-            kind = kind, gridState = gridState, heroPages = heroPages, watchlistPages = watchlistPages,
+            kind = kind, gridState = gridState,
+            heroPages = com.aeriotv.android.feature.mediaserver.rememberBadgedPages(heroPages),
+            watchlistPages = com.aeriotv.android.feature.mediaserver.rememberBadgedPages(watchlistPages),
             library = library, gridItems = gridItems, available = available,
             railIndexOf = libraryBuilt.indexOfLetter,
             // Search hits are a plain list; only the catalog window needs the
