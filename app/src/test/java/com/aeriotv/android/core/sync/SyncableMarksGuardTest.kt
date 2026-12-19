@@ -170,14 +170,42 @@ class SyncableMarksGuardTest {
             assertTrue("$m: no store reads found; has the file moved? Update SyncableMarksGuardTest.", inFile.any { it.call == "allOnce" })
         }
         // Today's known shape: 2 Drive builds, 4 Dispatcharr builds/probes, 2 Dispatcharr keep-on-replace reads.
-        assertEquals("allOnce reads in sync code", 8, found.count { it.call == "allOnce" })
-        assertEquals("rewrite blocks in sync code", 2, found.count { it.call == "rewrite" })
-        assertEquals("replaceScope calls in sync code", 2, found.count { it.call == "replaceScope" })
+        // A changed count is fine once the new use passes the checkpoint: update the number here.
+        val changed = "the sync code's store uses changed; check each goes through SyncableMarks, then update this count"
+        assertEquals("allOnce reads: $changed", 8, found.count { it.call == "allOnce" })
+        assertEquals("rewrite blocks: $changed", 2, found.count { it.call == "rewrite" })
+        assertEquals("replaceScope calls: $changed", 2, found.count { it.call == "replaceScope" })
     }
 
     @Test
     fun everySyncReadOfTheMarkStoresGoesThroughSyncableMarks() {
         val problems = uses().mapNotNull(::problem)
+        if (problems.isNotEmpty()) fail("$rule\n\n" + problems.joinToString("\n"))
+    }
+
+    /**
+     * Two checkpoints read no store, so the read check above cannot see them: the merged Drive file
+     * (it drops server rows an earlier build wrote into Drive), and the one place a local mark becomes
+     * a Dispatcharr row. Each must keep its SyncableMarks call.
+     */
+    private val storelessCheckpoints = listOf(
+        Triple(managers[0], "DriveMerge.mergeWatchlist(", "SyncableMarks.outgoing("),
+        Triple(managers[1], "private suspend fun markRow(", "SyncableMarks.staysLocal("),
+    )
+
+    @Test
+    fun theCheckpointsThatReadNoStoreStillCallSyncableMarks() {
+        val problems = mutableListOf<String>()
+        for ((file, anchor, call) in storelessCheckpoints) {
+            val text = code(File(file))
+            var at = text.indexOf(anchor)
+            if (at < 0) problems += "$file: '$anchor' is gone; point SyncableMarksGuardTest at where this now happens"
+            while (at >= 0) {
+                val line = text.substring(0, at).count { it == '\n' } + 1
+                if (!blockAfter(text, at).contains(call)) problems += "$file:$line: '$anchor' no longer calls $call"
+                at = text.indexOf(anchor, at + anchor.length)
+            }
+        }
         if (problems.isNotEmpty()) fail("$rule\n\n" + problems.joinToString("\n"))
     }
 
