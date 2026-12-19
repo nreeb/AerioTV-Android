@@ -276,8 +276,10 @@ object E2e {
     /** Whether the focused node is, or holds, [text]. */
     fun focusedOn(text: String): Boolean {
         freshTree()
-        val f = device.findObject(By.focused(true)) ?: return false
-        return f.text.equals(text, true) || f.contentDescription.equals(text, true) || f.hasObject(exact(text))
+        return runCatching {
+            val f = device.findObject(By.focused(true)) ?: return false
+            f.text.equals(text, true) || f.contentDescription.equals(text, true) || f.hasObject(exact(text))
+        }.getOrDefault(false)
     }
 
     /**
@@ -287,18 +289,18 @@ object E2e {
     fun dpadFocus(text: String, maxMoves: Int = 25) {
         repeat(maxMoves) {
             if (focusedOn(text)) return
-            val target = find(text, 2_000) ?: run {
+            val target = find(text, 2_000)?.let { runCatching { it.visibleBounds }.getOrNull() } ?: run {
                 snap("dpad-gone-${text.take(30)}")
                 throw AssertionError("\"$text\" is not on screen (${onScreenText().take(40)})")
             }
-            val focused = device.findObject(By.focused(true))
+            val focused = runCatching { device.findObject(By.focused(true))?.visibleBounds }.getOrNull()
             if (focused == null) {
                 key(KeyEvent.KEYCODE_DPAD_DOWN)
                 return@repeat
             }
-            val dx = target.visibleBounds.centerX() - focused.visibleBounds.centerX()
-            val dy = target.visibleBounds.centerY() - focused.visibleBounds.centerY()
-            val overlapsX = target.visibleBounds.centerX() in focused.visibleBounds.left..focused.visibleBounds.right
+            val dx = target.centerX() - focused.centerX()
+            val dy = target.centerY() - focused.centerY()
+            val overlapsX = target.centerX() in focused.left..focused.right
             key(
                 when {
                     dy != 0 && (overlapsX || kotlin.math.abs(dy) > kotlin.math.abs(dx)) ->
@@ -337,24 +339,27 @@ object E2e {
     fun tvTab(tab: String) {
         key(KeyEvent.KEYCODE_DPAD_UP, 6)
         repeat(12) {
-            freshTree()
-            val pill = device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
-                .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
-                ?: run {
-                    snap("no-tab-${tab.take(20)}")
-                    throw AssertionError("No \"$tab\" tab in the top bar (${onScreenText().take(40)})")
-                }
             if (focusedOn(tab)) {
                 // Selection follows focus after a short rest.
                 Thread.sleep(2_000)
                 device.waitForIdle()
                 return
             }
-            val focused = device.findObject(By.focused(true))
-            val dir = if (focused == null || focused.visibleBounds.centerX() < pill.visibleBounds.centerX())
-                KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
-            if (focused != null && focused.visibleBounds.top > device.displayHeight / 8) key(KeyEvent.KEYCODE_DPAD_UP)
-            else key(dir)
+            // Positions are read at once: the tree changes under any object held across a press.
+            val pill = device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
+                .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
+                ?.visibleBounds
+                ?: run {
+                    snap("no-tab-${tab.take(20)}")
+                    throw AssertionError("No \"$tab\" tab in the top bar (${onScreenText().take(40)})")
+                }
+            val focused = runCatching { device.findObject(By.focused(true))?.visibleBounds }.getOrNull()
+            when {
+                focused == null -> key(KeyEvent.KEYCODE_DPAD_UP)
+                focused.top > device.displayHeight / 8 -> key(KeyEvent.KEYCODE_DPAD_UP)
+                focused.centerX() < pill.centerX() -> key(KeyEvent.KEYCODE_DPAD_RIGHT)
+                else -> key(KeyEvent.KEYCODE_DPAD_LEFT)
+            }
         }
         snap("tab-missing-${tab.take(20)}")
         throw AssertionError("Focus did not reach the \"$tab\" tab")

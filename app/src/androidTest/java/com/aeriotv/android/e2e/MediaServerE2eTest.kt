@@ -139,11 +139,13 @@ class MediaServerE2eTest {
         val playlistOnly = E2e.count("Riverbend Nights")
         scrollTo("Paper Planets") // Plex only
         val serverOnly = E2e.count("Paper Planets")
-        scrollTo("The Harbour Light") // both: shown once
+        scrollTo("The Harbour Light") // both: shown once, as one card with both sources
         snap("matched")
         val matched = E2e.count("The Harbour Light")
-        assertEquals("a playlist-only title shows once", 1, playlistOnly.coerceAtMost(1))
-        assertEquals("the title on both sides shows as many times as a one-source title", serverOnly, matched)
+        assertEquals("playlist-only title cards", 1, playlistOnly)
+        assertEquals("Plex-only title cards", 1, serverOnly)
+        assertEquals("cards for the title on both sides", 1, matched)
+        require("Plex + Playlist")
     }
 
     @Test
@@ -154,15 +156,14 @@ class MediaServerE2eTest {
         openTab("Movies")
         openSubTab("Library")
         openTitle("Paper Planets")
+        val playLabel = require("Play from Plex", contains = true, timeoutMs = 30_000).text ?: "Play from Plex"
         snap("detail")
         require("On Plex")
-        val play = require("Play from Plex", contains = true)
-        snap("play-button")
         if (isTv) {
-            E2e.dpadFocus(play.text ?: "Play from Plex")
+            E2e.dpadFocus(playLabel)
             key(KeyEvent.KEYCODE_DPAD_CENTER)
         } else {
-            play.click()
+            tap(playLabel)
         }
         // The player asks the fake server for the file (or a transcode of it).
         val end = System.currentTimeMillis() + 30_000
@@ -184,8 +185,11 @@ class MediaServerE2eTest {
         openTab("Movies")
         openSubTab("Library")
         openTitle("The Harbour Light")
+        // The page, not the library card behind it: a play button and the title.
+        require("from Plex", contains = true, timeoutMs = 30_000)
         snap("detail")
         require("Plex + Playlist")
+        assertTrue("the Library grid is still showing", find("Riverbend Nights", 1_000) == null)
     }
 
     @Test
@@ -279,8 +283,15 @@ class MediaServerE2eTest {
         device.waitForIdle()
     }
 
-    /** The view tabs (For You, Library, Browse) are clickable on both phone and TV. */
+    /**
+     * The view tabs (For You, Library, Browse) are clickable on both phone and TV. They sit at the
+     * top of the page, so on TV a page scrolled down by focus is brought back up first.
+     */
     private fun openSubTab(sub: String) {
+        if (isTv && find(sub, 20_000) == null) {
+            key(KeyEvent.KEYCODE_DPAD_UP, 8)
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+        }
         tap(sub, timeoutMs = 30_000)
         Thread.sleep(1_000)
         device.waitForIdle()
@@ -311,6 +322,8 @@ class MediaServerE2eTest {
 
     /** The library's own search: the round Search button over the grid, then the field. */
     private fun search(query: String) {
+        // The search button is in the Library view's header.
+        if (find("Library", 2_000) != null) openSubTab("Library")
         if (find("Search movies", 1_000) == null) {
             E2e.freshTree()
             // The library's Search button is the topmost one below the TV top bar (whose own Search
