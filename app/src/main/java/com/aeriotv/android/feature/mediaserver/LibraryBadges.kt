@@ -55,8 +55,9 @@ class LibraryBadgesViewModel @Inject constructor(private val library: MediaServe
 /** Continue Watching and Watchlist pages with their titles badged like every other card. */
 @Composable
 fun rememberBadgedPages(pages: List<com.aeriotv.android.feature.movies.MediaHeroPage>): List<com.aeriotv.android.feature.movies.MediaHeroPage> {
-    val items = androidx.compose.runtime.remember(pages) { pages.map { it.item } }
-    val badged = rememberLibraryBadged(items.filterNotNullTo(ArrayList()), show = true)
+    // Kept across redraws: the badger keeps its result only for the very list it was given.
+    val items = androidx.compose.runtime.remember(pages) { pages.mapNotNull { it.item } }
+    val badged = rememberLibraryBadged(items, show = true)
     return androidx.compose.runtime.remember(pages, badged) {
         val byKey = badged.associateBy { it.key }
         pages.map { page -> page.item?.let { byKey[it.key] }?.let { page.copy(item = it) } ?: page }
