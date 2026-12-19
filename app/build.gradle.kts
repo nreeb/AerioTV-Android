@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 
 plugins {
     alias(libs.plugins.android.application)
@@ -130,6 +131,14 @@ android {
         // throwing, so JVM tests can run code that logs.
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
+        // Robolectric loads app classes through its own class loader; without this the coverage
+        // report counts every Robolectric test's lines as missed.
+        unitTests.all { test ->
+            test.extensions.findByType(JacocoTaskExtension::class.java)?.apply {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
+        }
     }
 
     // Distribution split (in-app updater). The GitHub/sideload channel carries
