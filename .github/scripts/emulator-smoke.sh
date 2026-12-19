@@ -34,6 +34,11 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
   adb shell settings put global "$s" 0 || true
 done
 adb shell input keyevent 82 || true  # wakes and unlocks the screen
+# Keep the screen on for the whole test. The waits below can outlast the screen timeout on a
+# slow software-drawn emulator; with the screen asleep the launch is put to sleep too and
+# dumpsys reports mCurrentFocus=null, so the check fails although AerioTV drew its first screen.
+adb shell svc power stayon true || true
+adb shell settings put system screen_off_timeout 2147483647 || true
 
 # With software drawing the system is still busy for a while after boot_completed and can
 # show "System UI isn't responding". Wait for the home screen to take focus, then clear
@@ -51,6 +56,10 @@ adb uninstall "$pkg" >/dev/null 2>&1 || true
 echo "Installing $(basename "$apk")"
 adb install -g "$apk"
 adb logcat -c
+
+# Wake and unlock again right before the launch, in case the screen went off anyway.
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
 
 echo "Launching with $category"
 adb shell monkey -p "$pkg" -c "android.intent.category.$category" 1 >/dev/null
@@ -73,6 +82,8 @@ adb logcat -d > "$out/logcat.txt"
 status=0
 if [ -z "$front" ] || ! focus | grep -q "$pkg"; then
   echo "::error::AerioTV is not the app in front on $avd ($(focus))"
+  # Says whether the screen was asleep, the cause this check has failed on before.
+  adb shell dumpsys power 2>/dev/null | grep -m1 mWakefulness= | tr -d '\r' || true
   status=1
 fi
 if ! adb shell pidof "$pkg" >/dev/null 2>&1; then
