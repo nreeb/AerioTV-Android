@@ -12,6 +12,7 @@ import com.aeriotv.android.core.data.db.entity.VodTitleEntity
 import com.aeriotv.android.core.data.vod.VodCatalogStore
 import com.aeriotv.android.core.data.vod.normalizeVodTitle
 import com.aeriotv.android.core.media.match.MatchTitle
+import com.aeriotv.android.core.media.match.NewTitleRecheck
 import com.aeriotv.android.core.media.match.TitleMatcher
 import com.aeriotv.android.core.media.server.ServerItem
 import com.aeriotv.android.core.media.server.ServerLibraryType
@@ -50,6 +51,7 @@ class MediaServerLibrary @Inject constructor(
     private val db: AerioDatabase,
     private val dao: MediaServerDao,
     private val catalog: VodCatalogStore,
+    private val lookup: PlaylistTitleLookup,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
@@ -59,6 +61,9 @@ class MediaServerLibrary @Inject constructor(
     @Volatile private var lastAttemptMs = 0L
     private var serverId: String? = null
     private var accountToken: String? = null
+    /** Server titles already looked up in the playlist this run, so each costs one search at most. */
+    private val rechecked = java.util.Collections.synchronizedSet(HashSet<String>())
+
     /** What the last matching was done for; the same again needs no matching. */
     private var matchedIdentity: Long? = null
     private var matchedPlaylist: String? = null
@@ -174,6 +179,7 @@ class MediaServerLibrary @Inject constructor(
 
     /** Signed out: every server row and link goes. */
     suspend fun clear() = lock.withLock {
+        rechecked.clear()
         withContext(Dispatchers.IO) {
             db.withTransaction {
                 dao.clearItems()
@@ -345,15 +351,10 @@ class MediaServerLibrary @Inject constructor(
         for (kind in listOf(VodCatalogStore.KIND_MOVIE, VodCatalogStore.KIND_SERIES)) {
             val items = dao.items(kind)
             val server = items.map { MatchTitle(it.ratingKey, it.tmdbId, cleanArtTitle(it.title), it.year) }
-            val candidates = LinkedHashMap<String, VodMatchRow>()
-            server.mapNotNull { it.tmdbId }.distinct().chunked(VodCatalogStore.MAX_BIND)
-                .forEach { ids -> dao.playlistByTmdb(playlistKey, kind, ids).forEach { candidates[it.itemKey] = it } }
-            server.map { it.cleanTitle }.filter { it.isNotEmpty() }.distinct().chunked(VodCatalogStore.MAX_BIND)
-                .forEach { titles -> dao.playlistByTitle(playlistKey, kind, titles).forEach { candidates[it.itemKey] = it } }
-            val result = TitleMatcher.match(
-                server,
-                candidates.values.map { MatchTitle(it.itemKey, it.tmdbId?.ifBlank { null }, it.cleanTitle, it.year) },
-            )
+            var result = matchStored(playlistKey, kind, server)
+            // Titles the server just got are looked up in the playlist itself; a saved copy that
+            // was out of date is corrected, and the match runs again with it.
+            if (recheckNew(playlistKey, kind, server, result.serverOnly)) result = matchStored(playlistKey, kind, server)
             val byKey = items.associateBy { it.ratingKey }
             val rows = result.serverOnly.mapNotNull { byKey[it]?.row(playlistKey, kind) }
             db.withTransaction {
@@ -383,6 +384,40 @@ class MediaServerLibrary @Inject constructor(
         }
         if (changed) publish()
         Log.i(TAG, "library synced, rows changed=$changed")
+    }
+
+    private suspend fun matchStored(playlistKey: String, kind: String, server: List<MatchTitle>): com.aeriotv.android.core.media.match.MatchResult {
+        val candidates = LinkedHashMap<String, VodMatchRow>()
+        server.mapNotNull { it.tmdbId }.distinct().chunked(VodCatalogStore.MAX_BIND)
+            .forEach { ids -> dao.playlistByTmdb(playlistKey, kind, ids).forEach { candidates[it.itemKey] = it } }
+        server.map { it.cleanTitle }.filter { it.isNotEmpty() }.distinct().chunked(VodCatalogStore.MAX_BIND)
+            .forEach { titles -> dao.playlistByTitle(playlistKey, kind, titles).forEach { candidates[it.itemKey] = it } }
+        return TitleMatcher.match(
+            server,
+            candidates.values.map { MatchTitle(it.itemKey, it.tmdbId?.ifBlank { null }, it.cleanTitle, it.year) },
+        )
+    }
+
+    /**
+     * Looks the newest server-only titles up in the playlist, one search each and at most
+     * [NewTitleRecheck.LIMIT] a sync, and corrects the saved playlist copy's TMDB id and year when
+     * the playlist's own answer shows it is the same title. True when a saved copy changed.
+     */
+    private suspend fun recheckNew(playlistKey: String, kind: String, server: List<MatchTitle>, serverOnly: List<String>): Boolean {
+        val byKey = server.associateBy { it.id }
+        var changed = false
+        for (ratingKey in NewTitleRecheck.pick(serverOnly, rechecked)) {
+            rechecked += ratingKey
+            val title = byKey[ratingKey] ?: continue
+            val name = dao.serverTitle(ratingKey) ?: continue
+            awaitNoPlayback()
+            val live = lookup.find(kind, name) ?: continue
+            for (copy in NewTitleRecheck.sameTitle(title, live)) {
+                if (dao.refreshMatchFields(playlistKey, kind, copy.id, copy.tmdbId, copy.year) > 0) changed = true
+            }
+        }
+        if (changed) Log.i(TAG, "new server titles rechecked against the playlist; a saved copy was corrected")
+        return changed
     }
 
     private fun MediaServerItemEntity.row(playlistKey: String, kind: String): VodTitleEntity? {

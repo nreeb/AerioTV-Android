@@ -104,7 +104,7 @@ class VodCatalogStore @Inject constructor(
         return VodTitleEntity(
             playlistKey = playlistKey, kind = KIND_MOVIE, itemKey = m.uuid,
             title = item.title, sortKey = item.sortKey, bucket = item.bucket.toString(),
-            year = m.year, rating = m.rating, ratingValue = item.ratingValue, posterUrl = m.posterUrl,
+            year = m.year ?: com.aeriotv.android.feature.movies.yearInTitle(m.displayName), rating = m.rating, ratingValue = item.ratingValue, posterUrl = m.posterUrl,
             category = m.categoryName, tmdbId = m.tmdbId?.takeIf { it.isNotBlank() },
             normTitle = normalizeVodTitle(m.displayName), cleanTitle = cleanArtTitle(m.displayName),
             artKey = item.artKey,
@@ -120,7 +120,7 @@ class VodCatalogStore @Inject constructor(
         return VodTitleEntity(
             playlistKey = playlistKey, kind = KIND_SERIES, itemKey = s.id.toString(),
             title = item.title, sortKey = item.sortKey, bucket = item.bucket.toString(),
-            year = s.year, rating = s.rating, ratingValue = item.ratingValue, posterUrl = s.posterUrl,
+            year = s.year ?: com.aeriotv.android.feature.movies.yearInTitle(s.name), rating = s.rating, ratingValue = item.ratingValue, posterUrl = s.posterUrl,
             category = s.categoryName, tmdbId = s.tmdbId?.takeIf { it.isNotBlank() },
             normTitle = normalizeVodTitle(s.displayName), cleanTitle = cleanArtTitle(s.displayName),
             artKey = item.artKey,
