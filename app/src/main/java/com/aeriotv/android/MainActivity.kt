@@ -654,32 +654,7 @@ class MainActivity : ComponentActivity() {
             deepLinkTarget.value = DeepLinkTarget.DeviceSetup(link)
             return
         }
-        val path = data.pathSegments?.firstOrNull()?.takeIf { it.isNotBlank() }
-            // Screenshot deep link: a bare aeriotv://settings means the root.
-            ?: (if (host == "settings") "root" else return)
-        val target = when (host) {
-            "channel" -> DeepLinkTarget.Channel(path)
-            "vod" -> DeepLinkTarget.Vod(path)
-            "request" -> {
-                val tmdbId = data.pathSegments?.getOrNull(1)?.toIntOrNull() ?: return
-                DeepLinkTarget.RequestedTitle(tmdbId, isMovie = path == "movie")
-            }
-            // Audit #47 Watch Next: resume playback directly (the launcher's
-            // continue-watching row semantics), not the detail page.
-            "vodplay" -> DeepLinkTarget.VodPlay(
-                videoId = path,
-                isEpisode = data.getQueryParameter("episode") == "1",
-            )
-            // Screenshot automation: open Settings on one page. Harmless in
-            // release -- it only opens a page the user can already reach.
-            "settings" -> DeepLinkTarget.Settings(path)
-            "guide" -> {
-                val start = data.getQueryParameter("start")?.toLongOrNull()
-                    ?: return // no start time => cannot anchor; ignore
-                DeepLinkTarget.GuideProgram(path, start)
-            }
-            else -> null
-        } ?: return
+        val target = deepLinkTargetOf(data) ?: return
         deepLinkTarget.value = target
     }
 

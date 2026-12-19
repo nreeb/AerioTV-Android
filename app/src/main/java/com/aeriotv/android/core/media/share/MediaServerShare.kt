@@ -34,14 +34,29 @@ private val Context.shareDataStore: DataStore<Preferences> by preferencesDataSto
  * sign-in they wait, and settings says "Sign in to finish".
  */
 @Singleton
-class MediaServerShare @Inject constructor(
-    @ApplicationContext private val context: Context,
+class MediaServerShare internal constructor(
+    private val context: Context,
+    private val dataStore: DataStore<Preferences>,
     private val plex: MediaServerRepository,
     private val library: MediaServerLibrary,
     private val seerr: SeerrRepository,
     private val preferences: AppPreferences,
     private val account: PlexAccountSync,
+    private val clock: () -> Long,
+    private val pushToDrive: (Context) -> Unit,
 ) {
+    @Inject constructor(
+        @ApplicationContext context: Context,
+        plex: MediaServerRepository,
+        library: MediaServerLibrary,
+        seerr: SeerrRepository,
+        preferences: AppPreferences,
+        account: PlexAccountSync,
+    ) : this(
+        context, context.shareDataStore, plex, library, seerr, preferences, account,
+        System::currentTimeMillis, { DriveSyncWorker.enqueueOneShotPush(it) },
+    )
+
     private val lock = Mutex()
 
     /** Changes when anything Dispatcharr Sync sends changes. */
@@ -73,12 +88,12 @@ class MediaServerShare @Inject constructor(
     suspend fun perProfileChanged(on: Boolean) = record(SharedSetup.PER_PROFILE, SharedSetup.flag(on, now()))
 
     /** Changes when the shared setup changes, here or elsewhere. */
-    val document: Flow<String?> = context.shareDataStore.data.map { it[DOC] }.distinctUntilChanged()
+    val document: Flow<String?> = dataStore.data.map { it[DOC] }.distinctUntilChanged()
 
     private suspend fun stored(): JsonObject = decode(document.first())
 
     private suspend fun save(doc: JsonObject) {
-        context.shareDataStore.edit { it[DOC] = doc.toString() }
+        dataStore.edit { it[DOC] = doc.toString() }
     }
 
     /** What this device would send: what it has recorded, plus anything set up before this existed. */
@@ -125,7 +140,7 @@ class MediaServerShare @Inject constructor(
     private suspend fun record(part: String, value: JsonObject) {
         lock.withLock { save(SharedSetup.with(current(), part, value)) }
         // Dispatcharr Sync watches the document; Google Drive is told.
-        if (preferences.syncMasterEnabled.first()) DriveSyncWorker.enqueueOneShotPush(context)
+        if (preferences.syncMasterEnabled.first()) pushToDrive(context)
     }
 
     /**
@@ -196,7 +211,7 @@ class MediaServerShare @Inject constructor(
     private fun decode(text: String?): JsonObject =
         text?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: JsonObject(emptyMap())
 
-    private fun now() = System.currentTimeMillis() / 1000
+    private fun now() = clock() / 1000
 
     private companion object {
         const val TAG = "MediaServerShare"

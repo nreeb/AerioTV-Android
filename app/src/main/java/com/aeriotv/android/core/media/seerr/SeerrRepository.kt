@@ -17,15 +17,19 @@ sealed interface SeerrConnect {
  * network. The sign-in is the Plex account's, and is renewed with it when the server ends a session.
  */
 @Singleton
-class SeerrRepository @Inject constructor(
+class SeerrRepository internal constructor(
     private val transport: SeerrTransport,
     val store: SeerrStore,
     private val plex: MediaServerStore,
+    private val clock: () -> Long,
 ) {
+    @Inject constructor(transport: SeerrTransport, store: SeerrStore, plex: MediaServerStore) :
+        this(transport, store, plex, System::currentTimeMillis)
+
     private data class Cached(val page: SeerrPage, val atMs: Long)
 
     private val cache = HashMap<SeerrList, Cached>()
-    private val reach = SeerrReach()
+    private val reach = SeerrReach(clock)
 
     private val _requested = MutableStateFlow(0)
     /** Counts requests made here, so screens showing a status read it again. */
@@ -97,10 +101,10 @@ class SeerrRepository @Inject constructor(
 
     suspend fun list(list: SeerrList): SeerrPage? {
         synchronized(cache) { cache[list] }
-            ?.takeIf { System.currentTimeMillis() - it.atMs < STALE_MS }
+            ?.takeIf { clock() - it.atMs < STALE_MS }
             ?.let { return it.page }
         val page = signedIn { client, session -> client.list(list, session) } ?: return cached(list)
-        synchronized(cache) { cache[list] = Cached(page, System.currentTimeMillis()) }
+        synchronized(cache) { cache[list] = Cached(page, clock()) }
         return page
     }
 

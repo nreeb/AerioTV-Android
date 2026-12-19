@@ -100,9 +100,12 @@ fun cleanArtTitle(raw: String): String {
 fun tmdbArtKey(title: String, isMovie: Boolean): String =
     (if (isMovie) "m:" else "t:") + cleanArtTitle(title)
 
-/** The year a title carries at its end, "Name (2026)", for a row whose year field is empty. */
+/** The year a title carries in its name, "Name (2026)", for a row whose year field is empty. */
 fun yearInTitle(raw: String): Int? =
-    artTrailingYear.find(raw.trim())?.value?.filter(Char::isDigit)?.toIntOrNull()
+    yearInName.find(raw)?.value?.filter(Char::isDigit)?.toIntOrNull()
+
+/** The first "(YYYY)" anywhere in a name, as Apple and Roku read it: "Title (1982) (2049)" is 1982. */
+private val yearInName = Regex("""\((?:19|20)\d{2}\)""")
 
 private val artTrailingYear = Regex("""\s*\((?:19|20)\d{2}\)\s*$""")
 

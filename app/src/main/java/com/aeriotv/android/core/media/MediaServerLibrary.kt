@@ -45,13 +45,22 @@ import javax.inject.Singleton
  * a screen is drawn. With nothing signed in this makes no request and no query.
  */
 @Singleton
-class MediaServerLibrary @Inject constructor(
+class MediaServerLibrary internal constructor(
     private val repository: MediaServerRepository,
     private val db: AerioDatabase,
     private val dao: MediaServerDao,
     private val catalog: VodCatalogStore,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
+    private val playbackActive: () -> Boolean,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject constructor(repository: MediaServerRepository, db: AerioDatabase, dao: MediaServerDao, catalog: VodCatalogStore) : this(
+        repository, db, dao, catalog,
+        CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        System::currentTimeMillis,
+        { com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive },
+    )
+
     private val lock = Mutex()
     private val playlist = MutableStateFlow<String?>(null)
     private val _revision = MutableStateFlow(0)
@@ -118,13 +127,13 @@ class MediaServerLibrary @Inject constructor(
     /** Ask the server again if the last answer is old, so watching elsewhere shows up. */
     fun refreshIfStale() {
         val key = playlist.value ?: return
-        if (!connected || lastAttemptMs == 0L || System.currentTimeMillis() - lastAttemptMs < STALE_MS) return
+        if (!connected || lastAttemptMs == 0L || clock() - lastAttemptMs < STALE_MS) return
         scope.launch { refresh(key) }
     }
 
     /** Something should have arrived: read the libraries again, unless that was just done. */
     suspend fun refreshNow(playlistKey: String) {
-        if (System.currentTimeMillis() - lastAttemptMs >= RECHECK_MS) refresh(playlistKey)
+        if (clock() - lastAttemptMs >= RECHECK_MS) refresh(playlistKey)
     }
 
     /** After the playlist changed: match again against what was already read from the server. */
@@ -140,14 +149,14 @@ class MediaServerLibrary @Inject constructor(
      * the player never shares the storage and the processor with it.
      */
     private suspend fun awaitNoPlayback() {
-        while (com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive) delay(PLAYBACK_POLL_MS)
+        while (playbackActive()) delay(PLAYBACK_POLL_MS)
     }
 
     suspend fun refresh(playlistKey: String) = awaitNoPlayback().let { refreshLocked(playlistKey) }
 
     private suspend fun refreshLocked(playlistKey: String) = lock.withLock {
         runCatching {
-            lastAttemptMs = System.currentTimeMillis()
+            lastAttemptMs = clock()
             val items = fetch() ?: return@runCatching
             db.withTransaction {
                 dao.clearItems()
