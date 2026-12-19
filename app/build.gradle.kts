@@ -119,6 +119,12 @@ android {
         }
     }
 
+    lint {
+        // Lint issues that were already in the app are recorded here, so CI fails only on new ones.
+        // Regenerate with ./gradlew :app:updateLintBaseline after fixing some of them.
+        baseline = file("lint-baseline.xml")
+    }
+
     testOptions {
         // android.util.Log / android.os stubs return defaults instead of
         // throwing, so JVM tests can run code that logs.
