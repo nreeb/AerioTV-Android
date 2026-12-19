@@ -24,12 +24,12 @@ import com.aeriotv.android.core.data.db.entity.ReminderEntity
 import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
 import com.aeriotv.android.core.data.db.entity.isDispatcharrDirectConnect
 import com.aeriotv.android.core.data.db.entity.reminderKey
-import com.aeriotv.android.core.media.ServerKeys
 import com.aeriotv.android.core.network.DispatcharrClient
 import com.aeriotv.android.core.network.DispatcharrUserSummary
 import com.aeriotv.android.core.preferences.AppPreferences
 import com.aeriotv.android.core.preferences.HiddenTitlesStore
 import com.aeriotv.android.core.preferences.WatchlistStore
+import com.aeriotv.android.core.sync.SyncableMarks
 import com.aeriotv.android.core.profiles.PinRules
 import com.aeriotv.android.core.profiles.ProfileManager
 import com.aeriotv.android.core.profiles.effectiveRole
@@ -2256,9 +2256,9 @@ class DispatcharrSyncManager @Inject constructor(
             DsyncKey.Watchlist, DsyncKey.HiddenTitles -> {
                 val host = scopeHost(s)
                 val keys = if (key == DsyncKey.Watchlist) {
-                    watchlistStore.allOnce().filter { it.isLive && (it.playlistId == host || it.playlistId == null) && !ServerKeys.isServerMark(it.key) }.map { it.key }
+                    SyncableMarks.outgoing(watchlistStore.allOnce()).filter { it.isLive && (it.playlistId == host || it.playlistId == null) }.map { it.key }
                 } else {
-                    hiddenTitlesStore.allOnce().filter { it.isLive && (it.playlistId == host || it.playlistId == null) && !ServerKeys.isServerMark(it.key) }.map { it.key }
+                    SyncableMarks.outgoing(hiddenTitlesStore.allOnce()).filter { it.isLive && (it.playlistId == host || it.playlistId == null) }.map { it.key }
                 }
                 keys.filter { it.startsWith("m:") }.map { it.substring(2) }
             }
@@ -2342,7 +2342,7 @@ class DispatcharrSyncManager @Inject constructor(
         }
         DsyncKey.Watchlist -> {
             val host = scopeHost(s)
-            val live = watchlistStore.allOnce().filter { it.isLive && (it.playlistId == host || it.playlistId == null) && !ServerKeys.isServerMark(it.key) }
+            val live = SyncableMarks.outgoing(watchlistStore.allOnce()).filter { it.isLive && (it.playlistId == host || it.playlistId == null) }
             val local = live.mapNotNull { e -> markRow(s, "watchlist", e.key, e.addedAt / 1000) }
             if (deferForCache(s, key, live.size, live.size - local.size)) return null
             val remote = base?.let(DsyncPayloads::decodeVodMarks).orEmpty()
@@ -2351,7 +2351,7 @@ class DispatcharrSyncManager @Inject constructor(
         }
         DsyncKey.HiddenTitles -> {
             val host = scopeHost(s)
-            val live = hiddenTitlesStore.allOnce().filter { it.isLive && (it.playlistId == host || it.playlistId == null) && !ServerKeys.isServerMark(it.key) }
+            val live = SyncableMarks.outgoing(hiddenTitlesStore.allOnce()).filter { it.isLive && (it.playlistId == host || it.playlistId == null) }
             val local = live.mapNotNull { e -> markRow(s, "hiddenTitles", e.key, e.hiddenAt / 1000) }
             if (deferForCache(s, key, live.size, live.size - local.size)) return null
             val remote = base?.let(DsyncPayloads::decodeVodMarks).orEmpty()
@@ -2757,7 +2757,7 @@ class DispatcharrSyncManager @Inject constructor(
         return when {
             // A title only a media server has never goes into a row: apps without the feature
             // would show it as a blank tile. It stays on this device (and on the Plex watchlist).
-            ServerKeys.isServerMark(key) -> null
+            SyncableMarks.staysLocal(key) -> null
             key.startsWith("s:") -> key.substring(2).toIntOrNull()?.let { VodMarkRow(it, "s", at) }
             key.startsWith("m:") -> vodIds.movieId(c.row, key.substring(2))?.let { VodMarkRow(it, "m", at) }
                 ?: run { unresolvedOnce(s, what, key); null }
@@ -2985,7 +2985,7 @@ class DispatcharrSyncManager @Inject constructor(
                 val keyed = localMarkKeys(s, rows)
                 // Local rows that have no server id yet, and titles only a media server has, are kept as they are.
                 val keepLocal = watchlistStore.allOnce()
-                    .filter { it.isLive && it.playlistId == host && (ServerKeys.isServerMark(it.key) || it.key.startsWith("m:") && markRow(s, "watchlist", it.key, 0) == null) }
+                    .filter { it.isLive && it.playlistId == host && (SyncableMarks.staysLocal(it.key) || it.key.startsWith("m:") && markRow(s, "watchlist", it.key, 0) == null) }
                 watchlistStore.replaceScope(
                     host,
                     keyed.map { (key, r) ->
@@ -2997,7 +2997,7 @@ class DispatcharrSyncManager @Inject constructor(
                 val rows = DsyncPayloads.decodeVodMarks(d) ?: return ApplyResult.Malformed
                 val host = scopeHost(s)
                 val keepLocal = hiddenTitlesStore.allOnce()
-                    .filter { it.isLive && it.playlistId == host && (ServerKeys.isServerMark(it.key) || it.key.startsWith("m:") && markRow(s, "hiddenTitles", it.key, 0) == null) }
+                    .filter { it.isLive && it.playlistId == host && (SyncableMarks.staysLocal(it.key) || it.key.startsWith("m:") && markRow(s, "hiddenTitles", it.key, 0) == null) }
                     .associate { it.key to it.hiddenAt }
                 hiddenTitlesStore.replaceScope(host, localMarkKeys(s, rows).associate { (key, r) -> key to r.at * 1000 } + keepLocal)
             }
