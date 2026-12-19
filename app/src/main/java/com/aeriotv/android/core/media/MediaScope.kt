@@ -30,6 +30,13 @@ object MediaScope {
         loaded.value = true
     }
 
+    /** Back to "not read yet", for tests that build a store from nothing. */
+    @androidx.annotation.VisibleForTesting
+    internal fun resetForTest() {
+        _perProfile.value = false
+        loaded.value = false
+    }
+
     /** The key suffix for [token] ("" for the default profile): none unless each profile has its own. */
     fun suffix(perProfile: Boolean, token: String): String =
         if (perProfile && token.isNotEmpty()) "@prof:$token" else ""

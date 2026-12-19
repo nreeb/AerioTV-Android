@@ -20,24 +20,26 @@ private val Context.plexContinueDataStore: DataStore<Preferences> by preferences
 
 /** Which Plex titles this device took out of Continue Watching. Kept per device, like Notify Me. */
 @Singleton
-class ServerContinueStore @Inject constructor(@ApplicationContext private val context: Context) {
+class ServerContinueStore internal constructor(private val dataStore: DataStore<Preferences>) {
+    @Inject constructor(@ApplicationContext context: Context) : this(context.plexContinueDataStore)
+
     private val serializer = MapSerializer(String.serializer(), Long.serializer())
 
     val hidden: Flow<Map<String, Long>> =
-        kotlinx.coroutines.flow.combine(context.plexContinueDataStore.data, MediaScope.changes) { prefs, suffix ->
+        kotlinx.coroutines.flow.combine(dataStore.data, MediaScope.changes) { prefs, suffix ->
             decode(prefs[MediaScope.stringKey("hidden", suffix)])
         }.distinctUntilChanged()
 
     suspend fun hide(key: String, lastViewedAt: Long) {
         val hiddenKey = MediaScope.stringKey("hidden")
-        context.plexContinueDataStore.edit {
+        dataStore.edit {
             it[hiddenKey] = Json.encodeToString(serializer, ContinueHide.hide(decode(it[hiddenKey]), key, lastViewedAt))
         }
     }
 
     suspend fun clear() {
         val hiddenKey = MediaScope.stringKey("hidden")
-        context.plexContinueDataStore.edit { it.remove(hiddenKey) }
+        dataStore.edit { it.remove(hiddenKey) }
     }
 
     private fun decode(text: String?): Map<String, Long> =
