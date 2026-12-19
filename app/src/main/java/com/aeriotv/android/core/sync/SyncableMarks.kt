@@ -45,5 +45,18 @@ object SyncableMarks {
     fun outgoing(rows: List<HiddenTitleSnapshotEntry>): List<HiddenTitleSnapshotEntry> =
         rows.filterNot { staysLocal(it.vodId, it.vodType) }
 
+    /** Google Drive watchlist rows a pull may apply: a server-only title an earlier build wrote is never taken in. */
+    @JvmName("incomingDriveWatchlist")
+    fun incoming(rows: List<WatchlistSnapshotEntry>): List<WatchlistSnapshotEntry> =
+        rows.filterNot { staysLocal(it.vodId, it.vodType) }
+
+    /** Google Drive hidden-title rows a pull may apply: a server-only title an earlier build wrote is never taken in. */
+    @JvmName("incomingDriveHidden")
+    fun incoming(rows: List<HiddenTitleSnapshotEntry>): List<HiddenTitleSnapshotEntry> =
+        rows.filterNot { staysLocal(it.vodId, it.vodType) }
+
+    /** Pulled Dispatcharr Sync rows, already keyed for this device: a key that names a server-only title is dropped. */
+    fun <T> incomingKeyed(rows: List<Pair<String, T>>): List<Pair<String, T>> = rows.filter { shares(it.first) }
+
     private fun driveKey(vodId: String, vodType: String) = (if (vodType == "series") "s:" else "m:") + vodId
 }

@@ -12,6 +12,7 @@ import com.aeriotv.android.core.preferences.WatchlistStore
 import com.aeriotv.android.core.profiles.ProfileManager
 import com.aeriotv.android.core.profiles.ProfileScope
 import com.aeriotv.android.core.sync.PrivateCalls
+import com.aeriotv.android.core.sync.SyncableMarks
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -23,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -216,6 +218,17 @@ class DispatcharrSyncKeepsServerMarksTest {
         assertNull("server-only show stays hidden", h.getValue(serverShow).unhiddenAt)
         assertNull(h.getValue("m:uuid-3").unhiddenAt)
         assertNotNull("a playlist title the server dropped is unhidden", h.getValue("m:uuid-5").unhiddenAt)
+    }
+
+    @Test
+    fun aPulledRowNamingAServerTitleIsNeverTakenIn() = runBlocking {
+        // An earlier build could have written a server-only show's negative id into the shared rows.
+        val leftShow = ServerKeys.seriesId("88")!!
+        apply(DsyncKey.Watchlist, listOf(VodMarkRow(101, "m", 3_000L), VodMarkRow(leftShow, "s", 3_000L)), DsyncLimits.WATCHLIST)
+        apply(DsyncKey.HiddenTitles, listOf(VodMarkRow(leftShow, "s", 3_000L)), DsyncLimits.HIDDEN_TITLES)
+        assertTrue(watchlist.allOnce().any { it.key == "m:uuid-1" && it.isLive })
+        assertTrue("no server title taken into the watchlist", watchlist.allOnce().none { SyncableMarks.staysLocal(it.key) })
+        assertTrue("no server title taken into hidden titles", hidden.allOnce().none { SyncableMarks.staysLocal(it.key) })
     }
 
     @Test

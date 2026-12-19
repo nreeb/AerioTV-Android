@@ -1664,7 +1664,7 @@ class DriveSyncManager @Inject constructor(
     /** Tombstone-aware merge; see WatchlistStore.mergeRemote. */
     private suspend fun applyWatchlistSnapshot(snapshot: WatchlistSnapshot) {
         watchlistStore.mergeRemote(
-            snapshot.entries.map { r ->
+            SyncableMarks.incoming(snapshot.entries).map { r ->
                 val movie = r.vodType != "series"
                 com.aeriotv.android.core.preferences.WatchlistStore.Entry(
                     key = (if (movie) "m:" else "s:") + r.vodId,
@@ -1682,7 +1682,7 @@ class DriveSyncManager @Inject constructor(
         // Absent in payloads written before hidden titles shipped, in which
         // case this is an empty list and the local rows are left alone.
         if (appPreferences.syncItemOnOnce("hiddenTitles")) hiddenTitlesStore.mergeRemote(
-            snapshot.hidden.map { r ->
+            SyncableMarks.incoming(snapshot.hidden).map { r ->
                 com.aeriotv.android.core.preferences.HiddenTitlesStore.Entry(
                     key = (if (r.vodType == "series") "s:" else "m:") + r.vodId,
                     playlistId = r.serverId,
@@ -2160,7 +2160,7 @@ class DriveSyncManager @Inject constructor(
     private suspend fun replaceWatchlist(s: WatchlistSnapshot) {
         val host = playlistDao.allOnce().firstOrNull { it.isActive }?.let { com.aeriotv.android.core.preferences.WatchlistStore.scopeFor(it) }
         val now = System.currentTimeMillis()
-        val remote = s.entries.map { r ->
+        val remote = SyncableMarks.incoming(s.entries).map { r ->
             val movie = r.vodType != "series"
             com.aeriotv.android.core.preferences.WatchlistStore.Entry(
                 key = (if (movie) "m:" else "s:") + r.vodId, title = r.title, posterUrl = r.posterUrl,
@@ -2182,7 +2182,7 @@ class DriveSyncManager @Inject constructor(
         }
         Log.i(TAG, DriveCanon.replaceLine("watchlist", localLive, DriveCanon.watchlist(s, DriveCanon.Ids(), host).rows, removed))
         if (!appPreferences.syncItemOnOnce("hiddenTitles")) return
-        val hidden = s.hidden.map { r ->
+        val hidden = SyncableMarks.incoming(s.hidden).map { r ->
             com.aeriotv.android.core.preferences.HiddenTitlesStore.Entry(
                 key = (if (r.vodType == "series") "s:" else "m:") + r.vodId, playlistId = r.serverId,
                 hiddenAt = r.hiddenAt, unhiddenAt = r.unhiddenAt,
