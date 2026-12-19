@@ -206,7 +206,7 @@
         errorLine2="          ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/dsync/DispatcharrSyncManager.kt"
-            line="2685"
+            line="2689"
             column="11"/>
     </issue>
 
@@ -217,7 +217,7 @@
         errorLine2="                                                     ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="235"
+            line="234"
             column="54"/>
     </issue>
 
@@ -228,7 +228,7 @@
         errorLine2="                                                           ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="268"
+            line="267"
             column="60"/>
     </issue>
 
@@ -239,7 +239,7 @@
         errorLine2="                                                     ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="282"
+            line="281"
             column="54"/>
     </issue>
 
@@ -250,7 +250,7 @@
         errorLine2="                                                                      ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1009"
+            line="1008"
             column="71"/>
     </issue>
 
@@ -261,7 +261,7 @@
         errorLine2="                                                                                       ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1019"
+            line="1018"
             column="88"/>
     </issue>
 
@@ -272,7 +272,7 @@
         errorLine2="                                                                              ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1020"
+            line="1019"
             column="79"/>
     </issue>
 
@@ -283,7 +283,7 @@
         errorLine2="                                         ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1025"
+            line="1024"
             column="42"/>
     </issue>
 
@@ -294,7 +294,7 @@
         errorLine2="                                                            ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1036"
+            line="1035"
             column="61"/>
     </issue>
 
@@ -305,7 +305,7 @@
         errorLine2="                                                  ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1044"
+            line="1043"
             column="51"/>
     </issue>
 
@@ -316,7 +316,7 @@
         errorLine2="                                                                                         ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1093"
+            line="1092"
             column="90"/>
     </issue>
 
@@ -327,7 +327,7 @@
         errorLine2="          ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1104"
+            line="1103"
             column="11"/>
     </issue>
 
@@ -338,7 +338,7 @@
         errorLine2="          ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1111"
+            line="1110"
             column="11"/>
     </issue>
 
@@ -349,7 +349,7 @@
         errorLine2="          ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1299"
+            line="1298"
             column="11"/>
     </issue>
 
@@ -360,7 +360,7 @@
         errorLine2="                                                                                                                                               ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1402"
+            line="1401"
             column="144"/>
     </issue>
 
@@ -371,7 +371,7 @@
         errorLine2="                                                                     ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1475"
+            line="1474"
             column="70"/>
     </issue>
 
@@ -426,7 +426,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1698"
+            line="1751"
             column="21"/>
     </issue>
 
@@ -437,7 +437,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1857"
+            line="1910"
             column="27"/>
     </issue>
 
@@ -448,7 +448,7 @@
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1858"
+            line="1911"
             column="14"/>
     </issue>
 
@@ -459,7 +459,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="2031"
+            line="2084"
             column="21"/>
     </issue>
 
@@ -470,7 +470,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/PlayerSettingsScreen.kt"
-            line="727"
+            line="737"
             column="28"/>
     </issue>
 
@@ -580,7 +580,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt"
-            line="485"
+            line="498"
             column="49"/>
     </issue>
 
@@ -591,7 +591,7 @@
         errorLine2="                                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt"
-            line="485"
+            line="498"
             column="78"/>
     </issue>
 
@@ -602,7 +602,7 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt"
-            line="485"
+            line="498"
             column="22"/>
     </issue>
 
@@ -624,7 +624,7 @@
         errorLine2="                                                              ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt"
-            line="363"
+            line="373"
             column="63"/>
     </issue>
 
@@ -635,7 +635,7 @@
         errorLine2="                                               ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt"
-            line="385"
+            line="395"
             column="48"/>
     </issue>
 
@@ -646,7 +646,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt"
-            line="391"
+            line="401"
             column="42"/>
     </issue>
 
@@ -657,9 +657,10 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="54"
+            line="84"
             column="9"/>
     </issue>
+
 
     <issue
         id="SuspiciousIndentation"
@@ -668,11 +669,11 @@
         errorLine2="        ~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt"
-            line="736"
+            line="737"
             column="9"/>
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt"
-            line="725"
+            line="726"
             column="9"
             message="Previous statement here"/>
     </issue>
@@ -684,11 +685,11 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt"
-            line="469"
+            line="481"
             column="9"/>
         <location
             file="src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt"
-            line="445"
+            line="457"
             column="9"
             message="Previous statement here"/>
     </issue>
@@ -700,11 +701,11 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt"
-            line="227"
+            line="232"
             column="9"/>
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt"
-            line="224"
+            line="229"
             column="9"
             message="Previous statement here"/>
     </issue>
@@ -837,7 +838,7 @@
         errorLine2="                                                                                          ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/movies/tv/TvMediaPage.kt"
-            line="1982"
+            line="1983"
             column="91"/>
     </issue>
 
@@ -848,7 +849,7 @@
         errorLine2="                                                                                                  ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/movies/tv/TvMediaPage.kt"
-            line="2000"
+            line="2001"
             column="99"/>
     </issue>
 
@@ -859,20 +860,10 @@
         errorLine2="                                                                                 ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/movies/tv/TvMediaPage.kt"
-            line="2106"
+            line="2107"
             column="82"/>
     </issue>
 
-    <issue
-        id="AndroidGradlePluginVersion"
-        message="A newer version of com.android.application than 9.3.3 is available: 9.5.3"
-        errorLine1="agp = &quot;9.3.3&quot;"
-        errorLine2="      ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="2"
-            column="7"/>
-    </issue>
 
     <issue
         id="GradleDependency"
@@ -881,669 +872,69 @@
         errorLine2="    ~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="49"
+            line="79"
             column="5"/>
     </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.core:core-ktx than 1.18.0 is available: 1.20.0"
-        errorLine1="coreKtx = &quot;1.18.0&quot;"
-        errorLine2="          ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="5"
-            column="11"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.lifecycle:lifecycle-process than 2.10.0 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.10.0&quot;"
-        errorLine2="            ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="6"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.10.0 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.10.0&quot;"
-        errorLine2="            ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="6"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.10.0 is available: 2.11.1"
-        errorLine1="lifecycle = &quot;2.10.0&quot;"
-        errorLine2="            ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="6"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.activity:activity-compose than 1.13.0 is available: 1.13.1"
-        errorLine1="activityCompose = &quot;1.13.0&quot;"
-        errorLine2="                  ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="7"
-            column="19"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.compose:compose-bom than 2026.05.00 is available: 2026.12.00"
-        errorLine1="composeBom = &quot;2026.05.00&quot;"
-        errorLine2="             ~~~~~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="8"
-            column="14"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.navigation:navigation-compose than 2.9.8 is available: 2.10.2"
-        errorLine1="navigationCompose = &quot;2.9.8&quot;"
-        errorLine2="                    ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="9"
-            column="21"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.hilt:hilt-navigation-compose than 1.3.0 is available: 1.4.0"
-        errorLine1="hiltNavigationCompose = &quot;1.3.0&quot;"
-        errorLine2="                        ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="11"
-            column="25"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.room:room-compiler than 2.8.4 is available: 2.8.5"
-        errorLine1="room = &quot;2.8.4&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="15"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.room:room-ktx than 2.8.4 is available: 2.8.5"
-        errorLine1="room = &quot;2.8.4&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="15"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.room:room-runtime than 2.8.4 is available: 2.8.5"
-        errorLine1="room = &quot;2.8.4&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="15"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.room:room-testing than 2.8.4 is available: 2.8.5"
-        errorLine1="room = &quot;2.8.4&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="15"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.datastore:datastore-preferences than 1.1.7 is available: 1.3.0"
-        errorLine1="datastore = &quot;1.1.7&quot;"
-        errorLine2="            ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="18"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.documentfile:documentfile than 1.0.1 is available: 1.1.0"
-        errorLine1="documentfile = &quot;1.0.1&quot;"
-        errorLine2="               ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="19"
-            column="16"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.profileinstaller:profileinstaller than 1.3.1 is available: 1.4.1"
-        errorLine1="profileinstaller = &quot;1.3.1&quot;"
-        errorLine2="                   ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="20"
-            column="20"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of com.google.android.gms:play-services-auth than 21.4.0 is available: 22.0.0"
-        errorLine1="playServicesAuth = &quot;21.4.0&quot;"
-        errorLine2="                   ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="21"
-            column="20"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of com.google.android.libraries.identity.googleid:googleid than 1.2.0 is available: 1.2.1"
-        errorLine1="googleId = &quot;1.2.0&quot;"
-        errorLine2="           ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="23"
-            column="12"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.work:work-runtime-ktx than 2.10.5 is available: 2.12.0"
-        errorLine1="work = &quot;2.10.5&quot;"
-        errorLine2="       ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="24"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media:media than 1.7.0 is available: 1.8.0"
-        errorLine1="mediaCompat = &quot;1.7.0&quot;"
-        errorLine2="              ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="25"
-            column="15"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-datasource-okhttp than 1.4.1 is available: 1.11.1"
-        errorLine1="media3 = &quot;1.4.1&quot;"
-        errorLine2="         ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="26"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer than 1.4.1 is available: 1.11.1"
-        errorLine1="media3 = &quot;1.4.1&quot;"
-        errorLine2="         ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="26"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer-dash than 1.4.1 is available: 1.11.1"
-        errorLine1="media3 = &quot;1.4.1&quot;"
-        errorLine2="         ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="26"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-exoplayer-hls than 1.4.1 is available: 1.11.1"
-        errorLine1="media3 = &quot;1.4.1&quot;"
-        errorLine2="         ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="26"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-extractor than 1.4.1 is available: 1.11.1"
-        errorLine1="media3 = &quot;1.4.1&quot;"
-        errorLine2="         ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="26"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-session than 1.4.1 is available: 1.11.1"
-        errorLine1="media3 = &quot;1.4.1&quot;"
-        errorLine2="         ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="26"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.media3:media3-ui than 1.4.1 is available: 1.11.1"
-        errorLine1="media3 = &quot;1.4.1&quot;"
-        errorLine2="         ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="26"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of com.google.android.gms:play-services-cast-framework than 21.5.0 is available: 23.0.0"
-        errorLine1="castFramework = &quot;21.5.0&quot;"
-        errorLine2="                ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="31"
-            column="17"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.mediarouter:mediarouter than 1.7.0 is available: 1.9.1"
-        errorLine1="mediarouter = &quot;1.7.0&quot;"
-        errorLine2="              ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="33"
-            column="15"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.window:window than 1.5.0 is available: 1.5.1"
-        errorLine1="windowManager = &quot;1.5.0&quot;"
-        errorLine2="                ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="36"
-            column="17"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.camera:camera-camera2 than 1.6.2 is available: 1.7.0"
-        errorLine1="camerax = &quot;1.6.2&quot;"
-        errorLine2="          ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="39"
-            column="11"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.camera:camera-core than 1.6.2 is available: 1.7.0"
-        errorLine1="camerax = &quot;1.6.2&quot;"
-        errorLine2="          ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="39"
-            column="11"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.camera:camera-lifecycle than 1.6.2 is available: 1.7.0"
-        errorLine1="camerax = &quot;1.6.2&quot;"
-        errorLine2="          ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="39"
-            column="11"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.camera:camera-view than 1.6.2 is available: 1.7.0"
-        errorLine1="camerax = &quot;1.6.2&quot;"
-        errorLine2="          ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="39"
-            column="11"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.tvprovider:tvprovider than 1.1.0-alpha01 is available: 1.1.0"
-        errorLine1="androidx-tvprovider = { group = &quot;androidx.tvprovider&quot;, name = &quot;tvprovider&quot;, version = &quot;1.1.0-alpha01&quot; }"
-        errorLine2="                                                                                      ~~~~~~~~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="60"
-            column="87"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.hilt:hilt-work than 1.3.0 is available: 1.4.0"
-        errorLine1="androidx-hilt-work = { group = &quot;androidx.hilt&quot;, name = &quot;hilt-work&quot;, version = &quot;1.3.0&quot; }"
-        errorLine2="                                                                              ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="87"
-            column="79"/>
-    </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.hilt:hilt-compiler than 1.3.0 is available: 1.4.0"
-        errorLine1="androidx-hilt-compiler = { group = &quot;androidx.hilt&quot;, name = &quot;hilt-compiler&quot;, version = &quot;1.3.0&quot; }"
-        errorLine2="                                                                                      ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="88"
-            column="87"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.android than 2.3.21 is available: 2.5.0"
-        errorLine1="kotlin = &quot;2.3.21&quot;"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="3"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.3.21 is available: 2.5.0"
-        errorLine1="kotlin = &quot;2.3.21&quot;"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="3"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.serialization than 2.3.21 is available: 2.5.0"
-        errorLine1="kotlin = &quot;2.3.21&quot;"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="3"
-            column="10"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of com.google.dagger.hilt.android than 2.59.2 is available: 2.61"
-        errorLine1="hilt = &quot;2.59.2&quot;"
-        errorLine2="       ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="10"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of com.google.dagger:hilt-android than 2.59.2 is available: 2.61"
-        errorLine1="hilt = &quot;2.59.2&quot;"
-        errorLine2="       ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="10"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of com.google.dagger:hilt-android-compiler than 2.59.2 is available: 2.61"
-        errorLine1="hilt = &quot;2.59.2&quot;"
-        errorLine2="       ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="10"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-client-content-negotiation than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-client-core than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-client-logging than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-client-mock than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-client-okhttp than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-client-websockets than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-serialization-kotlinx-json than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-server-cio than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-server-core than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.ktor:ktor-server-websockets than 3.4.3 is available: 3.6.3"
-        errorLine1="ktor = &quot;3.4.3&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="13"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.coil-kt.coil3:coil-compose than 3.4.0 is available: 3.7.0"
-        errorLine1="coil = &quot;3.4.0&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="16"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.coil-kt.coil3:coil-network-okhttp than 3.4.0 is available: 3.7.0"
-        errorLine1="coil = &quot;3.4.0&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="16"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.coil-kt.coil3:coil-svg than 3.4.0 is available: 3.7.0"
-        errorLine1="coil = &quot;3.4.0&quot;"
-        errorLine2="       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="16"
-            column="8"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.9.0 is available: 1.13.0"
-        errorLine1="kotlinxSerialization = &quot;1.9.0&quot;"
-        errorLine2="                       ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="17"
-            column="24"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of sh.calvin.reorderable:reorderable than 2.5.1 is available: 3.1.0"
-        errorLine1="sh-calvin-reorderable = { group = &quot;sh.calvin.reorderable&quot;, name = &quot;reorderable&quot;, version = &quot;2.5.1&quot; }"
-        errorLine2="                                                                                           ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="89"
-            column="92"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of com.google.zxing:core than 3.5.3 is available: 3.5.4"
-        errorLine1="zxing-core = { group = &quot;com.google.zxing&quot;, name = &quot;core&quot;, version = &quot;3.5.3&quot; }"
-        errorLine2="                                                                    ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="94"
-            column="69"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.robolectric:robolectric than 4.16 is available: 4.18.1"
-        errorLine1="robolectric = { group = &quot;org.robolectric&quot;, name = &quot;robolectric&quot;, version = &quot;4.16&quot; }"
-        errorLine2="                                                                           ~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="109"
-            column="76"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.mockk:mockk than 1.14.5 is available: 1.14.13"
-        errorLine1="mockk = { group = &quot;io.mockk&quot;, name = &quot;mockk&quot;, version = &quot;1.14.5&quot; }"
-        errorLine2="                                                        ~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="111"
-            column="57"/>
-    </issue>
 
     <issue
         id="RestrictedApi"
@@ -1552,7 +943,7 @@
         errorLine2="                 ~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="202"
+            line="204"
             column="18"/>
     </issue>
 
@@ -1563,7 +954,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="202"
+            line="204"
             column="26"/>
     </issue>
 
@@ -1574,7 +965,7 @@
         errorLine2="                                                          ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="202"
+            line="204"
             column="59"/>
     </issue>
 
@@ -1585,7 +976,7 @@
         errorLine2="                 ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="203"
+            line="205"
             column="18"/>
     </issue>
 
@@ -1596,7 +987,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="204"
+            line="206"
             column="18"/>
     </issue>
 
@@ -1607,7 +998,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="204"
+            line="206"
             column="42"/>
     </issue>
 
@@ -1618,7 +1009,7 @@
         errorLine2="                                                                          ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="204"
+            line="206"
             column="75"/>
     </issue>
 
@@ -1629,7 +1020,7 @@
         errorLine2="                 ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="205"
+            line="207"
             column="18"/>
     </issue>
 
@@ -1640,7 +1031,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="206"
+            line="208"
             column="18"/>
     </issue>
 
@@ -1651,7 +1042,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="207"
+            line="209"
             column="39"/>
     </issue>
 
@@ -1662,7 +1053,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="209"
+            line="211"
             column="33"/>
     </issue>
 
@@ -1673,7 +1064,7 @@
         errorLine2="                             ~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="231"
+            line="225"
             column="30"/>
     </issue>
 
@@ -1684,7 +1075,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="235"
+            line="229"
             column="25"/>
     </issue>
 
@@ -1695,7 +1086,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="235"
+            line="229"
             column="25"/>
     </issue>
 
@@ -1706,7 +1097,7 @@
         errorLine2="                                                                         ~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="235"
+            line="229"
             column="74"/>
     </issue>
 
@@ -1717,7 +1108,7 @@
         errorLine2="                                                                         ~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="235"
+            line="229"
             column="74"/>
     </issue>
 
@@ -1728,7 +1119,7 @@
         errorLine2="                 ~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="251"
+            line="248"
             column="18"/>
     </issue>
 
@@ -1739,7 +1130,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="252"
+            line="249"
             column="21"/>
     </issue>
 
@@ -1750,7 +1141,7 @@
         errorLine2="                                                                      ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="252"
+            line="249"
             column="71"/>
     </issue>
 
@@ -1761,7 +1152,7 @@
         errorLine2="                                                            ~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="253"
+            line="250"
             column="61"/>
     </issue>
 
@@ -1778,34 +1169,12 @@
 
     <issue
         id="RestrictedApi"
-        message="Builder.setLastPlaybackPositionMillis can only be called from within the same library (androidx.tvprovider:tvprovider)"
-        errorLine1="                .setLastPlaybackPositionMillis(entry.positionMs.toInt())"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="258"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="RestrictedApi"
-        message="Builder.setDurationMillis can only be called from within the same library (androidx.tvprovider:tvprovider)"
-        errorLine1="                .setDurationMillis(entry.durationMs.toInt())"
-        errorLine2="                 ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="259"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="RestrictedApi"
         message="Builder.setPosterArtAspectRatio can only be called from within the same library (androidx.tvprovider:tvprovider)"
         errorLine1="                .setPosterArtAspectRatio(TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3)"
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="260"
+            line="258"
             column="18"/>
     </issue>
 
@@ -1816,7 +1185,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="260"
+            line="258"
             column="42"/>
     </issue>
 
@@ -1827,7 +1196,7 @@
         errorLine2="                                                                          ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="260"
+            line="258"
             column="75"/>
     </issue>
 
@@ -1838,7 +1207,7 @@
         errorLine2="                 ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="261"
+            line="259"
             column="18"/>
     </issue>
 
@@ -1849,8 +1218,30 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="267"
+            line="265"
             column="18"/>
+    </issue>
+
+    <issue
+        id="RestrictedApi"
+        message="Builder.setLastPlaybackPositionMillis can only be called from within the same library (androidx.tvprovider:tvprovider)"
+        errorLine1="                builder.setLastPlaybackPositionMillis(entry.positionMs.toInt())"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
+            line="267"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="RestrictedApi"
+        message="Builder.setDurationMillis can only be called from within the same library (androidx.tvprovider:tvprovider)"
+        errorLine1="                    .setDurationMillis(entry.durationMs.toInt())"
+        errorLine2="                     ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
+            line="268"
+            column="22"/>
     </issue>
 
     <issue
@@ -1860,7 +1251,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="269"
+            line="271"
             column="33"/>
     </issue>
 
@@ -1871,7 +1262,7 @@
         errorLine2="                                                    ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="271"
+            line="273"
             column="53"/>
     </issue>
 
@@ -1882,8 +1273,30 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="272"
+            line="274"
             column="54"/>
+    </issue>
+
+    <issue
+        id="RestrictedApi"
+        message="PreviewProgramColumns.COLUMN_LAST_PLAYBACK_POSITION_MILLIS can only be accessed from within the same library group prefix (referenced groupId=`androidx.tvprovider` with prefix androidx from groupId=`AerioTV`)"
+        errorLine1="                    values.putNull(TvContractCompat.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS)"
+        errorLine2="                                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
+            line="285"
+            column="71"/>
+    </issue>
+
+    <issue
+        id="RestrictedApi"
+        message="PreviewProgramColumns.COLUMN_DURATION_MILLIS can only be accessed from within the same library group prefix (referenced groupId=`androidx.tvprovider` with prefix androidx from groupId=`AerioTV`)"
+        errorLine1="                    values.putNull(TvContractCompat.WatchNextPrograms.COLUMN_DURATION_MILLIS)"
+        errorLine2="                                                                      ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
+            line="286"
+            column="71"/>
     </issue>
 
     <issue
@@ -1893,7 +1306,7 @@
         errorLine2="                                   ~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="296"
+            line="304"
             column="36"/>
     </issue>
 
@@ -2999,12 +2412,96 @@
 
     <issue
         id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val audio = runCatching {"
+        errorLine2="            ~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"
+            line="27"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            AudioCapabilities.getCapabilities(app)"
+        errorLine2="                              ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"
+            line="29"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                it.supportsEncoding(C.ENCODING_AC3) || it.supportsEncoding(C.ENCODING_E_AC3)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"
+            line="39"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                it.supportsEncoding(C.ENCODING_AC3) || it.supportsEncoding(C.ENCODING_E_AC3)"
+        errorLine2="                                      ~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"
+            line="39"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                it.supportsEncoding(C.ENCODING_AC3) || it.supportsEncoding(C.ENCODING_E_AC3)"
+        errorLine2="                                                          ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"
+            line="39"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                it.supportsEncoding(C.ENCODING_AC3) || it.supportsEncoding(C.ENCODING_E_AC3)"
+        errorLine2="                                                                             ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"
+            line="39"
+            column="78"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            maxOutputChannels = audio?.maxChannelCount?.takeIf { it > 0 },"
+        errorLine2="                                       ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt"
+            line="41"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
         message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
         errorLine1="@OptIn(UnstableApi::class)"
         errorLine2="       ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="49"
+            line="50"
             column="8"/>
     </issue>
 
@@ -3015,7 +2512,7 @@
         errorLine2="            ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="321"
+            line="322"
             column="13"/>
     </issue>
 
@@ -3026,7 +2523,7 @@
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="321"
+            line="322"
             column="24"/>
     </issue>
 
@@ -3037,7 +2534,7 @@
         errorLine2="                                                  ^">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="321"
+            line="322"
             column="51"/>
     </issue>
 
@@ -3048,7 +2545,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="447"
+            line="444"
             column="16"/>
     </issue>
 
@@ -3059,7 +2556,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="478"
+            line="475"
             column="21"/>
     </issue>
 
@@ -3070,7 +2567,7 @@
         errorLine2="                                                       ~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="478"
+            line="475"
             column="56"/>
     </issue>
 
@@ -3081,7 +2578,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/DisplayFrameRateMatcher.kt"
-            line="479"
+            line="476"
             column="35"/>
     </issue>
 
@@ -3253,7 +2750,7 @@
         errorLine2="                ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/MainActivity.kt"
-            line="1052"
+            line="1027"
             column="17"/>
     </issue>
 
@@ -3264,7 +2761,7 @@
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/MainActivity.kt"
-            line="1052"
+            line="1027"
             column="41"/>
     </issue>
 
@@ -3275,7 +2772,7 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/MainActivity.kt"
-            line="1053"
+            line="1028"
             column="50"/>
     </issue>
 
@@ -3286,7 +2783,7 @@
         errorLine2="                    ~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/MainActivity.kt"
-            line="1061"
+            line="1036"
             column="21"/>
     </issue>
 
@@ -3297,7 +2794,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/MainActivity.kt"
-            line="1061"
+            line="1036"
             column="37"/>
     </issue>
 
@@ -3308,7 +2805,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/MainActivity.kt"
-            line="1068"
+            line="1043"
             column="33"/>
     </issue>
 
@@ -3319,7 +2816,7 @@
         errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/MainActivity.kt"
-            line="1072"
+            line="1047"
             column="50"/>
     </issue>
 
@@ -3715,7 +3212,7 @@
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt"
-            line="291"
+            line="292"
             column="43"/>
     </issue>
 
@@ -4657,6 +4154,72 @@
     <issue
         id="UnsafeOptInUsageError"
         message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/ViewingState.kt"
+            line="55"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {"
+        errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/ViewingState.kt"
+            line="55"
+            column="60"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun onPlayWhenReadyChanged("
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/ViewingState.kt"
+            line="60"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                eventTime: AnalyticsListener.EventTime,"
+        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/ViewingState.kt"
+            line="61"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) {"
+        errorLine2="                         ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/ViewingState.kt"
+            line="69"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) {"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/ViewingState.kt"
+            line="69"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
         errorLine1="        player.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)"
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -4749,7 +4312,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="208"
+            line="211"
             column="13"/>
     </issue>
 
@@ -4859,7 +4422,7 @@
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt"
-            line="1674"
+            line="1676"
             column="35"/>
     </issue>
 
@@ -4947,7 +4510,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="645"
+            line="652"
             column="37"/>
     </issue>
 
@@ -4958,7 +4521,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="869"
+            line="904"
             column="9"/>
     </issue>
 
@@ -4969,7 +4532,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="875"
+            line="910"
             column="49"/>
     </issue>
 
@@ -5046,7 +4609,7 @@
         errorLine2="                                                                             ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt"
-            line="960"
+            line="998"
             column="78"/>
     </issue>
 
@@ -5167,7 +4730,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt"
-            line="1022"
+            line="1067"
             column="13"/>
     </issue>
 
@@ -5211,7 +4774,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt"
-            line="1096"
+            line="1097"
             column="5"/>
     </issue>
 
@@ -5222,7 +4785,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt"
-            line="1255"
+            line="1256"
             column="5"/>
     </issue>
 
@@ -5332,7 +4895,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt"
-            line="137"
+            line="138"
             column="5"/>
     </issue>
 
@@ -5354,7 +4917,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt"
-            line="164"
+            line="168"
             column="5"/>
     </issue>
 
@@ -5365,7 +4928,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/LiveTvTopBar.kt"
-            line="429"
+            line="431"
             column="5"/>
     </issue>
 
@@ -5376,7 +4939,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt"
-            line="2660"
+            line="2662"
             column="5"/>
     </issue>
 
@@ -5420,7 +4983,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1461"
+            line="1514"
             column="5"/>
     </issue>
 
@@ -5541,7 +5104,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/movies/tv/TvMediaPage.kt"
-            line="1741"
+            line="1742"
             column="5"/>
     </issue>
 
@@ -5552,7 +5115,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/movies/tv/TvMediaPage.kt"
-            line="2073"
+            line="2074"
             column="5"/>
     </issue>
 
@@ -5607,7 +5170,7 @@
         errorLine2="            ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="587"
+            line="600"
             column="13"/>
     </issue>
 
@@ -5618,7 +5181,7 @@
         errorLine2="                ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="694"
+            line="707"
             column="17"/>
     </issue>
 
@@ -5629,7 +5192,7 @@
         errorLine2="                ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="1850"
+            line="1863"
             column="17"/>
     </issue>
 
@@ -5640,7 +5203,7 @@
         errorLine2="                ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="2070"
+            line="2084"
             column="17"/>
     </issue>
 
@@ -5651,7 +5214,7 @@
         errorLine2="                ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="2385"
+            line="2399"
             column="17"/>
     </issue>
 
@@ -5662,7 +5225,7 @@
         errorLine2="                ~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="2545"
+            line="2559"
             column="17"/>
     </issue>
 
@@ -5673,7 +5236,7 @@
         errorLine2="                                                                                                                  ~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt"
-            line="1638"
+            line="1640"
             column="115"/>
     </issue>
 
@@ -5684,7 +5247,7 @@
         errorLine2="                                                                                                              ~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt"
-            line="1722"
+            line="1724"
             column="111"/>
     </issue>
 
@@ -5695,7 +5258,7 @@
         errorLine2="                                                                                        ~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt"
-            line="1953"
+            line="2014"
             column="89"/>
     </issue>
 
@@ -5717,7 +5280,7 @@
         errorLine2="                                           ~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="3205"
+            line="3217"
             column="44"/>
     </issue>
 
@@ -5750,7 +5313,7 @@
         errorLine2="              ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt"
-            line="954"
+            line="995"
             column="15"/>
     </issue>
 
@@ -5988,7 +5551,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt"
-            line="1349"
+            line="1350"
             column="27"/>
     </issue>
 
@@ -5999,7 +5562,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt"
-            line="1350"
+            line="1351"
             column="27"/>
     </issue>
 
@@ -6010,7 +5573,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt"
-            line="1351"
+            line="1352"
             column="29"/>
     </issue>
 
@@ -6065,7 +5628,7 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/EditPlaylistScreen.kt"
-            line="145"
+            line="146"
             column="9"/>
     </issue>
 
@@ -6131,7 +5694,7 @@
         errorLine2="                                            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt"
-            line="265"
+            line="269"
             column="45"/>
     </issue>
 
@@ -6142,7 +5705,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt"
-            line="315"
+            line="326"
             column="29"/>
     </issue>
 
@@ -6186,7 +5749,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt"
-            line="1550"
+            line="1552"
             column="47"/>
     </issue>
 
@@ -6285,7 +5848,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1717"
+            line="1770"
             column="47"/>
     </issue>
 
@@ -6296,7 +5859,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1718"
+            line="1771"
             column="47"/>
     </issue>
 
@@ -6307,7 +5870,7 @@
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1819"
+            line="1872"
             column="36"/>
     </issue>
 
@@ -6318,7 +5881,7 @@
         errorLine2="                                   ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="1941"
+            line="1994"
             column="36"/>
     </issue>
 
@@ -6329,7 +5892,7 @@
         errorLine2="                ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt"
-            line="2267"
+            line="2320"
             column="17"/>
     </issue>
 
@@ -6406,7 +5969,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1383"
+            line="1386"
             column="44"/>
     </issue>
 
@@ -6417,7 +5980,7 @@
         errorLine2="                                          ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1387"
+            line="1390"
             column="43"/>
     </issue>
 
@@ -6428,7 +5991,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1402"
+            line="1405"
             column="39"/>
     </issue>
 
@@ -6439,7 +6002,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1403"
+            line="1406"
             column="42"/>
     </issue>
 
@@ -6450,7 +6013,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1404"
+            line="1407"
             column="39"/>
     </issue>
 
@@ -6461,7 +6024,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1410"
+            line="1413"
             column="39"/>
     </issue>
 
@@ -6472,7 +6035,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="2183"
+            line="2196"
             column="34"/>
     </issue>
 
@@ -6604,7 +6167,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt"
-            line="455"
+            line="467"
             column="34"/>
     </issue>
 
@@ -6626,7 +6189,7 @@
         errorLine2="                                             ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/movies/tv/TvMediaPage.kt"
-            line="1836"
+            line="1837"
             column="46"/>
     </issue>
 
@@ -6758,7 +6321,7 @@
         errorLine2="                        ~~~~~~~~~~~">
         <location
             file="src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt"
-            line="146"
+            line="152"
             column="25"/>
     </issue>
 
@@ -6782,6 +6345,39 @@
             file="src/main/java/com/aeriotv/android/core/network/PlaylistFetcher.kt"
             line="285"
             column="37"/>
+    </issue>
+
+    <issue
+        id="UsableSpace"
+        message="Consider also using `StorageManager#getAllocatableBytes` and `allocateBytes` which will consider clearable cached data"
+        errorLine1="        val free = context.filesDir.usableSpace"
+        errorLine2="                                    ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt"
+            line="2767"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="UsableSpace"
+        message="Consider also using `StorageManager#getAllocatableBytes` and `allocateBytes` which will consider clearable cached data"
+        errorLine1="                freeBytes = { file.parentFile?.usableSpace ?: 0L },"
+        errorLine2="                                               ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt"
+            line="2809"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="UsableSpace"
+        message="Consider also using `StorageManager#getAllocatableBytes` and `allocateBytes` which will consider clearable cached data"
+        errorLine1="                                &quot;largestLog=${largestLog shr 20}MB free=${(file.parentFile?.usableSpace ?: 0L) shr 20}MB&quot;,"
+        errorLine2="                                                                                            ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt"
+            line="2824"
+            column="93"/>
     </issue>
 
     <issue
@@ -6835,7 +6431,7 @@
         errorLine2="                     ~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/movies/tv/TvMediaPage.kt"
-            line="1790"
+            line="1791"
             column="22"/>
     </issue>
 
@@ -7058,6 +6654,17 @@
             file="src/main/java/com/aeriotv/android/core/playback/AudioOnlyChannelMemory.kt"
             line="51"
             column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            ?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() },"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt"
+            line="323"
+            column="35"/>
     </issue>
 
     <issue
@@ -7452,7 +7059,7 @@
         errorLine2="                ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/dsync/DispatcharrSyncManager.kt"
-            line="2683"
+            line="2687"
             column="17"/>
     </issue>
 
@@ -7463,7 +7070,7 @@
         errorLine2="                ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/dsync/DispatcharrSyncManager.kt"
-            line="2822"
+            line="2826"
             column="17"/>
     </issue>
 
@@ -7474,7 +7081,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/dsync/DispatcharrSyncManager.kt"
-            line="3098"
+            line="3105"
             column="54"/>
     </issue>
 
@@ -7485,7 +7092,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="235"
+            line="234"
             column="13"/>
     </issue>
 
@@ -7496,7 +7103,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="268"
+            line="267"
             column="9"/>
     </issue>
 
@@ -7507,7 +7114,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="282"
+            line="281"
             column="13"/>
     </issue>
 
@@ -7518,7 +7125,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1009"
+            line="1008"
             column="9"/>
     </issue>
 
@@ -7529,7 +7136,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1019"
+            line="1018"
             column="33"/>
     </issue>
 
@@ -7540,7 +7147,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1020"
+            line="1019"
             column="34"/>
     </issue>
 
@@ -7551,7 +7158,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1025"
+            line="1024"
             column="9"/>
     </issue>
 
@@ -7562,7 +7169,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1036"
+            line="1035"
             column="9"/>
     </issue>
 
@@ -7573,7 +7180,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1044"
+            line="1043"
             column="9"/>
     </issue>
 
@@ -7584,7 +7191,7 @@
         errorLine2="                                                    ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1093"
+            line="1092"
             column="53"/>
     </issue>
 
@@ -7595,7 +7202,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1102"
+            line="1101"
             column="17"/>
     </issue>
 
@@ -7606,7 +7213,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1109"
+            line="1108"
             column="17"/>
     </issue>
 
@@ -7617,7 +7224,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1295"
+            line="1294"
             column="17"/>
     </issue>
 
@@ -7628,7 +7235,7 @@
         errorLine2="                                                                                     ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1402"
+            line="1401"
             column="86"/>
     </issue>
 
@@ -7639,7 +7246,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/sync/DriveSyncManager.kt"
-            line="1475"
+            line="1474"
             column="9"/>
     </issue>
 
@@ -7694,7 +7301,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt"
-            line="436"
+            line="449"
             column="13"/>
     </issue>
 
@@ -7727,7 +7334,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="182"
+            line="184"
             column="38"/>
     </issue>
 
@@ -7738,7 +7345,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="205"
+            line="207"
             column="31"/>
     </issue>
 
@@ -7749,7 +7356,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="262"
+            line="260"
             column="21"/>
     </issue>
 
@@ -7760,7 +7367,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="269"
+            line="271"
             column="49"/>
     </issue>
 
@@ -7771,7 +7378,7 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt"
-            line="310"
+            line="318"
             column="22"/>
     </issue>
 
@@ -7969,7 +7576,7 @@
         errorLine2="                                                      ~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/Navigation.kt"
-            line="1592"
+            line="1605"
             column="55"/>
     </issue>
 
@@ -7982,6 +7589,28 @@
             file="src/main/java/com/aeriotv/android/feature/ondemand/PersonBioDialog.kt"
             line="281"
             column="68"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)"
+        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/blackout/PlayerFrameGrabber.kt"
+            line="51"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Bitmap.scale` instead?"
+        errorLine1="        val small = Bitmap.createScaledBitmap(bitmap, width, height, true)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/aeriotv/android/core/playback/blackout/PlayerFrameGrabber.kt"
+            line="73"
+            column="21"/>
     </issue>
 
     <issue
@@ -8002,7 +7631,7 @@
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1152"
+            line="1155"
             column="55"/>
     </issue>
 
@@ -8013,7 +7642,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1215"
+            line="1218"
             column="51"/>
     </issue>
 
@@ -8024,7 +7653,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="1259"
+            line="1262"
             column="47"/>
     </issue>
 
@@ -8035,7 +7664,7 @@
         errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt"
-            line="2714"
+            line="2726"
             column="55"/>
     </issue>
 
@@ -8046,7 +7675,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt"
-            line="2833"
+            line="3008"
             column="9"/>
     </issue>
 
@@ -8057,7 +7686,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt"
-            line="2837"
+            line="3012"
             column="9"/>
     </issue>
 
@@ -8266,7 +7895,7 @@
         errorLine2="                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt"
-            line="1282"
+            line="1327"
             column="77"/>
     </issue>
 
@@ -8420,7 +8049,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt"
-            line="3934"
+            line="3969"
             column="16"/>
     </issue>
 
