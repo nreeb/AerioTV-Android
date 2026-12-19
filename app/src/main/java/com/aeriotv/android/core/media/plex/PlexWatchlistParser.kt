@@ -24,15 +24,22 @@ data class PlexWatch(
 object PlexWatchlistParser {
     fun list(body: String): List<PlexWatch> = metadata(parse(body)).mapNotNull(::watch)
 
-    /** Search nests its titles under result groups; every title found is returned. */
-    fun search(body: String): List<PlexWatch> = metadata(parse(body)).mapNotNull(::watch)
+    /**
+     * Search nests its titles under result groups, one title object under each result; every title
+     * found is returned, once.
+     */
+    fun search(body: String): List<PlexWatch> = metadata(parse(body)).mapNotNull(::watch).distinctBy { it.discoverKey }
 
     private fun parse(body: String): JsonElement? = runCatching { Json.parseToJsonElement(body) }.getOrNull()
 
-    /** Every object under a "Metadata" key, wherever the answer nests it. */
+    /** Every object under a "Metadata" key, a list of them or a single one, wherever the answer nests it. */
     private fun metadata(el: JsonElement?): List<JsonObject> = when (el) {
         is JsonObject -> el.flatMap { (key, value) ->
-            if (key == "Metadata" && value is JsonArray) value.filterIsInstance<JsonObject>() else metadata(value)
+            when {
+                key == "Metadata" && value is JsonArray -> value.filterIsInstance<JsonObject>()
+                key == "Metadata" && value is JsonObject -> listOf(value)
+                else -> metadata(value)
+            }
         }
         is JsonArray -> el.flatMap { metadata(it) }
         else -> emptyList()
