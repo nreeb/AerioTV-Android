@@ -258,6 +258,19 @@ object E2e {
      */
     fun freshTree() {
         if (android.os.Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+        dismissSystemDialog()
+    }
+
+    /**
+     * The emulator's own "isn't responding" dialog (for the system or another app, on a busy
+     * image) sits over the app and hides it from UiAutomator; answer it with Wait.
+     */
+    fun dismissSystemDialog() {
+        val dialog = device.findObject(By.pkg("android").textContains("isn't responding")) ?: return
+        snap("system-dialog")
+        (device.findObject(By.pkg("android").text("Wait")) ?: device.findObject(By.text("Wait")))?.click()
+            ?: dialog.let { device.pressBack() }
+        device.waitForIdle()
     }
 
     /** Whether the focused node is, or holds, [text]. */

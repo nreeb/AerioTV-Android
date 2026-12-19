@@ -49,7 +49,9 @@ install "$test_apk"
 # Compile the app ahead of time and wait for the system to quieten down first.
 echo "Runner: $(nproc) CPUs, $(free -m | awk '/Mem:/ {print $2 " MB RAM, " $7 " MB free"}')"
 adb shell cmd package compile -m speed -f "$pkg" || true
-for i in $(seq 1 30); do
+# "Process system isn't responding" dialogs from the busy image would cover the app.
+adb shell settings put global hide_error_dialogs 1 || true
+for i in $(seq 1 18); do
   busy=$(adb shell dumpsys cpuinfo 2>/dev/null | grep -m1 'TOTAL' | awk '{print int($1)}')
   echo "System CPU ${busy:-?}% (check $i)"
   [ -n "$busy" ] && [ "$busy" -lt 50 ] && break
