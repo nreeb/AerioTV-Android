@@ -2865,13 +2865,16 @@ class DispatcharrSyncManager @Inject constructor(
     private suspend fun localMarkKeys(s: Session, rows: List<VodMarkRow>): List<Pair<String, VodMarkRow>> {
         val c = conn(s) ?: return emptyList()
         val uuids = vodIds.movieUuids(c.row, rows.filter { it.type == "m" }.map { it.vodId }.toSet())
-        return rows.mapNotNull { r ->
-            when (r.type) {
-                "s" -> "s:${r.vodId}" to r
-                "m" -> uuids[r.vodId]?.let { "m:$it" to r }
-                else -> null
-            }
-        }
+        // A key naming a server-only title (an earlier build's row) is never taken in as a sync mark.
+        return SyncableMarks.incomingKeyed(
+            rows.mapNotNull { r ->
+                when (r.type) {
+                    "s" -> "s:${r.vodId}" to r
+                    "m" -> uuids[r.vodId]?.let { "m:$it" to r }
+                    else -> null
+                }
+            },
+        )
     }
 
     /**

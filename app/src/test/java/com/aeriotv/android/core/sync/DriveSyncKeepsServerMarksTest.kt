@@ -234,6 +234,28 @@ class DriveSyncKeepsServerMarksTest {
         assertNotNull(watchlist.allOnce().single { it.key == "m:uuid-1" }.removedAt)
     }
 
+    @Test
+    fun aPullNeverTakesInServerTitlesAnEarlierBuildLeftInTheFile() = runBlocking {
+        val leftMovie = ServerKeys.movieId("5151")
+        val leftShow = ServerKeys.seriesId("88")!!.toString()
+        remoteBody = snapshot(
+            listOf(row("uuid-1", at = 3_000L), row(leftMovie, at = 3_000L), row(leftShow, type = "series", at = 3_000L)),
+            listOf(hiddenRow("uuid-3", at = 3_000L), hiddenRow(leftShow, type = "series", at = 3_000L)),
+        )
+        manager.pullAll("token", setOf(SyncCategory.Watchlist))
+        val merged = watchlist.allOnce().map { it.key }.toSet() to hidden.allOnce().map { it.key }.toSet()
+        assertTrue(merged.first.contains("m:uuid-1"))
+        assertTrue("merge takes no server title in: ${merged.first}", merged.first.none { SyncableMarks.staysLocal(it) })
+        assertTrue("merge takes no server title in: ${merged.second}", merged.second.none { SyncableMarks.staysLocal(it) })
+        assertTrue(merged.second.contains("m:uuid-3"))
+        watchlist.rewrite { emptyList() }
+        hidden.rewrite { emptyList() }
+        PrivateCalls.call(manager, "pullCategoryDetailed", "token", SyncCategory.Watchlist, false, true, true)
+        assertTrue("replace takes no server title in", watchlist.allOnce().none { SyncableMarks.staysLocal(it.key) })
+        assertTrue("replace takes no server title in", hidden.allOnce().none { SyncableMarks.staysLocal(it.key) })
+        assertTrue(watchlist.allOnce().any { it.key == "m:uuid-1" })
+    }
+
     private suspend fun assertServerTitlesLive() {
         val w = watchlist.allOnce().associateBy { it.key }
         assertNull("server-only movie stays on the watchlist", w.getValue(serverMovie).removedAt)
