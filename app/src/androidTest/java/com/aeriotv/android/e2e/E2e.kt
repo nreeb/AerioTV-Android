@@ -268,6 +268,40 @@ object E2e {
     }
 
     /**
+     * Moves focus with the D-pad toward the node showing [text] until focus rests on it: each press
+     * goes the way the target lies from the focused node, along the axis it is furthest on.
+     */
+    fun dpadFocus(text: String, maxMoves: Int = 25) {
+        repeat(maxMoves) {
+            if (focusedOn(text)) return
+            val target = find(text, 2_000) ?: run {
+                snap("dpad-gone-${text.take(30)}")
+                throw AssertionError("\"$text\" is not on screen (${onScreenText().take(40)})")
+            }
+            val focused = device.findObject(By.focused(true))
+            if (focused == null) {
+                key(KeyEvent.KEYCODE_DPAD_DOWN)
+                return@repeat
+            }
+            val dx = target.visibleBounds.centerX() - focused.visibleBounds.centerX()
+            val dy = target.visibleBounds.centerY() - focused.visibleBounds.centerY()
+            val overlapsX = target.visibleBounds.centerX() in focused.visibleBounds.left..focused.visibleBounds.right
+            key(
+                when {
+                    dy != 0 && (overlapsX || kotlin.math.abs(dy) > kotlin.math.abs(dx)) ->
+                        if (dy > 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
+                    dx > 0 -> KeyEvent.KEYCODE_DPAD_RIGHT
+                    else -> KeyEvent.KEYCODE_DPAD_LEFT
+                },
+            )
+        }
+        if (focusedOn(text)) return
+        snap("dpad-missing-${text.take(30)}")
+        val focused = device.findObject(By.focused(true))
+        throw AssertionError("Focus did not reach \"$text\" (on ${focused?.text ?: focused?.contentDescription} ${focused?.visibleBounds})")
+    }
+
+    /**
      * Moves focus with [direction] (a KEYCODE_DPAD_*) until it rests on [text]. Fails after
      * [maxMoves] presses.
      */

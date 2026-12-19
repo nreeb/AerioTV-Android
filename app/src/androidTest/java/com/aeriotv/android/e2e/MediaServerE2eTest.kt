@@ -74,7 +74,7 @@ class MediaServerE2eTest {
             require("Signed in as")
         } else {
             if (isTv) {
-                E2e.dpadTo("Sign In to Plex", KeyEvent.KEYCODE_DPAD_DOWN)
+                E2e.dpadFocus("Sign In to Plex")
                 key(KeyEvent.KEYCODE_DPAD_CENTER)
             } else {
                 tap("Sign In to Plex")
@@ -159,7 +159,7 @@ class MediaServerE2eTest {
         val play = require("Play from Plex", contains = true)
         snap("play-button")
         if (isTv) {
-            E2e.dpadTo(play.text ?: "Play from Plex", KeyEvent.KEYCODE_DPAD_DOWN)
+            E2e.dpadFocus(play.text ?: "Play from Plex")
             key(KeyEvent.KEYCODE_DPAD_CENTER)
         } else {
             play.click()
@@ -289,8 +289,7 @@ class MediaServerE2eTest {
     private fun openMediaServerSettings() {
         openTab("Settings")
         if (isTv) {
-            key(KeyEvent.KEYCODE_DPAD_DOWN)
-            E2e.dpadTo("Media Server", KeyEvent.KEYCODE_DPAD_DOWN, 25)
+            E2e.dpadFocus("Media Server")
             key(KeyEvent.KEYCODE_DPAD_CENTER)
         } else {
             scrollTo("Media Server").click()
