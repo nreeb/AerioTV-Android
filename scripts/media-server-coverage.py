@@ -18,7 +18,7 @@ AREAS = {
         ["com/aeriotv/android/core/media/plex", "com/aeriotv/android/core/media/seerr",
          "com/aeriotv/android/core/media/state", "com/aeriotv/android/core/media/match",
          "com/aeriotv/android/core/media/requests", "com/aeriotv/android/core/media/server"],
-        0.0,
+        90.0,
     ),
     "Sync and sharing": (["com/aeriotv/android/core/media/share"], 0.0),
     "Media server core": (["com/aeriotv/android/core/media"], 0.0),
