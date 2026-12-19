@@ -41,18 +41,22 @@ data class PlexSetup(
 
 /** The media server sign-in on this device. Tokens and addresses are encrypted at rest. */
 @Singleton
-class MediaServerStore @Inject constructor(
-    @ApplicationContext private val context: Context,
+class MediaServerStore internal constructor(
+    private val dataStore: DataStore<Preferences>,
     private val cipher: CredentialCipher,
+    private val clock: () -> Long,
 ) {
+    @Inject constructor(@ApplicationContext context: Context, cipher: CredentialCipher) :
+        this(context.mediaServerDataStore, cipher, System::currentTimeMillis)
+
     init {
         // The setting is read once; the keys below follow the active profile from then on.
         CoroutineScope(Dispatchers.IO).launch {
-            MediaScope.setPerProfile(context.mediaServerDataStore.data.first()[PER_PROFILE] == true)
+            MediaScope.setPerProfile(dataStore.data.first()[PER_PROFILE] == true)
         }
     }
 
-    val plex: Flow<PlexSetup?> = combine(context.mediaServerDataStore.data, MediaScope.changes) { prefs, s ->
+    val plex: Flow<PlexSetup?> = combine(dataStore.data, MediaScope.changes) { prefs, s ->
         val token = cipher.decrypt(prefs[MediaScope.stringKey("plex_token", s)]) ?: return@combine null
         PlexSetup(
             accountToken = token,
@@ -64,42 +68,42 @@ class MediaServerStore @Inject constructor(
     }.flowOn(Dispatchers.IO)
 
     /** When this profile's sign-in, server or libraries last changed (Unix seconds, 0 never). */
-    suspend fun accountStamp(): Long = context.mediaServerDataStore.data.first()[Keys().changed] ?: 0L
+    suspend fun accountStamp(): Long = dataStore.data.first()[Keys().changed] ?: 0L
 
     suspend fun setAccountStamp(seconds: Long) {
         val key = Keys().changed
-        context.mediaServerDataStore.edit { it[key] = seconds }
+        dataStore.edit { it[key] = seconds }
     }
 
     /** Moves when any profile's sign-in, server or libraries change. */
-    val accountStamps: Flow<String> = context.mediaServerDataStore.data
+    val accountStamps: Flow<String> = dataStore.data
         .map { prefs -> prefs.asMap().filterKeys { it.name.startsWith(CHANGED) }.map { "${it.key.name}=${it.value}" }.sorted().joinToString() }
         .distinctUntilChanged()
 
-    private fun now() = System.currentTimeMillis() / 1000
+    private fun now() = clock() / 1000
 
     /** Whether the default profile, which sets the household up, is signed in. */
     suspend fun defaultSignedIn(): Boolean =
-        context.mediaServerDataStore.data.first()[MediaScope.stringKey("plex_token", "")] != null
+        dataStore.data.first()[MediaScope.stringKey("plex_token", "")] != null
 
     /** "Not Now" on the sign-in card, kept for each profile whether or not accounts are shared. */
-    val promptDismissed: Flow<Boolean> = combine(context.mediaServerDataStore.data, ProfileScope.token) { prefs, token ->
+    val promptDismissed: Flow<Boolean> = combine(dataStore.data, ProfileScope.token) { prefs, token ->
         prefs[dismissedKey(token)] == true
     }.distinctUntilChanged()
 
     suspend fun dismissPrompt() {
         val key = dismissedKey(ProfileScope.current())
-        context.mediaServerDataStore.edit { it[key] = true }
+        dataStore.edit { it[key] = true }
     }
 
     private fun dismissedKey(token: String) =
         booleanPreferencesKey("plex_prompt_dismissed" + MediaScope.suffix(perProfile = true, token = token))
 
     /** Whether each non-default AerioTV profile signs in to Plex on its own. Off: all share one sign-in. */
-    val perProfile: Flow<Boolean> = context.mediaServerDataStore.data.map { it[PER_PROFILE] == true }
+    val perProfile: Flow<Boolean> = dataStore.data.map { it[PER_PROFILE] == true }
 
     suspend fun setPerProfile(on: Boolean) {
-        context.mediaServerDataStore.edit { it[PER_PROFILE] = on }
+        dataStore.edit { it[PER_PROFILE] = on }
         MediaScope.setPerProfile(on)
     }
 
@@ -109,7 +113,7 @@ class MediaServerStore @Inject constructor(
      */
     suspend fun applyToProfiles(profileIds: List<String>) {
         val from = MediaScope.suffixNow()
-        context.mediaServerDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             val names = listOf("plex_token", "plex_account_name", "plex_server")
             for (id in profileIds) {
                 val to = MediaScope.suffix(perProfile = true, token = id)
@@ -129,14 +133,14 @@ class MediaServerStore @Inject constructor(
 
     /** A random id for this install, created on first use. Plex ties sign-ins to it. */
     suspend fun clientId(): String {
-        context.mediaServerDataStore.data.first()[CLIENT_ID]?.let { return it }
+        dataStore.data.first()[CLIENT_ID]?.let { return it }
         val fresh = UUID.randomUUID().toString()
-        return context.mediaServerDataStore.edit { if (it[CLIENT_ID] == null) it[CLIENT_ID] = fresh }[CLIENT_ID] ?: fresh
+        return dataStore.edit { if (it[CLIENT_ID] == null) it[CLIENT_ID] = fresh }[CLIENT_ID] ?: fresh
     }
 
     suspend fun signIn(token: String, accountName: String, hasPass: Boolean) {
         val k = Keys()
-        context.mediaServerDataStore.edit {
+        dataStore.edit {
             it[k.token] = cipher.encrypt(token).orEmpty()
             it[k.accountName] = accountName
             it[k.accountPass] = hasPass
@@ -149,7 +153,7 @@ class MediaServerStore @Inject constructor(
     /** Also used to refresh a server's addresses; the library choice stays for the same server. */
     suspend fun setServer(server: PlexServer) {
         val k = Keys()
-        context.mediaServerDataStore.edit {
+        dataStore.edit {
             val previous = cipher.decrypt(it[k.server])?.let(PlexServerCodec::decode)
             if (previous?.id != server.id) {
                 it.remove(k.libraries)
@@ -162,7 +166,7 @@ class MediaServerStore @Inject constructor(
     /** Null shows all of them. */
     suspend fun setLibraries(keys: Set<String>?) {
         val k = Keys()
-        context.mediaServerDataStore.edit {
+        dataStore.edit {
             if (keys == it[k.libraries]) return@edit
             if (keys == null) it.remove(k.libraries) else it[k.libraries] = keys
             it[k.changed] = now()
@@ -170,27 +174,27 @@ class MediaServerStore @Inject constructor(
     }
 
     /** Whether watching the playlist copy of a server title updates the server too. On by default. */
-    val playlistWatch: Flow<Boolean> = context.mediaServerDataStore.data.map { it[PLAYLIST_WATCH] != false }
+    val playlistWatch: Flow<Boolean> = dataStore.data.map { it[PLAYLIST_WATCH] != false }
 
     suspend fun reportsPlaylistWatch(): Boolean = playlistWatch.first()
 
     suspend fun setReportsPlaylistWatch(enabled: Boolean) {
-        context.mediaServerDataStore.edit { it[PLAYLIST_WATCH] = enabled }
+        dataStore.edit { it[PLAYLIST_WATCH] = enabled }
     }
 
     /** Watch state still waiting to reach the server. */
     suspend fun pendingReports(): List<PendingReports.Report> =
-        PendingReports.decode(context.mediaServerDataStore.data.first()[Keys().pending])
+        PendingReports.decode(dataStore.data.first()[Keys().pending])
 
     suspend fun updatePending(change: (List<PendingReports.Report>) -> List<PendingReports.Report>) {
         val key = Keys().pending
-        context.mediaServerDataStore.edit { it[key] = PendingReports.encode(change(PendingReports.decode(it[key]))) }
+        dataStore.edit { it[key] = PendingReports.encode(change(PendingReports.decode(it[key]))) }
     }
 
     /** Keeps the install id, so signing in again does not list a second device. */
     suspend fun signOut() {
         val k = Keys()
-        context.mediaServerDataStore.edit {
+        dataStore.edit {
             it.remove(k.token)
             it.remove(k.accountName)
             it.remove(k.accountPass)
