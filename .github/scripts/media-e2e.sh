@@ -22,7 +22,8 @@ echo $! > "$RUNNER_TEMP/fake-media.pid"
 for _ in $(seq 1 20); do curl -fs http://127.0.0.1:18093/_log >/dev/null 2>&1 && break; sleep 1; done
 curl -fs http://127.0.0.1:18093/_log >/dev/null || { echo "::error::Fake servers did not start"; cat "$out/fake-servers.log"; exit 1; }
 
-bash "$here/emulator-boot.sh" "$avd" "$out"
+# A clean data partition every time, so nothing an earlier run left behind gets in the way.
+bash "$here/emulator-boot.sh" "$avd" "$out" -wipe-data
 
 for p in $ports; do adb reverse "tcp:$p" "tcp:$p"; done
 adb reverse --list

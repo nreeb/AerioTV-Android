@@ -169,6 +169,7 @@ object E2e {
     fun find(text: String, timeoutMs: Long = 15_000): UiObject2? {
         val end = System.currentTimeMillis() + timeoutMs
         do {
+            freshTree()
             device.findObject(exact(text))?.let { return it }
             device.findObject(exactDesc(text))?.let { return it }
             Thread.sleep(300)
@@ -180,6 +181,7 @@ object E2e {
     fun findContaining(text: String, timeoutMs: Long = 15_000): UiObject2? {
         val end = System.currentTimeMillis() + timeoutMs
         do {
+            freshTree()
             device.findObject(containing(text))?.let { return it }
             device.findObject(containingDesc(text))?.let { return it }
             Thread.sleep(300)
@@ -192,6 +194,7 @@ object E2e {
     fun waitAny(texts: List<String>, timeoutMs: Long): String? {
         val end = System.currentTimeMillis() + timeoutMs
         do {
+            freshTree()
             texts.firstOrNull { device.hasObject(exact(it)) || device.hasObject(exactDesc(it)) }?.let { return it }
             Thread.sleep(500)
         } while (System.currentTimeMillis() < end)
@@ -249,8 +252,17 @@ object E2e {
         device.waitForIdle()
     }
 
+    /**
+     * Compose does not always tell accessibility that focus moved, so the cached tree can still
+     * show the old node focused; drop the cache before asking (API 34+).
+     */
+    fun freshTree() {
+        if (android.os.Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+    }
+
     /** Whether the focused node is, or holds, [text]. */
     fun focusedOn(text: String): Boolean {
+        freshTree()
         val f = device.findObject(By.focused(true)) ?: return false
         return f.text.equals(text, true) || f.contentDescription.equals(text, true) || f.hasObject(exact(text))
     }
@@ -270,18 +282,26 @@ object E2e {
         throw AssertionError("Focus did not reach \"$text\" (on ${focused?.text ?: focused?.contentDescription})")
     }
 
-    /** On TV, puts focus on the tab named [tab] in the top bar. */
+    /**
+     * On TV, selects the tab named [tab] in the top bar. The bar's pills are only focusable and the
+     * page follows focus, so this goes to the leftmost pill and counts presses to the right.
+     */
     fun tvTab(tab: String) {
-        // Up a few times reaches the top bar from anywhere on a page.
         key(KeyEvent.KEYCODE_DPAD_UP, 6)
-        if (focusedOn(tab)) return
-        val tabs = listOf("Live TV", "Favorites", "DVR", "Movies", "TV Shows", "Discover", "Search", "Settings")
-        val focusedIndex = tabs.indexOfFirst { focusedOn(it) }
-        val target = tabs.indexOf(tab)
-        val dir = if (focusedIndex in 0 until target) KeyEvent.KEYCODE_DPAD_RIGHT else if (focusedIndex > target) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-        dpadTo(tab, dir, 12)
+        key(KeyEvent.KEYCODE_DPAD_LEFT, 8)
+        freshTree()
+        val pills = device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
+            .filter { it.visibleBounds.bottom < device.displayHeight / 8 && !it.text.isNullOrBlank() }
+            .sortedBy { it.visibleBounds.left }
+            .map { it.text }
+        val index = pills.indexOfFirst { it.equals(tab, true) }
+        if (index < 0) {
+            snap("no-tab-${tab.take(20)}")
+            throw AssertionError("No \"$tab\" tab in the top bar ($pills)")
+        }
+        key(KeyEvent.KEYCODE_DPAD_RIGHT, index)
         // Selection follows focus after a short rest.
-        Thread.sleep(1_500)
+        Thread.sleep(2_000)
         device.waitForIdle()
     }
 

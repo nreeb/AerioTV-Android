@@ -2,11 +2,14 @@
 # Boots one emulator and waits until the system has settled: boot finished, package
 # manager up, animations off, screen unlocked, home screen focused, system dialogs
 # closed. Shared by emulator-smoke.sh and media-e2e.sh.
-# Usage: emulator-boot.sh <avd> <out-dir>   (the emulator log goes to <out-dir>/emulator.log)
+# Usage: emulator-boot.sh <avd> <out-dir> [extra emulator flags...]
+#   The emulator log goes to <out-dir>/emulator.log. media-e2e.sh passes -wipe-data: the
+#   AVDs keep their data between runs, and a phone install left half-done by an earlier
+#   run (two uids for the app, its APK unreadable) made the app crash before it started.
 # The calling workflow shuts the emulator down afterwards (emulator-cleanup.sh), pass or fail.
 set -euo pipefail
 
-avd="$1"; out="$2"
+avd="$1"; out="$2"; shift 2
 mkdir -p "$out"
 
 # An emulator left over from a run that was cancelled would take this one's port.
@@ -14,7 +17,7 @@ adb emu kill >/dev/null 2>&1 || true
 sleep 3
 
 echo "Booting $avd"
-DISPLAY=:99 nohup emulator -avd "$avd" -gpu swiftshader -no-audio -no-boot-anim -no-snapshot-save \
+DISPLAY=:99 nohup emulator -avd "$avd" -gpu swiftshader -no-audio -no-boot-anim -no-snapshot-save "$@" \
   > "$out/emulator.log" 2>&1 &
 # The shutdown step kills this process if adb emu kill does not stop it.
 echo $! > "$RUNNER_TEMP/emulator.pid"
