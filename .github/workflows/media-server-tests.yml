@@ -1,0 +1,97 @@
+# Media server tests: every JVM unit test, the media server coverage gate and lint, on a
+# GitHub-hosted runner. Fork value-add (nreeb/AerioTV-Android); jobs only run on the fork.
+# Never runs on the self-hosted emulator runner.
+name: Media server tests
+
+on:
+  push:
+    branches: [feature/media-server, EnhancedMain, 'test/**']
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    branches: [feature/media-server, EnhancedMain]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to test (blank for this branch)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media-server-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Unit tests and coverage
+    if: github.repository_owner == 'nreeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests with coverage
+        run: ./gradlew --no-daemon -Pcoverage :app:testGithubDebugUnitTest :app:createGithubDebugUnitTestCoverageReport
+      - name: Media server coverage gate
+        if: success() || failure()
+        run: python3 scripts/media-server-coverage.py --summary "$GITHUB_STEP_SUMMARY"
+      - name: Test report
+        if: success() || failure()
+        run: python3 scripts/test-summary.py app/build/test-results/testGithubDebugUnitTest >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: unit-test-reports
+          path: |
+            app/build/reports/tests/testGithubDebugUnitTest
+            app/build/reports/coverage/test/github/debug
+          retention-days: 7
+
+  play-flavor:
+    name: Unit tests (Play flavor)
+    if: github.repository_owner == 'nreeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testPlayDebugUnitTest
+
+  lint:
+    name: Lint
+    if: github.repository_owner == 'nreeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Lint
+        run: ./gradlew --no-daemon :app:lintGithubDebug
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-githubDebug.html
+          retention-days: 7
