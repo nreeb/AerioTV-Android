@@ -421,7 +421,14 @@ class MediaServerLibrary @Inject constructor(
             awaitNoPlayback()
             val live = lookup.find(kind, name) ?: continue
             answered++
-            for (copy in NewTitleRecheck.sameTitle(title, live)) {
+            val same = NewTitleRecheck.sameTitle(title, live)
+            if (same.isEmpty()) {
+                val saved = dao.playlistByTitle(playlistKey, kind, listOf(title.cleanTitle))
+                Log.i(TAG, "recheck $ratingKey unpaired: server tmdb=${title.tmdbId} year=${title.year}; " +
+                    "live=${live.filter { it.cleanTitle == title.cleanTitle }.map { "${it.tmdbId}/${it.year}" }} of ${live.size}; " +
+                    "saved=${saved.map { "${it.tmdbId}/${it.year}" }}")
+            }
+            for (copy in same) {
                 if (dao.refreshMatchFields(playlistKey, kind, copy.id, copy.tmdbId, copy.year) > 0) changed = true
             }
         }
