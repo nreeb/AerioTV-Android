@@ -1,9 +1,9 @@
 package com.aeriotv.android.core.media.requests
 
-import com.aeriotv.android.core.data.db.dao.MediaServerDao
 import com.aeriotv.android.core.data.db.dao.PlaylistDao
+import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
 import com.aeriotv.android.core.data.db.entity.PlaylistEntity
-import com.aeriotv.android.core.data.vod.VodCatalogStore
+import com.aeriotv.android.core.media.MediaScope
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.seerr.SeerrDetail
 import com.aeriotv.android.core.media.seerr.SeerrDownload
@@ -11,168 +11,168 @@ import com.aeriotv.android.core.media.seerr.SeerrRepository
 import com.aeriotv.android.core.media.seerr.SeerrRequestItem
 import com.aeriotv.android.core.media.seerr.SeerrStatus
 import com.aeriotv.android.core.media.seerr.SeerrTitle
+import com.aeriotv.android.core.media.testing.FakeMediaServerDao
+import com.aeriotv.android.core.media.testing.MediaTesting
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /** Reading this person's requests, naming them, and telling what has arrived. */
 class RequestRepositoryTest {
-    private val board = MutableStateFlow(ReadyBoard())
-    private val store = mockk<RequestStore>(relaxed = true).also { s ->
-        every { s.board } returns board
-        coEvery { s.edit(any()) } coAnswers { board.value = firstArg<(ReadyBoard) -> ReadyBoard>()(board.value) }
-        coEvery { s.clearBoard() } coAnswers { board.value = ReadyBoard() }
-    }
-    private var items: List<SeerrRequestItem>? = emptyList()
+    private var requests: List<SeerrRequestItem>? = emptyList()
+    private val titles = HashMap<Int, String>()
+    private var detailCalls = 0
     private val detailsAsked = mutableListOf<Int>()
-    private val seerr = mockk<SeerrRepository>().also { s ->
-        coEvery { s.myRequests() } answers { items }
-        coEvery { s.detail(any(), any()) } coAnswers {
-            val id = firstArg<Int>()
-            detailsAsked += id
-            if (id == 404) null
-            else SeerrDetail(SeerrTitle(id, secondArg(), "Title $id", 2026, "/p$id.png", null, SeerrStatus.UNKNOWN, null), emptyList())
+    private val seerr = mockk<SeerrRepository> {
+        coEvery { myRequests() } answers { requests }
+        coEvery { detail(any(), any()) } answers {
+            detailCalls++
+            detailsAsked += firstArg<Int>()
+            titles[firstArg()]?.let { SeerrDetail(SeerrTitle(firstArg(), secondArg(), it, 2020, "/p.jpg", null, SeerrStatus.UNKNOWN, null), emptyList()) }
         }
     }
-    /** tmdb id to when the media server last saw it watched, in seconds; absent when not on the server. */
-    private val onServer = mutableMapOf<String, Long>()
-    private val dao = mockk<MediaServerDao>().also { d ->
-        coEvery { d.serverViewedAt(any(), any()) } answers { onServer["${firstArg<String>()}:${secondArg<String>()}"] }
-    }
+    private lateinit var store: RequestStore
     private val library = mockk<MediaServerLibrary>(relaxed = true)
-    private val playlist = mockk<PlaylistEntity>().also { every { it.id } returns "pl" }
-    private val playlistDao = mockk<PlaylistDao>().also { coEvery { it.firstActive() } returns playlist }
+    private val dao = FakeMediaServerDao()
+    private val playlist = mockk<PlaylistEntity> { every { id } returns "pl1" }
+    private val playlistDao = mockk<PlaylistDao> { coEvery { firstActive() } returns playlist }
+    private lateinit var repo: RequestRepository
 
-    private val repo = RequestRepository(seerr, store, library, dao, playlistDao)
-
-    private fun movie(id: Int, status: Int, media: SeerrStatus, download: SeerrDownload? = null) =
-        SeerrRequestItem(id, true, status, media, download)
-
-    private fun movieOnServer(id: Int, seenSec: Long = 0) {
-        onServer["${VodCatalogStore.KIND_MOVIE}:$id"] = seenSec
+    @Before fun setUp() {
+        MediaTesting.resetGlobals()
+        MediaScope.setPerProfile(false)
+        store = RequestStore(MediaTesting.dataStore())
+        repo = RequestRepository(seerr, store, library, dao, playlistDao)
+        titles[1] = "Dune"
+        titles[2] = "Severance"
     }
 
-    @Test
-    fun `with no answer from the request server nothing changes`() = runBlocking {
-        items = null
+    @After fun tearDown() = MediaTesting.resetGlobals()
+
+    private fun item(tmdb: Int, status: Int = 2, media: SeerrStatus = SeerrStatus.PROCESSING, movie: Boolean = true, download: SeerrDownload? = null) =
+        SeerrRequestItem(tmdb, movie, status, media, download)
+
+    private fun onServer(tmdb: Int, kind: String = "m", seenSec: Long = 0) {
+        dao.items["$tmdb"] = MediaServerItemEntity("$tmdb", kind, "x", null, "$tmdb", null, 0, 0, 0, seenSec)
+    }
+
+    @Test fun noRequestServerChangesNothing() = runBlocking {
+        requests = null
         assertTrue(repo.check().isEmpty())
-        assertTrue(repo.open.value.isEmpty())
         assertEquals(0L, repo.checkedAtMs)
-        assertFalse(repo.waiting())
+        assertEquals(ReadyBoard(), store.board.first())
     }
 
-    @Test
-    fun `each request gets its title's name, read once`() = runBlocking {
-        items = listOf(movie(1, 1, SeerrStatus.PENDING), movie(404, 2, SeerrStatus.PROCESSING))
+    @Test fun openRequestsAreNamedOnceAndWaitedFor() = runBlocking {
+        requests = listOf(item(1, status = 1), item(2, movie = false, download = SeerrDownload(100, 40, 1234L)))
+        assertTrue(repo.check().isEmpty())
         repo.check()
-        repo.check()
-        assertEquals(listOf(1, 404, 404), detailsAsked)
-        val open = repo.open.value.single()
-        assertEquals(RequestedTitle(1, true, "Title 1", 2026, "/p1.png"), open.title)
-        assertEquals(RequestState.AWAITING_APPROVAL, open.state)
+        assertEquals(2, detailCalls)
+        val open = repo.open.value
+        assertEquals(listOf("Dune", "Severance"), open.map { it.title.title })
+        assertEquals(RequestState.AWAITING_APPROVAL, open[0].state)
+        assertEquals(RequestState.DOWNLOADING, open[1].state)
+        assertEquals(60, open[1].percent)
+        assertEquals(1234L, open[1].finishesAtMs)
+        assertEquals(RequestedTitle(1, true, "Dune", 2020, "/p.jpg"), open[0].title)
+        assertTrue(repo.downloading())
+        assertTrue(repo.waiting())
         assertTrue(repo.checkedAtMs > 0)
     }
 
-    @Test
-    fun `download progress is passed on and counts as downloading`() = runBlocking {
-        items = listOf(movie(2, 2, SeerrStatus.PROCESSING, SeerrDownload(100, 40, 1234L)))
+    @Test fun aTitleWithNoPageIsLeftOut() = runBlocking {
+        requests = listOf(item(99))
         repo.check()
-        val open = repo.open.value.single()
-        assertEquals(RequestState.DOWNLOADING, open.state)
-        assertEquals(60, open.percent)
-        assertEquals(1234L, open.finishesAtMs)
-        assertTrue(repo.downloading())
-        assertTrue(repo.waiting())
+        assertTrue(repo.all.value.isEmpty())
+        repo.check()
+        assertEquals("a name not found is asked for again", listOf(99, 99), detailsAsked)
     }
 
-    @Test
-    fun `a title seen waiting and then on the media server is announced once`() = runBlocking {
-        items = listOf(movie(3, 2, SeerrStatus.PROCESSING))
-        assertTrue(repo.check().isEmpty())
-        items = listOf(movie(3, 5, SeerrStatus.AVAILABLE))
-        movieOnServer(3)
-        assertEquals(listOf(3), repo.check().map { it.tmdbId })
-        assertTrue(repo.check().isEmpty())
-        assertEquals(listOf(3), board.value.ready.map { it.tmdbId })
+    @Test fun anArrivalIsAnnouncedOnceWhenTheMediaServerHasIt() = runBlocking {
+        requests = listOf(item(1))
+        repo.check()
+        requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
+        onServer(1)
+        val newly = repo.check()
+        assertEquals(listOf("Dune"), newly.map { it.title })
         assertTrue(repo.open.value.isEmpty())
-        assertEquals(RequestState.READY, repo.all.value.single().state)
+        assertEquals(listOf("movie:1"), repo.board.first().ready.map { it.key })
+        assertFalse(repo.waiting())
+        assertTrue("told once", repo.check().isEmpty())
     }
 
-    @Test
-    fun `an arrival missing from the media server makes the library be read, a few times at most`() = runBlocking {
-        items = listOf(movie(4, 5, SeerrStatus.AVAILABLE))
-        repeat(7) { repo.check() }
-        coVerify(exactly = ArrivalRechecks.LIMIT) { library.refreshNow("pl") }
+    @Test fun arrivedOnTheRequestServerOnlyReadsTheLibraryAgainALimitedNumberOfTimes() = runBlocking {
+        requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
+        repeat(ArrivalRechecks.LIMIT + 2) { repo.check() }
+        coVerify(exactly = ArrivalRechecks.LIMIT) { library.refreshNow("pl1") }
         assertEquals(RequestState.NOT_ON_SERVER_YET, repo.open.value.single().state)
     }
 
-    @Test
-    fun `a library read that finds the title counts at once`() = runBlocking {
-        items = listOf(movie(5, 2, SeerrStatus.PROCESSING))
+    @Test fun aLibraryReadThatFindsTheTitleMakesItReady() = runBlocking {
+        requests = listOf(item(1))
         repo.check()
-        items = listOf(movie(5, 5, SeerrStatus.AVAILABLE))
-        coEvery { library.refreshNow("pl") } coAnswers { movieOnServer(5) }
-        assertEquals(listOf(5), repo.check().map { it.tmdbId })
+        requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
+        coEvery { library.refreshNow(any()) } answers { onServer(1) }
+        assertEquals(listOf("Dune"), repo.check().map { it.title })
     }
 
-    @Test
-    fun `with no active playlist the library is not read`() = runBlocking {
+    @Test fun noPlaylistMeansNoLibraryRead() = runBlocking {
         coEvery { playlistDao.firstActive() } returns null
-        items = listOf(movie(4, 5, SeerrStatus.AVAILABLE))
+        requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
         repo.check()
         coVerify(exactly = 0) { library.refreshNow(any()) }
     }
 
-    @Test
-    fun `a title watched on the media server after it arrived leaves the ready list`() = runBlocking {
-        items = listOf(movie(6, 2, SeerrStatus.PROCESSING))
+    @Test fun aDeclinedRequestCanBeClearedFromTheList() = runBlocking {
+        requests = listOf(item(1, status = 3), item(2, movie = false))
         repo.check()
-        items = listOf(movie(6, 5, SeerrStatus.AVAILABLE))
-        movieOnServer(6)
-        repo.check()
-        movieOnServer(6, seenSec = System.currentTimeMillis() / 1000 + 60)
-        repo.check()
-        assertTrue(board.value.ready.isEmpty())
-        assertTrue("movie:6" in board.value.dismissed)
-    }
-
-    @Test
-    fun `a cleared declined request leaves my requests`() = runBlocking {
-        items = listOf(movie(7, 3, SeerrStatus.UNKNOWN), movie(8, 1, SeerrStatus.PENDING))
-        repo.check()
-        assertEquals(listOf(7, 8), repo.open.value.map { it.title.tmdbId })
-        repo.dismiss("movie:7")
-        assertEquals(listOf(8), repo.open.value.map { it.title.tmdbId })
+        assertEquals(2, repo.open.value.size)
+        repo.dismiss("movie:1")
+        assertEquals(listOf("tv:2"), repo.open.value.map { it.title.key })
         assertEquals(2, repo.all.value.size)
+        repo.check()
+        assertEquals("stays cleared", listOf("tv:2"), repo.open.value.map { it.title.key })
     }
 
-    @Test
-    fun `forgetting the server clears everything`() = runBlocking {
-        items = listOf(movie(9, 1, SeerrStatus.PENDING))
+    @Test fun aTitleWatchedOnTheMediaServerAfterItArrivedLeavesTheReadyList() = runBlocking {
+        requests = listOf(item(1))
+        repo.check()
+        requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
+        onServer(1)
+        repo.check()
+        assertEquals(listOf("movie:1"), store.board.first().ready.map { it.key })
+        onServer(1, seenSec = System.currentTimeMillis() / 1000 + 60)
+        repo.check()
+        assertTrue(store.board.first().ready.isEmpty())
+        assertTrue("movie:1" in store.board.first().dismissed)
+    }
+
+    @Test fun showsAreLookedUpAsSeries() = runBlocking {
+        requests = listOf(SeerrRequestItem(2, false, 2, SeerrStatus.PARTIALLY_AVAILABLE, null, seasonsDone = true))
+        onServer(2, kind = "s")
+        repo.check()
+        assertEquals(RequestState.READY, repo.all.value.single().state)
+        assertEquals("tv:2", repo.all.value.single().title.key)
+    }
+
+    @Test fun forgetClearsEverything() = runBlocking {
+        requests = listOf(item(1))
         repo.check()
         repo.forget()
         assertTrue(repo.open.value.isEmpty())
         assertTrue(repo.all.value.isEmpty())
         assertEquals(0L, repo.checkedAtMs)
-        coVerify { store.clearBoard() }
-        // Names are read again after forgetting.
+        assertEquals(ReadyBoard(), store.board.first())
         repo.check()
-        assertEquals(listOf(9, 9), detailsAsked)
-    }
-
-    @Test
-    fun `shows are looked up as series`() = runBlocking {
-        items = listOf(SeerrRequestItem(10, false, 2, SeerrStatus.PARTIALLY_AVAILABLE, null, seasonsDone = true))
-        onServer["${VodCatalogStore.KIND_SERIES}:10"] = 0
-        repo.check()
-        assertEquals(RequestState.READY, repo.all.value.single().state)
-        assertEquals("tv:10", repo.all.value.single().title.key)
+        assertEquals("names are read again", 2, detailCalls)
     }
 }
