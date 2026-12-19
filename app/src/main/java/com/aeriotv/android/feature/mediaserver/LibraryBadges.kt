@@ -13,7 +13,7 @@ import com.aeriotv.android.feature.movies.MediaSubTabViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
-/** The For You badges on the library's own cards, where search and filters mix them with requests. */
+/** Where a library card can be played from, on every poster of every view, so a title reads the same wherever it shows. */
 object LibraryBadges {
     /** [serverOnly] is a card for the media server's own title; [linked] a playlist one it also has. */
     fun badge(serverOnly: Boolean, linked: Boolean): String =
@@ -40,8 +40,8 @@ class LibraryBadgesViewModel @Inject constructor(private val library: MediaServe
     }
 
     private fun badge(item: MediaItem, linkedMovies: Set<String>, linkedSeries: Set<String>): MediaItem {
-        // A request card already says where it stands.
-        if (item.note != null) return item
+        // A request card already says where it stands, and a card with its own tag keeps it.
+        if (item.note != null || item.badge != null) return item
         val series = item.seriesId
         val movie = item.movieUuid
         val serverOnly = movie?.let { ServerKeys.movieRatingKey(it) != null }
@@ -49,6 +49,17 @@ class LibraryBadgesViewModel @Inject constructor(private val library: MediaServe
             ?: return item
         val linked = !serverOnly && if (movie != null) movie in linkedMovies else series.toString() in linkedSeries
         return item.copy(badge = LibraryBadges.badge(serverOnly, linked))
+    }
+}
+
+/** Continue Watching and Watchlist pages with their titles badged like every other card. */
+@Composable
+fun rememberBadgedPages(pages: List<com.aeriotv.android.feature.movies.MediaHeroPage>): List<com.aeriotv.android.feature.movies.MediaHeroPage> {
+    val items = androidx.compose.runtime.remember(pages) { pages.map { it.item } }
+    val badged = rememberLibraryBadged(items.filterNotNullTo(ArrayList()), show = true)
+    return androidx.compose.runtime.remember(pages, badged) {
+        val byKey = badged.associateBy { it.key }
+        pages.map { page -> page.item?.let { byKey[it.key] }?.let { page.copy(item = it) } ?: page }
     }
 }
 

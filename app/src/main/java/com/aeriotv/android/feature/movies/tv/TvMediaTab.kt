@@ -171,14 +171,16 @@ internal fun TvMediaTab(
         val item = page.item
         val videoId = page.key.removePrefix("cw:")
         val fraction = if (page.durationMs > 0L) (page.positionMs.toFloat() / page.durationMs).coerceIn(0f, 1f) else 0f
+        val tag = item?.let { com.aeriotv.android.feature.mediaserver.posterTag(it) }
         TvPosterCard(
             title = page.title, year = page.year,
             posterUrl = item?.let(posterUrlFor) ?: page.artUrl,
             rating = "",
             onClick = { item?.let(open) },
             modifier = modifier,
-            overlay = if (fraction > 0f) ({
-                androidx.compose.foundation.layout.Box(
+            overlay = if (fraction > 0f || tag != null) ({
+                tag?.let { RequestNote(it) }
+                if (fraction > 0f) androidx.compose.foundation.layout.Box(
                     modifier = Modifier
                         .align(androidx.compose.ui.Alignment.BottomStart)
                         .fillMaxWidth()
@@ -214,6 +216,7 @@ internal fun TvMediaTab(
             posterUrl = item?.let(posterUrlFor) ?: page.artUrl,
             rating = formatRating(item?.let { metaFor(it).rating } ?: page.rating),
             onClick = { item?.let(open) }, modifier = modifier,
+            overlay = item?.let { com.aeriotv.android.feature.mediaserver.posterTag(it) }?.let { note -> { RequestNote(note) } },
             longPressActions = listOfNotNull(
                 item?.let { TvMenuAction("Details") { open(it) } },
                 item?.let { TvMenuAction(if (it.key in hiddenKeys) "Unhide" else "Hide") { onToggleHidden(it) } },
