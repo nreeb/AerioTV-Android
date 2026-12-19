@@ -289,8 +289,26 @@ class AppPreferences @Inject constructor(
         AppTheme.entries.firstOrNull { it.name == raw } ?: AppTheme.Aerio
     }
 
+    /**
+     * The theme this device draws with: [selectedTheme], except that the
+     * Broadcast guide style shows Primetime (the palette it is designed around)
+     * when it was turned on while the theme was still the untouched AerioTV
+     * default. That choice lives in a device-local flag, never in the synced
+     * theme, so other devices keep their own theme. A theme picked in
+     * Appearance (AerioTV included) clears the flag and wins.
+     */
+    val displayedTheme: Flow<AppTheme> = scopedData.map { prefs ->
+        val raw = prefs[KEY_SELECTED_THEME.s()] ?: AppTheme.Aerio.name
+        val stored = AppTheme.entries.firstOrNull { it.name == raw } ?: AppTheme.Aerio
+        val broadcast = GuideStyle.normalize(prefs[KEY_GUIDE_STYLE.s()]) == GuideStyle.BROADCAST
+        if (broadcast && stored == AppTheme.Aerio && prefs[KEY_BROADCAST_PRIMETIME.s()] == true) AppTheme.Primetime else stored
+    }
+
     suspend fun setSelectedTheme(theme: AppTheme) {
-        store.edit { it[KEY_SELECTED_THEME.s()] = theme.name }
+        store.edit {
+            it[KEY_SELECTED_THEME.s()] = theme.name
+            it.remove(KEY_BROADCAST_PRIMETIME.s())
+        }
     }
 
     /**
@@ -427,17 +445,19 @@ class AppPreferences @Inject constructor(
     suspend fun setGuideColors(value: String) {
         store.edit { it[KEY_GUIDE_COLORS.s()] = GuideColors.normalize(value) }
     }
+    /**
+     * Guide Style is device-local. Turning Broadcast on while the theme is
+     * still the untouched AerioTV default makes this device show Primetime
+     * (see [displayedTheme]) through a device-local flag. It never writes the
+     * theme itself: the theme syncs, and writing it changed every device.
+     */
     suspend fun setGuideStyle(value: String) {
         val style = GuideStyle.normalize(value)
         store.edit {
             it[KEY_GUIDE_STYLE.s()] = style
-            // Broadcast defaults to the Primetime theme, but never overrides a
-            // theme the user picked: only the untouched AerioTV default moves.
             if (style == GuideStyle.BROADCAST) {
                 val current = it[KEY_SELECTED_THEME.s()]
-                if (current == null || current == AppTheme.Aerio.name) {
-                    it[KEY_SELECTED_THEME.s()] = AppTheme.Primetime.name
-                }
+                if (current == null || current == AppTheme.Aerio.name) it[KEY_BROADCAST_PRIMETIME.s()] = true
             }
         }
     }
@@ -3100,6 +3120,8 @@ class AppPreferences @Inject constructor(
         val KEY_ROUNDED_PROGRAM_CELLS = booleanPreferencesKey("guide_rounded_program_cells")
         val KEY_GUIDE_STYLE = stringPreferencesKey("guide_style")
         val KEY_GUIDE_COLORS = stringPreferencesKey("guide_colors")
+        /** Device-local: Broadcast shows Primetime over the default theme. Never synced. */
+        val KEY_BROADCAST_PRIMETIME = booleanPreferencesKey("guide_broadcast_primetime")
         val KEY_APPEARANCE_TRUE_BLACK = booleanPreferencesKey("appearance_true_black")
         val KEY_TIME_FORMAT = stringPreferencesKey("ui_time_format")
         val KEY_HIDDEN_EPG_BADGES = stringPreferencesKey("ui_hidden_epg_badges")
@@ -3310,6 +3332,7 @@ class AppPreferences @Inject constructor(
             KEY_ROUNDED_PROGRAM_CELLS,
             KEY_GUIDE_STYLE,
             KEY_GUIDE_COLORS,
+            KEY_BROADCAST_PRIMETIME,
             KEY_DISPLAY_SCALE_LIVE_TV,
             KEY_GUIDE_SCALE,
             KEY_CATEGORY_MASTER_ENABLE,
@@ -3376,12 +3399,7 @@ const val PLAYER_EDGE_LEFT = "left"
 /** Brightness slides on the right edge of the player; volume on the left. */
 const val PLAYER_EDGE_RIGHT = "right"
 
-/**
- * Settings > Live TV > Guide Style: the look of the guide grid.
- * [CLASSIC] is the original flat grid (the default, unchanged on upgrade);
- * [BROADCAST] is the traditional TV-listings look: rounded, gapped, glossy
- * cells with a lit "on now" cell and a now-line.
- */
+/** Settings > Live TV > Guide Colors: which palette the guide grid uses. */
 object GuideColors {
     /** Studio with the Broadcast style, the app theme with Classic. */
     const val AUTO = "auto"
@@ -3393,6 +3411,12 @@ object GuideColors {
     fun normalize(raw: String?): String = if (raw in VALUES) raw!! else AUTO
 }
 
+/**
+ * Settings > Live TV > Guide Style: the look of the guide grid.
+ * [CLASSIC] is the original flat grid (the default, unchanged on upgrade);
+ * [BROADCAST] is the traditional TV-listings look: flat rounded tiles with a
+ * gutter, one line per cell, and the focused cell as the only highlight.
+ */
 object GuideStyle {
     const val CLASSIC = "classic"
     const val BROADCAST = "broadcast"
