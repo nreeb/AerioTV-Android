@@ -84,5 +84,17 @@ if grep -E "FATAL EXCEPTION|ANR in $pkg" -A 25 "$out/logcat.txt" | grep -q "$pkg
   grep -E "FATAL EXCEPTION|ANR in $pkg" -A 25 "$out/logcat.txt" | head -60
   status=1
 fi
+
+# Settings screenshots (throwaway branch only): open each page by deep link.
+shot() {
+  adb shell am start -W -a android.intent.action.VIEW -d "aeriotv://settings/$1" "$pkg" >/dev/null 2>&1 || true
+  sleep 8
+  adb exec-out screencap -p > "$out/settings-$1.png" || true
+}
+for page in root recommended search general player; do shot "$page"; done
+adb shell input text buffer || true
+sleep 4
+adb exec-out screencap -p > "$out/settings-search-buffer.png" || true
+adb shell input keyevent 4 || true
 [ "$status" = "0" ] && echo "AerioTV launched and stayed up on $avd"
 exit "$status"
