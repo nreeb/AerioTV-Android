@@ -310,10 +310,11 @@ object E2e {
             }
             val dx = target.centerX() - focused.centerX()
             val dy = target.centerY() - focused.centerY()
-            val overlapsX = target.centerX() in focused.left..focused.right
+            // Rows first, then along the row: a sideways press on the top bar would switch tabs,
+            // and in a grid or a list the row is what decides where focus can go.
             key(
                 when {
-                    dy != 0 && (overlapsX || kotlin.math.abs(dy) > kotlin.math.abs(dx)) ->
+                    kotlin.math.abs(dy) > maxOf(focused.height(), target.height()) / 2 ->
                         if (dy > 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
                     dx > 0 -> KeyEvent.KEYCODE_DPAD_RIGHT
                     else -> KeyEvent.KEYCODE_DPAD_LEFT
@@ -351,11 +352,14 @@ object E2e {
         repeat(14) {
             freshTree()
             // Positions are read at once: the tree changes under any object held across a press.
-            val pill = runCatching {
-                device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
-                    .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
-                    ?.visibleBounds
-            }.getOrNull() ?: run {
+            // Read again when the tree changed under the read (StaleObjectException).
+            val pill = (1..4).firstNotNullOfOrNull {
+                runCatching {
+                    device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
+                        .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
+                        ?.visibleBounds
+                }.getOrElse { Thread.sleep(300); null }
+            } ?: run {
                 snap("no-tab-${tab.take(20)}")
                 throw AssertionError("No \"$tab\" tab in the top bar (${onScreenText().take(40)})")
             }
