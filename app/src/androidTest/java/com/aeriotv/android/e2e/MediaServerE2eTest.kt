@@ -1,0 +1,377 @@
+package com.aeriotv.android.e2e
+
+import android.view.KeyEvent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import com.aeriotv.android.core.media.ServerKeys
+import com.aeriotv.android.core.sync.SyncableMarks
+import com.aeriotv.android.e2e.E2e.awaitRequest
+import com.aeriotv.android.e2e.E2e.device
+import com.aeriotv.android.e2e.E2e.find
+import com.aeriotv.android.e2e.E2e.isTv
+import com.aeriotv.android.e2e.E2e.key
+import com.aeriotv.android.e2e.E2e.require
+import com.aeriotv.android.e2e.E2e.requestsMatching
+import com.aeriotv.android.e2e.E2e.scrollTo
+import com.aeriotv.android.e2e.E2e.snap
+import com.aeriotv.android.e2e.E2e.tap
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/**
+ * The media server feature end to end, on a phone or Android TV emulator, against the fake plex.tv,
+ * Plex Media Server, Seerr and Xtream playlist in .github/media-e2e/fake_media.py.
+ *
+ * Tests run in name order. The first signs in through the app's own Settings screen; every later
+ * one makes sure the same setup is there (through the app's repositories) so it can run alone.
+ *
+ * Catalog (see fake_media.py): "The Harbour Light" (2021) and "Northern Static" (2023) are on both
+ * the playlist and Plex; "Paper Planets" is on Plex only; "Riverbend Nights" is in the playlist
+ * only; "Copper Canyon" is on neither (Seerr can request it); "Glass Orchard" is requested
+ * (pending) and "Orbit Below" is downloading.
+ */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class MediaServerE2eTest {
+
+    @get:Rule
+    val capture = object : TestWatcher() {
+        override fun starting(description: Description) {
+            E2e.testName = description.methodName
+        }
+
+        override fun failed(e: Throwable?, description: Description) {
+            snap("FAILED")
+        }
+    }
+
+    @Before
+    fun quietStart() {
+        E2e.seedPreferences()
+        E2e.seedPlaylist()
+    }
+
+    // ------------------------------------------------------------------ setup
+
+    @Test
+    fun t01_setup_plexSignInAndSeerrConnect_fromSettings() {
+        E2e.resetFakes()
+        E2e.launch()
+        snap("main")
+        openMediaServerSettings()
+        snap("media-server-settings")
+        if (E2e.plexSignedIn()) {
+            // Another test ran first in this install; the sign-in screen is already done.
+            require("Signed in as")
+        } else {
+            tap("Sign In to Plex")
+            // The fake plex.tv says the code was entered at the first check (2 s later).
+            require("Signed in as", timeoutMs = 45_000)
+            snap("signed-in")
+            awaitRequest("plex.tv", "POST", "/api/v2/pins")
+            awaitRequest("plex.tv", "GET", "/api/v2/user")
+            awaitRequest("plex.tv", "GET", "/api/v2/resources")
+        }
+        require("Test Account")
+        // The one server was picked and its libraries read.
+        awaitRequest("pms", "GET", "/library/sections", 30_000)
+        scrollTo("TV Shows")
+        snap("libraries")
+
+        if (E2e.seerrConnected()) {
+            scrollTo("Connected")
+        } else if (isTv) {
+            // Typing an address with the on-screen keyboard is not worth automating; the TV run
+            // connects through the app's own code and checks Settings shows it.
+            E2e.seedSeerr()
+        } else {
+            scrollTo("Server Address")
+            val field = device.findObject(By.clazz("android.widget.EditText"))
+                ?: throw AssertionError("No address field for Seerr")
+            field.click()
+            field.text = "http://127.0.0.1:${E2e.SEERR}"
+            device.pressBack() // keyboard away
+            tap("Connect")
+            scrollTo("Connected")
+            awaitRequest("seerr", "POST", "/api/v1/auth/plex")
+        }
+        snap("seerr")
+        assertTrue("Seerr is not connected", E2e.seerrConnected())
+    }
+
+    // ------------------------------------------------------------------ Movies / TV
+
+    @Test
+    fun t02_movies_forYou_showsPlexTitles() {
+        E2e.seedAll()
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("For You")
+        snap("for-you")
+        // A Plex-only title and a Seerr discover row are both on For You.
+        scrollTo("Paper Planets")
+        snap("plex-title")
+        awaitRequest("pms", "GET", "/library/sections/1/all")
+    }
+
+    @Test
+    fun t03_movies_library_matchedTitleOnceAndServerOnlyTitle() {
+        E2e.seedAll()
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("Library")
+        snap("library")
+        scrollTo("Riverbend Nights") // playlist only
+        val playlistOnly = E2e.count("Riverbend Nights")
+        scrollTo("Paper Planets") // Plex only
+        val serverOnly = E2e.count("Paper Planets")
+        scrollTo("The Harbour Light") // both: shown once, as one card with both sources
+        snap("matched")
+        val matched = E2e.count("The Harbour Light")
+        assertEquals("playlist-only title cards", 1, playlistOnly)
+        assertEquals("Plex-only title cards", 1, serverOnly)
+        assertEquals("cards for the title on both sides", 1, matched)
+        require("Plex + Playlist")
+    }
+
+    @Test
+    fun t04_detail_serverOnlyTitle_badgeAndPlayFromPlex() {
+        E2e.seedAll()
+        E2e.resetFakes()
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("Library")
+        openTitle("Paper Planets")
+        val playLabel = require("Play from Plex", contains = true, timeoutMs = 30_000).text ?: "Play from Plex"
+        snap("detail")
+        require("On Plex")
+        if (isTv) {
+            E2e.dpadFocus(playLabel)
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+        } else {
+            tap(playLabel)
+        }
+        // The player asks the fake server for the file (or a transcode of it).
+        val end = System.currentTimeMillis() + 30_000
+        var hit = false
+        while (!hit && System.currentTimeMillis() < end) {
+            hit = requestsMatching("pms", "GET", "/library/parts/104").isNotEmpty() ||
+                requestsMatching("pms", "GET", "/video/:/transcode").isNotEmpty()
+            Thread.sleep(500)
+        }
+        snap("playing")
+        assertTrue("Play did not reach the fake Plex server", hit)
+        device.pressBack()
+    }
+
+    @Test
+    fun t05_detail_matchedTitle_showsBothSources() {
+        E2e.seedAll()
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("Library")
+        openTitle("The Harbour Light")
+        // The page, not the library card behind it: a play button and the title.
+        require("from Plex", contains = true, timeoutMs = 30_000)
+        snap("detail")
+        require("Plex + Playlist")
+        assertTrue("the Library grid is still showing", find("Riverbend Nights", 1_000) == null)
+    }
+
+    @Test
+    fun t06_watchlist_matchedTitle_addAndRemoveReachPlexTv_andSyncRulesHold() {
+        // The detail page's Watchlist button belongs to playlist titles; for one Plex also has it
+        // puts the title on the Plex watchlist too, found through the Plex catalog search.
+        E2e.seedAll()
+        E2e.resetFakes()
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("Library")
+        openTitle("The Harbour Light")
+        require("from Plex", contains = true, timeoutMs = 30_000)
+        pressAction("Watchlist")
+        awaitRequest("plex.tv", "GET", "/library/search?query=The")
+        val add = awaitRequest("plex.tv", "PUT", "/actions/addToWatchlist")
+        assertTrue(add.getString("path"), add.getString("path").contains("ratingKey=d900101"))
+        require("On Watchlist")
+        snap("on-watchlist")
+
+        // The playlist title's row syncs; no row for a title only a server has ever does.
+        val entries = runBlocking { E2e.hooks.watchlist().allOnce() }
+        val outgoing = SyncableMarks.outgoing(entries).map { it.key }
+        val row = entries.firstOrNull { it.title == "The Harbour Light" && it.isLive }
+        assertTrue("no watchlist row for the title: ${entries.map { it.title }}", row != null)
+        assertTrue("the playlist title would not sync: $outgoing", row!!.key in outgoing)
+        assertTrue("a server-only row would be uploaded: $outgoing", outgoing.none { ServerKeys.isServerMark(it) })
+
+        pressAction("On Watchlist")
+        val remove = awaitRequest("plex.tv", "PUT", "/actions/removeFromWatchlist")
+        assertTrue(remove.getString("path"), remove.getString("path").contains("ratingKey=d900101"))
+        require("Watchlist")
+        snap("off-watchlist")
+    }
+
+    // ------------------------------------------------------------------ Seerr
+
+    @Test
+    fun t07_seerr_searchAndRequestMissingTitle() {
+        E2e.seedAll()
+        E2e.resetFakes()
+        E2e.launch()
+        openTab("Movies")
+        search("Copper")
+        openTitle("Copper Canyon")
+        require("Not on Plex yet", timeoutMs = 20_000)
+        snap("seerr-title")
+        pressAction("Request")
+        val post = awaitRequest("seerr", "POST", "/api/v1/request")
+        val body = post.getString("body")
+        assertTrue(body, body.contains("900109") && body.contains("\"movie\""))
+        require("Requested for Plex", timeoutMs = 20_000)
+        snap("requested")
+    }
+
+    @Test
+    fun t08_seerr_requestStatusShows() {
+        E2e.seedAll()
+        E2e.launch()
+        openTab("Movies")
+        // One word of the name only: the search field's own text is then not taken for the
+        // result, and no space reaches the keyboard's autocorrect.
+        search("Glass")
+        openTitle("Glass Orchard")
+        require("Requested for Plex", timeoutMs = 20_000)
+        snap("pending")
+        // A fresh start rather than typing over the last search.
+        E2e.launch()
+        openTab("Movies")
+        search("Orbit")
+        openTitle("Orbit Below")
+        require("Downloading to Plex", timeoutMs = 20_000)
+        snap("downloading")
+    }
+
+    // ------------------------------------------------------------------ continue watching
+
+    @Test
+    fun t09_continueWatching_plexOnDeckAndPartWatched() {
+        E2e.seedAll()
+        E2e.resetFakes()
+        E2e.launch()
+        openTab("TV Shows")
+        openSubTab("For You")
+        snap("tv-for-you")
+        E2e.awaitRequest("pms", "GET", "/library/onDeck", 30_000)
+        scrollTo("Continue Watching")
+        scrollTo("Prairie Doctors")
+        snap("on-deck")
+        openTab("Movies")
+        openSubTab("For You")
+        scrollTo("Continue Watching")
+        scrollTo("Northern Static")
+        snap("movie-resume")
+    }
+
+    // ------------------------------------------------------------------ navigation helpers
+
+    private fun openTab(tab: String) {
+        if (isTv) E2e.tvTab(tab) else tap(tab)
+        device.waitForIdle()
+    }
+
+    /**
+     * The view tabs (For You, Library, Browse) are clickable on both phone and TV. They sit at the
+     * top of the page, so on TV a page scrolled down by focus is brought back up first.
+     */
+    private fun openSubTab(sub: String) {
+        if (isTv && find(sub, 20_000) == null) {
+            key(KeyEvent.KEYCODE_DPAD_UP, 8)
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+        }
+        tap(sub, timeoutMs = 30_000)
+        Thread.sleep(1_000)
+        device.waitForIdle()
+    }
+
+    private fun openMediaServerSettings() {
+        openTab("Settings")
+        if (isTv) {
+            // The tab is reached with the D-pad; the settings list's row is clicked, since moving
+            // focus down that list opens each section it passes (Search takes focus for itself).
+            if (find("Media Server", 5_000) == null) key(KeyEvent.KEYCODE_DPAD_CENTER)
+            snap("settings")
+            tap("Media Server", timeoutMs = 10_000)
+        } else {
+            scrollTo("Media Server").click()
+        }
+        device.waitForIdle()
+        E2e.waitAny(listOf("Sign In to Plex", "Signed in as"), 15_000)
+            ?: run {
+                snap("no-media-server-page")
+                throw AssertionError("The Media Server page did not open (${E2e.onScreenText().take(40)})")
+            }
+    }
+
+    private fun openTitle(title: String) {
+        scrollTo(title).click()
+        device.waitForIdle()
+        Thread.sleep(1_000)
+    }
+
+    private fun pressAction(label: String) {
+        scrollTo(label).click()
+        device.waitForIdle()
+    }
+
+    /** The library's own search: the round Search button over the grid, then the field. */
+    private fun search(query: String) {
+        E2e.freshTree()
+        val open = device.hasObject(By.clazz("android.widget.EditText").pkg("com.aeriotv.android"))
+        // The search button is in the Library view's header.
+        if (!open) openSubTab("Library")
+        if (!open && find("Search movies", 1_000) == null) {
+            E2e.freshTree()
+            // The library's Search button is the topmost one below the TV top bar (whose own Search
+            // opens app-wide search); on a phone the tab bar's Search is at the bottom.
+            val button = device.findObjects(By.desc("Search"))
+                .filter { !isTv || it.visibleBounds.top > device.displayHeight / 8 }
+                .minByOrNull { it.visibleBounds.top }
+                ?: throw AssertionError("No Search button (${E2e.onScreenText().take(40)})")
+            button.click()
+        }
+        val editText = By.clazz("android.widget.EditText")
+        // On TV a search box left open from before shows "Search movies" but only becomes a text
+        // field once it is clicked.
+        val field = device.wait(androidx.test.uiautomator.Until.findObject(editText), 5_000)
+            ?: find("Search movies", 2_000)?.let { box ->
+                box.click()
+                device.wait(androidx.test.uiautomator.Until.findObject(editText), 10_000)
+            }
+            ?: throw AssertionError("No search field")
+        field.click()
+        // A search left from before is cleared first; setting over it can garble the text.
+        device.findObject(By.desc("Clear search"))?.click()
+        val empty = device.wait(androidx.test.uiautomator.Until.findObject(By.clazz("android.widget.EditText")), 5_000)
+            ?: throw AssertionError("No search field")
+        empty.text = query
+        Thread.sleep(2_000)
+        device.waitForIdle()
+        // Put the keyboard away: a swipe over it to scroll the results would glide-type words
+        // into the search ("Orbit by by by"). Back closes only the keyboard while it is up.
+        if (!isTv && E2e.keyboardShown()) {
+            device.pressBack()
+            Thread.sleep(1_000)
+            device.waitForIdle()
+        }
+        snap("search-$query")
+    }
+}

@@ -1,0 +1,171 @@
+# Media server end-to-end run on the self-hosted emulator runner: builds the debug APK
+# (with plex.tv pointed at a local fake) and its instrumented tests, then on the phone
+# emulator and then the Android TV emulator starts fake Plex, Seerr and Xtream servers,
+# runs the tests against them and keeps the results, per-step screenshots, logcat and
+# the fakes' request log as artifacts.
+#
+# Fork only: this file lives on EnhancedMain, which never goes to the parent repo.
+# It runs on pushes to EnhancedMain that touch media server code, on pushes to the
+# test/media-server-e2e work branch (only the fork's owner can push), and by hand (any
+# branch or commit via "ref"). It never runs for pull requests, so code from other forks
+# cannot reach the runner.
+name: Media server end-to-end
+
+on:
+  push:
+    branches: [EnhancedMain, test/media-server-e2e]
+    paths:
+      - 'app/src/main/java/com/aeriotv/android/core/media/**'
+      - 'app/src/main/java/com/aeriotv/android/feature/mediaserver/**'
+      - 'app/src/main/java/com/aeriotv/android/feature/movies/**'
+      - 'app/src/main/java/com/aeriotv/android/feature/detail/**'
+      - 'app/src/main/java/com/aeriotv/android/core/sync/**'
+      - 'app/src/androidTest/**'
+      - 'app/src/debug/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
+      - '.github/media-e2e/**'
+      - '.github/scripts/media-e2e.sh'
+      - '.github/scripts/emulator-boot.sh'
+      - '.github/scripts/instrument-summary.py'
+      - '.github/workflows/media-server-e2e.yml'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to test (blank for this branch)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# One emulator at a time on the one runner, shared with the smoke test.
+concurrency:
+  group: emulator-runner
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # The runner keeps ~/.gradle between runs, so GitHub's cache is not needed.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+      - name: Build debug APK and instrumented tests (plex.tv pointed at the fake)
+        run: >
+          ./gradlew --no-daemon -Pe2ePlexUrl=http://127.0.0.1:18091
+          :app:assembleGithubDebug :app:assembleGithubDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-apks
+          path: |
+            app/build/outputs/apk/github/debug/app-github-debug.apk
+            app/build/outputs/apk/androidTest/github/debug/app-github-debug-androidTest.apk
+          retention-days: 3
+
+  phone:
+    needs: build
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 45
+    steps:
+      # Scripts and fakes come from this branch; the APKs under test may come from another ref.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-apks
+          path: apk
+      - name: End-to-end on phone (phone_api34)
+        run: >
+          bash .github/scripts/media-e2e.sh phone_api34
+          "$(find apk -name app-github-debug.apk)" "$(find apk -name app-github-debug-androidTest.apk)" out/phone
+      - name: Screenshot and logcat on failure
+        if: failure()
+        run: |
+          mkdir -p out/phone
+          adb exec-out screencap -p > out/phone/failure.png || true
+          adb logcat -d > out/phone/failure-logcat.txt || true
+      - name: Stop fake servers, shut down emulator and clean up
+        if: always()
+        run: |
+          adb reverse --remove-all >/dev/null 2>&1 || true
+          # The AVD keeps its data for the smoke test: hand it back without AerioTV (alarms and
+          # jobs it left behind started it under a stale uid in the next smoke run, which then
+          # crashed in handleBindApplication) and with the system's own settings, flushed to disk.
+          for p in com.aeriotv.android.test com.aeriotv.android; do
+            timeout 60 adb uninstall "$p" >/dev/null 2>&1 || true
+          done
+          for s in hide_error_dialogs verifier_verify_adb_installs package_verifier_enable; do
+            timeout 20 adb shell settings delete global "$s" >/dev/null 2>&1 || true
+          done
+          sleep 15  # the package manager writes its state a few seconds after a change
+          timeout 30 adb shell sync >/dev/null 2>&1 || true
+          [ -f "$RUNNER_TEMP/fake-media.pid" ] && kill "$(cat "$RUNNER_TEMP/fake-media.pid")" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/fake-media.pid"
+          bash .github/scripts/emulator-cleanup.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-phone
+          path: out/phone
+          retention-days: 7
+
+  tv:
+    needs: [build, phone]
+    # Runs after the phone emulator is gone, even when the phone run failed.
+    if: always() && needs.build.result == 'success'
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-apks
+          path: apk
+      - name: End-to-end on Android TV (tv_api34)
+        run: >
+          bash .github/scripts/media-e2e.sh tv_api34
+          "$(find apk -name app-github-debug.apk)" "$(find apk -name app-github-debug-androidTest.apk)" out/tv
+      - name: Screenshot and logcat on failure
+        if: failure()
+        run: |
+          mkdir -p out/tv
+          adb exec-out screencap -p > out/tv/failure.png || true
+          adb logcat -d > out/tv/failure-logcat.txt || true
+      - name: Stop fake servers, shut down emulator and clean up
+        if: always()
+        run: |
+          adb reverse --remove-all >/dev/null 2>&1 || true
+          # The AVD keeps its data for the smoke test: hand it back without AerioTV (alarms and
+          # jobs it left behind started it under a stale uid in the next smoke run, which then
+          # crashed in handleBindApplication) and with the system's own settings, flushed to disk.
+          for p in com.aeriotv.android.test com.aeriotv.android; do
+            timeout 60 adb uninstall "$p" >/dev/null 2>&1 || true
+          done
+          for s in hide_error_dialogs verifier_verify_adb_installs package_verifier_enable; do
+            timeout 20 adb shell settings delete global "$s" >/dev/null 2>&1 || true
+          done
+          sleep 15  # the package manager writes its state a few seconds after a change
+          timeout 30 adb shell sync >/dev/null 2>&1 || true
+          [ -f "$RUNNER_TEMP/fake-media.pid" ] && kill "$(cat "$RUNNER_TEMP/fake-media.pid")" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/fake-media.pid"
+          bash .github/scripts/emulator-cleanup.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-tv
+          path: out/tv
+          retention-days: 7

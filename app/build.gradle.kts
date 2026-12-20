@@ -101,9 +101,14 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         buildConfigField("String", "UPDATE_SIGNER_SHA256", "\"$updateSignerSha256\"")
         buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
-        // Plex account services. A build can point them at a local fake for testing.
-        buildConfigField("String", "PLEX_ACCOUNT_URL", "\"https://plex.tv\"")
-        buildConfigField("String", "PLEX_RESOURCES_URL", "\"https://clients.plex.tv\"")
+        // Plex account services. A build can point them at a local fake for testing:
+        // -Pe2ePlexUrl=http://127.0.0.1:18091 (the media server end-to-end run on the fork's
+        // emulator runner). Without it they are Plex's own.
+        val e2ePlexUrl = project.findProperty("e2ePlexUrl") as String?
+        buildConfigField("String", "PLEX_ACCOUNT_URL", "\"${e2ePlexUrl ?: "https://plex.tv"}\"")
+        buildConfigField("String", "PLEX_RESOURCES_URL", "\"${e2ePlexUrl ?: "https://clients.plex.tv"}\"")
+        buildConfigField("String", "PLEX_DISCOVER_URL", "\"${e2ePlexUrl ?: "https://discover.provider.plex.tv"}\"")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     if (hasReleaseSigning) {
@@ -322,6 +327,12 @@ dependencies {
     // Compose screens driven under Robolectric (versions from the Compose BOM).
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.ui.test.junit4)
+    // On-device end-to-end tests (fork emulator runner only; see .github/workflows/media-server-e2e.yml).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.ktor.client.core)
