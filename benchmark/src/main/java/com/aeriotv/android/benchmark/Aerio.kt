@@ -27,6 +27,7 @@ object Aerio {
     const val XTREAM = 18194
     private const val HOST = "http://127.0.0.1"
     private const val TAG = "AerioBench"
+    private const val TAB_WAIT_MS = 60_000L
 
     val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     val device: UiDevice by lazy { UiDevice.getInstance(instrumentation) }
@@ -201,11 +202,19 @@ object Aerio {
             return
         }
         key(KeyEvent.KEYCODE_DPAD_UP, 6, 80)
+        // The VOD tabs join the bar once the catalog has loaded, which on a fresh install comes
+        // after Live TV shows: wait for the pill rather than failing on the first look.
+        fun pill() = device.findObjects(By.text(tab).pkg(PKG))
+            .mapNotNull { o -> runCatching { o.visibleBounds }.getOrNull() }
+            .firstOrNull { it.bottom < device.displayHeight / 6 }
+        val deadline = System.currentTimeMillis() + TAB_WAIT_MS
+        while (pill() == null && System.currentTimeMillis() < deadline) {
+            Thread.sleep(500)
+            fresh()
+            key(KeyEvent.KEYCODE_DPAD_UP)
+        }
         repeat(16) {
-            val pill = device.findObjects(By.text(tab).pkg(PKG))
-                .mapNotNull { o -> runCatching { o.visibleBounds }.getOrNull() }
-                .firstOrNull { it.bottom < device.displayHeight / 6 }
-                ?: fail("No \"$tab\" tab in the top bar")
+            val pill = pill() ?: fail("No \"$tab\" tab in the top bar after ${TAB_WAIT_MS / 1000} s")
             val f = focusedBounds()
             when {
                 f != null && f.contains(pill.centerX(), pill.centerY()) && f.width() < device.displayWidth / 5 -> return
