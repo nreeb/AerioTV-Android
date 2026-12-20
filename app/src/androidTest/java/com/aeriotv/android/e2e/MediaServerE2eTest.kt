@@ -245,15 +245,16 @@ class MediaServerE2eTest {
         E2e.seedAll()
         E2e.launch()
         openTab("Movies")
-        // Part of the name only, so the search field's own text is not taken for the result.
-        search("Glass Orch")
+        // One word of the name only: the search field's own text is then not taken for the
+        // result, and no space reaches the keyboard's autocorrect.
+        search("Glass")
         openTitle("Glass Orchard")
         require("Requested for Plex", timeoutMs = 20_000)
         snap("pending")
         // A fresh start rather than typing over the last search.
         E2e.launch()
         openTab("Movies")
-        search("Orbit Bel")
+        search("Orbit")
         openTitle("Orbit Below")
         require("Downloading to Plex", timeoutMs = 20_000)
         snap("downloading")
@@ -350,7 +351,11 @@ class MediaServerE2eTest {
         val field = device.wait(androidx.test.uiautomator.Until.findObject(By.clazz("android.widget.EditText")), 10_000)
             ?: throw AssertionError("No search field")
         field.click()
-        field.text = query
+        // A search left from before is cleared first; setting over it can garble the text.
+        device.findObject(By.desc("Clear search"))?.click()
+        val empty = device.wait(androidx.test.uiautomator.Until.findObject(By.clazz("android.widget.EditText")), 5_000)
+            ?: throw AssertionError("No search field")
+        empty.text = query
         Thread.sleep(2_000)
         device.waitForIdle()
         snap("search-$query")
