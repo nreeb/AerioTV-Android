@@ -255,7 +255,9 @@ class MediaServerE2eTest {
         openTitle("Glass Orchard")
         require("Requested for Plex", timeoutMs = 20_000)
         snap("pending")
-        device.pressBack()
+        // A fresh start rather than typing over the last search.
+        E2e.launch()
+        openTab("Movies")
         search("Orbit Bel")
         openTitle("Orbit Below")
         require("Downloading to Plex", timeoutMs = 20_000)

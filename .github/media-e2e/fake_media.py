@@ -296,6 +296,9 @@ def plextv_route(path, q, method, pms_uri):
 
 def seerr_media_info(t, is_movie):
     st = t["seerr"]
+    # A title requested during the run is pending from then on, as on a real server.
+    if st == 1 and any(r["media"]["tmdbId"] == t["id"] for r in REQUESTS):
+        st = 2
     if st == 1:
         return None
     info = {"id": t["id"] - 800000, "tmdbId": t["id"], "mediaType": "movie" if is_movie else "tv", "status": st}
