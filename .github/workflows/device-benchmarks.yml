@@ -1,0 +1,143 @@
+# Device benchmarks (docs/Performance.md, "Device benchmarks") on the self-hosted emulator runner:
+# start-up, opening tabs, scrolling, title pages and Play, on the Android TV emulator and then the
+# phone emulator, compared with the baselines in perf/baselines/device of the commit under test.
+#
+# Fork only: this file lives on EnhancedMain, which never goes to the parent repo. The benchmark
+# code itself (benchmark/, perf/) does go to the parent. It runs on pushes to EnhancedMain that touch
+# the app, and by hand for any branch or commit ("ref"), e.g. feature/emby. "record" writes new
+# baselines on this runner and uploads them; commit them yourself. It never runs for pull requests,
+# so code from other forks cannot reach the runner.
+name: Device benchmarks
+
+on:
+  push:
+    branches: [EnhancedMain]
+    paths:
+      - 'app/src/main/**'
+      - 'app/src/benchmark/**'
+      - 'app/build.gradle.kts'
+      - 'benchmark/**'
+      - 'perf/**'
+      - 'gradle/libs.versions.toml'
+      - '.github/scripts/device-bench.sh'
+      - '.github/workflows/device-benchmarks.yml'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to benchmark (blank for this branch)
+        required: false
+        default: ''
+      record:
+        description: Record baselines on this runner instead of comparing (commit the uploaded files)
+        type: boolean
+        default: false
+      iterations:
+        description: Runs per benchmark
+        required: false
+        default: '5'
+
+permissions:
+  contents: read
+
+# One emulator at a time on the one runner, shared with the smoke and end-to-end runs.
+concurrency:
+  group: emulator-runner
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 45
+    outputs:
+      has_bench: ${{ steps.check.outputs.has_bench }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      # The suite arrives with the media server work; a ref without it is skipped, not failed.
+      - id: check
+        run: |
+          if [ -d benchmark ] && [ -f perf/device-bench.py ]; then
+            echo "has_bench=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_bench=false" >> "$GITHUB_OUTPUT"
+            echo "No device benchmarks on this ref; nothing to run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.check.outputs.has_bench == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # The runner keeps ~/.gradle between runs, so GitHub's cache is not needed.
+      - if: steps.check.outputs.has_bench == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+      - if: steps.check.outputs.has_bench == 'true'
+        name: Build the app's benchmark build and the benchmark APK
+        run: ./gradlew --no-daemon :app:assembleGithubBenchmark :benchmark:assembleGithubBenchmark
+      - if: steps.check.outputs.has_bench == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-apks
+          path: |
+            app/build/outputs/apk/github/benchmark/app-github-benchmark.apk
+            benchmark/build/outputs/apk/github/benchmark/benchmark-github-benchmark.apk
+            perf/
+          retention-days: 3
+
+  run:
+    needs: build
+    if: needs.build.outputs.has_bench == 'true'
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 150
+    strategy:
+      # One after the other: the runner holds one emulator at a time.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        avd: [tv_api34, phone_api34]
+    steps:
+      # Scripts come from this branch; the APKs, baselines and compare script from the ref.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: bench-apks
+          path: apk
+      - name: Device benchmarks on ${{ matrix.avd }}
+        run: >
+          bash .github/scripts/device-bench.sh ${{ matrix.avd }}
+          "$(find apk -name app-github-benchmark.apk)" "$(find apk -name benchmark-github-benchmark.apk)"
+          out/${{ matrix.avd }} ${{ inputs.iterations || '5' }}
+      - name: Compare with the baselines
+        if: ${{ !inputs.record }}
+        run: python3 apk/perf/device-bench.py compare ${{ matrix.avd }} "out/${{ matrix.avd }}/results/**/*.json"
+      - name: Record baselines
+        if: ${{ inputs.record }}
+        run: |
+          python3 apk/perf/device-bench.py record ${{ matrix.avd }} "out/${{ matrix.avd }}/results/**/*.json"
+          mkdir -p "out/${{ matrix.avd }}/baseline" && cp apk/perf/baselines/device/${{ matrix.avd }}.json "out/${{ matrix.avd }}/baseline/"
+      - name: Screenshot on failure
+        if: failure()
+        run: adb exec-out screencap -p > out/${{ matrix.avd }}/failure.png || true
+      - name: Shut down emulator and clean up
+        if: always()
+        run: |
+          for p in com.aeriotv.android.benchmark com.aeriotv.android; do
+            timeout 60 adb uninstall "$p" >/dev/null 2>&1 || true
+          done
+          for s in hide_error_dialogs verifier_verify_adb_installs package_verifier_enable; do
+            timeout 20 adb shell settings delete global "$s" >/dev/null 2>&1 || true
+          done
+          sleep 15
+          timeout 30 adb shell sync >/dev/null 2>&1 || true
+          bash .github/scripts/emulator-cleanup.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.avd }}
+          path: out/${{ matrix.avd }}
+          retention-days: 14
