@@ -220,6 +220,10 @@ too. Floors are raised, never lowered to make a change pass. A new package (for 
 `core/media/emby`) is not counted until it is added to `AREAS` in that script.
 `core/sync/SyncableMarks.kt` is outside these areas; `SyncableMarksGuardTest` holds it instead.
 
+Performance is held to exact budgets (`MediaServerBudgetsTest`: requests per refresh, nothing
+before sign-in, nothing rewritten when nothing changed), timing baselines
+(`MediaServerBenchmarkTest`) and the query-plan snapshots. See `docs/Performance.md`.
+
 Known limits of the fakes: `FakeSession` returns null for `recentlyAdded` and `introMarker`, and
 its `route` and `serverHasPass` are fixed. Extend it rather than working around it.
 

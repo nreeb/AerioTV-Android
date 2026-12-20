@@ -27,30 +27,37 @@ class FakeSession(
     val episodes = HashMap<String, List<ServerItem>>()
     var deck: List<ServerItem>? = emptyList()
     var pageCalls = 0
+    /** Every call this server took, by name, for request budgets (see docs/Performance.md). */
+    val calls = LinkedHashMap<String, Int>()
+    private fun took(name: String) { calls[name] = (calls[name] ?: 0) + 1 }
+    val totalCalls: Int get() = calls.values.sum()
 
     override val route = ServerRoute.LOCAL
     override val serverHasPass = false
 
-    override suspend fun libraries() = libraries
+    override suspend fun libraries() = libraries.also { took("libraries") }
     override suspend fun libraryPage(libraryKey: String, start: Int, size: Int): ServerPage? {
         pageCalls++
+        took("libraryPage")
         val all = pages[libraryKey] ?: return null
         val n = size
         return ServerPage(all.drop(start).take(n), all.size)
     }
-    override suspend fun item(ratingKey: String) = if (itemsReadable) items[ratingKey] else null
-    override suspend fun episodes(showKey: String) = episodes[showKey]
-    override suspend fun onDeck() = deck
-    override suspend fun recentlyAdded(libraryKey: String, movies: Boolean): List<ServerItem>? = null
+    override suspend fun item(ratingKey: String) = (if (itemsReadable) items[ratingKey] else null).also { took("item") }
+    override suspend fun episodes(showKey: String) = episodes[showKey].also { took("episodes") }
+    override suspend fun onDeck() = deck.also { took("onDeck") }
+    override suspend fun recentlyAdded(libraryKey: String, movies: Boolean): List<ServerItem>? = null.also { took("recentlyAdded") }
     override suspend fun introMarker(ratingKey: String): Pair<Long, Long>? = null
 
     override suspend fun timeline(ratingKey: String, state: String, positionMs: Long, durationMs: Long): Boolean {
+        took("timeline")
         if (!accepts) return false
         timelines += Timeline(ratingKey, state, positionMs, durationMs)
         return true
     }
 
     override suspend fun markWatched(ratingKey: String, watched: Boolean): Boolean {
+        took("markWatched")
         if (!accepts) return false
         marks += ratingKey to watched
         return true

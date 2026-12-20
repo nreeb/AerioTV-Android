@@ -1,17 +1,20 @@
-# Media server tests: every JVM unit test, the media server coverage gate and lint, on a
-# GitHub-hosted runner. Fork value-add (nreeb/AerioTV-Android); jobs only run on the fork.
+# Media server tests: every JVM unit test (budgets, query plans and the agent guidance guard
+# included), the media server coverage gate, the timing baselines and lint, on a GitHub-hosted
+# runner. See docs/Performance.md. Fork value-add (nreeb/AerioTV-Android); jobs only run on the fork.
 # Never runs on the self-hosted emulator runner.
 name: Media server tests
 
 on:
   push:
-    branches: [feature/media-server, EnhancedMain, 'test/**']
-    paths-ignore: ['**.md', 'docs/**']
+    branches: [feature/media-server, feature/emby, EnhancedMain, 'test/**']
   pull_request:
-    branches: [feature/media-server, EnhancedMain]
-    paths-ignore: ['**.md', 'docs/**']
+    branches: [feature/media-server, feature/emby, EnhancedMain]
   workflow_dispatch:
     inputs:
+      record:
+        description: Record timing baselines on this runner and upload them (commit them yourself)
+        type: boolean
+        default: false
       ref:
         description: Branch, tag or commit to test (blank for this branch)
         required: false
@@ -55,6 +58,34 @@ jobs:
             app/build/reports/tests/testGithubDebugUnitTest
             app/build/reports/coverage/test/github/debug
           retention-days: 7
+
+  benchmarks:
+    name: Timing baselines
+    if: github.repository_owner == 'nreeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Benchmarks against the stored baselines
+        run: ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests '*BenchmarkTest' ${{ inputs.record && '-PbenchRecord' || '-Pbench' }}
+      - name: Report
+        if: success() || failure()
+        run: cat build/reports/bench/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: bench-reports
+          path: |
+            build/reports/bench
+            perf/baselines
+          retention-days: 14
 
   play-flavor:
     name: Unit tests (Play flavor)

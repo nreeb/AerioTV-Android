@@ -1,0 +1,25 @@
+{
+    "note": "Written by -PbenchRecord. CPU is in units of the calibration workload; alloc is bytes. See docs/Performance.md.",
+    "cases": {
+        "keys.100k": {
+            "cpu": 0.1445,
+            "alloc": 35181904
+        },
+        "match.20k": {
+            "cpu": 0.1841,
+            "alloc": 16231488
+        },
+        "match.5k": {
+            "cpu": 0.0537,
+            "alloc": 4077504
+        },
+        "refresh.20k": {
+            "cpu": 1.9504,
+            "alloc": 129547176
+        },
+        "refresh.5k": {
+            "cpu": 0.6873,
+            "alloc": 29880268
+        }
+    }
+}

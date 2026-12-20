@@ -57,6 +57,11 @@ each finding with file:line, what goes wrong for a user (a concrete case), and t
 - A coverage floor lowered, or a new media server package missing from
   `scripts/media-server-coverage.py`.
 
+## Performance
+- Run the performance-reviewer agent's checks on the same diff, and in particular: more server
+  requests or queries for the same screen or refresh (`MediaServerBudgetsTest` numbers changed), a
+  request per poster, title or episode, or a cost that grows faster than the number of servers.
+
 ## Docs
 - `docs/MediaServers.md`, `.claude/rules/media-server.md` or the media server skills left wrong by
   the change.

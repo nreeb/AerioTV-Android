@@ -138,6 +138,19 @@ android {
                 isIncludeNoLocationClasses = true
                 excludes = listOf("jdk.internal.*")
             }
+            // Timing benchmarks (see docs/Performance.md): -Pbench runs them against the stored
+            // baselines, -PbenchRecord writes new ones. Budgets and query plans run in every build.
+            if (project.hasProperty("bench")) test.systemProperty("bench.run", "true")
+            if (project.hasProperty("benchRecord")) test.systemProperty("bench.record", "true")
+            if (project.hasProperty("benchAllowSlower")) test.systemProperty("bench.allowSlower", "true")
+            test.systemProperty("bench.root", rootDir.absolutePath)
+            // Baselines, query plans and the guidance files the guard tests read are test inputs.
+            test.inputs.files(
+                fileTree(rootDir.resolve("perf")),
+                fileTree(rootDir.resolve("docs")),
+                fileTree(rootDir.resolve(".claude")) { include("rules/**", "skills/**", "agents/**") },
+            )
+                .withPropertyName("perfAndGuidance").optional()
         }
     }
 

@@ -1,0 +1,66 @@
+# EXPLAIN QUERY PLAN for each query, written by QueryPlanTest (-PbenchRecord). Do not edit by hand.
+
+## MediaServerDao.items
+  SCAN media_server_item
+
+## MediaServerDao.item
+  SEARCH media_server_item USING INDEX sqlite_autoindex_media_server_item_1 (ratingKey=?)
+
+## MediaServerDao.clearItems
+
+## MediaServerDao.linkedRatingKey
+  SEARCH media_server_link USING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=? AND itemKey=?)
+
+## MediaServerDao.linkedItemKeys
+  SEARCH media_server_link USING COVERING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=?)
+
+## MediaServerDao.links
+  SEARCH media_server_link USING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=?)
+
+## MediaServerDao.deleteLinks
+  SEARCH media_server_link USING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=?)
+
+## MediaServerDao.clearLinks
+
+## MediaServerDao.playlistByTmdb
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_tmdbId (playlistKey=? AND kind=? AND tmdbId=?)
+
+## MediaServerDao.playlistByTitle
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_cleanTitle (playlistKey=? AND kind=? AND cleanTitle=?)
+
+## MediaServerDao.serverRowKeys
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_generation (playlistKey=? AND kind=? AND generation=?)
+
+## MediaServerDao.updateServerRow
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_itemKey (playlistKey=? AND kind=? AND itemKey=?)
+
+## MediaServerDao.deleteRows
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_itemKey (playlistKey=? AND kind=? AND itemKey=?)
+
+## MediaServerDao.clearServerRows
+  SCAN vod_title
+
+## MediaServerDao.searchServerRows
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_sortKey (playlistKey=? AND kind=?)
+
+## MediaServerDao.serverTmdbId
+  SEARCH media_server_item USING INDEX sqlite_autoindex_media_server_item_1 (ratingKey=?)
+
+## MediaServerDao.serverRatingKeyByTmdb
+  SCAN media_server_item
+
+## MediaServerDao.observeStarted
+  SCAN i
+  CORRELATED SCALAR SUBQUERY 1
+  SCAN l
+  USE TEMP B-TREE FOR ORDER BY
+
+## MediaServerDao.serverViewedAt
+  SCAN media_server_item
+  USE TEMP B-TREE FOR ORDER BY
+
+## MediaServerDao.observeItemCount
+  SCAN media_server_item
+
+## MediaServerDao.linkedItemKey
+  SCAN media_server_link

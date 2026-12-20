@@ -79,6 +79,8 @@ type.
 - Add `com/aeriotv/android/core/media/<type>` to the clients area in
   `scripts/media-server-coverage.py`.
 - Run the media server tests and the coverage gate (`docs/MediaServers.md` section 9).
+- Add the new server to `MediaServerBudgetsTest` (one server of the new type, and two servers of
+  different types) and to `MediaServerBenchmarkTest`; follow the performance skill.
 - Run the media-server-reviewer agent on the diff and fix what it finds.
 - Update `docs/MediaServers.md`, `.claude/rules/media-server.md` and these skills where they no
   longer match.

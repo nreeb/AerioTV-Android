@@ -57,3 +57,7 @@ media-server-mocks skill.
 - Coverage floors in `scripts/media-server-coverage.py` are raised, never lowered. A new package
   is added to `AREAS` in the same change.
 - Nothing runs before sign-in: no request, query or worker for a person who has not set up a server.
+- Performance is held by `MediaServerBudgetsTest` (exact request and query counts),
+  `MediaServerBenchmarkTest` (timing baselines) and the query-plan snapshots; see
+  `docs/Performance.md`. A second server must cost no more than the work it adds: never per row,
+  never a request per poster, and two servers no more than twice one.
