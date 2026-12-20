@@ -348,7 +348,14 @@ class MediaServerE2eTest {
                 ?: throw AssertionError("No Search button (${E2e.onScreenText().take(40)})")
             button.click()
         }
-        val field = device.wait(androidx.test.uiautomator.Until.findObject(By.clazz("android.widget.EditText")), 10_000)
+        val editText = By.clazz("android.widget.EditText")
+        // On TV a search box left open from before shows "Search movies" but only becomes a text
+        // field once it is clicked.
+        val field = device.wait(androidx.test.uiautomator.Until.findObject(editText), 5_000)
+            ?: find("Search movies", 2_000)?.let { box ->
+                box.click()
+                device.wait(androidx.test.uiautomator.Until.findObject(editText), 10_000)
+            }
             ?: throw AssertionError("No search field")
         field.click()
         // A search left from before is cleared first; setting over it can garble the text.
