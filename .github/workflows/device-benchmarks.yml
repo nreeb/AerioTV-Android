@@ -11,7 +11,9 @@ name: Device benchmarks
 
 on:
   push:
-    branches: [EnhancedMain]
+    # ci/device-benchmarks: while this workflow is being built, a push there records baselines
+    # for feature/emby. Take it out before this merges into EnhancedMain.
+    branches: [EnhancedMain, ci/device-benchmarks]
     paths:
       - 'app/src/main/**'
       - 'app/src/benchmark/**'
@@ -36,6 +38,10 @@ on:
         required: false
         default: '5'
 
+env:
+  BENCH_REF: ${{ inputs.ref || (github.ref_name == 'ci/device-benchmarks' && 'feature/emby') || github.ref }}
+  BENCH_RECORD: ${{ inputs.record || github.ref_name == 'ci/device-benchmarks' }}
+
 permissions:
   contents: read
 
@@ -54,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ env.BENCH_REF }}
       # The suite arrives with the media server work; a ref without it is skipped, not failed.
       - id: check
         run: |
@@ -113,10 +119,10 @@ jobs:
           "$(find apk -name app-github-benchmark.apk)" "$(find apk -name benchmark-github-benchmark.apk)"
           out/${{ matrix.avd }} ${{ inputs.iterations || '5' }}
       - name: Compare with the baselines
-        if: ${{ !inputs.record }}
+        if: env.BENCH_RECORD != 'true'
         run: python3 apk/perf/device-bench.py compare ${{ matrix.avd }} "out/${{ matrix.avd }}/results/**/*.json"
       - name: Record baselines
-        if: ${{ inputs.record }}
+        if: env.BENCH_RECORD == 'true'
         run: |
           python3 apk/perf/device-bench.py record ${{ matrix.avd }} "out/${{ matrix.avd }}/results/**/*.json"
           mkdir -p "out/${{ matrix.avd }}/baseline" && cp apk/perf/baselines/device/${{ matrix.avd }}.json "out/${{ matrix.avd }}/baseline/"
