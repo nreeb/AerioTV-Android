@@ -354,11 +354,11 @@ object E2e {
             // Positions are read at once: the tree changes under any object held across a press.
             // Read again when the tree changed under the read (StaleObjectException).
             val pill = (1..4).firstNotNullOfOrNull {
-                runCatching {
-                    device.findObjects(By.clazz("android.widget.TextView").pkg(PKG))
-                        .firstOrNull { it.text.equals(tab, true) && it.visibleBounds.bottom < device.displayHeight / 8 }
-                        ?.visibleBounds
-                }.getOrElse { Thread.sleep(300); null }
+                // Node by node: one that changed mid-read (StaleObjectException) is skipped.
+                device.findObjects(By.text(tab).pkg(PKG))
+                    .mapNotNull { o -> runCatching { o.visibleBounds }.getOrNull() }
+                    .firstOrNull { it.bottom < device.displayHeight / 8 }
+                    ?: run { Thread.sleep(300); freshTree(); null }
             } ?: run {
                 snap("no-tab-${tab.take(20)}")
                 throw AssertionError("No \"$tab\" tab in the top bar (${onScreenText().take(40)})")

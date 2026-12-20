@@ -73,12 +73,7 @@ class MediaServerE2eTest {
             // Another test ran first in this install; the sign-in screen is already done.
             require("Signed in as")
         } else {
-            if (isTv) {
-                E2e.dpadFocus("Sign In to Plex")
-                key(KeyEvent.KEYCODE_DPAD_CENTER)
-            } else {
-                tap("Sign In to Plex")
-            }
+            tap("Sign In to Plex")
             // The fake plex.tv says the code was entered at the first check (2 s later).
             require("Signed in as", timeoutMs = 45_000)
             snap("signed-in")
@@ -309,21 +304,20 @@ class MediaServerE2eTest {
     private fun openMediaServerSettings() {
         openTab("Settings")
         if (isTv) {
-            // The Settings page may need a press to open, and its row may sit below the fold.
+            // The tab is reached with the D-pad; the settings list's row is clicked, since moving
+            // focus down that list opens each section it passes (Search takes focus for itself).
             if (find("Media Server", 5_000) == null) key(KeyEvent.KEYCODE_DPAD_CENTER)
-            var downs = 0
-            while (find("Media Server", 1_500) == null && downs < 30) {
-                key(KeyEvent.KEYCODE_DPAD_DOWN)
-                downs++
-            }
             snap("settings")
-            E2e.dpadFocus("Media Server")
-            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            tap("Media Server", timeoutMs = 10_000)
         } else {
             scrollTo("Media Server").click()
         }
         device.waitForIdle()
-        require("Plex", timeoutMs = 10_000)
+        E2e.waitAny(listOf("Sign In to Plex", "Signed in as"), 15_000)
+            ?: run {
+                snap("no-media-server-page")
+                throw AssertionError("The Media Server page did not open (${E2e.onScreenText().take(40)})")
+            }
     }
 
     private fun openTitle(title: String) {
@@ -342,7 +336,7 @@ class MediaServerE2eTest {
         E2e.freshTree()
         val open = device.hasObject(By.clazz("android.widget.EditText").pkg("com.aeriotv.android"))
         // The search button is in the Library view's header.
-        if (!open && find("Library", 2_000) != null) openSubTab("Library")
+        if (!open) openSubTab("Library")
         if (!open && find("Search movies", 1_000) == null) {
             E2e.freshTree()
             // The library's Search button is the topmost one below the TV top bar (whose own Search
