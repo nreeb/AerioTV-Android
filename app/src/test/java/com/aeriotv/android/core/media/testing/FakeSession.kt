@@ -1,6 +1,7 @@
 package com.aeriotv.android.core.media.testing
 
 import com.aeriotv.android.core.media.server.MediaServerSession
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.server.ServerFix
 import com.aeriotv.android.core.media.server.ServerItem
 import com.aeriotv.android.core.media.server.ServerItemType
@@ -12,6 +13,7 @@ import com.aeriotv.android.core.media.server.ServerRoute
 class FakeSession(
     override val serverId: String = "srv1",
     override val libraryKeys: Set<String>? = null,
+    override val kind: ServerKind = ServerKind.PLEX,
 ) : MediaServerSession {
     data class Timeline(val ratingKey: String, val state: String, val positionMs: Long, val durationMs: Long)
 

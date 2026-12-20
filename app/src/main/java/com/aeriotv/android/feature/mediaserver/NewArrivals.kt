@@ -13,6 +13,7 @@ import com.aeriotv.android.core.media.MediaServerRepository
 import com.aeriotv.android.core.media.RecentArrivals
 import com.aeriotv.android.core.media.ServerKeys
 import com.aeriotv.android.core.media.server.ServerLibraryType
+import com.aeriotv.android.core.media.server.ServerRef
 import com.aeriotv.android.feature.movies.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,17 +33,22 @@ class NewArrivalsViewModel @Inject constructor(
 
     fun load(movies: Boolean) {
         viewModelScope.launch {
-            val session = repository.session()
-            if (session == null) {
+            val sessions = repository.sessions()
+            if (sessions.isEmpty()) {
                 _rows.update { emptyMap() }
                 return@launch
             }
-            val wanted = session.libraryKeys
             val type = if (movies) ServerLibraryType.MOVIE else ServerLibraryType.SHOW
-            // A server that does not answer leaves the row as it was.
-            val libraries = session.libraries() ?: return@launch
-            val added = libraries.filter { it.type == type && (wanted == null || it.key in wanted) }
-                .flatMap { session.recentlyAdded(it.key, movies).orEmpty() }
+            var answered = false
+            val added = sessions.flatMap { session ->
+                val wanted = session.libraryKeys
+                val libraries = session.libraries() ?: return@flatMap emptyList()
+                answered = true
+                libraries.filter { it.type == type && (wanted == null || it.key in wanted) }
+                    .flatMap { session.recentlyAdded(it.key, movies).orEmpty() }
+            }
+            // No server answered: the row stays as it was.
+            if (!answered) return@launch
             val kind = if (movies) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
             val cards = RecentArrivals.of(added, System.currentTimeMillis() / 1000, MAX).mapNotNull { arrival ->
                 // The playlist's copy where the server's title is matched to one.
@@ -55,14 +61,15 @@ class NewArrivalsViewModel @Inject constructor(
                     title = item.showTitle ?: item.title,
                     year = item.year.takeIf { movies },
                     rating = null,
-                    posterUrl = (if (movies) item.thumb else item.showThumb)?.let(ServerKeys::poster),
+                    posterUrl = (if (movies) item.thumb else item.showThumb)?.let { ServerKeys.poster(ServerRef.tagOf(arrival.ratingKey), it) },
                     category = null,
                     movieUuid = itemKey.takeIf { movies },
                     seriesId = if (movies) null else itemKey.toIntOrNull(),
                     note = arrival.label,
                 )
             }
-            _rows.update { it + (movies to cards) }
+            // A title new on two servers, or linked to one playlist title, is one card.
+            _rows.update { it + (movies to cards.distinctBy { c -> c.key }) }
         }
     }
 

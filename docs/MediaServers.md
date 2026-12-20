@@ -52,7 +52,9 @@ server. A server type supplies:
    `route` and `serverHasPass` what reaching it costs. Where the server has no such idea, return the
    neutral answer (for example `serverHasPass = true` when away-from-home play is always allowed),
    never a guess.
-4. **Sign-in and storage**: how the person signs in, and its part of `MediaServerStore`.
+4. **Sign-in and storage**: how the person signs in, its part of `MediaServerStore`, and a
+   `MediaServerProvider` (like `PlexProvider`) giving its `ServerSetup` and a session. Its
+   `ServerKind` holds the name people see and the tag prefix of its server ids.
 5. **Copy**: the server's name in labels and badges (section 7).
 
 Vocabulary the contract inherited from Plex, which another type translates inside its session:
@@ -64,68 +66,90 @@ Vocabulary the contract inherited from Plex, which another type translates insid
 - `partKey` is a path the session appends to its own base address in `playbackUrl`.
 - Durations and positions are milliseconds. Emby and Jellyfin use ticks (10,000 per millisecond).
 
-The player reaches the server through the video id (`ServerKeys.videoId`, `plex://`): see
-`feature/player/ServerQuality.kt`, `SkipIntro.kt`, `WatchProgressViewModel.kt` and
-`PlayLabels.isServer`. All of them call `repository.session()`.
+The player reaches the server through the video id (`ServerKeys.videoId`, `plex://` or `ms://`):
+see `feature/player/ServerQuality.kt`, `SkipIntro.kt`, `WatchProgressViewModel.kt` and
+`PlayLabels.isServer`. Each asks `repository.sessionFor(key)` for the server the title is on.
 
 The `plex/` package is the reference for the layout. Use the add-media-server skill
 (`.claude/skills/add-media-server/SKILL.md`) for the full checklist.
 
 ## 3. Ids and keys
 
-`ServerItem.ratingKey` is the server's own id. The rest of the app refers to server titles through
-`ServerKeys`:
+`ServerItem.ratingKey` is the server's own id. Everything outside a session uses a **global key**
+(`ServerRef`): a Plex title keeps its rating key exactly as before, and any other server's title is
+`<tag>:<ratingKey>`, the tag being that session's `serverId` (for example `emby-<id>`, never holding
+a colon). `TaggedSession` wraps every session the repository hands out, so callers pass and get
+global keys and the server only sees its own. Thumbs and part keys stay the server's own; a stored
+poster reference carries the tag beside the thumb.
+
+The rest of the app refers to server titles through `ServerKeys`:
 
 | Form | Meaning |
 |---|---|
-| `plex:<ratingKey>` | A movie id for a title only the server has |
-| negative Int `-<ratingKey>` | A series id for a show only the server has (series ids are Ints) |
-| `plex://<ratingKey>` | The player's video id, so progress goes to the server |
-| `plex-thumb:<thumb>` | A stored poster reference; the interceptor turns it into the server's scaled image |
+| `plex:<ratingKey>` | A movie id for a Plex title only the servers have |
+| `ms:<tag>:<ratingKey>` | The same for another server's title |
+| negative Int `-<ratingKey>` | A series id for a Plex show only the servers have (series ids are Ints) |
+| negative Int below `-ServerAliases.BASE` | Another server's show: an id from `media_server_alias`, never reused |
+| `plex://<ratingKey>` / `ms://<tag>:<ratingKey>` | The player's video id, so progress goes to the server |
+| `plex-thumb:<thumb>` / `ms-thumb:<tag>:<thumb>` | A stored poster reference; the interceptor turns it into that server's scaled image |
 | `m:<id>` / `s:<id>` | Watchlist and hidden-title keys; `ServerKeys.isServerMark` tells whether one names a server-only title |
 
 Rules:
 
 - Stored keys are forever. Existing rows, Continue Watching entries and marks use the forms above,
-  so any new form must still read every old one.
-- `ServerKeys.isServerMark` must recognize every server key form. A form it misses lets that
-  server's titles leak into sync past `SyncableMarks`.
+  so any new form must still read every old one. Plex keeps its forms unchanged.
+- `ServerKeys.isServerMark` must recognize every server key form, by form alone (no lookup). A form
+  it misses lets that server's titles leak into sync past `SyncableMarks`.
 - Never put a server address or token in a stored key or image reference.
-- A title can be on several servers and in the playlist at once. Never assume one copy.
+- A title can be on several servers and in the playlist at once. Never assume one copy:
+  `MediaServerLibrary.ratingKeysFor`, `resolveCopies` and `Copies.serverRatingKeys` give one copy
+  per server, in `ServerRef.order` (by server name, so play buttons are alphabetical). A server
+  holding a title twice (two libraries) still counts once, as Plex always did.
+- Aliases (`ServerAliases`) are loaded only when a server other than Plex is set up, and only
+  another server's shows get one, so Plex alone costs no extra query.
+
+### Several servers
+
+- `MediaServerRepository.sessions()` gives every reachable server; `sessionFor(key)` the server a
+  global key belongs to; `sessionForTag(tag)` one server. `setups` lists what is set up.
+- `media_server_item.server` holds each title's tag. With one server set up a refresh clears the
+  whole table as it always did; with several, each answering server replaces only its rows, one
+  that does not answer keeps its rows, rows of a server no longer set up go, and signing out of
+  one leaves the others'.
+- `media_server_link` has one row per server copy of a playlist title.
+- Titles only servers have are one row per TMDB id; the copy first in `ServerRef.order` names it.
+- `MediaServerWatch` reports to every copy of what is playing. Copies on other servers are only
+  looked for when more than one server is set up; a copy of another length is told only whether it
+  was watched. Held reports stay while their server is set up and are dropped once it is not
+  (nothing set up at all keeps them: sign-out clears them itself).
+- `ServerStartedShows` and new arrivals read every server; a playlist show on two servers is one
+  Continue Watching entry (the one watched last).
 
 ### Known single-server assumptions
 
-The code was written for one Plex server. These places assume it, and are the ones to change when
-more than one server can be signed in (do not add new ones):
+These remain from when there was one Plex server; they are the ones to change when the screens
+and sign-in for another server are added (do not add new ones):
 
-- `MediaServerRepository.session()` returns one session, built from `store.plex`.
-- `MediaServerStore` keeps one `PlexSetup` under `plex_*` keys.
-- `media_server_item` and `media_server_link` are keyed by `ratingKey` with no server id.
-- `ServerKeys` forms carry no server id, and the series id is `-ratingKey`, so two servers' numeric
-  ids would collide.
+- `MediaServerStore` keeps one `PlexSetup` under `plex_*` keys, and only `PlexProvider` exists.
+  Another server type adds a `MediaServerProvider` (see section 2).
 - `MediaServerRepository` takes `PlexTransport`, and `client(): PlexClient` is used directly by
   `PlexWatchlist`, `MediaServerShare`, `PlexAccountSync` and `MediaServerViewModel`.
-- `MediaServerImageInterceptor` caches one session.
-- `MediaServerLibrary` follows one server; its `clear()` and the single `SERVER_GENERATION` remove
-  every server's rows.
-- `MediaServerWatch` takes the server id from `store.plex` when sending, and its `flush()` drops
-  held reports whose server is not the current one.
-- The player hooks (section 2) use one session and the `plex://` video id.
+- The Plex settings screen and the library browser use the Plex session (`sessionForTag` with
+  `ServerRef.PLEX_TAG`).
 - The request server signs in with the Plex token (top of this file); `SeerrFinder.candidates`
   only knows Plex addresses (and reads `plex.direct` names).
 - Settings used for every server are stored under Plex names: `plex_playlist_watch`,
   `plex_per_profile`, `plex_pending_reports`. Keep the names; they are stored keys.
-- About twenty places read `store.plex` directly (library, watch, share, Drive, settings, setup
-  step, Plex watchlist). Search for `store.plex` to list them.
-- Tests mock the concrete `MediaServerRepository` to return a `FakeSession`
-  (`MediaServerLibraryTest`).
+- Places that still read `store.plex` directly (share, Drive, settings, setup step, Plex
+  watchlist). Search for `store.plex` to list them.
 - Plex-only features with no Emby equivalent: the plex.tv watchlist (`PlexWatchlist`,
   `WatchlistViewModel`, `MediaTabContent`), the first-run step (`ServerSetupStep*`) and the sign-in
   prompt (`PlexSignInPrompt`).
-- Text that names Plex: `PlayLabels`, `SourceBadge`, `RequestCopy`, `feature/detail/DetailModel`
-  (`SERVER`, "Get on ..."), `ServerSetupStep`, `MediaServerSettingsScreen`,
-  `ServerLibraryViewModels`, `PlexSignInPrompt`, `TvMediaTab`, and Plex rows in `SettingsScreen`
-  and `SyncSettingsScreen`. Search for `"Plex` and `Plex"` before assuming a list is complete.
+- Text that names Plex: `SourceBadge`, `RequestCopy`, `feature/detail/DetailModel` (`SERVER`, "Get
+  on ..."), `ServerSetupStep`, `MediaServerSettingsScreen`, `ServerLibraryViewModels`
+  (unreachable message), `PlexSignInPrompt`, and Plex rows in `SettingsScreen` and
+  `SyncSettingsScreen`. Play labels name the title's own server (`PlayLabels.nameOf`). Search for
+  `"Plex` and `Plex"` before assuming a list is complete.
 - Routes are `media/plex/...` (`ServerRoutes`, `Navigation.kt`). `BadgeKind.of` colors a badge by
   whether its text contains "Plex".
 

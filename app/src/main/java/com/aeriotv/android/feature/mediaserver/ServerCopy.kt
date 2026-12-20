@@ -30,7 +30,7 @@ class ServerCopyViewModel @Inject constructor(
         library.resolveCopy(kind, itemKey, tmdbId)
 
     suspend fun nextEpisode(showKey: String): Pair<ServerItem, Boolean>? =
-        repository.session()?.episodes(showKey)?.let(ServerNextEpisode::pick)
+        repository.sessionFor(showKey)?.episodes(showKey)?.let(ServerNextEpisode::pick)
 }
 
 /** The episode the server's Play button starts for a show, and whether it is part way through it. */

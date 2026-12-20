@@ -58,7 +58,7 @@ class MediaServerBenchmarkTest {
         val store = mockk<MediaServerStore> { every { plex } returns setup }
         val repository = mockk<MediaServerRepository> {
             every { this@mockk.store } returns store
-            coEvery { session(any()) } returns session
+            MediaTesting.stubSessions(this, setup) { session }
         }
         val catalog = mockk<VodCatalogStore>(relaxed = true)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)

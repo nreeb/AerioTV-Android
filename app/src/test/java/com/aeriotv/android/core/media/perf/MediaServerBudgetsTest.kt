@@ -46,7 +46,7 @@ class MediaServerBudgetsTest {
     private val store = mockk<MediaServerStore> { every { plex } returns setup }
     private val repository = mockk<MediaServerRepository> {
         every { store } returns this@MediaServerBudgetsTest.store
-        coEvery { session(any()) } answers { sessionCalls++; session }
+        MediaTesting.stubSessions(this, this@MediaServerBudgetsTest.store.plex, onCall = { sessionCalls++ }) { session }
     }
     private val dao = FakeMediaServerDao()
     private val db = mockk<AerioDatabase>()

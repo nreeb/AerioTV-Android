@@ -61,7 +61,7 @@ internal fun rememberMovieDetailParts(
             detail = if (resuming) DetailCopy.timeLeft(positionMs, durationMs) else null,
             progress = if (resuming) DetailCopy.progress(positionMs, durationMs) else null,
         ) { onPlay(false) },
-        serverKey?.let { key -> DetailPlay(PlayLabels.server(resuming = false)) { open(ServerRoutes.play(key)) } },
+        serverKey?.let { key -> DetailPlay(PlayLabels.server(resuming = false, PlayLabels.nameOf(key))) { open(ServerRoutes.play(key)) } },
     )
     return TitleDetailParts(
         badges = listOfNotNull(DetailCopy.sourceBadge(onServer = serverKey != null, inPlaylist = true), request.badge),
@@ -118,7 +118,7 @@ internal fun rememberSeriesDetailParts(
     val plays = listOfNotNull(
         nextLabel?.let { DetailPlay(PlayLabels.playlist(it)) { onPlayNext(false) } },
         serverNext?.let { (episode, started) ->
-            DetailPlay(PlayLabels.serverEpisode(started, episode.season, episode.episode)) { open(ServerRoutes.play(episode.ratingKey)) }
+            DetailPlay(PlayLabels.serverEpisode(started, episode.season, episode.episode, PlayLabels.nameOf(episode.ratingKey))) { open(ServerRoutes.play(episode.ratingKey)) }
         },
     )
     val episodes = serverKey?.let { key -> DetailAction(PlayLabels.SERVER_EPISODES, DetailIcon.EPISODES) { open(ServerRoutes.item(key)) } }

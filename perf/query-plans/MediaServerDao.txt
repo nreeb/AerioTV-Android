@@ -1,21 +1,27 @@
 # EXPLAIN QUERY PLAN for each query, written by QueryPlanTest (-PbenchRecord). Do not edit by hand.
 
 ## MediaServerDao.items
-  SCAN media_server_item
+  SEARCH media_server_item USING INDEX index_media_server_item_kind_tmdbId (kind=?)
 
 ## MediaServerDao.item
   SEARCH media_server_item USING INDEX sqlite_autoindex_media_server_item_1 (ratingKey=?)
 
-## MediaServerDao.clearItems
+## MediaServerDao.clearItems#1
 
-## MediaServerDao.linkedRatingKey
-  SEARCH media_server_link USING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=? AND itemKey=?)
+## MediaServerDao.clearItems#2
+  SCAN media_server_item
+
+## MediaServerDao.clearItemsExcept
+  SCAN media_server_item
+
+## MediaServerDao.linkedRatingKeys
+  SEARCH media_server_link USING COVERING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=? AND itemKey=?)
 
 ## MediaServerDao.linkedItemKeys
   SEARCH media_server_link USING COVERING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=?)
 
 ## MediaServerDao.links
-  SEARCH media_server_link USING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=?)
+  SEARCH media_server_link USING COVERING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=?)
 
 ## MediaServerDao.deleteLinks
   SEARCH media_server_link USING INDEX sqlite_autoindex_media_server_link_1 (playlistKey=? AND kind=?)
@@ -46,21 +52,27 @@
 ## MediaServerDao.serverTmdbId
   SEARCH media_server_item USING INDEX sqlite_autoindex_media_server_item_1 (ratingKey=?)
 
-## MediaServerDao.serverRatingKeyByTmdb
-  SCAN media_server_item
+## MediaServerDao.serverRatingKeysByTmdb
+  SEARCH media_server_item USING INDEX index_media_server_item_kind_tmdbId (kind=? AND tmdbId=?)
+
+## MediaServerDao.aliases
+  SEARCH media_server_alias USING COVERING INDEX index_media_server_alias_ratingKey (ratingKey=?)
+
+## MediaServerDao.allAliases
+  SCAN media_server_alias
 
 ## MediaServerDao.observeStarted
-  SCAN i
+  SEARCH i USING INDEX index_media_server_item_kind_tmdbId (kind=?)
   CORRELATED SCALAR SUBQUERY 1
-  SCAN l
+  SEARCH l USING INDEX index_media_server_link_kind_ratingKey (kind=? AND ratingKey=?)
   USE TEMP B-TREE FOR ORDER BY
 
 ## MediaServerDao.serverViewedAt
-  SCAN media_server_item
+  SEARCH media_server_item USING INDEX index_media_server_item_kind_tmdbId (kind=? AND tmdbId=?)
   USE TEMP B-TREE FOR ORDER BY
 
 ## MediaServerDao.observeItemCount
-  SCAN media_server_item
+  SEARCH media_server_item USING COVERING INDEX index_media_server_item_kind_tmdbId (kind=?)
 
 ## MediaServerDao.linkedItemKey
-  SCAN media_server_link
+  SEARCH media_server_link USING INDEX index_media_server_link_kind_ratingKey (kind=? AND ratingKey=?)

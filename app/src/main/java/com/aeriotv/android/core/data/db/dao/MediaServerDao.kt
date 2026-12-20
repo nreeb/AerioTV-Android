@@ -30,11 +30,20 @@ interface MediaServerDao {
     @Query("DELETE FROM media_server_item")
     suspend fun clearItems()
 
+    /** One server's titles go; another server's stay. */
+    @Query("DELETE FROM media_server_item WHERE server = :server")
+    suspend fun clearItems(server: String)
+
+    /** Titles of every server not in [servers]: one signed out while the app was closed. */
+    @Query("DELETE FROM media_server_item WHERE server NOT IN (:servers)")
+    suspend fun clearItemsExcept(servers: List<String>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLinks(rows: List<MediaServerLinkEntity>)
 
+    /** Every server copy of a playlist title, one per server. */
     @Query("SELECT ratingKey FROM media_server_link WHERE playlistKey = :playlistKey AND kind = :kind AND itemKey = :itemKey")
-    suspend fun linkedRatingKey(playlistKey: String, kind: String, itemKey: String): String?
+    suspend fun linkedRatingKeys(playlistKey: String, kind: String, itemKey: String): List<String>
 
     @Query("SELECT itemKey FROM media_server_link WHERE playlistKey = :playlistKey AND kind = :kind")
     suspend fun linkedItemKeys(playlistKey: String, kind: String): List<String>
@@ -97,8 +106,18 @@ interface MediaServerDao {
     @Query("SELECT tmdbId FROM media_server_item WHERE ratingKey = :ratingKey LIMIT 1")
     suspend fun serverTmdbId(ratingKey: String): String?
 
-    @Query("SELECT ratingKey FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId LIMIT 1")
-    suspend fun serverRatingKeyByTmdb(kind: String, tmdbId: String): String?
+    /** Every server's copy of a TMDB title. */
+    @Query("SELECT ratingKey FROM media_server_item WHERE kind = :kind AND tmdbId = :tmdbId")
+    suspend fun serverRatingKeysByTmdb(kind: String, tmdbId: String): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAliases(rows: List<com.aeriotv.android.core.data.db.entity.MediaServerAliasEntity>)
+
+    @Query("SELECT * FROM media_server_alias WHERE ratingKey IN (:keys)")
+    suspend fun aliases(keys: List<String>): List<com.aeriotv.android.core.data.db.entity.MediaServerAliasEntity>
+
+    @Query("SELECT * FROM media_server_alias")
+    suspend fun allAliases(): List<com.aeriotv.android.core.data.db.entity.MediaServerAliasEntity>
 
     /**
      * Movies the server has partly watched, newest first, each with the playlist title it matches

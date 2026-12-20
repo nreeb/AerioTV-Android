@@ -258,7 +258,7 @@ class ServerComposablesTest {
         val row = DiscoverRow("Trending Movies", listOf(seerrTitle(1, status = SeerrStatus.UNKNOWN)))
         val marks = mockk<PlaylistMarksViewModel> {
             every { revision } returns MutableStateFlow(0)
-            coEvery { copies(any()) } returns mapOf(1 to MediaServerLibrary.Copies("uuid", null))
+            coEvery { copies(any()) } returns mapOf(1 to MediaServerLibrary.Copies("uuid", emptyList()))
         }
         var marked: List<DiscoverRow> = emptyList()
         var empty: List<DiscoverRow> = listOf(row)

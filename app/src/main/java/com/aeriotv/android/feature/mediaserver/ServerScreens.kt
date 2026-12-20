@@ -201,13 +201,13 @@ fun ServerDetailScreen(
         val plays = listOfNotNull(
             if (movie) {
                 DetailPlay(
-                    label = PlayLabels.server(resuming),
+                    label = PlayLabels.server(resuming, PlayLabels.nameOf(item.ratingKey)),
                     detail = if (resuming) DetailCopy.timeLeft(item.viewOffsetMs, item.durationMs) else null,
                     progress = if (resuming) DetailCopy.progress(item.viewOffsetMs, item.durationMs) else null,
                 ) { onPlay(item) }
             } else null,
             episode?.let { (ep, started) ->
-                DetailPlay(PlayLabels.serverEpisode(started, ep.season, ep.episode)) { lastPlayed = ep.ratingKey; onPlay(ep) }
+                DetailPlay(PlayLabels.serverEpisode(started, ep.season, ep.episode, PlayLabels.nameOf(ep.ratingKey))) { lastPlayed = ep.ratingKey; onPlay(ep) }
             },
             state.playlistRoute?.let { route -> DetailPlay(PlayLabels.playlist("Play")) { onOpenPlaylist(route) } },
         )

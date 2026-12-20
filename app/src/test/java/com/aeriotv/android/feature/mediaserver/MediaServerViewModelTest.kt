@@ -1,5 +1,7 @@
 package com.aeriotv.android.feature.mediaserver
 
+import com.aeriotv.android.core.media.testing.MediaTesting
+
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.MediaServerRepository
 import com.aeriotv.android.core.media.MediaServerStore
@@ -88,7 +90,7 @@ class MediaServerViewModelTest {
         every { session.route } returns route
         every { session.serverHasPass } returns pass
         coEvery { session.libraries() } returns libs
-        coEvery { repository.session(any()) } returns session
+        MediaTesting.stubSessions(repository) { session }
     }
 
     private fun signedIn(server: PlexServer? = this.server, keys: Set<String>? = null) {
@@ -258,14 +260,14 @@ class MediaServerViewModelTest {
 
     @Test
     fun `refresh without a reachable server says so and drops the route`() = runTest(main.dispatcher) {
-        coEvery { repository.session(any()) } returns null
+        MediaTesting.stubSessions(repository) { null }
         val vm = viewModel()
         vm.refresh()
         advanceUntilIdle()
         assertEquals("The server cannot be reached right now.", vm.ui.value.error)
         assertNull(vm.ui.value.route)
         assertFalse(vm.ui.value.busy)
-        coVerify { repository.session(reconnect = true) }
+        coVerify { repository.sessionForTag("plex", reconnect = true) }
     }
 
     @Test

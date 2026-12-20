@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aeriotv.android.core.media.MediaServerRepository
 import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerRef
 import com.aeriotv.android.core.media.server.ServerItemType
 import com.aeriotv.android.core.media.server.ServerLibrary
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,7 +60,8 @@ class ServerBrowseViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _state.value = ServerBrowseState()
-            val current = repository.session() ?: return@launch fail(UNREACHABLE)
+            // The library browser opens from the Plex settings; another server passes its own tag.
+            val current = repository.sessionForTag(ServerRef.PLEX_TAG) ?: return@launch fail(UNREACHABLE)
             session = current
             val all = current.libraries() ?: return@launch fail(UNREACHABLE)
             val chosen = current.libraryKeys
@@ -126,7 +128,7 @@ class ServerDetailViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val session = repository.session()
+            val session = repository.sessionFor(ratingKey)
             val item = session?.item(ratingKey)
             if (session == null || item == null) {
                 _state.value = ServerDetailState(loading = false, error = UNREACHABLE)
@@ -145,7 +147,7 @@ class ServerDetailViewModel @Inject constructor(
                     if (movie) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES,
                     ratingKey, item.tmdbId, item.title, item.year,
                 )
-                val route = PlaylistMarks.playlistRoute(movie, MediaServerLibrary.Copies(copy, null))
+                val route = PlaylistMarks.playlistRoute(movie, MediaServerLibrary.Copies(copy, emptyList()))
                 _state.value = _state.value.copy(playlistRoute = route)
             }
         }
@@ -176,7 +178,7 @@ class ServerPlayViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val session = repository.session()
+            val session = repository.sessionFor(ratingKey)
             val item = session?.item(ratingKey)
             val part = item?.partKey
             _state.value = if (session != null && item != null && part != null) {
@@ -199,10 +201,18 @@ class ServerPlayViewModel @Inject constructor(
                     url = original,
                     headers = session.playbackHeaders(),
                     title = item.title,
-                    videoId = watch.opening(ratingKey, if (fromStart) 0L else item.viewOffsetMs, item.durationMs),
+                    videoId = watch.opening(
+                        ratingKey, if (fromStart) 0L else item.viewOffsetMs, item.durationMs,
+                        // An episode is found on the other servers by its show, season and number.
+                        item.showKey?.let { show ->
+                            val s = item.season ?: return@let null
+                            val e = item.episode ?: return@let null
+                            com.aeriotv.android.core.media.MediaServerWatch.EpisodeOf(show, s, e)
+                        },
+                    ),
                 )
             } else {
-                ServerPlayState(error = if (item == null) UNREACHABLE else "Plex has no file to play for this title.")
+                ServerPlayState(error = if (item == null) UNREACHABLE else "${session?.label} has no file to play for this title.")
             }
         }
     }

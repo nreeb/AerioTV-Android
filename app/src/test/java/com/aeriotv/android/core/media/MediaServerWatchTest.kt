@@ -48,14 +48,17 @@ class MediaServerWatchTest {
     }
     private val repository = mockk<MediaServerRepository> {
         every { store } returns this@MediaServerWatchTest.store
-        coEvery { session(any()) } answers { sessionCalls++; session }
+        MediaTesting.stubSessions(this, this@MediaServerWatchTest.store.plex, onCall = { sessionCalls++ }) { session }
     }
     private var connected = true
     private val links = HashMap<Pair<String, String>, String>()
     private val library = mockk<MediaServerLibrary> {
         every { connected } answers { this@MediaServerWatchTest.connected }
+        every { serverCount } returns 1
         coEvery { ratingKeyFor(any(), any()) } answers { links[firstArg<String>() to secondArg<String>()] }
         coEvery { resolveCopy(any(), any(), any()) } answers { links[firstArg<String>() to secondArg<String>()] }
+        coEvery { ratingKeysFor(any(), any()) } answers { listOfNotNull(links[firstArg<String>() to secondArg<String>()]) }
+        coEvery { resolveCopies(any(), any(), any()) } answers { listOfNotNull(links[firstArg<String>() to secondArg<String>()]) }
     }
     private val rows = HashMap<String, MediaServerItemEntity>()
     private val dao = mockk<MediaServerDao> {
@@ -258,10 +261,10 @@ class MediaServerWatchTest {
         w.progress("uuid-x", 60_000, 6_000_000, null, 0, 0); advanceUntilIdle()
         clock.advance(20_000)
         w.progress("uuid-x", 70_000, 6_000_000, null, 0, 0); advanceUntilIdle()
-        coVerify(exactly = 1) { library.ratingKeyFor("m", "uuid-x") }
+        coVerify(exactly = 1) { library.ratingKeysFor("m", "uuid-x") }
         assertNull("opening it again looks again", w.resume("uuid-x", null))
         w.progress("uuid-x", 80_000, 6_000_000, null, 0, 0); advanceUntilIdle()
-        coVerify(exactly = 3) { library.ratingKeyFor("m", "uuid-x") }
+        coVerify(exactly = 3) { library.ratingKeysFor("m", "uuid-x") }
     }
 
     @Test fun playlistReportingOffSendsNothing() = runTest {

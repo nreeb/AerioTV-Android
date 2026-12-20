@@ -99,7 +99,8 @@ class MediaServerViewModel @Inject constructor(
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             _ui.update { it.copy(busy = true, error = null) }
-            val session = repository.session(reconnect = true)
+            // This is the Plex settings screen: its own server, not every one set up.
+            val session = repository.sessionForTag(com.aeriotv.android.core.media.server.ServerRef.PLEX_TAG, reconnect = true)
             if (session == null) {
                 _ui.update { it.copy(busy = false, route = null, error = UNREACHABLE) }
                 return@launch

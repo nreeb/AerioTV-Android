@@ -6,7 +6,13 @@ package com.aeriotv.android.core.media.server
  * Reading calls return null when the server did not answer.
  */
 interface MediaServerSession {
+    /**
+     * The server's own id. A server kind other than Plex starts it with its tag prefix (for example
+     * "emby-") and never puts a colon in it: it is also the tag in [ServerRef] keys.
+     */
     val serverId: String
+
+    val kind: ServerKind
 
     /** The libraries the person chose, or null for all of them. */
     val libraryKeys: Set<String>?

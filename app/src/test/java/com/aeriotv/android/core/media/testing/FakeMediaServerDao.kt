@@ -74,16 +74,33 @@ class FakeMediaServerDao : MediaServerDao {
     override suspend fun item(ratingKey: String) = q("item").let { items[ratingKey] }
     override suspend fun clearItems() { log += "clearItems"; items.clear() }
 
+    /** Logged as "clearItems" too: with one server it is the same step a refresh always took. */
+    override suspend fun clearItems(server: String) { log += "clearItems"; items.values.removeAll { it.server == server } }
+    override suspend fun clearItemsExcept(servers: List<String>) { log += "clearItemsExcept"; items.values.removeAll { it.server !in servers } }
+
+    val aliases = ArrayList<com.aeriotv.android.core.data.db.entity.MediaServerAliasEntity>()
+
+    override suspend fun insertAliases(rows: List<com.aeriotv.android.core.data.db.entity.MediaServerAliasEntity>) {
+        log += "insertAliases(${rows.size})"
+        rows.forEach { row ->
+            if (aliases.none { it.ratingKey == row.ratingKey }) aliases += row.copy(id = aliases.size + 1L)
+        }
+    }
+
+    override suspend fun aliases(keys: List<String>) = q("aliases").let { aliases.filter { it.ratingKey in keys } }
+
+    override suspend fun allAliases() = q("allAliases").let { aliases.toList() }
+
     override suspend fun insertLinks(rows: List<MediaServerLinkEntity>) {
         log += "insertLinks(${rows.size})"
         // Replace on the primary key, in one pass, like the real table (linear, so timing measures the app).
-        val incoming = rows.associateBy { Triple(it.playlistKey, it.kind, it.itemKey) }
-        links.removeAll { Triple(it.playlistKey, it.kind, it.itemKey) in incoming }
+        val incoming = rows.associateBy { listOf(it.playlistKey, it.kind, it.itemKey, it.ratingKey) }
+        links.removeAll { listOf(it.playlistKey, it.kind, it.itemKey, it.ratingKey) in incoming }
         links += incoming.values
     }
 
-    override suspend fun linkedRatingKey(playlistKey: String, kind: String, itemKey: String) =
-        q("linkedRatingKey").let { links.firstOrNull { it.playlistKey == playlistKey && it.kind == kind && it.itemKey == itemKey }?.ratingKey }
+    override suspend fun linkedRatingKeys(playlistKey: String, kind: String, itemKey: String) =
+        q("linkedRatingKeys").let { links.filter { it.playlistKey == playlistKey && it.kind == kind && it.itemKey == itemKey }.map { it.ratingKey } }
 
     override suspend fun linkedItemKeys(playlistKey: String, kind: String) =
         q("linkedItemKeys").let { links.filter { it.playlistKey == playlistKey && it.kind == kind }.map { it.itemKey } }
@@ -149,8 +166,8 @@ class FakeMediaServerDao : MediaServerDao {
 
     override suspend fun serverTmdbId(ratingKey: String) = q("serverTmdbId").let { items[ratingKey]?.tmdbId }
 
-    override suspend fun serverRatingKeyByTmdb(kind: String, tmdbId: String) =
-        q("serverRatingKeyByTmdb").let { items.values.firstOrNull { it.kind == kind && it.tmdbId == tmdbId }?.ratingKey }
+    override suspend fun serverRatingKeysByTmdb(kind: String, tmdbId: String) =
+        q("serverRatingKeysByTmdb").let { items.values.filter { it.kind == kind && it.tmdbId == tmdbId }.map { it.ratingKey } }
 
     override fun observeStarted(kind: String, limit: Int): Flow<List<MediaServerDao.ServerStartedRow>> = flowOf(emptyList())
 
