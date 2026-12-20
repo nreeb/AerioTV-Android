@@ -100,6 +100,10 @@ jobs:
         if: always()
         run: |
           adb reverse --remove-all >/dev/null 2>&1 || true
+          # The AVD keeps its data for the smoke test: hand it back with the system's own settings.
+          for s in hide_error_dialogs verifier_verify_adb_installs package_verifier_enable; do
+            timeout 20 adb shell settings delete global "$s" >/dev/null 2>&1 || true
+          done
           [ -f "$RUNNER_TEMP/fake-media.pid" ] && kill "$(cat "$RUNNER_TEMP/fake-media.pid")" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/fake-media.pid"
           bash .github/scripts/emulator-cleanup.sh
@@ -138,6 +142,10 @@ jobs:
         if: always()
         run: |
           adb reverse --remove-all >/dev/null 2>&1 || true
+          # The AVD keeps its data for the smoke test: hand it back with the system's own settings.
+          for s in hide_error_dialogs verifier_verify_adb_installs package_verifier_enable; do
+            timeout 20 adb shell settings delete global "$s" >/dev/null 2>&1 || true
+          done
           [ -f "$RUNNER_TEMP/fake-media.pid" ] && kill "$(cat "$RUNNER_TEMP/fake-media.pid")" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/fake-media.pid"
           bash .github/scripts/emulator-cleanup.sh
