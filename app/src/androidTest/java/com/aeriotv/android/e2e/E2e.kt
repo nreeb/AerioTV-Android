@@ -246,6 +246,11 @@ object E2e {
     }
 
     /** Every piece of text on screen, for failure messages. */
+    /** Whether the on-screen keyboard is up. */
+    fun keyboardShown(): Boolean =
+        device.executeShellCommand("dumpsys input_method").lineSequence()
+            .any { it.trim().startsWith("mInputShown=true") || it.contains("mIsInputViewShown=true") }
+
     fun onScreenText(): List<String> = runCatching {
         device.findObjects(By.pkg(PKG)).flatMap { o ->
             runCatching { listOfNotNull(o.text, o.contentDescription) }.getOrDefault(emptyList())

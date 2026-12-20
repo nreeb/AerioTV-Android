@@ -358,6 +358,13 @@ class MediaServerE2eTest {
         empty.text = query
         Thread.sleep(2_000)
         device.waitForIdle()
+        // Put the keyboard away: a swipe over it to scroll the results would glide-type words
+        // into the search ("Orbit by by by"). Back closes only the keyboard while it is up.
+        if (!isTv && E2e.keyboardShown()) {
+            device.pressBack()
+            Thread.sleep(1_000)
+            device.waitForIdle()
+        }
         snap("search-$query")
     }
 }
