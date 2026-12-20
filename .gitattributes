@@ -1,3 +1,6 @@
 # Shell scripts must keep LF endings, including on Windows checkouts.
 *.sh text eol=lf
 gradlew text eol=lf
+
+# Raw greyscale test frames (blackout fixtures): never touch their bytes.
+*.luma binary
