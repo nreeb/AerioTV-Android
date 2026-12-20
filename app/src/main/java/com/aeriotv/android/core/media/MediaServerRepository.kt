@@ -1,5 +1,9 @@
 package com.aeriotv.android.core.media
 
+import com.aeriotv.android.BuildConfig
+import com.aeriotv.android.core.media.emby.EmbyClient
+import com.aeriotv.android.core.media.emby.EmbyProvider
+import com.aeriotv.android.core.media.emby.EmbyTransport
 import com.aeriotv.android.core.media.plex.PlexClient
 import com.aeriotv.android.core.media.plex.PlexEndpoints
 import com.aeriotv.android.core.media.plex.PlexProvider
@@ -30,15 +34,20 @@ class MediaServerRepository internal constructor(
     val store: MediaServerStore,
     private val transport: PlexTransport,
     private val endpoints: PlexEndpoints,
-    others: List<MediaServerProvider>,
+    others: List<MediaServerProvider> = emptyList(),
 ) {
-    @Inject constructor(store: MediaServerStore, transport: PlexTransport, endpoints: PlexEndpoints) :
-        this(store, transport, endpoints, emptyList())
+    @Inject constructor(store: MediaServerStore, transport: PlexTransport, endpoints: PlexEndpoints, emby: EmbyTransport) :
+        this(store, transport, endpoints, listOf(EmbyProvider(store) { embyClient(store, emby) }))
 
     private val plex = PlexProvider(store) { client() }
 
     /** Every server kind, Plex first. */
     val providers: List<MediaServerProvider> = listOf(plex) + others
+
+    private companion object {
+        suspend fun embyClient(store: MediaServerStore, transport: EmbyTransport) =
+            EmbyClient(transport, store.clientId(), BuildConfig.VERSION_NAME)
+    }
 
     /** The Plex account's own calls (sign-in, server list, watchlist). */
     suspend fun client(): PlexClient = PlexClient(transport, endpoints, store.clientId())

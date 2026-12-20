@@ -5,7 +5,7 @@ How AerioTV talks to a person's own media servers. Read this before changing any
 
 Two kinds of server take part:
 
-- **Media server** (Plex today; Emby being added): the person's own library. Its movies and shows
+- **Media server** (Plex; Emby, client in place, screens to come): the person's own library. Its movies and shows
   appear in Movies and TV Shows beside the playlist's, play from the server, and keep their watch
   state on the server.
 - **Request server** (Seerr, also Overseerr and Jellyseerr): asks for a title the person does not
@@ -24,6 +24,7 @@ Paths below are under `app/src/main/java/com/aeriotv/android/` unless they start
 |---|---|
 | `core/media/server/` | The server-neutral contract: `MediaServerSession`, `ServerModels.kt` (`ServerItem`, `ServerLibrary`, `ServerPage`, `ServerRoute`, `ServerFix`), `QualitySteps` |
 | `core/media/plex/` | Plex only: `PlexTransport` (HTTP), `PlexClient` (calls), `PlexParser`, `PlexMediaSession` (the contract for Plex), `PlexAccess` (addresses, routes), `PlexPlayback` (error to fix), `PlexServerCodec` (stored server), watchlist parsing |
+| `core/media/emby/` | Emby only: `EmbyTransport` (HTTP), `EmbyClient` (calls, under `<address>/emby`), `EmbyParser`, `EmbyMediaSession` (the contract for Emby, play sessions), `EmbyPlayback` (error to fix, home or away), `EmbyProvider` (stored sign-in to session), `EmbyServerCodec`, `EmbyTag` |
 | `core/media/seerr/` | The request server: client, parser, store, address rules, `SeerrFinder` (finds it on the home network) |
 | `core/media/` | Shared machinery: `MediaServerRepository` (sign-in to session), `MediaServerStore` (encrypted setup per profile), `MediaServerLibrary` (puts server titles into the catalog), `MediaServerWatch` (reports progress), `ServerKeys` (ids), `MediaScope` (profiles), `MediaServerImageInterceptor` (posters) |
 | `core/media/state/` | Small pure rules: badges, Continue Watching, marks, pending reports |
@@ -142,6 +143,9 @@ and sign-in for another server are added (do not add new ones):
   `plex_per_profile`, `plex_pending_reports`. Keep the names; they are stored keys.
 - Places that still read `store.plex` directly (share, Drive, settings, setup step, Plex
   watchlist). Search for `store.plex` to list them.
+- Emby has no screen yet: no sign-in screen, library picker or settings row. The store
+  (`signInEmby`, `setEmbyLibraries`, `signOutEmby`) and the client's `serverInfo`, `publicUsers`
+  and `signIn` are what those screens will call.
 - Plex-only features with no Emby equivalent: the plex.tv watchlist (`PlexWatchlist`,
   `WatchlistViewModel`, `MediaTabContent`), the first-run step (`ServerSetupStep*`) and the sign-in
   prompt (`PlexSignInPrompt`).
@@ -212,10 +216,29 @@ without this feature). An app without the feature must ignore everything here an
 - Wording is the same in the Android, Apple and Roku apps. Say in the PR when a change needs a
   counterpart there.
 
+## 7a. Emby specifics
+
+- API root is `<address>/emby`. Every call sends `X-Emby-Authorization: MediaBrowser Client="AerioTV",
+  Device=..., DeviceId=<client id>, Version=...` (no token in it) and, once signed in,
+  `X-Emby-Token`. Never `api_key` in an address.
+- Sign-in is name and password (`/Users/AuthenticateByName`); only the returned token is kept.
+  Emby Connect (PIN) and UDP discovery are not built.
+- The tag is `emby-<server id>` (`EmbyTag.of`), so a server keeps its titles across address changes.
+  `EmbyProvider` checks `/System/Info/Public` answers with that id before giving a session.
+- Progress: the app reports Plex's way. `EmbyMediaSession.timeline` sends the first report of a
+  title to `/Sessions/Playing` with a new play session id, later ones to `/Sessions/Playing/Progress`,
+  and "stopped" to `/Sessions/Playing/Stopped` with the same id. A stop with no start (a held
+  report) opens a play session first.
+- Continue watching is Resume (episodes, newest first) then NextUp, without repeats. Recently added
+  is `/Items/Latest` with `GroupItems=false`.
+- Transcode is `/Videos/{id}/master.m3u8` (h264/aac, `VideoBitRate=` the step's kbps × 1000).
+  The intro is the chapter markers of type IntroStart and IntroEnd.
+- Unconfirmed against a real server: listed in `app/src/test/resources/media-server/emby/README.md`.
+
 ## 8. Security
 
 - Tokens and server addresses are encrypted at rest with `CredentialCipher`.
-- Tokens travel in headers (`playbackHeaders()`, `X-Plex-Token`), never in an address, a log or a
+- Tokens travel in headers (`playbackHeaders()`, `X-Plex-Token`, `X-Emby-Token`), never in an address, a log or a
   stored key. If a player or Cast receiver cannot send headers, say so in the PR and keep the token
   out of logs.
 - `core/debug/LogSanitizer.kt` masks known token headers and query names. A new token shape
@@ -240,11 +263,12 @@ media-server-mocks skill (`.claude/skills/media-server-mocks/SKILL.md`).
 Coverage floors per area are in `scripts/media-server-coverage.py`: 95% for clients, parsers and
 rules (including `core/media/server`), 95% for `core/media/share`, 90% for `core/media` itself, 85%
 for `feature/mediaserver`. Run it locally before a PR (commands below); a CI workflow may run it
-too. Floors are raised, never lowered to make a change pass. A new package (for example
-`core/media/emby`) is not counted until it is added to `AREAS` in that script.
+too. Floors are raised, never lowered to make a change pass. A new package is not
+counted until it is added to `AREAS` in that script (`core/media/emby` is, at 95% like the Plex clients).
 `core/sync/SyncableMarks.kt` is outside these areas; `SyncableMarksGuardTest` holds it instead.
 
-Performance is held to exact budgets (`MediaServerBudgetsTest`: requests per refresh, nothing
+Performance is held to exact budgets (`MediaServerBudgetsTest`, and `EmbyBudgetsTest` for Emby
+alone and beside Plex through the real Emby client: requests per refresh, nothing
 before sign-in, nothing rewritten when nothing changed), timing baselines
 (`MediaServerBenchmarkTest`) and the query-plan snapshots. See `docs/Performance.md`.
 

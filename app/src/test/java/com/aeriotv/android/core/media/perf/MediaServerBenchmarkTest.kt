@@ -1,5 +1,7 @@
 package com.aeriotv.android.core.media.perf
 
+import com.aeriotv.android.core.media.emby.EmbyParser
+import com.aeriotv.android.core.media.server.ServerRef
 import androidx.room.withTransaction
 import com.aeriotv.android.core.data.db.AerioDatabase
 import com.aeriotv.android.core.data.vod.VodCatalogStore
@@ -74,6 +76,21 @@ class MediaServerBenchmarkTest {
         }
     }
 
+    /** An Emby `/Items` page of [n] movies, shaped like `media-server/emby/movies-page-1.json`. */
+    private fun embyPage(n: Int): String = buildString {
+        append("{\"Items\":[")
+        for (i in 1..n) {
+            if (i > 1) append(',')
+            append("{\"Name\":\"Movie $i\",\"ServerId\":\"s\",\"Id\":\"$i\",\"Type\":\"Movie\",\"IsFolder\":false,")
+            append("\"RunTimeTicks\":${60_000_000_000L + i},\"ProductionYear\":${1990 + i % 30},")
+            append("\"ProviderIds\":{\"Tmdb\":\"$i\",\"Imdb\":\"tt$i\"},\"DateCreated\":\"2026-11-02T18:00:00.0000000Z\",")
+            append("\"ImageTags\":{\"Primary\":\"tag$i\"},")
+            append("\"UserData\":{\"PlaybackPositionTicks\":${if (i % 9 == 0) 12_000_000_000L else 0},\"PlayCount\":${i % 3},")
+            append("\"IsFavorite\":false,\"Played\":${i % 3 == 0},\"LastPlayedDate\":\"2026-12-18T20:30:00.0000000Z\"}}")
+        }
+        append("],\"TotalRecordCount\":$n}")
+    }
+
     private val roomKt = Class.forName("androidx.room.RoomDatabaseKt").kotlin
 
     @Before fun setUp() = mockkStatic("androidx.room.RoomDatabaseKt")
@@ -102,11 +119,27 @@ class MediaServerBenchmarkTest {
             }
         }
 
+        // Emby answers in JSON with ticks and ISO dates: a full library page read into ServerItems.
+        val embyPage5k = embyPage(5_000)
+        val embyPage20k = embyPage(20_000)
+        suite.case("emby.parse.5k") { EmbyParser.page(embyPage5k) }
+        suite.case("emby.parse.20k") { EmbyParser.page(embyPage20k) }
+
+        suite.case("emby.keys.100k") {
+            for (i in 1..100_000) {
+                val key = ServerRef.global("emby-8d3c2f6a", i.toString())
+                val id = ServerKeys.movieId(key)
+                ServerKeys.movieRatingKey(id)
+                ServerKeys.isServerMark("m:$id")
+            }
+        }
+
         suite.case("refresh.5k", block = refresh(5_000))
         suite.case("refresh.20k", block = refresh(20_000))
 
         suite.growth("match.5k", "match.20k", ratio = 4.0)
         suite.growth("refresh.5k", "refresh.20k", ratio = 4.0)
+        suite.growth("emby.parse.5k", "emby.parse.20k", ratio = 4.0)
         suite.verify()
     }
 }

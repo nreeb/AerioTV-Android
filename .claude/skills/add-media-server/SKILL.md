@@ -29,6 +29,16 @@ the client, so the client is written against real-shaped answers.
 | `<Type>Client.kt` | One function per call; token in a header; returns null when unanswered |
 | `<Type>MediaSession.kt` | Implements `MediaServerSession` |
 | `<Type>Playback.kt` | `fixFor(errorCode, httpStatus, alreadyTranscoding)`: when to transcode, what to tell the person |
+| `<Type>Provider.kt` | `MediaServerProvider`: stored sign-in to session, probing once and checking the server's id |
+
+`core/media/emby/` is the second worked example. Points it settled:
+- The tag is the kind's prefix plus the server's own id (`EmbyTag.of`), never the address.
+- A server that wants start/progress/stop under one session id keeps that id per title inside the
+  session, and a "stopped" with no start (a held report) opens one first (`EmbyMediaSession`).
+- Two lists the app treats as one (Emby's Resume and NextUp) are asked in parallel and joined
+  without repeats; null only when neither answered.
+- The provider goes into `MediaServerRepository`'s `@Inject` constructor; with no sign-in it asks
+  nothing (`EmbyProviderTest`).
 
 Translate inside the session (`docs/MediaServers.md` section 2): dates to Unix seconds, ticks to
 milliseconds, Plex's "playing"/"stopped" timeline states to the server's own start, progress and
@@ -76,11 +86,13 @@ type.
 - Test that an app without this type keeps the part untouched and makes no call.
 
 ## 9. Gates
-- Add `com/aeriotv/android/core/media/<type>` to the clients area in
-  `scripts/media-server-coverage.py`.
+- Add `com/aeriotv/android/core/media/<type>` to `AREAS` in `scripts/media-server-coverage.py`
+  (Emby has its own area).
+- Add `<Type>BudgetsTest` like `EmbyBudgetsTest`: the type alone, and beside Plex, through its real
+  client on a fake transport. Add its parser to `MediaServerBenchmarkTest` and record only the new
+  cases (recording keeps the better of old and new).
 - Run the media server tests and the coverage gate (`docs/MediaServers.md` section 9).
-- Add the new server to `MediaServerBudgetsTest` (one server of the new type, and two servers of
-  different types) and to `MediaServerBenchmarkTest`; follow the performance skill.
+- Follow the performance skill.
 - Run the media-server-reviewer agent on the diff and fix what it finds.
 - Update `docs/MediaServers.md`, `.claude/rules/media-server.md` and these skills where they no
   longer match.

@@ -14,7 +14,7 @@ fixtures in `app/src/test/resources/media-server/`.
 | Testing | Use |
 |---|---|
 | Parsing a server answer | A fixture file and the parser directly |
-| What a client sends (address, method, headers, body) and how it reads the answer | The client with a recording fake `<Type>Transport` that answers from fixtures (see `plex/RecordingPlexTransport` and `PlexClientCallsTest`) |
+| What a client sends (address, method, headers, body) and how it reads the answer | The client with a recording fake `<Type>Transport` that answers from fixtures (see `plex/RecordingPlexTransport` and `PlexClientCallsTest`, or `emby/RecordingEmbyTransport` with `routes(...)` and `EmbyClientCallsTest`) |
 | The real Ktor transport (timeouts, redirects, TLS, headers on the wire) | `LocalHttpServer` on loopback |
 | Library, watch, Continue Watching, screens' view models | `testing/FakeSession`, `testing/FakeMediaServerDao`, `testing/MediaTesting` |
 | Store, profiles, sync | `MediaTesting.store(...)`, `MediaTesting.activateProfile(...)`, in-memory DataStore, `resetGlobals()` in setup |
@@ -64,7 +64,7 @@ Sync (shared-cases files and `SyncableMarksGuardTest`):
 ## Run
 ```bash
 ./gradlew :app:testGithubDebugUnitTest --tests 'com.aeriotv.android.core.media.*'
-./gradlew :app:testGithubDebugUnitTest --tests '*EmbyClientTest*'
+./gradlew :app:testGithubDebugUnitTest --tests '*EmbyClientCallsTest*'
 ./gradlew -Pcoverage :app:testGithubDebugUnitTest :app:createGithubDebugUnitTestCoverageReport
 python3 scripts/media-server-coverage.py
 ```

@@ -1,5 +1,7 @@
 package com.aeriotv.android.core.di
 
+import com.aeriotv.android.core.media.emby.EmbyTransport
+import com.aeriotv.android.core.media.emby.KtorEmbyTransport
 import com.aeriotv.android.BuildConfig
 import com.aeriotv.android.core.media.plex.KtorPlexTransport
 import com.aeriotv.android.core.media.plex.PlexEndpoints
@@ -18,6 +20,10 @@ object MediaServerModule {
     @Provides
     @Singleton
     fun plexTransport(transport: KtorPlexTransport): PlexTransport = transport
+
+    @Provides
+    @Singleton
+    fun embyTransport(transport: KtorEmbyTransport): EmbyTransport = transport
 
     @Provides
     @Singleton
