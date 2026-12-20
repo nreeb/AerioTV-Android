@@ -12,6 +12,13 @@ class LogSanitizerEmbyTest {
             "GET http://h:8096/emby/Items?X-Emby-Token=s3cretvalue",
             """{"AccessToken":"s3cretvalue","ServerId":"x"}""",
             """{"Username":"alex","Pw":"s3cretvalue"}""",
+            // Emby Connect: the account token header and a server's access key.
+            "X-Connect-UserToken: s3cretvalue",
+            """[{"SystemId":"x","AccessKey":"s3cretvalue"}]""",
+            // The request server's Emby sign-in.
+            """{"username":"alex","password":"s3cretvalue"}""",
+            // An Emby Connect code being checked: with the device id it can be traded for a token.
+            "GET https://connect.emby.media/service/pin?deviceId=d1&pin=s3cretvalue",
         )
         for (line in lines) assertFalse(line, LogSanitizer.redact(line).contains("s3cretvalue"))
     }

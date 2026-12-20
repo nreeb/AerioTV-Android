@@ -5,13 +5,19 @@ How AerioTV talks to a person's own media servers. Read this before changing any
 
 Two kinds of server take part:
 
-- **Media server** (Plex; Emby, client in place, screens to come): the person's own library. Its movies and shows
+- **Media server** (Plex, Emby; one, the other or both): the person's own library. Its movies and shows
   appear in Movies and TV Shows beside the playlist's, play from the server, and keep their watch
   state on the server.
 - **Request server** (Seerr, also Overseerr and Jellyseerr): asks for a title the person does not
-  have. Today it signs in only with the Plex account token (`SeerrClient.signIn` posts to
-  `/auth/plex`; `SeerrRepository.connect` answers "Sign in to Plex first."), so it needs a Plex
-  sign-in. A household with Emby and no Plex needs Seerr's own Jellyfin/Emby or local sign-in.
+  have. With Plex signed in it signs in with the Plex account token (`SeerrClient.signIn`,
+  `/auth/plex`). With Emby and no Plex it signs in with the Emby account
+  (`SeerrRepository.connectWithEmby`, `/auth/jellyfin`), asking for the Emby password each time and
+  never keeping it; only a Seerr or Jellyseerr server set up for Emby accepts that (Overseerr has no
+  such sign-in), and a refusal reads `/settings/public` to say why. `SeerrSetup.serverKind` keeps
+  which way it signed in, and request wording names that server (`ServerNaming.requests`). An
+  Emby sign-in that ends is not renewed in the background, nor with Plex once Plex is added: the
+  Seerr section asks for the Emby password. Known gap: the shared `seerr` part carries no kind, so
+  another device with Plex that receives an Emby-connected request server tries Plex and is refused.
 
 Everything here costs nothing until someone signs in: no request, no query, no worker.
 
@@ -131,31 +137,28 @@ Rules:
 These remain from when there was one Plex server; they are the ones to change when the screens
 and sign-in for another server are added (do not add new ones):
 
-- `MediaServerStore` keeps one `PlexSetup` under `plex_*` keys, and only `PlexProvider` exists.
-  Another server type adds a `MediaServerProvider` (see section 2).
+- `MediaServerStore` keeps one `PlexSetup` under `plex_*` keys and one `EmbySetup` under `emby_*`
+  keys: one server of each kind. Another server type adds a `MediaServerProvider` (see section 2).
 - `MediaServerRepository` takes `PlexTransport`, and `client(): PlexClient` is used directly by
   `PlexWatchlist`, `MediaServerShare`, `PlexAccountSync` and `MediaServerViewModel`.
 - The Plex settings screen and the library browser use the Plex session (`sessionForTag` with
   `ServerRef.PLEX_TAG`).
-- The request server signs in with the Plex token (top of this file); `SeerrFinder.candidates`
-  only knows Plex addresses (and reads `plex.direct` names).
+- The request server signs in with Plex when Plex is set up, else with Emby (top of this file);
+  `SeerrFinder.candidates` only knows Plex addresses (and reads `plex.direct` names).
 - Settings used for every server are stored under Plex names: `plex_playlist_watch`,
   `plex_per_profile`, `plex_pending_reports`. Keep the names; they are stored keys.
 - Places that still read `store.plex` directly (share, Drive, settings, setup step, Plex
   watchlist). Search for `store.plex` to list them.
-- Emby has no screen yet: no sign-in screen, library picker or settings row. The store
-  (`signInEmby`, `setEmbyLibraries`, `signOutEmby`) and the client's `serverInfo`, `publicUsers`
-  and `signIn` are what those screens will call.
-- Plex-only features with no Emby equivalent: the plex.tv watchlist (`PlexWatchlist`,
-  `WatchlistViewModel`, `MediaTabContent`), the first-run step (`ServerSetupStep*`) and the sign-in
-  prompt (`PlexSignInPrompt`).
-- Text that names Plex: `SourceBadge`, `RequestCopy`, `feature/detail/DetailModel` (`SERVER`, "Get
-  on ..."), `ServerSetupStep`, `MediaServerSettingsScreen`, `ServerLibraryViewModels`
-  (unreachable message), `PlexSignInPrompt`, and Plex rows in `SettingsScreen` and
-  `SyncSettingsScreen`. Play labels name the title's own server (`PlayLabels.nameOf`). Search for
-  `"Plex` and `Plex"` before assuming a list is complete.
-- Routes are `media/plex/...` (`ServerRoutes`, `Navigation.kt`). `BadgeKind.of` colors a badge by
-  whether its text contains "Plex".
+- The library browser and the sign-in prompt (`PlexSignInPrompt`) are Plex's. Emby signs in from
+  the Emby section of Media Server Integration (`EmbySettingsSection`, `EmbyViewModel`,
+  `EmbyAccess`) and from the first-run step's "Sign In to Emby".
+- Text that names "the media server" goes through `ServerNaming` (badges, request wording, the
+  unreachable message, `DetailCopy`): "Plex" with Plex alone or nothing set up, "Emby" with Emby
+  alone, "Media Server" with several. Plex rows in `SettingsScreen`, `SyncSettingsScreen` and
+  `PlexSignInPrompt` still say Plex. Play labels name the title's own server (`PlayLabels.nameOf`).
+  Search for `"Plex` and `Plex"` before assuming a list is complete.
+- Routes are `media/plex/...` (`ServerRoutes`, `Navigation.kt`). `BadgeKind.of` maps "Plex", "Emby"
+  and "Media Server" badges to available.
 
 ## 4. Library data
 
@@ -221,8 +224,23 @@ without this feature). An app without the feature must ignore everything here an
 - API root is `<address>/emby`. Every call sends `X-Emby-Authorization: MediaBrowser Client="AerioTV",
   Device=..., DeviceId=<client id>, Version=...` (no token in it) and, once signed in,
   `X-Emby-Token`. Never `api_key` in an address.
-- Sign-in is name and password (`/Users/AuthenticateByName`); only the returned token is kept.
-  Emby Connect (PIN) and UDP discovery are not built.
+- Sign-in, three ways, all in `EmbyAccess`; only the server's token is kept, never a password or
+  an Emby Connect token:
+  - Found on the home network: `UdpEmbyFinder` sends "who is EmbyServer?" to UDP 7359 on every
+    broadcast address and reads each JSON reply once per server id.
+  - A typed address: no scheme means http, no port means 8096 (`EmbyAccess.normalize`); it must
+    answer `/System/Info/Public`.
+  - Emby Connect: `EmbyConnect` asks connect.emby.media for a code, shows it (enter it at
+    emby.media/pin), asks every 5 seconds whether it was entered, lists the account's servers and
+    joins one with `/Connect/Exchange` and the server's access key, trying the home address first
+    and checking the server id. Connect calls send `X-Application` and form bodies.
+  Then the user list (`/Users/Public`; a hidden list asks for a name) and the password
+  (`/Users/AuthenticateByName`).
+- Favorites are the watchlist. `ServerWatchlist` reads every non-Plex server's favorites
+  (`MediaServerSession.favorites`, one request per server) into the Watchlist row beside the plex.tv
+  watchlist, and the Watchlist button favorites every Emby copy of a title
+  (`setFavorite`). A title on no Emby server stays in the app's own list only. Plex sessions
+  answer null and are never asked.
 - The tag is `emby-<server id>` (`EmbyTag.of`), so a server keeps its titles across address changes.
   `EmbyProvider` checks `/System/Info/Public` answers with that id before giving a session.
 - Progress: the app reports Plex's way. `EmbyMediaSession.timeline` sends the first report of a

@@ -86,6 +86,7 @@ object MediaTesting {
         ProfileScope.sealed = emptySet()
         ProfileScope.activate(null)
         ProfileRoles.set(null)
+        com.aeriotv.android.core.media.state.ServerNaming.resetForTest()
     }
 
     /** Makes [id] the active profile ("" for the default one). */
@@ -144,6 +145,9 @@ object MediaTesting {
             com.aeriotv.android.core.media.server.TaggedSession(s)
         }
         io.mockk.coEvery { repository.sessions(any()) } answers { onCall(); listOfNotNull(tagged()) }
+        io.mockk.coEvery { repository.sessionsBut(any()) } answers {
+            onCall(); listOfNotNull(tagged()).filter { it.kind != firstArg<com.aeriotv.android.core.media.server.ServerKind>() }
+        }
         io.mockk.coEvery { repository.sessionFor(any(), any()) } answers {
             onCall(); tagged()?.takeIf { it.owns(firstArg()) }
         }

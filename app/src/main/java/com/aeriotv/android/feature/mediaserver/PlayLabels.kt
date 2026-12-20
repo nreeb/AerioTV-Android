@@ -47,5 +47,5 @@ object PlayLabels {
 
     /** For a show reached from the other source: these open its episodes, they do not start one. */
     const val PLAYLIST_EPISODES = "Episodes in Playlist"
-    const val SERVER_EPISODES = "Episodes on Plex"
+    fun serverEpisodes(name: String = nameOf(null)): String = "Episodes on $name"
 }

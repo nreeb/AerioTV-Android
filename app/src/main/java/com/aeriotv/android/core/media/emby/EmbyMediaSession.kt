@@ -61,6 +61,10 @@ class EmbyMediaSession(
     override suspend fun markWatched(ratingKey: String, watched: Boolean) =
         client.markWatched(base, token, userId, ratingKey, watched)
 
+    override suspend fun favorites() = client.favorites(base, token, userId)
+
+    override suspend fun setFavorite(ratingKey: String, on: Boolean) = client.setFavorite(base, token, userId, ratingKey, on)
+
     override fun playbackUrl(partKey: String) = client.playbackUrl(base, partKey)
 
     /** The stream's play session is the one the reports use, so stopping ends the transcode too. */

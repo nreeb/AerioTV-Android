@@ -54,7 +54,7 @@ class ServerComposablesTest {
 
     @Test
     fun `status badges draw every kind of note`() {
-        val notes = listOf("Request", "Requested", "Downloading 5%", SourceBadge.PLEX, SourceBadge.PLAYLIST, "4K")
+        val notes = listOf("Request", "Requested", "Downloading 5%", SourceBadge.SERVER, SourceBadge.PLAYLIST, "4K")
         compose.setContent { notes.forEach { Box { StatusBadge(it) } } }
         notes.forEach { text(it).assertExists() }
     }
@@ -204,8 +204,8 @@ class ServerComposablesTest {
         val episode = serverItem("52", ServerItemType.EPISODE)
         val copy = mockk<ServerCopyViewModel> {
             every { revision } returns MutableStateFlow(0)
-            coEvery { ratingKey("m", "uuid", 42) } returns "9"
-            coEvery { ratingKey("m", "none", null) } returns null
+            coEvery { ratingKeys("m", "uuid", 42) } returns listOf("9")
+            coEvery { ratingKeys("m", "none", null) } returns emptyList()
             coEvery { nextEpisode("5") } returns (episode to true)
         }
         val owner = TestViewModels(vm(copy))
@@ -320,7 +320,12 @@ class ServerComposablesTest {
             every { hasOtherProfiles } returns MutableStateFlow(false)
             every { ui } returns MutableStateFlow(MediaServerUiState())
         }
-        val owner = TestViewModels(vm(plexVm))
+        val owner = TestViewModels(vm(plexVm), vm(ScreenFakes.idleEmby()), vm(mockk<SeerrSettingsViewModel>(relaxed = true) {
+            every { setup } returns MutableStateFlow(null)
+            every { ui } returns MutableStateFlow(SeerrSettingsState())
+            every { notify } returns MutableStateFlow(true)
+            every { viaEmby } returns MutableStateFlow(false)
+        }))
         compose.setContent { owner.Provide { PlexSignInDialog(onClose = {}) } }
         text("Sign In to Plex").performClick()
         verify { plexVm.signIn() }

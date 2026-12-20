@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.media
 
+import com.aeriotv.android.core.media.state.ServerNaming
 import android.util.Log
 import androidx.room.withTransaction
 import com.aeriotv.android.core.data.db.AerioDatabase
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -87,9 +89,13 @@ class MediaServerLibrary internal constructor(
     @Volatile var connected = false
         private set
 
-    /** True while a server is picked, whether or not a playlist has On Demand. */
+    /**
+     * True while a server is picked, whether or not a playlist has On Demand. Its readers also keep
+     * [ServerNaming] current, so labels name the right server even with no playlist attached.
+     */
     val serverConnected: kotlinx.coroutines.flow.Flow<Boolean> =
-        repository.setups.map { it.isNotEmpty() }.distinctUntilChanged()
+        repository.setups.onEach { setups -> ServerNaming.setUp(setups.map { it.kind }) }
+            .map { it.isNotEmpty() }.distinctUntilChanged()
 
     /**
      * The key the server's titles are kept under when the playlist has no catalog of its own
@@ -111,6 +117,7 @@ class MediaServerLibrary internal constructor(
             combine(repository.setups, playlist.filterNotNull()) { setups, key -> setups to key }
                 .collectLatest { (setups, key) ->
                     connected = setups.isNotEmpty()
+                    ServerNaming.setUp(setups.map { it.kind })
                     if (setups.isEmpty()) {
                         // A profile with no sign-in of its own must not show another's titles, nor
                         // ones a profile left behind when the app last closed.

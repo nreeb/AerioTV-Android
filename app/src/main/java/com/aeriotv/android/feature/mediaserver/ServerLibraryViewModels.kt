@@ -1,5 +1,7 @@
 package com.aeriotv.android.feature.mediaserver
 
+import com.aeriotv.android.core.media.state.ServerNaming
+
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.data.vod.VodCatalogStore
 import androidx.lifecycle.SavedStateHandle
@@ -19,7 +21,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.aeriotv.android.core.media.server.MediaServerSession
 
-private const val UNREACHABLE = "Your Plex server cannot be reached right now."
+private val UNREACHABLE: String
+    get() = if (ServerNaming.several) "A media server cannot be reached right now." else "Your ${ServerNaming.name} server cannot be reached right now."
 private const val POSTER_WIDTH = 240
 
 /** A poster to draw: the address and the headers that open it. */

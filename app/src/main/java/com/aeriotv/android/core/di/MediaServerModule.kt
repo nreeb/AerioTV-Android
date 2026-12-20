@@ -27,6 +27,10 @@ object MediaServerModule {
 
     @Provides
     @Singleton
+    fun embyFinder(finder: com.aeriotv.android.core.media.emby.UdpEmbyFinder): com.aeriotv.android.core.media.emby.EmbyFinder = finder
+
+    @Provides
+    @Singleton
     fun seerrTransport(transport: KtorSeerrTransport): SeerrTransport = transport
 
     @Provides

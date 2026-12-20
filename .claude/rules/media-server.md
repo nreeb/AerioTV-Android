@@ -43,8 +43,9 @@ media-server-mocks skill.
   travels only as its own account part sealed by `DsyncAtRest` (Drive: behind Credentials), never a
   password. Watchlist and hidden lists go through `SyncableMarks`, and `ServerKeys.isServerMark`
   must recognize every server key form.
-- The request server (Seerr) signs in with the Plex token today. Do not assume it works without
-  Plex. Cross-app cases in
+- The request server (Seerr) signs in with the Plex token when Plex is set up, else with the Emby
+  account (password asked each time, never kept; Seerr or Jellyseerr set up for Emby only). Do not
+  assume either sign-in exists. Cross-app cases in
   `app/src/test/resources/media-server/*-cases.json` change in the Apple and Roku repos too.
 - A server title's watch state lives on the server, never in the local progress table or sync.
 - Setup keys are read through `MediaScope` so each profile gets its own.

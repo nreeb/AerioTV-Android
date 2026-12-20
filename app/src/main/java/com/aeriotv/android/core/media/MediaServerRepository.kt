@@ -4,6 +4,7 @@ import com.aeriotv.android.BuildConfig
 import com.aeriotv.android.core.media.emby.EmbyClient
 import com.aeriotv.android.core.media.emby.EmbyProvider
 import com.aeriotv.android.core.media.emby.EmbyTransport
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.plex.PlexClient
 import com.aeriotv.android.core.media.plex.PlexEndpoints
 import com.aeriotv.android.core.media.plex.PlexProvider
@@ -66,6 +67,16 @@ class MediaServerRepository internal constructor(
             .sortedWith(compareBy(ServerRef.order) { ServerRef.global(it.tag, "") })
     }
 
+    /**
+     * Like [sessions], but only servers not of [kind]: those are never connected, so asking for
+     * the other servers costs the left-out kind nothing.
+     */
+    suspend fun sessionsBut(kind: ServerKind): List<TaggedSession> = coroutineScope {
+        providers.filter { it.kind != kind }.map { p -> async { connect(p, false) } }.awaitAll()
+            .filterNotNull()
+            .sortedWith(compareBy(ServerRef.order) { ServerRef.global(it.tag, "") })
+    }
+
     /** The session of the server a global key belongs to; null when it is not set up or unreachable. */
     suspend fun sessionFor(key: String, reconnect: Boolean = false): TaggedSession? =
         sessionForTag(ServerRef.tagOf(key), reconnect)
@@ -83,6 +94,12 @@ class MediaServerRepository internal constructor(
         runCatching { p.session(reconnect) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             .getOrNull()?.let(::TaggedSession)
+
+    /** Signs out of Emby on this profile, keeping Plex. */
+    suspend fun signOutEmby() {
+        providers.filter { it.kind == ServerKind.EMBY }.forEach { it.forget() }
+        store.signOutEmby()
+    }
 
     /** Signs out of Plex on this profile. */
     suspend fun signOut() {

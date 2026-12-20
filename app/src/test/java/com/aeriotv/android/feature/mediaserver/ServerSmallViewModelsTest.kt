@@ -292,12 +292,12 @@ class LibraryBadgesViewModelTest {
         val badged = vm.badged(items)
         assertEquals(items.size, badged.size)
         assertEquals(
-            listOf(SourceBadge.BOTH, SourceBadge.PLAYLIST, SourceBadge.PLEX, SourceBadge.BOTH, SourceBadge.PLEX, SourceBadge.PLAYLIST, null),
+            listOf(SourceBadge.BOTH, SourceBadge.PLAYLIST, SourceBadge.SERVER, SourceBadge.BOTH, SourceBadge.SERVER, SourceBadge.PLAYLIST, null),
             badged.take(7).map { it.badge },
         )
         assertSame(noted, badged[7])
         assertSame(tagged, badged[8])
-        assertEquals(SourceBadge.PLEX, LibraryBadges.badge(serverOnly = true, linked = false))
+        assertEquals(SourceBadge.SERVER, LibraryBadges.badge(serverOnly = true, linked = false))
     }
 }
 
@@ -406,7 +406,8 @@ class ServerCopyViewModelTest {
     fun `the copy and the next episode come from the library and the session`() = runTest {
         val library = mockk<MediaServerLibrary> {
             every { revision } returns MutableStateFlow(3)
-            coEvery { resolveCopy("m", "uuid", 42) } returns "9"
+            coEvery { resolveCopies("m", "uuid", 42) } returns listOf("9")
+            every { serverCount } returns 1
         }
         val session = mockk<MediaServerSession> {
             coEvery { episodes("5") } returns listOf(
@@ -418,11 +419,25 @@ class ServerCopyViewModelTest {
         val repository = mockk<MediaServerRepository> { MediaTesting.stubSessions(this, null) { session } }
         val vm = ServerCopyViewModel(library, repository)
         assertEquals(3, vm.revision.value)
-        assertEquals("9", vm.ratingKey("m", "uuid", 42))
+        assertEquals(listOf("9"), vm.ratingKeys("m", "uuid", 42))
+        // One server: no other copies, and nothing is asked of the library.
+        assertEquals(emptyList<String>(), vm.otherCopies("m", 42, "9"))
         assertEquals("52" to false, vm.nextEpisode("5")?.let { it.first.ratingKey to it.second })
         assertNull(vm.nextEpisode("6"))
         MediaTesting.stubSessions(repository) { null }
         assertNull(vm.nextEpisode("5"))
+    }
+
+    @Test
+    fun `with several servers the other copies are the rest of the title's copies`() = runTest {
+        val library = mockk<MediaServerLibrary> {
+            every { revision } returns MutableStateFlow(0)
+            every { serverCount } returns 2
+            coEvery { copiesOf("m", 42) } returns MediaServerLibrary.Copies(null, listOf("emby-1:7", "9"))
+        }
+        val vm = ServerCopyViewModel(library, mockk())
+        assertEquals(listOf("emby-1:7"), vm.otherCopies("m", 42, "9"))
+        assertEquals(emptyList<String>(), vm.otherCopies("m", null, "9"))
     }
 }
 

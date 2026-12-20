@@ -198,6 +198,17 @@ fun ServerDetailScreen(
         val movie = item.type == ServerItemType.MOVIE
         val episode = next?.takeIf { item.type == ServerItemType.SHOW }
         val resuming = if (movie) item.viewOffsetMs > 0 && item.viewCount == 0 else episode?.second == true
+        // The same title on the other servers set up: one button each, alphabetical, after this one's.
+        val openRoute = LocalOpenServerRoute.current
+        val others = rememberOtherServerCopies(if (movie) "m" else "s", item.tmdbId, item.ratingKey)
+        val otherNext = rememberNextServerEpisodes(if (movie) emptyList() else others)
+        val otherPlays = if (movie) {
+            others.map { key -> DetailPlay(PlayLabels.server(resuming, PlayLabels.nameOf(key))) { openRoute(ServerRoutes.play(key)) } }
+        } else {
+            otherNext.map { (ep, started) ->
+                DetailPlay(PlayLabels.serverEpisode(started, ep.season, ep.episode, PlayLabels.nameOf(ep.ratingKey))) { openRoute(ServerRoutes.play(ep.ratingKey)) }
+            }
+        }
         val plays = listOfNotNull(
             if (movie) {
                 DetailPlay(
@@ -209,6 +220,7 @@ fun ServerDetailScreen(
             episode?.let { (ep, started) ->
                 DetailPlay(PlayLabels.serverEpisode(started, ep.season, ep.episode, PlayLabels.nameOf(ep.ratingKey))) { lastPlayed = ep.ratingKey; onPlay(ep) }
             },
+        ) + otherPlays + listOfNotNull(
             state.playlistRoute?.let { route -> DetailPlay(PlayLabels.playlist("Play")) { onOpenPlaylist(route) } },
         )
         val actions = listOfNotNull(

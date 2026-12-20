@@ -47,6 +47,18 @@ class EmbyClient(
         return ok("POST", "${base(address)}/Users/AuthenticateByName", null, body).parsed(EmbyParser::signIn)
     }
 
+    /**
+     * Joins a server found through Emby Connect: trades the server's access key for its own user
+     * and token. Returns the sign-in, or null when the server refused or did not answer.
+     */
+    suspend fun connectExchange(address: String, server: EmbyConnectServer, account: EmbyConnectAccount): EmbySignIn? {
+        val base = base(address)
+        val (userId, token) = ok("GET", "$base/Connect/Exchange?format=json&ConnectUserId=${enc(account.userId)}", server.accessKey)
+            .parsed(EmbyParser::connectExchanged) ?: return null
+        val name = ok("GET", "$base/Users/${enc(userId)}", token).parsed(EmbyParser::userName).orEmpty()
+        return EmbySignIn(token, userId, name, server.id)
+    }
+
     suspend fun libraries(base: String, token: String, userId: String): List<ServerLibrary>? =
         ok("GET", "$base/Users/${enc(userId)}/Views?IncludeExternalContent=false", token).parsed(EmbyParser::libraries)
 
@@ -134,6 +146,18 @@ class EmbyClient(
     suspend fun stopEncoding(base: String, token: String, playSessionId: String): Boolean =
         ok("DELETE", "$base/Videos/ActiveEncodings?DeviceId=${enc(deviceId)}&PlaySessionId=${enc(playSessionId)}", token) != null
 
+    /** The account's favorite movies and shows, which the app shows as its watchlist. */
+    suspend fun favorites(base: String, token: String, userId: String): List<ServerItem>? =
+        ok(
+            "GET",
+            "$base/Users/${enc(userId)}/Items?Recursive=true&IncludeItemTypes=Movie,Series&Filters=IsFavorite" +
+                "&Fields=$LIST_FIELDS&EnableImageTypes=Primary&ImageTypeLimit=1&Limit=$FAVORITES",
+            token,
+        ).parsed(EmbyParser::page)?.items
+
+    suspend fun setFavorite(base: String, token: String, userId: String, id: String, on: Boolean): Boolean =
+        ok(if (on) "POST" else "DELETE", "$base/Users/${enc(userId)}/FavoriteItems/${enc(id)}", token) != null
+
     suspend fun markWatched(base: String, token: String, userId: String, id: String, watched: Boolean): Boolean =
         ok(if (watched) "POST" else "DELETE", "$base/Users/${enc(userId)}/PlayedItems/${enc(id)}", token) != null
 
@@ -199,6 +223,8 @@ class EmbyClient(
         private const val DEVICE = "Android"
         private const val LIST_FIELDS = "ProviderIds,DateCreated"
         private const val DECK = 50
+        /** A watchlist longer than this is shown in part. */
+        private const val FAVORITES = 500
         const val PROBE_TIMEOUT_MS = 4_000L
         private const val REQUEST_TIMEOUT_MS = 15_000L
     }

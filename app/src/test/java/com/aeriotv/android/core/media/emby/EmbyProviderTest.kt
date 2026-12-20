@@ -130,6 +130,10 @@ class EmbyProviderTest {
         assertEquals(listOf(tag), repo.sessions().map { it.tag })
         assertEquals(tag, repo.sessionFor("$tag:101")!!.tag)
         assertNull(repo.sessionFor("101"))
+        // Asking for the servers other than Plex never touches Plex.
+        val before = plex.sent.size
+        assertEquals(listOf(tag), repo.sessionsBut(ServerKind.PLEX).map { it.tag })
+        assertEquals(before, plex.sent.size)
     }
 
     @Test fun `reports through the provider continue one play session, as the watcher sends them`() = runBlocking {

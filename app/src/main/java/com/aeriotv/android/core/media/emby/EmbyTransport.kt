@@ -19,8 +19,18 @@ data class EmbyResponse(val status: Int, val body: String)
 
 /** The one seam between [EmbyClient] and the network, so the client can be unit tested. */
 interface EmbyTransport {
-    /** [body] is sent as JSON when given. Null when the server could not be reached. */
-    suspend fun send(method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Long): EmbyResponse?
+    /**
+     * [body] is sent as [contentType] when given (JSON for Emby servers, a form for Emby Connect).
+     * Null when the server could not be reached.
+     */
+    suspend fun send(
+        method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Long, contentType: String = JSON,
+    ): EmbyResponse?
+
+    companion object {
+        const val JSON = "application/json"
+        const val FORM = "application/x-www-form-urlencoded"
+    }
 }
 
 class KtorEmbyTransport @Inject constructor() : EmbyTransport {
@@ -33,13 +43,15 @@ class KtorEmbyTransport @Inject constructor() : EmbyTransport {
         }
     }
 
-    override suspend fun send(method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Long): EmbyResponse? =
+    override suspend fun send(
+        method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Long, contentType: String,
+    ): EmbyResponse? =
         try {
             val response = client.request(url) {
                 this.method = HttpMethod.parse(method)
                 header("User-Agent", "AerioTV/${BuildConfig.VERSION_NAME}")
                 headers.forEach { (name, value) -> header(name, value) }
-                if (body != null) setBody(TextContent(body, ContentType.Application.Json))
+                if (body != null) setBody(TextContent(body, ContentType.parse(contentType)))
                 timeout {
                     requestTimeoutMillis = timeoutMs
                     connectTimeoutMillis = timeoutMs

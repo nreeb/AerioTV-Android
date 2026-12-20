@@ -71,10 +71,16 @@ type.
 - Show a mockup to the maintainer before building any visible change.
 
 ## 7. Request server, setup step and prompt
-- Seerr signs in with the Plex token. Decide with the maintainer how a household without Plex
-  signs in to it, and add this server's addresses to `SeerrFinder.candidates`.
-- The first-run step and the sign-in prompt are Plex-only; adding the new type to them is a
-  visible change and needs a mockup first.
+- Seerr signs in with Plex when Plex is set up, else with Emby (`SeerrRepository.connectWithEmby`).
+  Decide with the maintainer how a household with only the new type signs in to it; Emby's way
+  (asking the password each time, `SeerrSetup.serverKind`, a refusal explained from
+  `/settings/public`) is the pattern. Add this server's addresses to `SeerrFinder.candidates`.
+- The first-run step offers Plex and Emby; the sign-in prompt is Plex-only. Adding the new type to
+  either is a visible change and needs a mockup first. Reuse its settings section in the step, as
+  Emby does, rather than a second sign-in screen.
+- If the server keeps a watchlist of its own, answer `MediaServerSession.favorites` and
+  `setFavorite`; `ServerWatchlist` then shows and sets it with no screen change.
+- New wording goes through `ServerNaming`, never a literal server name.
 
 ## 8. Sharing between devices
 - New `mediaServers` part (and `media_servers.v1.json` field) for this type, listed in

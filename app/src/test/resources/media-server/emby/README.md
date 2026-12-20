@@ -29,6 +29,14 @@ The reference states no server version. Its schemas carry 4.8-era fields (`Marke
 | `nextup.json` | `GET /Shows/NextUp?UserId=` | R TvShowsService/getShowsNextup |
 | `latest-movies.json`, `latest-episodes.json` | `GET /Users/{userId}/Items/Latest`: a bare `BaseItemDto[]` | R UserLibraryService/getUsersByUseridItemsLatest; D Latest-Items |
 | `played.json` | `POST /Users/{userId}/PlayedItems/{id}` (`UserItemDataDto`) | R PlaystateService/postUsersByUseridPlayeditemsById |
+| `favorite.json` | `POST`/`DELETE /Users/{userId}/FavoriteItems/{id}` (`UserItemDataDto`) | R UserLibraryService/postUsersByUseridFavoriteitemsById |
+| `favorites.json` | `GET /Users/{userId}/Items?Filters=IsFavorite&IncludeItemTypes=Movie,Series` | R ItemsService/getUsersByUseridItems (`Filters`) |
+| `user.json` | `GET /Users/{userId}` (`UserDto`) | R UserService/getUsersById |
+| `discovery-reply.json` | one UDP reply to "who is EmbyServer?" on port 7359 | Java client `ServerLocator` (`ServerDiscoveryInfo`) |
+| `connect-pin-*.json` | Emby Connect `POST /service/pin`, `GET /service/pin?deviceId=&pin=` | Java client `ConnectService` (`PinCreationResult`, `PinStatusResult`); JS `connectionmanager.js` |
+| `connect-pin-authenticate.json` | Emby Connect `POST /service/pin/authenticate` | Java client `ConnectService` (`PinExchangeResult`) |
+| `connect-servers.json` | Emby Connect `GET /service/servers?userId=`: a bare array | Java client `ConnectService` (`ConnectUserServer`) |
+| `connect-exchange.json` | `GET /Connect/Exchange?format=json&ConnectUserId=` on the server | Java client `ApiClient.ExchangeToken` (`ConnectAuthenticationExchangeResult`) |
 
 Units: positions and lengths are ticks, 10,000 to a millisecond. Dates are ISO 8601.
 
@@ -48,3 +56,11 @@ Units: positions and lengths are ticks, 10,000 to a millisecond. Dates are ISO 8
 7. The case of `ProviderIds` keys (`Tmdb` in the guide); the parser accepts any case.
 8. Which server version the reference describes.
 9. Whether `IncludeExternalContent` on `/Views` has a default (the client sends `false`).
+10. How often Emby Connect may be asked whether a code was entered (the app asks every 5 seconds)
+    and how long a code lives.
+11. That the server list's `SystemId` is the id `/System/Info/Public` gives (the app joins only a
+    server whose id matches).
+12. That `Filters=IsFavorite` on `/Users/{userId}/Items` lists favorites with no other filter.
+13. The request server's Emby sign-in: `POST /api/v1/auth/jellyfin` with `{username, password}` on a
+    server already set up for Emby, its `connect.sid` cookie, and `mediaServerType` 3 for Emby in
+    `/api/v1/settings/public` (Jellyseerr source; Overseerr has no such sign-in or field).

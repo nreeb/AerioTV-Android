@@ -11,6 +11,9 @@ enum class ServerKind(val label: String, private val tagPrefix: String) {
             tag == ServerRef.PLEX_TAG -> PLEX
             else -> entries.firstOrNull { it != PLEX && tag.startsWith(it.tagPrefix) }
         }
+
+        /** The kind named [label] ("Plex", "Emby"); null for any other. */
+        fun ofLabel(label: String): ServerKind? = entries.firstOrNull { it.label == label }
     }
 }
 
