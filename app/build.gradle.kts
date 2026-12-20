@@ -72,6 +72,7 @@ android {
         // Plex account services. A build can point them at a local fake for testing.
         buildConfigField("String", "PLEX_ACCOUNT_URL", "\"https://plex.tv\"")
         buildConfigField("String", "PLEX_RESOURCES_URL", "\"https://clients.plex.tv\"")
+        buildConfigField("String", "PLEX_DISCOVER_URL", "\"https://discover.provider.plex.tv\"")
     }
 
     if (hasReleaseSigning) {
@@ -102,6 +103,17 @@ android {
             isDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
+        }
+        // DEVICE BENCHMARKS ONLY (not for distribution): the perf build, with Plex's account
+        // services pointed at the fake servers the benchmark module runs on the device, and a
+        // setup screen (app/src/benchmark) that fills the app with their content. Built and run by
+        // :benchmark; see docs/Performance.md.
+        create("benchmark") {
+            initWith(getByName("perf"))
+            matchingFallbacks += listOf("perf", "release")
+            buildConfigField("String", "PLEX_ACCOUNT_URL", "\"http://127.0.0.1:18191\"")
+            buildConfigField("String", "PLEX_RESOURCES_URL", "\"http://127.0.0.1:18191\"")
+            buildConfigField("String", "PLEX_DISCOVER_URL", "\"http://127.0.0.1:18191\"")
         }
         release {
             // R8 on (Play Console 2026-09-09: "App optimization is below our

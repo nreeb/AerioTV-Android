@@ -24,5 +24,5 @@ object MediaServerModule {
     fun seerrTransport(transport: KtorSeerrTransport): SeerrTransport = transport
 
     @Provides
-    fun plexEndpoints(): PlexEndpoints = PlexEndpoints(BuildConfig.PLEX_ACCOUNT_URL, BuildConfig.PLEX_RESOURCES_URL)
+    fun plexEndpoints(): PlexEndpoints = PlexEndpoints(BuildConfig.PLEX_ACCOUNT_URL, BuildConfig.PLEX_RESOURCES_URL, BuildConfig.PLEX_DISCOVER_URL)
 }

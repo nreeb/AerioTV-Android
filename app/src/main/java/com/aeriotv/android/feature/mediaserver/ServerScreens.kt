@@ -171,6 +171,10 @@ fun ServerDetailScreen(
     val firstAction = remember { FocusRequester() }
     val rowKeys by continueVm.rowKeys.collectAsStateWithLifecycle()
     var lastPlayed by rememberSaveable { mutableStateOf<String?>(null) }
+    // From here to the page's first art, for the device benchmarks (PerfMarks).
+    LaunchedEffect(Unit) {
+        com.aeriotv.android.core.debug.PerfMarks.untilNextImage(com.aeriotv.android.core.debug.PerfMarks.DETAIL)
+    }
     LaunchedEffect(state.loading) {
         if (isTv && !state.loading && state.error == null) {
             withFrameNanos {}

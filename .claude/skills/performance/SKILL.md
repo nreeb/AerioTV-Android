@@ -27,6 +27,21 @@ Run the same commands. Then:
   Allocation growth usually points at the cause (boxing, copies, per-item objects).
 - **Guidance failed**: a doc, rule, skill or agent names something that moved. Fix the guidance.
 
+## Device benchmarks (what people feel)
+Run them for any change to start-up, a main screen, a list or grid, a title page or the player,
+on an emulator or a device (an Android TV emulator for TV work). Never on someone's own TV unless
+they say so.
+```bash
+./gradlew :benchmark:connectedGithubBenchmarkAndroidTest        # before your change: keep the JSON
+./gradlew :benchmark:connectedGithubBenchmarkAndroidTest        # after
+python perf/device-bench.py diff before.json after.json
+```
+The JSON is under benchmark/build/outputs/connected_android_test_additional_output. Put the
+table in the PR. A new screen or flow people wait on gets a benchmark in `AerioBenchmarks` and, if
+it needs a new end point, a `PerfMarks` span in the app (never anything visible).
+The baselines in `perf/baselines/device` come from the fork's emulator runner only; never record
+them from your own device.
+
 ## Adding protection for a new path
 1. **Budget**: in a test, count calls with the fakes (`FakeSession.calls`,
    `FakeMediaServerDao.queries` and `log`, or a recording transport) and assert exact numbers.

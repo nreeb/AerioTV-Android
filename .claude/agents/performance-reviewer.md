@@ -18,6 +18,14 @@ nothing.
   budget test.
 - A new timing case built so the setup is inside the timed block.
 
+## Device benchmarks
+- A `PerfMarks` span renamed, moved or removed without the matching change in
+  `AerioBenchmarks` (the names are a contract).
+- A change to start-up, a main tab, a grid or list, a title page or Play with no before/after
+  device benchmark table in the PR.
+- `perf/baselines/device` changed by hand, or raised without a stated reason.
+- Anything in app/src/benchmark that could reach a distributed build.
+
 ## Requests and queries
 - A server or database call added to a path that already had its data.
 - A call per row, per poster or per episode where one call for the list would do.

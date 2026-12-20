@@ -41,7 +41,8 @@ class AgentGuidanceTest {
         val out = HashMap<String, File>()
         // Classes, objects and top-level functions (composables are named like classes), plus file names.
         val decl = Regex("""(?:class|object|interface|typealias|fun)\s+([A-Z]\w*)""")
-        listOf(src, test, File(root, "app/src/androidTest"), File(root, "app/src/debug"), File(root, "app/src/github"))
+        listOf(src, test, File(root, "app/src/androidTest"), File(root, "app/src/debug"), File(root, "app/src/github"),
+            File(root, "app/src/benchmark"), File(root, "benchmark/src"))
             .filter { it.exists() }
             .flatMap { d -> d.walkTopDown().filter { it.extension == "kt" }.toList() }
             .forEach { f ->

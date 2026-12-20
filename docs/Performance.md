@@ -15,7 +15,7 @@ refresh.
 | Budgets | More server requests or database queries for the same action | Every build | Yes |
 | Query plans | An index no longer used, a new full scan, a temporary sort | Every build | Yes |
 | Timing baselines (JVM) | Code that got slower or allocates more | `-Pbench`; CI on every push | Normalized |
-| Device benchmarks | Start-up, first content on a screen, scroll smoothness, press to first frame | Emulator runner | Within tolerance |
+| Device benchmarks | Start-up, first content on a screen, scroll smoothness, press to first frame | Emulator runner on every push; any device by hand | Per device, within tolerance |
 | Guidance guard | Docs, rules, skills or agents that no longer match the code | Every build | Yes |
 
 The first two are the strongest: they give the same answer everywhere, so they can never be
@@ -67,10 +67,57 @@ Suites: `MediaServerBenchmarkTest` (`media-server`: title matching, key parsing,
 
 ## 5. Device benchmarks
 
-The numbers people feel: cold start, time to first content on each main screen, frame timing
-while scrolling (p50, p90, p99, dropped frames), opening a title page, and press to first frame on
-Play. They run against fake servers on the emulator runner and compare with stored baselines.
-Not built yet; this section names the module and baselines once they exist.
+What a person feels, timed on a phone or Android TV (an emulator or a real device): the
+`benchmark` module, a Macrobenchmark suite (`AerioBenchmarks`).
+
+| Benchmark | From | To |
+|---|---|---|
+| `startCold`, `startWarm` | tapping the app | first frame (`timeToInitialDisplayMs`), and Live TV's first logo |
+| `openMovies`, `openTvShows` | choosing the tab, app just started | its first poster |
+| `scrollLibrary` | flinging the Movies library | frame times while it moves |
+| `scrollGuide` | moving through the guide | frame times while it moves |
+| `openTitle` | selecting a poster | the title page's first art |
+| `play` | pressing Play | the first video frame |
+
+How it works:
+
+- **No servers and no host needed.** The benchmark APK runs fake Xtream, Plex and plex.tv servers
+  on the device itself (`FakeHttp`, `Catalog`), serving a large made-up catalog: 1,500 channels with
+  a 12-hour guide, 8,000 movies and 1,500 series, and a Plex server with 6,000 movies and 800
+  shows, most of them also in the playlist. Posters and a short video are made on the device.
+- **The app is the release build**, R8 and all: the `benchmark` build type (from `perf`) points
+  Plex's account services at the fakes and adds a setup screen (`BenchSetupActivity`, in
+  app/src/benchmark only) that signs the app in through its own repositories. It is never
+  distributed.
+- **The end points are trace spans the app emits** (`PerfMarks`): a tab's or a title page's first
+  image, and press-to-first-frame from the playback tracer. They show nothing and cost one check
+  when no trace is recording. Their names are a contract with the benchmarks.
+- **Waits are for content, never fixed sleeps**, so a slower app gives a slower number, not a flaky
+  run.
+
+Results are compared with `perf/baselines/device/<device>.json` by `perf/device-bench.py`: a
+number more than 20% worse than its baseline, and worse by more than its noise floor (2 ms for
+frames, 40 ms for spans, 60 ms for start-up), fails. Recording keeps the better of the old and new
+numbers unless `--allow-slower` is given. A benchmark that stops running fails.
+
+Baselines are kept per device. The committed ones come from the fork's emulator runner (`tv_api34`,
+`phone_api34`). Its workflow lives on the fork's EnhancedMain only: it runs on pushes there and,
+by hand, on any branch, and can record new baselines for a maintainer to commit. On your own device,
+record a local baseline before your change and compare after, or use `diff` for a before/after
+table:
+
+```bash
+./gradlew :benchmark:connectedGithubBenchmarkAndroidTest
+python perf/device-bench.py diff before.json after.json
+```
+
+The JSON lands under benchmark/build/outputs/connected_android_test_additional_output. Emulator
+numbers are slower and noisier than a real TV; they catch regressions, not absolute speed.
+To run the suite without Gradle (as CI does), install both benchmark APKs and use
+`adb shell am instrument -w -e androidx.benchmark.suppressErrors EMULATOR,LOW-BATTERY
+com.aeriotv.android.benchmark/androidx.test.runner.AndroidJUnitRunner`; Gradle's runner arguments
+do not apply there. A benchmark that cannot find what it waits for saves a screenshot and the
+screen's UI tree under the benchmark app's files/failures folder.
 
 ## 6. Running
 
