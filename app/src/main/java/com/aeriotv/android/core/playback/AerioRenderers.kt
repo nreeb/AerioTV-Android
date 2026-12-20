@@ -265,18 +265,58 @@ fun aerioRenderersFactory(
  * Task #184: session-wide user audio sync offset (positive = audio later),
  * mirrored on iOS/tvOS as mpv's audio-delay. Shared by every player built
  * from [aerioRenderersFactory] and reset only on app restart - matching
- * the Apple side, where the offset lives on the warm mpv instance. Not
- * persisted to disk.
+ * the Apple side, where the offset lives on the warm mpv instance.
+ *
+ * Two values. [sessionMs] applies to sound the app decodes itself (PCM out),
+ * for this run only. [surroundMs] applies only while the sound goes out as a
+ * surround bitstream (AC-3/E-AC-3 passthrough): the receiver or soundbar then
+ * decodes it with its own fixed delay, which Android reports as zero, so one
+ * value fits every such channel, and [AudioSyncMemory] keeps it across
+ * launches. Stereo channels on the same device are decoded in-app on the
+ * latency-compensated path and must not get that receiver delay.
  */
 object AudioSyncOffset {
     const val MIN_MS = -1000L
     const val MAX_MS = 1000L
 
-    @Volatile
-    var offsetMs: Long = 0L
-        set(value) {
-            field = value.coerceIn(MIN_MS, MAX_MS)
+    private val _session = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private val _surround = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private val _surroundOut = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val bitstreamOwner = java.util.concurrent.atomic.AtomicReference<Any?>(null)
+
+    /** The saved-across-launches value, for [AudioSyncMemory]. */
+    val surround: kotlinx.coroutines.flow.StateFlow<Long> = _surround
+
+    /** True while the playing sound goes out as a surround bitstream. */
+    val surroundOut: kotlinx.coroutines.flow.StateFlow<Boolean> = _surroundOut
+
+    var sessionMs: Long
+        get() = _session.value
+        set(value) { _session.value = value.coerceIn(MIN_MS, MAX_MS) }
+
+    var surroundMs: Long
+        get() = _surround.value
+        set(value) { _surround.value = value.coerceIn(MIN_MS, MAX_MS) }
+
+    /** The value the Audio Sync slider edits: the one the playing sound uses. */
+    var activeMs: Long
+        get() = if (_surroundOut.value) surroundMs else sessionMs
+        set(value) { if (_surroundOut.value) surroundMs = value else sessionMs = value }
+
+    /** Offset in ms for a sink whose output is a bitstream ([bitstream]) or PCM. */
+    internal fun offsetFor(bitstream: Boolean): Long = if (bitstream) surroundMs else sessionMs
+
+    /** A sink reports its output form on configure, and false on reset. The
+     *  last sink to go bitstream owns the flag; only it can clear it, so the
+     *  PCM sinks of multiview tiles never hide a playing surround channel. */
+    internal fun noteSinkOutput(sink: Any, bitstream: Boolean) {
+        if (bitstream) {
+            bitstreamOwner.set(sink)
+        } else if (!bitstreamOwner.compareAndSet(sink, null)) {
+            return
         }
+        _surroundOut.value = bitstreamOwner.get() != null
+    }
 }
 
 /**
@@ -290,10 +330,26 @@ object AudioSyncOffset {
  */
 @OptIn(UnstableApi::class)
 private class AudioSyncShiftSink(sink: AudioSink) : ForwardingAudioSink(sink) {
+    /** The sink gets AUDIO_RAW when the app decoded the sound, and the
+     *  encoded format itself when it passes the bitstream through. */
+    @Volatile private var bitstream = false
+
+    override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+        super.configure(inputFormat, specifiedBufferSize, outputChannels)
+        bitstream = inputFormat.sampleMimeType != MimeTypes.AUDIO_RAW
+        AudioSyncOffset.noteSinkOutput(this, bitstream)
+    }
+
+    override fun reset() {
+        super.reset()
+        bitstream = false
+        AudioSyncOffset.noteSinkOutput(this, false)
+    }
+
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
         val p = super.getCurrentPositionUs(sourceEnded)
         if (p == AudioSink.CURRENT_POSITION_NOT_SET) return p
-        return (p + AudioSyncOffset.offsetMs * 1000L).coerceAtLeast(0L)
+        return (p + AudioSyncOffset.offsetFor(bitstream) * 1000L).coerceAtLeast(0L)
     }
 }
 

@@ -84,6 +84,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -100,6 +101,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -2316,8 +2319,12 @@ fun AudioTracksSheet(
             Spacer(Modifier.height(14.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.decorSecondary.copy(alpha = 0.2f))
             Spacer(Modifier.height(10.dp))
-            var syncMs by remember {
-                mutableStateOf(com.aeriotv.android.core.playback.AudioSyncOffset.offsetMs)
+            // The slider edits the value the playing sound uses: the saved
+            // surround value on a 5.1 passthrough channel, else the session one.
+            val surroundOut by com.aeriotv.android.core.playback.AudioSyncOffset.surroundOut
+                .collectAsState()
+            var syncMs by remember(surroundOut) {
+                mutableStateOf(com.aeriotv.android.core.playback.AudioSyncOffset.activeMs)
             }
             fun applySync(newMs: Long) {
                 val clamped = newMs.coerceIn(
@@ -2325,7 +2332,32 @@ fun AudioTracksSheet(
                     com.aeriotv.android.core.playback.AudioSyncOffset.MAX_MS,
                 )
                 syncMs = clamped
-                com.aeriotv.android.core.playback.AudioSyncOffset.offsetMs = clamped
+                com.aeriotv.android.core.playback.AudioSyncOffset.activeMs = clamped
+            }
+            // TV remote: the slider's own arrow-key step is 1% of the range
+            // (20 ms), which the 50 ms rounding below snapped straight back,
+            // so LEFT/RIGHT never moved it. Handle them here as one 50 ms
+            // step, and ring every focused control: without a ring the
+            // slider and the text buttons showed no focus on the dark panel.
+            val syncIsTv = rememberIsTvDevice()
+            @Composable
+            fun syncTvRing(): Modifier = if (syncIsTv) {
+                Modifier.dpadFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            } else {
+                Modifier
+            }
+            val sliderKeys = if (syncIsTv) {
+                Modifier.onPreviewKeyEvent { e ->
+                    val step = when (e.key) {
+                        androidx.compose.ui.input.key.Key.DirectionLeft -> -50L
+                        androidx.compose.ui.input.key.Key.DirectionRight -> 50L
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) applySync(syncMs + step)
+                    true
+                }
+            } else {
+                Modifier
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -2344,19 +2376,26 @@ fun AudioTracksSheet(
             Slider(
                 value = syncMs.toFloat(),
                 onValueChange = { applySync((it / 50f).roundToInt() * 50L) },
+                modifier = sliderKeys.then(syncTvRing()),
                 valueRange = com.aeriotv.android.core.playback.AudioSyncOffset.MIN_MS.toFloat()..
                     com.aeriotv.android.core.playback.AudioSyncOffset.MAX_MS.toFloat(),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { applySync(syncMs - 100L) }) { Text("-100 ms") }
-                TextButton(onClick = { applySync(syncMs + 100L) }) { Text("+100 ms") }
+                TextButton(onClick = { applySync(syncMs - 100L) }, modifier = syncTvRing()) { Text("-100 ms") }
+                TextButton(onClick = { applySync(syncMs + 100L) }, modifier = syncTvRing()) { Text("+100 ms") }
                 Spacer(Modifier.weight(1f))
                 if (syncMs != 0L) {
-                    TextButton(onClick = { applySync(0L) }) { Text("Reset") }
+                    TextButton(onClick = { applySync(0L) }, modifier = syncTvRing()) { Text("Reset") }
                 }
             }
             Text(
-                text = "Positive plays audio later; negative plays it earlier.",
+                text = "Positive plays audio later; negative plays it earlier. " +
+                    if (surroundOut) {
+                        "This channel's 5.1 sound goes to your receiver, so this setting " +
+                            "is saved and used on every 5.1 passthrough channel."
+                    } else {
+                        "Applies until the app closes."
+                    },
                 style = MaterialTheme.typography.bodySmall.subtext(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -1136,6 +1136,21 @@ class AppPreferences @Inject constructor(
     }
 
     /**
+     * The Audio Sync offset in ms for channels whose 5.1 sound goes out as a
+     * passthrough bitstream, kept only while Surround Sound Passthrough is on
+     * (see AudioSyncMemory): the receiver decodes those with a fixed delay
+     * Android reports as zero, so one value fits all of them. 0 = none. Device-wide like the passthrough pref itself,
+     * and likewise NOT part of the sync snapshot.
+     */
+    val audioSyncOffsetMs: Flow<Long> =
+        scopedData.map { it[KEY_AUDIO_SYNC_OFFSET_MS] ?: 0L }
+    suspend fun setAudioSyncOffsetMs(value: Long) {
+        store.edit {
+            if (value == 0L) it.remove(KEY_AUDIO_SYNC_OFFSET_MS) else it[KEY_AUDIO_SYNC_OFFSET_MS] = value
+        }
+    }
+
+    /**
      * The user's TMDB v3 API key OR v4 read-access token. Empty = unset.
      * Encrypted at rest (audit task #53): stored ciphertext, decrypted on read.
      * Legacy plaintext values written by older builds pass through unchanged.
@@ -3238,6 +3253,7 @@ class AppPreferences @Inject constructor(
         val KEY_TMDB_API_KEY_FROM_SYNC = booleanPreferencesKey("tmdb_api_key_from_sync")
         // Device-specific (depends on the TV / receiver); never synced.
         val KEY_AUDIO_PASSTHROUGH = booleanPreferencesKey("audio_passthrough_enabled")
+        val KEY_AUDIO_SYNC_OFFSET_MS = longPreferencesKey("audio_sync_offset_ms")
         val KEY_SYNC_INITIAL_PULL_DONE = booleanPreferencesKey("sync_initial_pull_done")
         // In-app updater (github flavor); device-local, never synced.
         val KEY_UPDATE_LAST_CHECK_AT = longPreferencesKey("update_last_check_at")
