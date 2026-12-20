@@ -235,12 +235,13 @@ class MediaServerE2eTest {
         openTab("Movies")
         search("Copper")
         openTitle("Copper Canyon")
+        require("Not on Plex yet", timeoutMs = 20_000)
         snap("seerr-title")
-        pressAction("Request for Plex")
+        pressAction("Request")
         val post = awaitRequest("seerr", "POST", "/api/v1/request")
         val body = post.getString("body")
         assertTrue(body, body.contains("900109") && body.contains("\"movie\""))
-        require("Requested", contains = true)
+        require("Requested for Plex", timeoutMs = 20_000)
         snap("requested")
     }
 
@@ -249,14 +250,15 @@ class MediaServerE2eTest {
         E2e.seedAll()
         E2e.launch()
         openTab("Movies")
-        search("Glass Orchard")
+        // Part of the name only, so the search field's own text is not taken for the result.
+        search("Glass Orch")
         openTitle("Glass Orchard")
         require("Requested for Plex", timeoutMs = 20_000)
         snap("pending")
         device.pressBack()
-        search("Orbit Below")
+        search("Orbit Bel")
         openTitle("Orbit Below")
-        require("Downloading", contains = true, timeoutMs = 20_000)
+        require("Downloading to Plex", timeoutMs = 20_000)
         snap("downloading")
     }
 
@@ -335,9 +337,11 @@ class MediaServerE2eTest {
 
     /** The library's own search: the round Search button over the grid, then the field. */
     private fun search(query: String) {
+        E2e.freshTree()
+        val open = device.hasObject(By.clazz("android.widget.EditText").pkg("com.aeriotv.android"))
         // The search button is in the Library view's header.
-        if (find("Library", 2_000) != null) openSubTab("Library")
-        if (find("Search movies", 1_000) == null) {
+        if (!open && find("Library", 2_000) != null) openSubTab("Library")
+        if (!open && find("Search movies", 1_000) == null) {
             E2e.freshTree()
             // The library's Search button is the topmost one below the TV top bar (whose own Search
             // opens app-wide search); on a phone the tab bar's Search is at the bottom.
