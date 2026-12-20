@@ -100,10 +100,17 @@ jobs:
         if: always()
         run: |
           adb reverse --remove-all >/dev/null 2>&1 || true
-          # The AVD keeps its data for the smoke test: hand it back with the system's own settings.
+          # The AVD keeps its data for the smoke test: hand it back without AerioTV (alarms and
+          # jobs it left behind started it under a stale uid in the next smoke run, which then
+          # crashed in handleBindApplication) and with the system's own settings, flushed to disk.
+          for p in com.aeriotv.android.test com.aeriotv.android; do
+            timeout 60 adb uninstall "$p" >/dev/null 2>&1 || true
+          done
           for s in hide_error_dialogs verifier_verify_adb_installs package_verifier_enable; do
             timeout 20 adb shell settings delete global "$s" >/dev/null 2>&1 || true
           done
+          sleep 15  # the package manager writes its state a few seconds after a change
+          timeout 30 adb shell sync >/dev/null 2>&1 || true
           [ -f "$RUNNER_TEMP/fake-media.pid" ] && kill "$(cat "$RUNNER_TEMP/fake-media.pid")" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/fake-media.pid"
           bash .github/scripts/emulator-cleanup.sh
@@ -142,10 +149,17 @@ jobs:
         if: always()
         run: |
           adb reverse --remove-all >/dev/null 2>&1 || true
-          # The AVD keeps its data for the smoke test: hand it back with the system's own settings.
+          # The AVD keeps its data for the smoke test: hand it back without AerioTV (alarms and
+          # jobs it left behind started it under a stale uid in the next smoke run, which then
+          # crashed in handleBindApplication) and with the system's own settings, flushed to disk.
+          for p in com.aeriotv.android.test com.aeriotv.android; do
+            timeout 60 adb uninstall "$p" >/dev/null 2>&1 || true
+          done
           for s in hide_error_dialogs verifier_verify_adb_installs package_verifier_enable; do
             timeout 20 adb shell settings delete global "$s" >/dev/null 2>&1 || true
           done
+          sleep 15  # the package manager writes its state a few seconds after a change
+          timeout 30 adb shell sync >/dev/null 2>&1 || true
           [ -f "$RUNNER_TEMP/fake-media.pid" ] && kill "$(cat "$RUNNER_TEMP/fake-media.pid")" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/fake-media.pid"
           bash .github/scripts/emulator-cleanup.sh
