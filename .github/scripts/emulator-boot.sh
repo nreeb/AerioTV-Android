@@ -22,11 +22,18 @@ DISPLAY=:99 nohup emulator -avd "$avd" -gpu swiftshader -no-audio -no-boot-anim 
 # The shutdown step kills this process if adb emu kill does not stop it.
 echo $! > "$RUNNER_TEMP/emulator.pid"
 
-timeout 120 adb wait-for-device
+# adb can be left holding the emulator as "offline" even after the system booted; asking it to
+# reconnect brings it back.
+for _ in 1 2 3; do
+  timeout 120 adb wait-for-device && break
+  echo "adb sees $avd as $(adb get-state 2>&1 || true); reconnecting"
+  adb reconnect offline >/dev/null 2>&1 || true
+done
 booted=""
-for _ in $(seq 1 120); do
+for i in $(seq 1 120); do
   booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
   [ "$booted" = "1" ] && break
+  [ $((i % 12)) -eq 0 ] && { adb reconnect offline >/dev/null 2>&1 || true; }
   sleep 5
 done
 if [ "$booted" != "1" ]; then echo "::error::$avd did not finish booting in 10 minutes"; exit 1; fi
