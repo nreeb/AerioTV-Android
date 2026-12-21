@@ -303,13 +303,15 @@ class MediaServerShare internal constructor(
         }
         val url = SharedSetup.seerrUrl(doc) ?: return
         if (here?.baseUrl == url) return
-        if (SharedSetup.seerrKindOf(doc) == com.aeriotv.android.core.media.server.ServerKind.EMBY.label) {
+        val kind = SharedSetup.seerrKindOf(doc) ?: ServerKind.PLEX.label
+        if (kind == ServerKind.EMBY.label) {
             // Signed in to with Emby: the address is kept and the session comes with the Emby
             // sign-in, else the password is asked for once. Plex is never tried.
             if (plex.store.emby.first() != null) seerr.adoptEmby(url)
-        } else if (plex.store.plex.first() != null) {
+        } else if (kind == ServerKind.PLEX.label && plex.store.plex.first() != null) {
             seerr.connect(url)
         }
+        // A kind this version does not know waits for an update: Plex would only be refused.
     }
 
     private fun decode(text: String?): JsonObject =
