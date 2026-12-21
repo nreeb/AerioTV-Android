@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.aeriotv.android.core.data.db.AerioDatabase
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
+import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
 import com.aeriotv.android.core.data.db.entity.MediaServerLinkEntity
 import com.aeriotv.android.core.data.vod.VodCatalogStore
 import com.aeriotv.android.core.media.MediaServerLibrary
@@ -36,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.lang.ref.WeakReference
 
 /**
  * What a library refresh keeps in memory, with one large server and with all three. The timing
@@ -50,6 +52,8 @@ class ThreeServerMemoryTest {
     private val key = "pl1"
     private var before = 0L
     private var peak = 0L
+    /** Some of the titles read, held only as long as the app holds them. */
+    private val titles = ArrayList<WeakReference<MediaServerItemEntity>>()
 
     @Before fun setUp() {
         MediaTesting.resetGlobals()
@@ -77,6 +81,11 @@ class ThreeServerMemoryTest {
     private inner class Watched(private val real: MediaServerDao) : MediaServerDao by real {
         override suspend fun links(playlistKey: String, kind: String): List<MediaServerLinkEntity> =
             real.links(playlistKey, kind).also { sample() }
+
+        override suspend fun insertItems(rows: List<MediaServerItemEntity>) {
+            if (rows.isNotEmpty()) titles += WeakReference(rows.first())
+            real.insertItems(rows)
+        }
     }
 
     /** Plex titles made page by page, so the fake holds none of them. */
@@ -96,8 +105,8 @@ class ThreeServerMemoryTest {
         }
     }
 
-    /** Refreshes twice, as a device does; returns the most held during them and what stays after. */
-    private fun refresh(vararg kinds: ServerKind): Pair<Long, Long> = runBlocking {
+    /** Refreshes twice, as a device does; returns the most held at once. None of the titles may stay. */
+    private fun refresh(vararg kinds: ServerKind): Long = runBlocking {
         db.clearAllTables()
         ServerAliases.resetForTest()
         val live = kinds.map { k ->
@@ -114,6 +123,7 @@ class ThreeServerMemoryTest {
         }
         before = held()
         peak = 0L
+        titles.clear()
         val library = MediaServerLibrary(
             repository, db, Watched(db.mediaServerDao()), mockk<VodCatalogStore>(relaxed = true),
             CoroutineScope(Dispatchers.Unconfined), MediaTesting.Clock(),
@@ -122,25 +132,27 @@ class ThreeServerMemoryTest {
         assertTrue("the refresh was not measured", peak > 0)
         assertEquals(kinds.size * MOVIES, db.mediaServerDao().items(VodCatalogStore.KIND_MOVIE).size)
         library.refresh(key)
-        val after = held() - before
-        println("memory ${kinds.toList()}: peak ${peak / 1024} KB, after ${after / 1024} KB, revision ${library.revision.value}")
-        peak to after
+        held()
+        assertTrue("no title was watched", titles.isNotEmpty())
+        // [library] is still in use below, so this is what the app itself keeps.
+        assertEquals("titles still in memory after a refresh", 0, titles.count { it.get() != null })
+        println("memory ${kinds.toList()}: ${peak / 1024} KB at most, revision ${library.revision.value}")
+        peak
     }
 
     @Test fun `three large libraries hold no more than three times one, and nothing afterwards`() {
         refresh(ServerKind.JELLYFIN) // classes and caches loaded once are not a refresh's cost
-        val (one, _) = refresh(ServerKind.JELLYFIN)
-        val (three, after) = refresh(ServerKind.EMBY, ServerKind.JELLYFIN, ServerKind.PLEX)
+        val one = refresh(ServerKind.JELLYFIN)
+        val three = refresh(ServerKind.EMBY, ServerKind.JELLYFIN, ServerKind.PLEX)
         assertTrue("three servers held ${three / MB} MB, one ${one / MB} MB", three <= one * 3)
         assertTrue("three large libraries held ${three / MB} MB at once", three <= MOST)
-        assertTrue("${after / 1024} KB still held after a refresh", after <= LEFT)
     }
 
     private companion object {
         const val MOVIES = 20_000
         const val SHOWS = 2_000
         const val MB = 1024L * 1024
-        const val MOST = 64 * MB
-        const val LEFT = 4 * MB
+        /** Measured at 30 MB; the rest is room for what other tests leave behind in the same process. */
+        const val MOST = 48 * MB
     }
 }
