@@ -131,13 +131,13 @@ class JellyfinSettingsSectionTest {
         compose.waitForIdle()
         verify(exactly = 1) { vm.refresh() }
         text("alex").assertExists()
-        text("Jellyfin Server").assertExists()
+        text("JELLYFIN SERVER").assertExists()
         text("Home Network").assertExists()
         text("Reconnect").performClick()
         verify(exactly = 2) { vm.refresh() }
         text("Change Server").performClick()
         verify { vm.start() }
-        text("Jellyfin Libraries").assertExists()
+        text("JELLYFIN LIBRARIES").assertExists()
         text("Movies").performClick()
         verify { vm.toggleLibrary("lib-movies") }
         text("Sign Out").performClick()
