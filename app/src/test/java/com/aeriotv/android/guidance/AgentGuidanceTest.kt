@@ -32,9 +32,13 @@ class AgentGuidanceTest {
         File(root, ".claude/skills").listFiles()?.mapNotNull { File(it, "SKILL.md").takeIf(File::exists) }?.let { addAll(it) }
     }.filter { it.exists() }
 
-    /** Names the guidance uses for things that are about to exist, each removed once it does. */
-    private val planned = setOf(
-        "core/media/emby", "core/media/emby/", "EmbyClient", "EmbyClientTest", "EmbyMediaSession", "EmbyTransport",
+    /**
+     * Names the guidance uses that are not declared here: classes of Android, Java and the libraries,
+     * and words from a log or a command's output. Also a name for something about to exist, until it does.
+     */
+    private val outside = setOf(
+        "ExoPlayer", "VideoFrameMetadataListener", "DataSource", "ConnectionPool", "OutOfMemoryError", "Log.d/v/i",
+        "AerioFpsMatch", "TotalTime",
     )
 
     private val declarations: Map<String, File> by lazy {
@@ -82,8 +86,10 @@ class AgentGuidanceTest {
             val text = file.readText()
             val where = file.relativeTo(root).path.replace('\\', '/')
             for (t in ticks(text)) {
-                if (t in planned) continue
+                if (t in outside) continue
                 if (looksLikePath(t)) {
+                    // What a build writes is not in the repo.
+                    if (t.startsWith("build/") || "/build/" in t) continue
                     if (!pathExists(t)) problems += "$where: path `$t` does not exist"
                     continue
                 }
@@ -94,7 +100,7 @@ class AgentGuidanceTest {
                 }
                 val m = Regex("""^([A-Z][a-z0-9]+[A-Z]\w*)(?:\.(\w+))?(?:\(\))?$""").find(t) ?: continue
                 val cls = m.groupValues[1]
-                if (cls in planned) continue
+                if (cls in outside) continue
                 val declared = declarations[cls]
                 if (declared == null) {
                     problems += "$where: `$t` names a class that is not declared anywhere"

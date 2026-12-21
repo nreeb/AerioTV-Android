@@ -65,6 +65,10 @@ machine does not change the result. Each suite compares with `perf/baselines/jvm
 
 Suites: `MediaServerBenchmarkTest` (`media-server`: title matching, key parsing, library refresh).
 
+Benchmark runs use a fixed 3 GB heap and finish compiling during the warm-up, so garbage collection
+and the compiler do not decide a result. If a case still fails now and then on unchanged code, steady
+the measurement; never widen the tolerance.
+
 ## 5. Device benchmarks
 
 What a person feels, timed on a phone or Android TV (an emulator or a real device): the

@@ -229,6 +229,16 @@ android {
             test.maxHeapSize = "3g"
             // Timing benchmarks (see docs/Performance.md): -Pbench runs them against the stored
             // baselines, -PbenchRecord writes new ones. Budgets and query plans run in every build.
+            if (project.hasProperty("bench") || project.hasProperty("benchRecord")) {
+                // Steady timings: a fixed heap large enough that garbage collection does not decide
+                // the result, and compilation finished during the warm-up, not halfway through a sample.
+                test.minHeapSize = "3g"
+                test.maxHeapSize = "3g"
+                test.jvmArgs("-Xbatch")
+                // A timing from the build cache is not a measurement.
+                test.outputs.upToDateWhen { false }
+                test.outputs.cacheIf { false }
+            }
             if (project.hasProperty("bench")) test.systemProperty("bench.run", "true")
             if (project.hasProperty("benchRecord")) test.systemProperty("bench.record", "true")
             if (project.hasProperty("benchAllowSlower")) test.systemProperty("bench.allowSlower", "true")
