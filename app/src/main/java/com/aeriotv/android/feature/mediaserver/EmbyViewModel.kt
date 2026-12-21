@@ -142,12 +142,15 @@ class EmbyViewModel @Inject constructor(
         finish()
     }
 
-    private suspend fun finish() {
+    private fun finish() {
         _ui.update { Ui() }
-        // Other devices pick the sign-in up, and what they shared that waited for Emby is taken.
-        share.serverChanged(ServerKind.EMBY)
-        share.applyWaiting(ServerKind.EMBY)
-        loadLibraries()
+        // On its own: the first-run step moves on once the sign-in is done, and [cancel] must not stop this.
+        viewModelScope.launch {
+            // Other devices pick the sign-in up, and what they shared that waited for Emby is taken.
+            share.serverChanged(ServerKind.EMBY)
+            share.applyWaiting(ServerKind.EMBY)
+            loadLibraries()
+        }
     }
 
     fun cancel() {

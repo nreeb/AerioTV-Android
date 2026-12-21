@@ -62,9 +62,12 @@ fun ServerSetupStepScreen(
     plexVm: MediaServerViewModel = hiltViewModel(),
     vm: ServerSetupViewModel = hiltViewModel(),
     embyVm: EmbyViewModel = hiltViewModel(),
+    jellyfinVm: JellyfinViewModel = hiltViewModel(),
 ) {
     val embyUi by embyVm.ui.collectAsStateWithLifecycle()
     val embySetup by embyVm.setup.collectAsStateWithLifecycle()
+    val jellyfinUi by jellyfinVm.ui.collectAsStateWithLifecycle()
+    val jellyfinSetup by jellyfinVm.setup.collectAsStateWithLifecycle()
     val opening by vm.opening.collectAsStateWithLifecycle()
     val setup by plexVm.setup.collectAsStateWithLifecycle()
     val ui by plexVm.ui.collectAsStateWithLifecycle()
@@ -81,7 +84,9 @@ fun ServerSetupStepScreen(
     DisposableEffect(Unit) { onDispose { plexVm.cancelSignIn() } }
 
     val server = setup?.server
-    LaunchedEffect(server?.id, embySetup?.server?.id) { if (server != null || embySetup != null) vm.findRequests(playlistId) }
+    // A Jellyfin account cannot sign in to a request server yet.
+    val asksForRequests = server != null || embySetup != null
+    LaunchedEffect(server?.id, embySetup?.server?.id) { if (asksForRequests) vm.findRequests(playlistId) }
 
     val primary = remember { FocusRequester() }
     val stage = when {
@@ -89,7 +94,8 @@ fun ServerSetupStepScreen(
         ui.code != null -> "code"
         ui.servers.isNotEmpty() -> "servers"
         embyUi.step !is EmbyViewModel.Step.Idle -> "emby"
-        server != null || embySetup != null -> "done"
+        jellyfinUi.step !is JellyfinViewModel.Step.Idle -> "jellyfin"
+        server != null || embySetup != null || jellyfinSetup != null -> "done"
         else -> "intro"
     }
     LaunchedEffect(stage, find) {
@@ -125,12 +131,19 @@ fun ServerSetupStepScreen(
                     ui.error?.let { Body(it, error = true) }
                     Spacer(Modifier.height(8.dp))
                     PrimaryButton(ServerSetupCopy.SIGN_IN, primary, busy = ui.busy) { if (!ui.busy) plexVm.signIn() }
-                    if (!finish) SecondaryButton(ServerSetupCopy.SIGN_IN_EMBY) { embyVm.start() }
+                    if (!finish) {
+                        SecondaryButton(ServerSetupCopy.SIGN_IN_EMBY) { embyVm.start() }
+                        SecondaryButton(ServerSetupCopy.SIGN_IN_JELLYFIN) { jellyfinVm.start() }
+                    }
                     SecondaryButton(ServerSetupCopy.SKIP) { done() }
                 }
                 "emby" -> {
                     // The same Emby sign-in as Settings: found servers, an address, or an Emby Connect code.
                     EmbySettingsSection(embyVm)
+                    SecondaryButton(ServerSetupCopy.SKIP) { done() }
+                }
+                "jellyfin" -> {
+                    JellyfinSettingsSection(jellyfinVm)
                     SecondaryButton(ServerSetupCopy.SKIP) { done() }
                 }
                 "code" -> {
@@ -165,10 +178,13 @@ fun ServerSetupStepScreen(
                     Title(ServerSetupCopy.DONE_TITLE)
                     server?.let { Body("Plex: ${it.name}") }
                     embySetup?.let { Body("Emby: ${it.server.name}") }
+                    jellyfinSetup?.let { Body("Jellyfin: ${it.server.name}") }
                     ui.error?.let { Body(it, error = true) }
-                    Spacer(Modifier.height(4.dp))
-                    Text(ServerSetupCopy.REQUESTS, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    RequestsPart(find, findError, isTv, primary, onConnect = vm::connect)
+                    if (asksForRequests) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(ServerSetupCopy.REQUESTS, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        RequestsPart(find, findError, isTv, primary, onConnect = vm::connect)
+                    }
                     if (open.asksAboutAccounts) {
                         Spacer(Modifier.height(4.dp))
                         Text(ServerSetupCopy.ACCOUNTS_QUESTION, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

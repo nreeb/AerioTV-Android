@@ -81,9 +81,9 @@ type.
   Decide with the maintainer how a household with only the new type signs in to it; Emby's way
   (asking the password each time, `SeerrSetup.serverKind`, a refusal explained from
   `/settings/public`) is the pattern. Add this server's addresses to `SeerrFinder.candidates`.
-- The first-run step offers Plex and Emby; the sign-in prompt is Plex-only. Adding the new type to
-  either is a visible change and needs a mockup first. Reuse its settings section in the step, as
-  Emby does, rather than a second sign-in screen.
+- The first-run step offers Plex, Emby and Jellyfin; the sign-in prompt is Plex-only. Adding the new type to
+  either is a visible change and needs a mockup first. Build its settings section from the
+  rows in `UserServerSteps.kt` and reuse it in the step, as Emby and Jellyfin do, rather than a second sign-in screen.
 - If the server keeps a watchlist of its own, answer `MediaServerSession.favorites` and
   `setFavorite`; `ServerWatchlist` then shows and sets it with no screen change.
 - New wording goes through `ServerNaming`, never a literal server name.

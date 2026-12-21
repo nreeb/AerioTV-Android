@@ -33,7 +33,7 @@ Paths below are under `app/src/main/java/com/aeriotv/android/` unless they start
 | `core/media/server/` | The server-neutral contract: `MediaServerSession`, `ServerModels.kt` (`ServerItem`, `ServerLibrary`, `ServerPage`, `ServerRoute`, `ServerFix`), `QualitySteps`, `ServerKind`, and the records of a server signed in to with a user of its own (`UserServer`, `UserSignIn`, `UserServerSetup`): every kind but Plex. Also what Emby and Jellyfin share, coming from the same code: `ServerTransport` (HTTP), `MediaBrowserParser` (their answers), `UserServerProvider` (stored sign-in to session), `ServerPlays` (play sessions), `ServerPlayback` (error to fix, home or away), `ServerSearch` (home network), `ServerAddress` (typed addresses) |
 | `core/media/plex/` | Plex only: `PlexTransport` (HTTP), `PlexClient` (calls), `PlexParser`, `PlexMediaSession` (the contract for Plex), `PlexAccess` (addresses, routes), `PlexPlayback` (error to fix), `PlexServerCodec` (stored server), watchlist parsing |
 | `core/media/emby/` | Emby only: `EmbyTransport` (HTTP), `EmbyClient` (calls, under `<address>/emby`), `EmbyParser`, `EmbyMediaSession` (the contract for Emby, play sessions), `EmbyPlayback` (error to fix, home or away), `EmbyProvider` (stored sign-in to session) |
-| `core/media/jellyfin/` | Jellyfin only: `JellyfinClient` (calls), `JellyfinParser`, `JellyfinMediaSession`, `JellyfinProvider`, `JellyfinAccess` (sign-in, Quick Connect), `JellyfinFinder`. No screens yet |
+| `core/media/jellyfin/` | Jellyfin only: `JellyfinClient` (calls), `JellyfinParser`, `JellyfinMediaSession`, `JellyfinProvider`, `JellyfinAccess` (sign-in, Quick Connect), `JellyfinFinder`. Screens: `JellyfinSettingsSection`, `JellyfinViewModel` |
 | `core/media/seerr/` | The request server: client, parser, store, address rules, `SeerrFinder` (finds it on the home network) |
 | `core/media/` | Shared machinery: `MediaServerRepository` (sign-in to session), `MediaServerStore` (encrypted setup per profile), `MediaServerLibrary` (puts server titles into the catalog), `MediaServerWatch` (reports progress), `ServerKeys` (ids), `MediaScope` (profiles), `MediaServerImageInterceptor` (posters) |
 | `core/media/state/` | Small pure rules: badges, Continue Watching, marks, pending reports |
@@ -157,9 +157,11 @@ and sign-in for another server are added (do not add new ones):
   `plex_per_profile`, `plex_pending_reports`. Keep the names; they are stored keys.
 - Places that still read `store.plex` directly (share, Drive, settings, setup step, Plex
   watchlist). Search for `store.plex` to list them.
-- The library browser and the sign-in prompt (`PlexSignInPrompt`) are Plex's. Emby signs in from
-  the Emby section of Media Server Integration (`EmbySettingsSection`, `EmbyViewModel`,
-  `EmbyAccess`) and from the first-run step's "Sign In to Emby".
+- The library browser and the sign-in prompt (`PlexSignInPrompt`) are Plex's. Emby and Jellyfin sign
+  in from their sections of Media Server Integration (`EmbySettingsSection` with `EmbyViewModel`,
+  `JellyfinSettingsSection` with `JellyfinViewModel`; the rows both use are in `UserServerSteps.kt`)
+  and from their buttons in the first-run step. The step asks about a request server only with Plex
+  or Emby signed in.
 - Text that names "the media server" goes through `ServerNaming` (badges, request wording, the
   unreachable message, `DetailCopy`): "Plex" with Plex alone or nothing set up, "Emby" with Emby
   alone, "Media Server" with several. Plex rows in `SettingsScreen`, `SyncSettingsScreen` and
@@ -271,7 +273,7 @@ without this feature). An app without the feature must ignore everything here an
 
 ## 7b. Jellyfin specifics
 
-Client, session and sign-in only so far; no screen offers it. Checked on real 10.11 and 12 servers
+The request server does not take a Jellyfin account yet. Checked on real 10.11 and 12 servers
 (`app/src/test/resources/media-server/jellyfin/README.md` lists what they settled).
 
 - API root is the address itself. Every call sends `Authorization: MediaBrowser Token="...",
@@ -283,7 +285,8 @@ Client, session and sign-in only so far; no screen offers it. Checked on real 10
 - Sign-in, all in `JellyfinAccess`: a server found by `UdpJellyfinFinder` or typed, then a Quick
   Connect code (`newCode`, `codeState` every few seconds, `signIn`) or a name and password. A code's
   secret signs in once approved: it is never shown, stored or logged. Users are hidden unless the
-  owner shows them, so an empty user list means "ask for the name", not an error.
+  owner shows them, so an empty user list means "ask for the name", not an error. `JellyfinViewModel`
+  shows the code as soon as a server is picked, and goes to users and password when it offers none.
 - Favorites, progress, Continue Watching and recently added work as Emby's do (section 7a), under
   Jellyfin's own addresses. A transcode must name its media source. The intro is the first Intro
   media segment.

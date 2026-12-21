@@ -184,6 +184,16 @@ class EmbyViewModelTest {
         coVerify(exactly = 1) { share.applyWaiting(ServerKind.EMBY) }
     }
 
+    @Test fun `leaving as the sign-in ends does not stop it being shared`() = runTest(main.dispatcher) {
+        coEvery { access.signIn(server, "kid", "") } returns true
+        val vm = vm()
+        // The first-run step closes this section, which cancels, as soon as the step is over.
+        coEvery { share.serverChanged(ServerKind.EMBY) } coAnswers { vm.cancel(); kotlinx.coroutines.yield() }
+        vm.pick(server, kid)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { share.applyWaiting(ServerKind.EMBY) }
+    }
+
     @Test fun `a library choice is shared`() = runTest(main.dispatcher) {
         val vm = vm()
         vm.refresh()
