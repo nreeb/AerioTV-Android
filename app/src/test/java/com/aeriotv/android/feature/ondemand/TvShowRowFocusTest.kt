@@ -29,6 +29,7 @@ import androidx.compose.ui.test.pressKey
 import com.aeriotv.android.testing.ComponentActivityRule
 import com.aeriotv.android.ui.tv.TvFocusRow
 import com.aeriotv.android.ui.tv.tvFocusRow
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +47,7 @@ class TvShowRowFocusTest {
     private val buttons = listOf("Play", "Trailer", "Watchlist", "TMDB", "More").associateWith { FocusRequester() }
 
     private fun show(seasons: Int, episodes: Int, selected: Int = 1) {
-        val hero = TvFocusRow()
+        val hero = TvFocusRow(entry = buttons.getValue("Play"))
         val season = TvFocusRow()
         val episode = TvFocusRow()
         val seasonShown = season.takeIf { seasons > 1 }
@@ -70,7 +71,7 @@ class TvShowRowFocusTest {
                         seasons = (1..seasons).toList(), selected = current, onSelect = { current = it },
                         onLongPress = {},
                         edgeInset = TV_DETAIL_INSET, isTv = true, entry = season.entry,
-                        modifier = Modifier.tvFocusRow(season, down = episode),
+                        modifier = Modifier.tvFocusRow(season, up = hero, down = episode),
                     )
                 }
                 item {
@@ -133,11 +134,31 @@ class TvShowRowFocusTest {
     }
 
     @Test
+    fun `up from any season lands on the first button`() {
+        show(seasons = 8, episodes = 10, selected = 5)
+        startOn("More")
+        press(listOf(Key.DirectionDown))
+        focused("Season 5")
+        press(listOf(Key.DirectionUp))
+        focused("Play")
+    }
+
+    @Test
     fun `a selected season past the end of the row still takes focus`() {
         show(seasons = 30, episodes = 10, selected = 25)
         startOn("Play")
         press(listOf(Key.DirectionDown))
         focused("Season 25")
+    }
+
+    @Test
+    fun `the active season follows the watch history until one is picked`() {
+        val seasons = linkedSetOf(0, 1, 2, 3)
+        assertEquals(1, activeSeason(seasons, picked = null, watching = null))
+        assertEquals(3, activeSeason(seasons, picked = null, watching = 3))
+        assertEquals(2, activeSeason(seasons, picked = 2, watching = 3))
+        assertEquals(3, activeSeason(seasons, picked = 9, watching = 3))
+        assertEquals(0, activeSeason(emptySet(), picked = null, watching = null))
     }
 
     @Test
