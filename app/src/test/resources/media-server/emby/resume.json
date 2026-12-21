@@ -28,29 +28,30 @@
       "IndexNumber": 2
     },
     {
-      "Name": "Arrival",
+      "Name": "Episode 3",
       "ServerId": "8d3c2f6a9b1e4c7d",
-      "Id": "101",
-      "Type": "Movie",
+      "Id": "213",
+      "Type": "Episode",
       "IsFolder": false,
       "MediaType": "Video",
-      "RunTimeTicks": 69420000000,
-      "DateCreated": "2026-11-02T18:00:00.0000000Z",
+      "RunTimeTicks": 28000000000,
+      "SeriesId": "200",
+      "SeriesName": "Breaking Bad",
+      "SeriesPrimaryImageTag": "tag-200",
+      "SeasonId": "210",
+      "SeasonName": "Season 1",
+      "DateCreated": "2026-12-15T08:00:00.0000000Z",
+      "ImageTags": {
+        "Primary": "tag-213"
+      },
       "UserData": {
-        "PlaybackPositionTicks": 12000000000,
+        "PlaybackPositionTicks": 0,
         "PlayCount": 0,
         "IsFavorite": false,
-        "Played": false,
-        "LastPlayedDate": "2026-12-18T20:30:00.0000000Z"
+        "Played": false
       },
-      "ProductionYear": 2016,
-      "ProviderIds": {
-        "Tmdb": "329865",
-        "Imdb": "tt0000001"
-      },
-      "ImageTags": {
-        "Primary": "tag-101"
-      }
+      "ParentIndexNumber": 1,
+      "IndexNumber": 3
     }
   ],
   "TotalRecordCount": 2

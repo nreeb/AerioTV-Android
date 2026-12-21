@@ -296,7 +296,20 @@ counted until it is added to `AREAS` in that script (`core/media/emby` is, at 95
 Performance is held to exact budgets (`MediaServerBudgetsTest`, and `EmbyBudgetsTest` for Emby
 alone and beside Plex through the real Emby client: requests per refresh, nothing
 before sign-in, nothing rewritten when nothing changed), timing baselines
-(`MediaServerBenchmarkTest`) and the query-plan snapshots. See `docs/Performance.md`.
+(`MediaServerBenchmarkTest`, which also times a 20k-title Emby refresh alone and beside Plex: two
+servers may take no more than twice one) and the query-plan snapshots. See `docs/Performance.md`.
+
+- **Shared scenarios**: `core/media/scenarios/ServerScenarios` holds what every server type must do
+  alike (token only in a header, null for no answer and an empty list for none, paging when the
+  total moves, progress units, `fixFor`), run once per type from that type's fixtures.
+- **Real servers**: the live contract tests in `core/media/live/` run the app's own Emby and
+  request server clients against a real Emby and a Jellyseerr set up for it, built from
+  `scripts/media-server-contract/` (a generated library, first-run setup, and `compare.py`, which
+  checks every fixture's shape against the real answer). They are skipped without an address; a
+  CI job may run them. The Emby fixture README records what they confirmed and on which version.
+- **A fake server for devices**: `scripts/fake-emby/fake_emby.py` answers in the fixtures' shape
+  for emulators and screenshots, with `--large 20000` for big-library checks and `--delay-ms` for
+  a slow server. It refuses a token in an address and logs it as `LEAK`.
 
 Known limits of the fakes: `FakeSession` returns null for `recentlyAdded` and `introMarker`, and
 its `route` and `serverHasPass` are fixed. Extend it rather than working around it.

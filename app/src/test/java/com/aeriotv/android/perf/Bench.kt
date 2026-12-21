@@ -141,7 +141,7 @@ object Bench {
                 val a = results[small]?.first ?: error("growth: no case $small")
                 val b = results[large]?.first ?: error("growth: no case $large")
                 val grew = b / a
-                report.append("\n$large / $small: ${"%.1f".format(grew)}x the time for ${"%.0f".format(ratio)}x the data\n")
+                report.append("\n$large / $small: ${"%.1f".format(grew)}x the time for ${"%.2f".format(ratio).trimEnd('0').trimEnd('.')}x the data\n")
                 if (grew > ratio * 1.5) failures += "$large: ${"%.1f".format(grew)}x the time of $small for ${"%.0f".format(ratio)}x the data; work grows faster than the data"
             }
             val gone = stored?.keys.orEmpty() - cases.map { it.name }.toSet()

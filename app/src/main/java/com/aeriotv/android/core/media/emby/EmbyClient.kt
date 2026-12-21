@@ -221,7 +221,10 @@ class EmbyClient(
     companion object {
         const val CLIENT = "AerioTV"
         private const val DEVICE = "Android"
-        private const val LIST_FIELDS = "ProviderIds,DateCreated"
+        // Emby lists leave out a title's year, play count and last-played date unless asked for
+        // them by name (confirmed on 4.10 by the contract check). Without the date, Continue
+        // Watching cannot order Emby titles and a server position never wins over local progress.
+        private const val LIST_FIELDS = "ProviderIds,DateCreated,ProductionYear,UserDataPlayCount,UserDataLastPlayedDate"
         private const val DECK = 50
         /** A watchlist longer than this is shown in part. */
         private const val FAVORITES = 500

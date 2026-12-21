@@ -89,7 +89,8 @@ class EmbyClientCallsTest {
         val url = t.sent.single().url
         assertTrue(url, url.startsWith("$base/Users/user-1/Items?ParentId=lib-movies&Recursive=true&IncludeItemTypes=Movie,Series"))
         assertTrue(url, "StartIndex=100&Limit=50" in url)
-        assertTrue(url, "Fields=ProviderIds,DateCreated" in url)
+        // Emby 4.10 leaves these out of lists unless asked for (found by the contract check).
+        assertTrue(url, "Fields=ProviderIds,DateCreated,ProductionYear,UserDataPlayCount,UserDataLastPlayedDate" in url)
     }
 
     @Test fun `libraries leave out other servers' content`() = runBlocking {
@@ -113,6 +114,16 @@ class EmbyClientCallsTest {
         val deck = client(t).onDeck(base, "tok", "user-1")!!
         assertEquals(listOf("212", "213"), deck.map { it.ratingKey })
         assertEquals(2, t.sent.size)
+    }
+
+    @Test fun `a movie in Resume never reaches the episode deck`() = runBlocking {
+        // The app asks Resume for episodes only; a server that sends a movie anyway is ignored.
+        val movie = emby("movies-page-1.json").substringAfter("\"Items\":[").substringBefore("},{\"Name\"") + "}"
+        val t = RecordingEmbyTransport.routes(
+            "/Users/user-1/Items/Resume" to """{"Items":[$movie],"TotalRecordCount":1}""",
+            "/Shows/NextUp" to emby("nextup.json"),
+        )
+        assertEquals(listOf("213"), client(t).onDeck(base, "tok", "user-1")!!.map { it.ratingKey })
     }
 
     @Test fun `up next is nothing only when neither list answered`() = runBlocking {

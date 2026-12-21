@@ -1,11 +1,9 @@
 {
-  "LocalAddress": "http://192.168.1.20:8096",
   "LocalAddresses": [
     "http://192.168.1.20:8096"
   ],
-  "WanAddress": "",
   "RemoteAddresses": [],
   "ServerName": "Home Emby",
-  "Version": "4.8.10.0",
+  "Version": "4.10.3.0",
   "Id": "8d3c2f6a9b1e4c7d"
 }

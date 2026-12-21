@@ -2,6 +2,17 @@ package com.aeriotv.android.core.media.perf
 
 import com.aeriotv.android.core.media.emby.EmbyParser
 import com.aeriotv.android.core.media.server.ServerRef
+import com.aeriotv.android.core.media.emby.EmbyClient
+import com.aeriotv.android.core.media.emby.EmbyMediaSession
+import com.aeriotv.android.core.media.emby.EmbyResponse
+import com.aeriotv.android.core.media.emby.EmbyTag
+import com.aeriotv.android.core.media.emby.RecordingEmbyTransport
+import com.aeriotv.android.core.media.ServerAliases
+import com.aeriotv.android.core.media.server.MediaServerSession
+import com.aeriotv.android.core.media.server.ServerKind
+import com.aeriotv.android.core.media.server.ServerRoute
+import com.aeriotv.android.core.media.server.ServerSetup
+import com.aeriotv.android.core.media.server.TaggedSession
 import androidx.room.withTransaction
 import com.aeriotv.android.core.data.db.AerioDatabase
 import com.aeriotv.android.core.data.vod.VodCatalogStore
@@ -76,6 +87,77 @@ class MediaServerBenchmarkTest {
         }
     }
 
+    /**
+     * A library refresh of [n] movies on Emby (through its real client and parser, answering from
+     * a fake transport), and beside it Plex holding the same [n] when [withPlex]: the cost of a
+     * second server. Emby's answers are built once, so the runs time the app, not the fake.
+     */
+    private fun refreshEmby(n: Int, withPlex: Boolean): () -> Unit {
+        val db = mockk<AerioDatabase>()
+        coEvery { db.withTransaction(any<suspend () -> Any?>()) } coAnswers { secondArg<suspend () -> Any?>().invoke() }
+        val answers = HashMap<String, String>()
+        val transport = RecordingEmbyTransport { sent ->
+            val path = sent.url.substringAfter("/emby").substringBefore('?')
+            val query = sent.url.substringAfter('?', "").split('&').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+            when {
+                path.endsWith("/Views") -> RecordingEmbyTransport.ok(
+                    """{"Items":[{"Id":"lib-m","Name":"Movies","CollectionType":"movies"}],"TotalRecordCount":1}""",
+                )
+                path.endsWith("/Items") -> RecordingEmbyTransport.ok(
+                    answers.getOrPut(query.getValue("StartIndex") + "/" + query.getValue("Limit")) {
+                        val start = query.getValue("StartIndex").toInt()
+                        val end = minOf(n, start + query.getValue("Limit").toInt())
+                        (start + 1..end).joinToString(",", "{\"Items\":[", "],\"TotalRecordCount\":$n}") { i ->
+                            val tmdb = if (i % 5 == 0) "" else ",\"ProviderIds\":{\"Tmdb\":\"t$i\"}"
+                            // As full as a real 4.10 list item with the fields the app asks for.
+                            val played = if (i % 3 == 0) ",\"LastPlayedDate\":\"2026-12-18T20:30:00.0000000Z\"" else ""
+                            "{\"Name\":\"Movie $i\",\"ServerId\":\"s\",\"Id\":\"e$i\",\"DateCreated\":\"2026-11-02T18:00:00.0000000Z\"," +
+                                "\"RunTimeTicks\":${60_000_000_000L + i},\"ProductionYear\":${1990 + i % 30}," +
+                                (if (tmdb.isEmpty()) "" else tmdb.removePrefix(",").dropLast(1) + ",\"Imdb\":\"tt$i\"},") +
+                                "\"IsFolder\":false,\"Type\":\"Movie\",\"ImageTags\":{\"Primary\":\"p$i\"},\"MediaType\":\"Video\"," +
+                                "\"UserData\":{\"PlaybackPositionTicks\":0,\"PlayCount\":${i % 3},\"IsFavorite\":false$played,\"Played\":false}}"
+                        }
+                    },
+                )
+                else -> EmbyResponse(404, "")
+            }
+        }
+        val tag = EmbyTag.of("8d3c2f6a9b1e4c7d")
+        val emby = EmbyMediaSession(EmbyClient(transport, "device-1", "1"), "http://e/emby", "tok", "user-1", tag, null, ServerRoute.LOCAL)
+        val plex = FakeSession().apply {
+            libraries = listOf(ServerLibrary("1", "Movies", ServerLibraryType.MOVIE))
+            pages["1"] = (1..n).map { i -> FakeSession.movie("m$i", "Movie $i", 1990 + i % 30, tmdb = if (i % 5 == 0) null else "t$i") }
+        }
+        val setups = MutableStateFlow(
+            listOfNotNull(
+                ServerSetup(tag, ServerKind.EMBY, tag, null, "u"),
+                if (withPlex) ServerSetup(ServerRef.PLEX_TAG, ServerKind.PLEX, "srv1", null, "a") else null,
+            ),
+        )
+        val repository = mockk<MediaServerRepository> {
+            every { this@mockk.setups } returns setups
+            fun live(): List<TaggedSession> = setups.value.map { s ->
+                TaggedSession(if (s.kind == ServerKind.EMBY) emby else plex as MediaServerSession)
+            }.sortedWith(compareBy(ServerRef.order) { ServerRef.global(it.tag, "") })
+            coEvery { sessions(any()) } answers { live() }
+            coEvery { sessionFor(any(), any()) } answers { live().firstOrNull { it.owns(firstArg()) } }
+            coEvery { sessionForTag(any(), any()) } answers { live().firstOrNull { it.tag == firstArg<String>() } }
+        }
+        val catalog = mockk<VodCatalogStore>(relaxed = true)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        return {
+            MediaTesting.resetGlobals()
+            ServerAliases.resetForTest()
+            val dao = FakeMediaServerDao().apply {
+                (1..n / 2).forEach { i -> playlistTitle("pl", M, "pm$i", "Movie $i", 1990 + i % 30, tmdbId = if (i % 7 == 0) null else "t$i") }
+            }
+            val lib = MediaServerLibrary(repository, db, dao, catalog, scope, MediaTesting.Clock()) { false }
+            runBlocking { lib.refresh("pl") }
+            clearMocks(db, repository, catalog, answers = false, recordedCalls = true, childMocks = false, verificationMarks = false, exclusionRules = false)
+            clearStaticMockk(roomKt, answers = false, recordedCalls = true, childMocks = false)
+        }
+    }
+
     /** An Emby `/Items` page of [n] movies, shaped like `media-server/emby/movies-page-1.json`. */
     private fun embyPage(n: Int): String = buildString {
         append("{\"Items\":[")
@@ -137,7 +219,17 @@ class MediaServerBenchmarkTest {
         suite.case("refresh.5k", block = refresh(5_000))
         suite.case("refresh.20k", block = refresh(20_000))
 
+        // A large Emby library, alone and beside Plex holding the same titles. Two servers must cost
+        // no more than twice one (.claude/rules/media-server.md); Plex's fake is cheaper than Emby's
+        // real client, so Emby alone is the fair "one".
+        suite.case("refresh.emby.5k", block = refreshEmby(5_000, withPlex = false))
+        suite.case("refresh.emby.20k", block = refreshEmby(20_000, withPlex = false))
+        suite.case("refresh.two.20k", block = refreshEmby(20_000, withPlex = true))
+
         suite.growth("match.5k", "match.20k", ratio = 4.0)
+        suite.growth("refresh.emby.5k", "refresh.emby.20k", ratio = 4.0)
+        // The framework allows 1.5x a ratio; 1.34 makes the real limit 2.0x.
+        suite.growth("refresh.emby.20k", "refresh.two.20k", ratio = 1.34)
         suite.growth("refresh.5k", "refresh.20k", ratio = 4.0)
         suite.growth("emby.parse.5k", "emby.parse.20k", ratio = 4.0)
         suite.verify()

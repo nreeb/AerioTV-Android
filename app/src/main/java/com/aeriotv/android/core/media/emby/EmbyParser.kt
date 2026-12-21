@@ -33,7 +33,9 @@ object EmbyParser {
             id = o.str("Id") ?: return null,
             name = o.str("ServerName") ?: "Emby",
             version = o.str("Version"),
-            localAddress = o.str("LocalAddress"),
+            // Emby 4.10 sends a list (empty when it cannot tell); older servers a single address.
+            localAddress = o.str("LocalAddress")
+                ?: (o["LocalAddresses"] as? JsonArray)?.firstNotNullOfOrNull { (it as? JsonPrimitive)?.contentOrNull },
         )
     }
 

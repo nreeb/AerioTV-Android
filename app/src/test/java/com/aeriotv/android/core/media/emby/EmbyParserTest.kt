@@ -12,7 +12,7 @@ import org.junit.Test
 /** Emby answers into the app's own records: ticks to milliseconds, dates to seconds, and no throw on anything. */
 class EmbyParserTest {
     @Test fun `the public server info names the server`() {
-        assertEquals(EmbyServerInfo("8d3c2f6a9b1e4c7d", "Home Emby", "4.8.10.0", "http://192.168.1.20:8096"),
+        assertEquals(EmbyServerInfo("8d3c2f6a9b1e4c7d", "Home Emby", "4.10.3.0", "http://192.168.1.20:8096"),
             EmbyParser.serverInfo(emby("system-info-public.json")))
     }
 
@@ -131,5 +131,12 @@ class EmbyParserTest {
 
     @Test fun `Emby's never date reads as no date`() {
         assertEquals(0L, EmbyParser.seconds("0001-01-01T00:00:00.0000000Z"))
+    }
+
+    @Test fun `the home address reads from Emby 4_10's list and from older servers' single field`() {
+        // 4.10 (captured by the contract check): a list, empty when the server cannot tell.
+        assertEquals("http://192.168.1.20:8096", EmbyParser.serverInfo("""{"LocalAddresses":["http://192.168.1.20:8096"],"RemoteAddresses":[],"ServerName":"s","Version":"4.10.3.0","Id":"a"}""")!!.localAddress)
+        assertNull(EmbyParser.serverInfo("""{"LocalAddresses":[],"RemoteAddresses":[],"ServerName":"s","Version":"4.10.3.0","Id":"a"}""")!!.localAddress)
+        assertEquals("http://10.0.0.2:8096", EmbyParser.serverInfo("""{"LocalAddress":"http://10.0.0.2:8096","ServerName":"s","Id":"a"}""")!!.localAddress)
     }
 }

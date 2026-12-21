@@ -18,6 +18,9 @@ fixtures in `app/src/test/resources/media-server/`.
 | The real Ktor transport (timeouts, redirects, TLS, headers on the wire) | `LocalHttpServer` on loopback |
 | Library, watch, Continue Watching, screens' view models | `testing/FakeSession`, `testing/FakeMediaServerDao`, `testing/MediaTesting` |
 | Store, profiles, sync | `MediaTesting.store(...)`, `MediaTesting.activateProfile(...)`, in-memory DataStore, `resetGlobals()` in setup |
+| What every server type must do the same way | `scenarios/ServerScenarios`, run once per type (`PlexScenariosTest`, `EmbyScenariosTest`) |
+| Whether the fixtures still match the real server | The live contract tests in `live/` (skipped without a server; see "Real servers" below) |
+| The app on an emulator or device with no server | `scripts/fake-emby/fake_emby.py` (fixture library, or `--large 20000`) |
 
 Prefer the lowest level that proves the behavior. Do not mock what a fake already covers.
 
@@ -38,6 +41,13 @@ Prefer the lowest level that proves the behavior. Do not mock what a fake alread
   for the difference. Never bend a fixture to make code pass.
 
 ## Scenarios every server type covers
+The client and parser scenarios that apply to any server are written once in
+`scenarios/ServerScenarios` against `MediaServerSession`. A new server type adds a
+`<Type>ScenariosTest` whose harness answers from that type's fixtures; it must pass every scenario
+without changes to the shared file. When a scenario fails for one type only, that type is wrong
+(the shared suite found Plex reading an unreadable library list as "no libraries"). Add a new
+cross-type rule there, not in one type's tests.
+
 Client and parser:
 - Sign-in: success, wrong password, server unreachable, server that needs HTTPS.
 - Token sent only in a header; absent from addresses (assert on the recorded request).
@@ -60,6 +70,28 @@ Across servers (FakeSession):
 Sync (shared-cases files and `SyncableMarksGuardTest`):
 - An app without the new type keeps its part untouched.
 - Server-only marks never leave the device.
+
+## Real servers
+The live contract tests (`live/EmbyLiveContractTest`, `live/SeerrEmbyLiveContractTest`) run the
+app's own clients against a real Emby and a real Jellyseerr set up for it, and are skipped unless
+given an address:
+```bash
+bash scripts/media-server-contract/make_media.sh /tmp/contract-media   # needs ffmpeg
+# start emby/embyserver with /tmp/contract-media mounted at /media, then:
+python3 scripts/media-server-contract/setup_emby.py --url http://localhost:8096
+python3 scripts/media-server-contract/setup_seerr.py --url http://localhost:5055 --emby-host <emby address seen from Jellyseerr>
+./gradlew :app:testGithubDebugUnitTest --tests 'com.aeriotv.android.core.media.live.*' \
+  -PembyLive=http://localhost:8096 -PseerrLive=http://localhost:5055
+python3 scripts/media-server-contract/compare.py --captured app/build/reports/emby-live \
+  --fixtures app/src/test/resources/media-server/emby --write /tmp/captured-fixtures
+```
+Each check the app relies on fails the test; open questions are answered in the `report.md` the
+test writes beside its captures, in the app module's build reports folder `emby-live`. `compare.py` fails on a fixture field the real answer never
+has or has with another type, and `--write` saves the real answers with secrets and addresses
+replaced, ready to become fixtures. Record what was confirmed, and on which server version, in the
+fixture folder's README. The test library must produce every field a fixture has (posters, ids,
+plots, play state): when the real answer lacks one, first check whether the library could produce
+it before calling the fixture wrong.
 
 ## Run
 ```bash

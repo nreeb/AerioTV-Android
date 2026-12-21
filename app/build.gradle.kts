@@ -156,6 +156,13 @@ android {
             if (project.hasProperty("benchRecord")) test.systemProperty("bench.record", "true")
             if (project.hasProperty("benchAllowSlower")) test.systemProperty("bench.allowSlower", "true")
             test.systemProperty("bench.root", rootDir.absolutePath)
+            // Contract checks against real servers (CI "Media server contract" job; skipped otherwise).
+            listOf("embyLive" to "emby.live.url", "embyLiveUser" to "emby.live.user", "embyLivePassword" to "emby.live.password",
+                "seerrLive" to "seerr.live.url").forEach { (prop, key) ->
+                project.findProperty(prop)?.let { test.systemProperty(key, it.toString()) }
+            }
+            test.systemProperty("emby.live.out", layout.buildDirectory.dir("reports/emby-live").get().asFile.absolutePath)
+            test.systemProperty("seerr.live.out", layout.buildDirectory.dir("reports/seerr-live").get().asFile.absolutePath)
             // Baselines, query plans and the guidance files the guard tests read are test inputs.
             test.inputs.files(
                 fileTree(rootDir.resolve("perf")),

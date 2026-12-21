@@ -1,8 +1,14 @@
 # Emby fixtures
 
-Emby answers in the shapes its API reference documents. No real Emby server has been captured
-yet: every file is built from the documented schemas, with made-up ids, names, addresses and
-tokens (`token-secret`, `user-1`, `192.168.1.20`). Titles and TMDB ids are real films and shows.
+Emby answers in the shapes its API reference documents, checked against a real server. The
+files were built from the documented schemas, with made-up ids, names, addresses and tokens
+(`token-secret`, `user-1`, `192.168.1.20`); titles and TMDB ids are real films and shows.
+
+**Checked against Emby Server 4.10.3.0** (the official `emby/embyserver` image) and Jellyseerr
+(`fallenbagel/jellyseerr`) by the live contract tests (`core/media/live/`, see the
+media-server-mocks skill): every file except the Emby Connect ones has the field names, nesting and
+types of the real answer, and the app's own client passed every check against that server. A
+newer server version should be checked the same way.
 
 Sources:
 
@@ -12,8 +18,16 @@ Sources:
 - The official clients: `MediaBrowser/Emby.ApiClient.Javascript` (`apiclient.js`,
   `connectionmanager.js`) and `MediaBrowser/Emby.ApiClient.Java`
 
-The reference states no server version. Its schemas carry 4.8-era fields (`MarkerType`,
-`IntroSkipMode`), so the fixtures say `4.8.10.0`.
+The reference states no server version (its schemas carry 4.8-era fields). Where 4.10.3.0 differs
+from it, the files follow 4.10.3.0:
+
+- `system-info-public.json`: `LocalAddresses` and `RemoteAddresses` lists; no `LocalAddress` or
+  `WanAddress` (the parser still reads an older server's `LocalAddress`).
+- `users-public.json`: no `EnableAutoLogin`.
+- `resume.json`: only episodes (the app asks for episodes only), and a next-up episode at position
+  0, which 4.10 also lists in Resume.
+- Lists leave out `ProductionYear`, `UserData.PlayCount` and `UserData.LastPlayedDate` unless asked
+  for by name (`Fields=ProductionYear,UserDataPlayCount,UserDataLastPlayedDate`); the client asks.
 
 | File | Call | Shape from |
 |---|---|---|
@@ -40,27 +54,33 @@ The reference states no server version. Its schemas carry 4.8-era fields (`Marke
 
 Units: positions and lengths are ticks, 10,000 to a millisecond. Dates are ISO 8601.
 
-## Not yet confirmed against a real server
+## Confirmed against Emby 4.10.3.0
 
-1. Whether `/Users/Public`, `/System/Info/Public`, images and stream addresses answer without a
-   token (the reference marks every call "requires authentication" as boilerplate).
-2. Whether stream and HLS addresses, including HLS segments, accept the `X-Emby-Token` header.
-   The client never puts the token in an address; if Emby needs it there, playback needs another
-   way, not `api_key`.
-3. The exact `AuthenticationResult` JSON (built from the schema, no captured sample).
-4. The scheme word of `X-Emby-Authorization`: the official clients send `MediaBrowser`, the
-   reference shows `Emby`. The client sends `MediaBrowser`.
-5. That `/Shows/{id}/Episodes` answers `{Items, TotalRecordCount}`.
-6. That `MediaSourceId`, `PlaySessionId` and the bitrate are accepted on `stream` and
-   `master.m3u8` (the guide lists the first two; the reference lists none of them).
-7. The case of `ProviderIds` keys (`Tmdb` in the guide); the parser accepts any case.
-8. Which server version the reference describes.
-9. Whether `IncludeExternalContent` on `/Views` has a default (the client sends `false`).
-10. How often Emby Connect may be asked whether a code was entered (the app asks every 5 seconds)
-    and how long a code lives.
-11. That the server list's `SystemId` is the id `/System/Info/Public` gives (the app joins only a
-    server whose id matches).
-12. That `Filters=IsFavorite` on `/Users/{userId}/Items` lists favorites with no other filter.
-13. The request server's Emby sign-in: `POST /api/v1/auth/jellyfin` with `{username, password}` on a
-    server already set up for Emby, its `connect.sid` cookie, and `mediaServerType` 3 for Emby in
-    `/api/v1/settings/public` (Jellyseerr source; Overseerr has no such sign-in or field).
+The questions this file used to list, as the contract check answered them:
+
+1. `/System/Info/Public`, `/Users/Public` and images answer without a token. A file stream does
+   not (401); an HLS segment does (its address carries the play session).
+2. Direct files, `master.m3u8`, its variant and segments all play with `X-Emby-Token` in a header;
+   the variant address Emby writes carries no token.
+3. `AuthenticationResult` reads as built (`User.Id`, `AccessToken`, `ServerId`).
+4. Both `MediaBrowser` (what the client sends) and `Emby` are accepted as the scheme word.
+5. `/Shows/{id}/Episodes` answers `{Items, TotalRecordCount}`.
+6. `MediaSourceId` on `stream` and `PlaySessionId` with the bitrate on `master.m3u8` are accepted.
+7. `ProviderIds` keys are `Tmdb`, `Imdb`, `Tvdb`.
+8. Checked on 4.10.3.0.
+9. `IncludeExternalContent` made no difference to `/Views` with local libraries only.
+12. `Filters=IsFavorite` lists exactly the favorites.
+13. Jellyseerr set up for Emby reports `mediaServerType` 3 and signs in with
+    `POST /api/v1/auth/jellyfin` `{username, password}`, answering a `connect.sid` cookie; a wrong
+    password is refused.
+14. Progress reports in ticks come back as the same position (a stop a minute into a six-minute
+    title kept its resume point). Last-played date: see the list above.
+15. After an episode is marked watched, Next Up lists the next one (and Resume does too, at 0).
+
+UDP discovery on 7359 answered from the Docker container.
+
+## Not yet confirmed
+
+- Emby Connect (`connect-*.json`): how often the code may be checked (the app asks every 5 seconds),
+  how long a code lives, and that the server list's `SystemId` is the id `/System/Info/Public`
+  gives. These need a real Emby Connect account; the shapes come from the official clients.
