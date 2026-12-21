@@ -1,5 +1,8 @@
 # EXPLAIN QUERY PLAN for each query, written by QueryPlanTest (-PbenchRecord). Do not edit by hand.
 
+## VodCatalogDao.confirmUnchanged
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_itemKey (playlistKey=? AND kind=? AND itemKey=?)
+
 ## VodCatalogDao.refreshOlder
   SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_itemKey (playlistKey=? AND kind=? AND itemKey=?)
 
@@ -25,10 +28,10 @@
   SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_cleanTitle (playlistKey=? AND kind=? AND cleanTitle=?)
 
 ## VodCatalogDao.searchTitle
-  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_sortKey (playlistKey=? AND kind=?)
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_sortKey_title_bucket_category_year_ratingValue (playlistKey=? AND kind=?)
 
 ## VodCatalogDao.distinctCategories
-  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_cleanTitle (playlistKey=? AND kind=?)
+  SEARCH vod_title USING COVERING INDEX index_vod_title_playlistKey_kind_sortKey_title_bucket_category_year_ratingValue (playlistKey=? AND kind=?)
   USE TEMP B-TREE FOR DISTINCT
 
 ## VodCatalogDao.artPage
