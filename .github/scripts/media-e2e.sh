@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Media server end-to-end run on one emulator: starts the fake Plex, Seerr and Xtream
-# playlist servers, boots the AVD, points the emulator's localhost ports at the fakes
+# Media server end-to-end run on one emulator: starts the fake Plex, Emby, Jellyfin,
+# Seerr and Xtream playlist servers, boots the AVD, points the emulator's localhost ports at the fakes
 # with adb reverse (not 10.0.2.2, which damages large transfers here), installs the
 # debug APK and its androidTest APK, runs the instrumented tests and collects the
 # results, per-step screenshots and UI dumps, logcat and the fakes' request log.
@@ -12,11 +12,11 @@ avd="$1"; app_apk="$2"; test_apk="$3"; out="$4"
 pkg="com.aeriotv.android"
 here="$(cd "$(dirname "$0")" && pwd)"
 fakes="$here/../media-e2e"
-ports="18091 18092 18093 18094"
+ports="18091 18092 18093 18094 18095 18096"
 mkdir -p "$out"
 
 # Fakes first: they need no emulator, and a port in use fails fast.
-python3 "$fakes/fake_media.py" --plextv 18091 --pms 18092 --seerr 18093 --xtream 18094 \
+python3 "$fakes/fake_media.py" --plextv 18091 --pms 18092 --seerr 18093 --xtream 18094 --emby 18095 --jellyfin 18096 \
   > "$out/fake-servers.log" 2>&1 &
 echo $! > "$RUNNER_TEMP/fake-media.pid"
 for _ in $(seq 1 20); do curl -fs http://127.0.0.1:18093/_log >/dev/null 2>&1 && break; sleep 1; done

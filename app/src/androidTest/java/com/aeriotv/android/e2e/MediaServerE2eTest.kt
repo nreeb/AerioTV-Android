@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import com.aeriotv.android.core.media.ServerKeys
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.sync.SyncableMarks
 import com.aeriotv.android.e2e.E2e.awaitRequest
 import com.aeriotv.android.e2e.E2e.device
@@ -29,7 +30,7 @@ import org.junit.runners.MethodSorters
 
 /**
  * The media server feature end to end, on a phone or Android TV emulator, against the fake plex.tv,
- * Plex Media Server, Seerr and Xtream playlist in .github/media-e2e/fake_media.py.
+ * Plex Media Server, Emby, Jellyfin, Seerr and Xtream playlist in .github/media-e2e/fake_media.py.
  *
  * Tests run in name order. The first signs in through the app's own Settings screen; every later
  * one makes sure the same setup is there (through the app's repositories) so it can run alone.
@@ -37,7 +38,8 @@ import org.junit.runners.MethodSorters
  * Catalog (see fake_media.py): "The Harbour Light" (2021) and "Northern Static" (2023) are on both
  * the playlist and Plex; "Paper Planets" is on Plex only; "Riverbend Nights" is in the playlist
  * only; "Copper Canyon" is on neither (Seerr can request it); "Glass Orchard" is requested
- * (pending) and "Orbit Below" is downloading.
+ * (pending) and "Orbit Below" is downloading. "The Harbour Light" is also on Emby and Jellyfin,
+ * "Tin Lantern" on Emby only and "Salt Marsh" on Jellyfin only. Tests before t10 use Plex alone.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -281,7 +283,191 @@ class MediaServerE2eTest {
         snap("movie-resume")
     }
 
+    // ------------------------------------------------------------------ Emby and Jellyfin
+
+    @Test
+    fun t10_setup_embyAddressAndPassword_fromSettings() {
+        E2e.seedAll()
+        E2e.resetFakes()
+        // As t01: typing with the TV's on-screen keyboard is not automated.
+        if (isTv) E2e.seedUserServer(ServerKind.EMBY)
+        E2e.launch()
+        openMediaServerSettings()
+        if (!isTv) {
+            scrollTo("Sign In to Emby").click()
+            typeServerAddress(E2e.EMBY)
+            scrollTo(E2e.USER).click()
+            typeInto(E2e.PASSWORD)
+            scrollTo("Sign In").click()
+        }
+        scrollTo("Test Emby")
+        snap("emby-signed-in")
+        awaitRequest("emby", "POST", "/Users/AuthenticateByName")
+        awaitRequest("emby", "GET", "/Users/user-1/Views")
+        assertTrue("Emby is not signed in", E2e.signedIn(ServerKind.EMBY))
+    }
+
+    @Test
+    fun t11_setup_jellyfinCode_fromSettings() {
+        E2e.seedAll()
+        E2e.resetFakes()
+        if (isTv) E2e.seedUserServer(ServerKind.JELLYFIN)
+        E2e.launch()
+        openMediaServerSettings()
+        if (!isTv) {
+            scrollTo("Sign In to Jellyfin").click()
+            typeServerAddress(E2e.JELLYFIN)
+            // The fake approves its code by itself at the second check.
+            awaitRequest("jellyfin", "POST", "/Users/AuthenticateWithQuickConnect", 45_000)
+        }
+        scrollTo("Test Jellyfin")
+        snap("jellyfin-signed-in")
+        awaitRequest("jellyfin", "GET", "/UserViews")
+        assertTrue("Jellyfin is not signed in", E2e.signedIn(ServerKind.JELLYFIN))
+    }
+
+    @Test
+    fun t12_library_everyServer_eachTitleOnce() {
+        E2e.seedEveryServer()
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("Library")
+        // Library order, so the list is only scrolled down.
+        listOf("Paper Planets", "Salt Marsh", "The Harbour Light", "Tin Lantern").forEach { title ->
+            scrollTo(title)
+            assertEquals("cards for $title", 1, E2e.count(title))
+        }
+        snap("every-server")
+        scrollTo("The Harbour Light")
+        require("Media Server + Playlist")
+    }
+
+    @Test
+    fun t13_detail_titleOnEveryServer_playsFromJellyfin() {
+        E2e.seedEveryServer()
+        E2e.resetFakes()
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("Library")
+        openTitle("The Harbour Light")
+        listOf("from Playlist", "from Emby", "from Jellyfin", "from Plex").forEach { scrollTo(it, contains = true) }
+        snap("detail")
+        val label = scrollTo("from Jellyfin", contains = true).text ?: "Play from Jellyfin"
+        if (isTv) {
+            E2e.dpadFocus(label)
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+        } else {
+            tap(label)
+        }
+        awaitRequest("jellyfin", "GET", "/Videos/", 30_000)
+        snap("playing")
+        assertTrue("another server was asked to play", requestsMatching("emby", "GET", "/Videos/").isEmpty())
+        assertTrue(
+            "a sign-in token was sent in an address",
+            E2e.requests().none { "fake-emby-token" in it.getString("path") || "fake-jellyfin-token" in it.getString("path") },
+        )
+        device.pressBack()
+    }
+
+    @Test
+    fun t14_jellyfinAlone_noPlaylistCopyNeeded() {
+        E2e.seedEveryServer()
+        E2e.signOut(ServerKind.PLEX)
+        E2e.signOut(ServerKind.EMBY)
+        E2e.launch()
+        openTab("Movies")
+        openSubTab("Library")
+        openTitle("Salt Marsh")
+        require("from Jellyfin", contains = true, timeoutMs = 30_000)
+        snap("detail")
+        require("On Jellyfin")
+        assertTrue("a signed-out server still has a play button", find("Play from Plex", 1_000) == null)
+        assertTrue("a signed-out server still has a play button", find("Play from Emby", 1_000) == null)
+    }
+
+    // ------------------------------------------------------------------ marking a season
+
+    /** "Prairie Doctors" has 3 episodes a season in the playlist and 6 on Plex; Plex has season 1 watched. */
+    @Test
+    fun t15_seasonLongPress_marksThePlaylistsEpisodesOnPlex() {
+        E2e.seedAll()
+        E2e.launch()
+        openTab("TV Shows")
+        openSubTab("Library")
+        openTitle("Prairie Doctors")
+        scrollTo("Season 2")
+        // What Plex has for the show is read as its page opens.
+        awaitRequest("pms", "GET", "/allLeaves", 30_000)
+        Thread.sleep(2_000)
+        E2e.resetFakes()
+
+        holdSeason("Season 2")
+        snap("season-menu")
+        choose("Mark Season as Watched")
+        awaitRequest("pms", "GET", "/:/scrobble")
+        Thread.sleep(3_000)
+        assertEquals("only the 3 episodes the playlist has", 3, requestsMatching("pms", "GET", "/:/scrobble").size)
+        snap("season-watched")
+
+        // Every episode is watched now, so the menu offers the way back, and asks first.
+        holdSeason("Season 2")
+        choose("Mark Season as Unwatched")
+        require("Clear all Season 2 progress?")
+        snap("season-confirm")
+        choose("Mark as Unwatched")
+        awaitRequest("pms", "GET", "/:/unscrobble")
+        snap("season-unwatched")
+        holdSeason("Season 2")
+        require("Mark Season as Watched")
+        choose("Cancel")
+    }
+
+    /** Long press on a season: a held finger on the phone, a held OK button on TV. */
+    private fun holdSeason(label: String) {
+        if (isTv) {
+            E2e.dpadFocus(label)
+            E2e.holdOk()
+        } else {
+            scrollTo(label).longClick()
+        }
+        device.waitForIdle()
+        require(label)
+    }
+
+    /** A row of the open menu, reached with the remote on TV. */
+    private fun choose(label: String) {
+        require(label)
+        // Longer than the menu's guard against the button's own release.
+        Thread.sleep(1_000)
+        if (isTv) {
+            E2e.dpadFocus(label)
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+        } else {
+            tap(label)
+        }
+        device.waitForIdle()
+    }
+
     // ------------------------------------------------------------------ navigation helpers
+
+    /** "Enter Server Address", the address of the fake on [port], "Connect". */
+    private fun typeServerAddress(port: Int) {
+        scrollTo("Enter Server Address").click()
+        typeInto("http://127.0.0.1:$port")
+        scrollTo("Connect").click()
+        device.waitForIdle()
+    }
+
+    /** Types [text] into the only field on screen and puts the keyboard away. */
+    private fun typeInto(text: String) {
+        val field = device.wait(androidx.test.uiautomator.Until.findObject(By.clazz("android.widget.EditText")), 15_000)
+            ?: throw AssertionError("No text field (${E2e.onScreenText().take(40)})")
+        field.click()
+        field.text = text
+        Thread.sleep(500)
+        if (E2e.keyboardShown()) device.pressBack()
+        device.waitForIdle()
+    }
 
     private fun openTab(tab: String) {
         if (isTv) E2e.tvTab(tab) else tap(tab)

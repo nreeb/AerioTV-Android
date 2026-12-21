@@ -6,9 +6,9 @@ name: Media server tests
 
 on:
   push:
-    branches: [feature/media-server, feature/emby, EnhancedMain, 'test/**']
+    branches: [feature/media-server, feature/emby, feature/jellyfin, EnhancedMain, 'test/**']
   pull_request:
-    branches: [feature/media-server, feature/emby, EnhancedMain]
+    branches: [feature/media-server, feature/emby, feature/jellyfin, EnhancedMain]
   workflow_dispatch:
     inputs:
       record:
