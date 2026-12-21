@@ -140,6 +140,17 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+        // DEVICE BENCHMARKS ONLY (not for distribution): the perf build, with Plex's account
+        // services pointed at the fake servers the benchmark module runs on the device, and a
+        // setup screen (app/src/benchmark) that fills the app with their content. Built and run by
+        // :benchmark; see docs/Performance.md.
+        create("benchmark") {
+            initWith(getByName("perf"))
+            matchingFallbacks += listOf("perf", "release")
+            buildConfigField("String", "PLEX_ACCOUNT_URL", "\"http://127.0.0.1:18191\"")
+            buildConfigField("String", "PLEX_RESOURCES_URL", "\"http://127.0.0.1:18191\"")
+            buildConfigField("String", "PLEX_DISCOVER_URL", "\"http://127.0.0.1:18191\"")
+        }
         release {
             // R8 on (Play Console 2026-09-09: "App optimization is below our
             // threshold, Obfuscation 1%"). Keep rules in proguard-rules.pro;
@@ -198,8 +209,6 @@ android {
         // throwing, so JVM tests can run code that logs (RefreshPerf).
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
-        // Gradle's -D flags configure Gradle's JVM, not the test JVM. Forward the
-        // benchmark knobs so `-Pperf.scale=1.0` (or -Dperf.scale) reaches the tests.
         unitTests.all { test ->
             // Robolectric loads app classes through its own class loader; without this the coverage
             // report counts every Robolectric test's lines as missed.
@@ -207,15 +216,42 @@ android {
                 isIncludeNoLocationClasses = true
                 excludes = listOf("jdk.internal.*")
             }
-            val scale = (project.findProperty("perf.scale") as String?)
-                ?: System.getProperty("perf.scale")
-            if (scale != null) test.systemProperty("perf.scale", scale)
-            // Timing benchmarks are opt-in: -Pperf.run=true (see perf/PerfGate.kt).
-            if (project.hasProperty("perf.run") || System.getProperty("perf.run") != null) test.systemProperty("perf.run", "true")
             // Print each test's stdout (the benchmark tables) without needing -i.
             test.testLogging { showStandardStreams = true }
             // Whole-refresh benchmarks hold a 63k-row guide plus Room in memory.
             test.maxHeapSize = "3g"
+            // Timing benchmarks (see docs/Performance.md): -Pbench runs them against the stored
+            // baselines, -PbenchRecord writes new ones. Budgets and query plans run in every build.
+            if (project.hasProperty("bench") || project.hasProperty("benchRecord")) {
+                // Steady timings: a fixed heap large enough that garbage collection does not decide
+                // the result, and compilation finished during the warm-up, not halfway through a sample.
+                test.minHeapSize = "3g"
+                test.maxHeapSize = "3g"
+                test.jvmArgs("-Xbatch")
+                // A timing from the build cache is not a measurement.
+                test.outputs.upToDateWhen { false }
+                test.outputs.cacheIf { false }
+            }
+            if (project.hasProperty("bench")) test.systemProperty("bench.run", "true")
+            if (project.hasProperty("benchRecord")) test.systemProperty("bench.record", "true")
+            if (project.hasProperty("benchAllowSlower")) test.systemProperty("bench.allowSlower", "true")
+            test.systemProperty("bench.root", rootDir.absolutePath)
+            // Numbers the base branch got on this machine a moment ago (perf/bench-compare.sh).
+            (project.findProperty("benchBase") as String?)?.let { test.systemProperty("bench.base", it) }
+            // Contract checks against real servers (CI "Media server contract" job; skipped otherwise).
+            listOf("embyLive" to "emby.live.url", "embyLiveUser" to "emby.live.user", "embyLivePassword" to "emby.live.password",
+                "seerrLive" to "seerr.live.url").forEach { (prop, key) ->
+                project.findProperty(prop)?.let { test.systemProperty(key, it.toString()) }
+            }
+            test.systemProperty("emby.live.out", layout.buildDirectory.dir("reports/emby-live").get().asFile.absolutePath)
+            test.systemProperty("seerr.live.out", layout.buildDirectory.dir("reports/seerr-live").get().asFile.absolutePath)
+            // Baselines, query plans and the guidance files the guard tests read are test inputs.
+            test.inputs.files(
+                fileTree(rootDir.resolve("perf")),
+                fileTree(rootDir.resolve("docs")),
+                fileTree(rootDir.resolve(".claude")) { include("rules/**", "skills/**", "agents/**") },
+            )
+                .withPropertyName("perfAndGuidance").optional()
         }
     }
 

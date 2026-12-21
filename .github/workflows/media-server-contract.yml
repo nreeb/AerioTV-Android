@@ -1,0 +1,97 @@
+# Media server contract: the app's own Emby and request server clients against the real servers,
+# the official Emby server and Jellyseerr in Docker on a GitHub-hosted runner, with a small
+# generated library. Answers the open questions in app/src/test/resources/media-server/emby/README.md
+# and compares every fixture with the real answer. See docs/MediaServers.md section 9.
+# Fork value-add (nreeb/AerioTV-Android); jobs only run on the fork. No pull_request trigger.
+name: Media server contract
+
+on:
+  workflow_dispatch:
+    inputs:
+      emby_image:
+        description: Emby server image
+        default: emby/embyserver:latest
+      seerr_image:
+        description: Request server image (Jellyseerr or Seerr)
+        default: fallenbagel/jellyseerr:latest
+      ref:
+        description: Branch, tag or commit to test (blank for this branch)
+        required: false
+        default: ''
+  # No schedule: GitHub runs schedules only from the default branch, and the fork's default branch
+  # mirrors upstream. For a weekly run, dispatch it:
+  #   gh workflow run media-server-contract.yml --repo nreeb/AerioTV-Android --ref feature/emby
+  push:
+    branches: ['ci/contract/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media-server-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emby:
+    name: Emby and request server contract
+    if: github.repository_owner == 'nreeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EMBY_IMAGE: ${{ inputs.emby_image || 'emby/embyserver:latest' }}
+      SEERR_IMAGE: ${{ inputs.seerr_image || 'fallenbagel/jellyseerr:latest' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the test library
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          bash scripts/media-server-contract/make_media.sh "$RUNNER_TEMP/contract-media"
+      - name: Start Emby
+        run: |
+          docker network create contract
+          docker run -d --name emby --network contract -p 8096:8096 -p 7359:7359/udp \
+            -e UID="$(id -u)" -e GID="$(id -g)" -v "$RUNNER_TEMP/contract-media:/media:ro" "$EMBY_IMAGE"
+          ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=200x200" -frames:v 1 "$RUNNER_TEMP/avatar.jpg"
+          python3 scripts/media-server-contract/setup_emby.py --url http://localhost:8096 --avatar "$RUNNER_TEMP/avatar.jpg"
+      - name: Start the request server
+        run: |
+          docker run -d --name seerr --network contract -p 5055:5055 -e JELLYFIN_TYPE=emby -e LOG_LEVEL=info "$SEERR_IMAGE"
+          python3 scripts/media-server-contract/setup_seerr.py --url http://localhost:5055 --emby-host emby
+      - name: Contract tests
+        run: >
+          ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests 'com.aeriotv.android.core.media.live.*'
+          -PembyLive=http://localhost:8096 -PseerrLive=http://localhost:5055
+          -PembyLiveUser=contract -PembyLivePassword=contract-pass
+      - name: Compare fixtures with the real answers
+        if: success() || failure()
+        run: |
+          cat app/build/reports/emby-live/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          cat app/build/reports/seerr-live/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          python3 scripts/media-server-contract/compare.py --captured app/build/reports/emby-live \
+            --fixtures app/src/test/resources/media-server/emby --summary "$GITHUB_STEP_SUMMARY" \
+            --write "$RUNNER_TEMP/captured-fixtures"
+      - name: Server logs
+        if: success() || failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          docker logs emby > "$RUNNER_TEMP/logs/emby.log" 2>&1 || true
+          docker logs seerr > "$RUNNER_TEMP/logs/seerr.log" 2>&1 || true
+          docker inspect --format '{{.Config.Image}} {{.Image}}' emby seerr > "$RUNNER_TEMP/logs/images.txt" 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: media-server-contract
+          path: |
+            app/build/reports/emby-live
+            app/build/reports/seerr-live
+            app/build/test-results/testGithubDebugUnitTest
+            ${{ runner.temp }}/captured-fixtures
+            ${{ runner.temp }}/logs
+          retention-days: 30

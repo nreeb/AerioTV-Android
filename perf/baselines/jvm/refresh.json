@@ -1,0 +1,49 @@
+{
+    "note": "Written by -PbenchRecord. CPU is in units of the calibration workload; alloc is bytes. See docs/Performance.md.",
+    "cases": {
+        "channels.sort.50k": {
+            "cpu": 0.2919,
+            "alloc": 4842488
+        },
+        "dispatcharr.channels.30k": {
+            "cpu": 2.2328,
+            "alloc": 247409560
+        },
+        "dispatcharr.channels.8k": {
+            "cpu": 0.6134,
+            "alloc": 65117608
+        },
+        "dispatcharr.epgdata.60k": {
+            "cpu": 0.8979,
+            "alloc": 111165768
+        },
+        "dispatcharr.vod.200pages": {
+            "cpu": 1.6397,
+            "alloc": 144443200
+        },
+        "guide.keys.53k": {
+            "cpu": 0.9622,
+            "alloc": 28403958
+        },
+        "m3u.panel.18k": {
+            "cpu": 0.5563,
+            "alloc": 29764056
+        },
+        "m3u.panel.73k": {
+            "cpu": 2.1897,
+            "alloc": 119221160
+        },
+        "time.grid.200k": {
+            "cpu": 0.1836,
+            "alloc": 4800000
+        },
+        "time.xmltv.nozone.200k": {
+            "cpu": 0.1684,
+            "alloc": 4800000
+        },
+        "time.xmltv.zone.200k": {
+            "cpu": 0.2237,
+            "alloc": 4800000
+        }
+    }
+}

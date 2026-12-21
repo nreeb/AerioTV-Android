@@ -1,22 +1,9 @@
-# Refresh performance
+# Refresh performance: what was measured, and what it led to
 
-Fixture benchmarks and stage timing for playlist refresh. Numbers are only
-comparable between runs on the same machine; compare ratios, not absolutes.
-
-## Run
-
-```bash
-./gradlew :app:testGithubDebugUnitTest --tests '*M3uParseBenchmarkTest*' --tests '*XmltvDate*'
-./gradlew :app:testGithubDebugUnitTest --tests '*M3uParseBenchmarkTest*' -Pperf.scale=1.0   # full 53k live + 194k VOD + 45k series panel
-```
-
-Use `-P` (not `-D`) for `perf.scale`. In PowerShell quote it: `"-Pperf.scale=1.0"`
-(unquoted, PowerShell splits at the dot). Tables print to the console; they are
-also written to `app/build/reports/perf/*.md`.
-
-Output: `app/build/reports/perf/m3u-parse.md`. Each case is a median of 5 runs after
-1 warm-up; alloc is bytes allocated by the measuring thread. Fixtures are
-deterministic (`M3uFixtures`, fixed seed).
+A record of past work: numbers before and after each change, and what was tried and rejected. How
+performance is held today is in `docs/Performance.md`; run the suites with `-Pbench`. The harness that
+produced the tables below (`-Pperf.run`, old code timed against new) is gone. The paths it timed are
+now cases of `RefreshBenchmarkTest` and `GuideBenchmarkTest`, held to a baseline.
 
 `M3UParserEquivalenceTest` pins the attribute scanner to the regex it replaced
 (real-world lines plus 200k fuzzed lines). Run it with any parser change.
@@ -184,7 +171,7 @@ unary plus on `endMillis` in that one query (a planner hint, same meaning), whic
 the channel index: the same 5,607 deletes take 79 ms.
 
 `EpgMergeEquivalenceTest` checks the merged rows against the plain-SQL delete over 24
-randomised feeds (aligned and jittered); `EpgSaveBenchmarkTest.spanDeleteUsesTheChannelIndex`
+randomised feeds (aligned and jittered); `EpgMergeGuardTest.spanDeleteUsesTheChannelIndex`
 fails if the plan ever goes back to the end-time index. In-memory SQLite here; an on-disk
 database on a TV box will be slower in absolute terms, and this scan is CPU, so the gap should
 hold or widen.
@@ -288,31 +275,26 @@ so the snapshot work is all there is to see (`SnapshotWriteBenchmarkTest`).
 | history window per EPG save, 53,000-channel snapshot | ~420 ms | ~85 ms |
 | history window per EPG save, 7,894-channel snapshot | ~70 ms | ~38 ms |
 
-## Running the harnesses, and what guards what
-
-Timing benchmarks are opt-in so a normal test run stays fast and machine-independent:
-
-    ./gradlew :app:testGithubDebugUnitTest -Pperf.run=true                     # all benchmarks
-    ./gradlew :app:testGithubDebugUnitTest -Pperf.run=true -Pperf.scale=1.0    # full-size fixtures
+## What guards what
 
 Always on in every test run (no timing thresholds that depend on the machine):
 
 | guard | catches |
 |---|---|
 | `EpgMergeEquivalenceTest` | the guide merge deleting different rows than plain SQL |
-| `EpgSaveBenchmarkTest.spanDeleteUsesTheChannelIndex` | the delete's query plan going back to the end-time index scan |
-| `EpgSaveBenchmarkTest.mergeDoesNotDegradeWhenChannelsShareSpans` | the 19x slowdown when channels share spans (a RATIO, so it holds on any machine; verified to fail with the old query) |
+| `EpgMergeGuardTest.spanDeleteUsesTheChannelIndex` | the delete's query plan going back to the end-time index scan |
+| `EpgMergeGuardTest.mergeDoesNotDegradeWhenChannelsShareSpans` | the 19x slowdown when channels share spans (a RATIO, so it holds on any machine; verified to fail with the old query) |
 | `RefreshEndToEndTest.dispatcharrRefreshRequestBudget` | an accidental extra request per list endpoint per refresh |
 | `BackgroundRefreshSimulationTest` | the conditional-GET path re-downloading an unchanged feed |
-| `M3UParserEquivalenceTest`, `XmltvDateTest`, `GridInstantTest`, `DispatcharrListDecodeTest`, `DispatcharrChannelOrderTest`, `GuideKeyHashBenchmarkTest` (equivalence part) | each optimised function matching the code it replaced |
+| `M3UParserEquivalenceTest`, `XmltvDateTest`, `GridInstantTest`, `DispatcharrListDecodeTest`, `DispatcharrChannelOrderTest`, `RefreshParsingTest` | each optimised function matching the code it replaced |
 
 ## Result: a refresh on a server with a real round trip (VPN, remote host)
 
 A direct-connect refresh used to make its requests one after another: whoami, capability
 probe, server version, then groups, account-profile membership, EPG data, EPG sources and the
 channel list. On a LAN that is invisible; with a round trip it is the whole refresh.
-`RefreshEndToEndTest.dispatcharrRefreshOverARemoteLink` serves a 2,000-channel lineup with
-100 ms added to every request (median of 5):
+A 2,000-channel lineup served with 100 ms added to every request (median of 5; now held by
+`RefreshEndToEndTest.dispatcharrLookupsOverlapOnARemoteLink`):
 
 | step | refresh wall time |
 |---|---:|

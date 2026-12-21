@@ -151,6 +151,11 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
             }
             // Shorter than Coil's 200 ms default so artwork reads as already there.
             .crossfade(100)
+            // Marks the first image a screen shows, for the device benchmarks (PerfMarks).
+            .eventListener(object : coil3.EventListener() {
+                override fun onSuccess(request: coil3.request.ImageRequest, result: coil3.request.SuccessResult) =
+                    com.aeriotv.android.core.debug.PerfMarks.imageShown()
+            })
             .build()
     }
 
