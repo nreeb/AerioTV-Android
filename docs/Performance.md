@@ -78,8 +78,9 @@ two only, until the other branch has it.
 
 Suites: `MediaServerBenchmarkTest` (`media-server`: title matching, key parsing, library refresh),
 `RefreshBenchmarkTest` (`refresh`: reading an M3U, decoding Dispatcharr's lists, channel order, guide
-times) and `GuideBenchmarkTest` (`guide`: reading an XMLTV guide, writing it and the channels to the
-database). What was measured while building those, and what was tried and rejected:
+times), `GuideBenchmarkTest` (`guide`: reading an XMLTV guide, writing it and the channels to the
+database) and `LibraryBenchmarkTest` (`library`: opening, searching and refreshing a large Movies
+library). What was measured while building those, and what was tried and rejected:
 `docs/perf/README.md`.
 
 Benchmark runs use a fixed 3 GB heap and finish compiling during the warm-up, so garbage collection
