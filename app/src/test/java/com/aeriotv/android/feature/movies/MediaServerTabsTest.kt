@@ -123,7 +123,8 @@ class WatchlistPlexTest {
         every { items } returns MutableStateFlow(emptyList())
         every { owns(any()) } answers { firstArg<String>().contains(':') && !firstArg<String>().startsWith("m:") && !firstArg<String>().startsWith("s:") }
     }
-    private val vm = WatchlistViewModel(store, playlists, plex, serverList)
+    // Built inside the test: made any earlier, its scope would miss the test's clock and run on a real thread.
+    private val vm by lazy { WatchlistViewModel(store, playlists, plex, serverList) }
 
     private val heat = MediaItem(key = "m:uuid", title = "Heat", year = 1995, rating = null, posterUrl = null, category = null, movieUuid = "uuid")
     private val lost = MediaItem(key = "s:4", title = "Lost", year = 2004, rating = null, posterUrl = null, category = null, seriesId = 4)

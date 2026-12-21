@@ -148,7 +148,7 @@ class SuggestionsViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val repository = mockk<SeerrRepository>()
-    private val vm = SuggestionsViewModel(repository)
+    private val vm by lazy { SuggestionsViewModel(repository) }
     private fun page(total: Int, vararg titles: com.aeriotv.android.core.media.seerr.SeerrTitle) = SeerrPage(titles.toList(), 1, total)
 
     @Test
@@ -306,7 +306,7 @@ class NextEpisodeViewModelTest {
     private val repository = mockk<SeerrRepository> {
         every { store } returns mockk<SeerrStore> { every { available } returns this@NextEpisodeViewModelTest.available }
     }
-    private val vm = NextEpisodeViewModel(repository)
+    private val vm by lazy { NextEpisodeViewModel(repository) }
     private val tomorrow = LocalDate.now().plusDays(1)
 
     @Test
@@ -348,7 +348,7 @@ class RequestCopyViewModelTest {
         coEvery { ratingKeyFor(any(), any()) } returns null
         coEvery { copiesOf(any(), any(), any(), any()) } returns MediaServerLibrary.Copies("uuid", emptyList())
     }
-    private val vm = RequestCopyViewModel(repository, library)
+    private val vm by lazy { RequestCopyViewModel(repository, library) }
 
     private fun detail(status: SeerrStatus, download: SeerrDownload? = null) =
         SeerrDetail(seerrTitle(42, status = status, download = download), emptyList())
