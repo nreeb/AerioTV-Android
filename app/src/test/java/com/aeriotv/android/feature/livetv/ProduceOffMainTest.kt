@@ -21,6 +21,17 @@ class ProduceOffMainTest {
     @get:Rule(order = 0) val activity = ComponentActivityRule()
     @get:Rule(order = 1) val compose = createComposeRule()
 
+    /** compose.waitUntil only checks its condition: under Robolectric the main looper has to be run
+     *  for a value from another thread to reach the screen. */
+    private fun settle(expected: Int, shown: () -> Int) {
+        val end = System.nanoTime() + 10_000_000_000L
+        while (shown() != expected && System.nanoTime() < end) {
+            compose.waitForIdle()
+            Thread.sleep(10)
+        }
+        assertEquals(expected, shown())
+    }
+
     @Test
     fun `only the first value is worked out on the main thread`() {
         val onMain = CopyOnWriteArrayList<Int>()
@@ -34,10 +45,10 @@ class ProduceOffMainTest {
             }
             shown = value
         }
-        compose.waitUntil(5_000) { shown == 10 }
+        settle(10) { shown }
         for (next in 2..4) {
             compose.runOnIdle { input = next }
-            compose.waitUntil(5_000) { shown == next * 10 }
+            settle(next * 10) { shown }
         }
         assertEquals(listOf(1), onMain.toList())
     }
