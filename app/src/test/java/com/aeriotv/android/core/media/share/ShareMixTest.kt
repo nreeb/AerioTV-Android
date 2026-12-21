@@ -51,11 +51,11 @@ class ShareMixTest(@Suppress("unused") private val name: String, private val kin
     private val others = kinds - ServerKind.PLEX
 
     private inner class Device {
-        val calls = ArrayList<String>()
         val store = MediaTesting.store(clock = clock)
         val repo = MediaServerRepository(store, FakePlexTransport(), PlexEndpoints("https://acct", "https://res"))
         val seerrStore = SeerrStore(MediaTesting.dataStore(), MediaTesting.cipher())
-        private val requests = FakeSeerrTransport().apply { answer = { method, url, _ -> calls += "$method $url"; null } }
+        private val requests = FakeSeerrTransport()
+        val calls get() = requests.calls
         private val seerr = SeerrRepository(requests, seerrStore, store, clock)
         private val library = mockk<MediaServerLibrary>(relaxed = true)
         val share = MediaServerShare(
@@ -135,12 +135,26 @@ class ShareMixTest(@Suppress("unused") private val name: String, private val kin
             clock.advance(10_000)
             tv.seerrStore.connect(REQUESTS, "connect.sid=${kind.id}", null, kind.label)
             tv.share.seerrChanged()
-            phone.seerrStore.disconnect()
-            // The sign-ins may arrive before the setup, or after.
+            // The address stays the same while the server behind it changes. The sign-ins may arrive before the setup, or after.
             repeat(2) { phone.takes(tv) }
             val got = phone.seerrStore.setup.first()
             assertEquals(listOf(REQUESTS, kind.label, "connect.sid=${kind.id}"), listOf(got?.baseUrl, got?.serverKind, got?.session))
             assertTrue(phone.calls.toString(), phone.calls.isEmpty())
+        }
+    }
+
+    @Test fun `a sign-out that arrives ends the requests signed in to with it`() = runBlocking {
+        for (kind in others) {
+            clock.advance(10_000)
+            tv.seerrStore.connect(REQUESTS, "connect.sid=${kind.id}", null, kind.label)
+            tv.share.seerrChanged()
+            repeat(2) { phone.takes(tv) }
+            clock.advance(10_000)
+            // Only the sign-in part, as for a profile with its own account.
+            tv.repo.signOut(kind)
+            phone.share.receiveAccounts(tv.share.accountsOutgoing(null, isBase = true)!!, isBase = true)
+            assertNull(phone.seerrStore.setup.first())
+            assertEquals(others.drop(others.indexOf(kind) + 1).toSet(), phone.store.accounts.first().keys)
         }
     }
 

@@ -238,6 +238,22 @@ class ServerSetupViewModelTest {
     }
 
     @Test
+    fun `a request server that came without its session asks for the password, not a search`() = runTest(main.dispatcher) {
+        others.value = mapOf(ServerKind.JELLYFIN to jellyfin())
+        seerrSetup.value = SeerrSetup("http://seerr", null, serverKind = "Jellyfin")
+        val vm = viewModel()
+        vm.findRequests("p")
+        advanceUntilIdle()
+        assertEquals(RequestFind.Found("http://seerr"), vm.find.value)
+        assertTrue(asked.isEmpty())
+        coEvery { seerr.renewWithPassword(ServerKind.JELLYFIN, "pass") } returns SeerrConnect.Ok
+        vm.connect("http://seerr", "pass")
+        advanceUntilIdle()
+        assertEquals(RequestFind.Connected, vm.find.value)
+        coVerify(exactly = 0) { seerr.connectWithPassword(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun `with Plex too, a request server that uses Jellyfin asks for that password next`() = runTest(main.dispatcher) {
         plexSetup.value = PlexSetup("acct", "Nick", false, server, null)
         others.value = mapOf(ServerKind.JELLYFIN to jellyfin())

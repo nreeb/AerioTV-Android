@@ -57,14 +57,16 @@ class SeerrMixTest(@Suppress("unused") private val name: String, private val hom
                 "/auth/plex" -> if (account == ServerKind.PLEX) SeerrResponse(200, "{}", "connect.sid=ok") else SeerrResponse(500, """{"error":"off"}""")
                 "/auth/jellyfin" -> when {
                     account == ServerKind.PLEX -> SeerrResponse(500, """{"error":"off"}""")
-                    // The right user of the right server: each server's user has its own name here.
-                    "\"user-${account.id}\"" in json!! && PASSWORD in json -> SeerrResponse(200, "{}", "connect.sid=ok")
+                    "\"${userOf(account)}\"" in json!! && PASSWORD in json -> SeerrResponse(200, "{}", "connect.sid=ok")
                     else -> SeerrResponse(403, "{}")
                 }
                 else -> SeerrResponse(404, "{}")
             }
         }
     }
+
+    /** One person's name and password on all of their servers: the request server cannot tell them apart. */
+    private fun userOf(kind: ServerKind) = if ((home - ServerKind.PLEX).size > 1) "alex" else "user-${kind.id}"
 
     private lateinit var servers: MediaServerStore
     private lateinit var store: SeerrStore
@@ -78,7 +80,7 @@ class SeerrMixTest(@Suppress("unused") private val name: String, private val hom
         repo = SeerrRepository(transport, store, servers) { 0L }
         for (kind in home) {
             if (kind == ServerKind.PLEX) servers.signIn("plex-acct", "Nick", false)
-            else servers.signInTo(kind, UserServer("id-${kind.id}", "Home", "http://${kind.id}.test"), UserSignIn("t", "u", "user-${kind.id}", "id-${kind.id}"))
+            else servers.signInTo(kind, UserServer("id-${kind.id}", "Home", "http://${kind.id}.test"), UserSignIn("t", "u", userOf(kind), "id-${kind.id}"))
         }
     }
 

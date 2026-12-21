@@ -7,6 +7,7 @@ import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.server.UserServer
 import com.aeriotv.android.core.media.server.UserServerSetup
 import com.aeriotv.android.core.media.server.UserSignIn
+import com.aeriotv.android.core.media.state.ServerNaming
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import javax.inject.Inject
@@ -71,6 +72,11 @@ class UserAccountSync @Inject constructor(
         }
         if (account == null) {
             if (here == null || !UserAccountPart.isRemoved(part)) return PlexAccountSync.Result()
+            // Requests signed in to with that account end with it.
+            if (seerr.setup.first()?.serverKind == kind.label) {
+                seerr.disconnect()
+                ServerNaming.requestsGoTo(null)
+            }
             servers.signOut(kind)
             servers.store.setAccountStamp(kind, remoteAt)
             return PlexAccountSync.Result()
