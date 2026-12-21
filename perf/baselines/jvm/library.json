@@ -1,0 +1,37 @@
+{
+    "note": "Written by -PbenchRecord. CPU is in units of the calibration workload; alloc is bytes. See docs/Performance.md.",
+    "cases": {
+        "open.az.20k": {
+            "cpu": 0.2808,
+            "alloc": 1264
+        },
+        "open.az.5k": {
+            "cpu": 0.2637,
+            "alloc": 1264
+        },
+        "open.year.20k": {
+            "cpu": 0.7369,
+            "alloc": 1264
+        },
+        "open.year.5k": {
+            "cpu": 0.6378,
+            "alloc": 1264
+        },
+        "refresh.unchanged.500of20k": {
+            "cpu": 0.5767,
+            "alloc": 1688
+        },
+        "refresh.unchanged.500of5k": {
+            "cpu": 0.6974,
+            "alloc": 1688
+        },
+        "search.none.20k": {
+            "cpu": 0.1488,
+            "alloc": 984
+        },
+        "search.none.5k": {
+            "cpu": 0.0988,
+            "alloc": 984
+        }
+    }
+}
