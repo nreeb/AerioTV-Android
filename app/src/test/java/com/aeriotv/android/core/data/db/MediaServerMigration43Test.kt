@@ -68,8 +68,8 @@ class MediaServerMigration43Test {
     @Test
     fun `a Plex library from 42 is kept, marked as Plex's, and gains the new tables and indexes`() = runTest {
         makeVersion42()
-        val db = build(DatabaseModule.MIGRATION_42_43, DatabaseModule.MIGRATION_43_44)
-        assertEquals(44, db.openHelper.readableDatabase.version)
+        val db = build(DatabaseModule.MIGRATION_42_43, DatabaseModule.MIGRATION_43_44, DatabaseModule.MIGRATION_44_45)
+        assertEquals(45, db.openHelper.readableDatabase.version)
         val dao = db.mediaServerDao()
 
         val item = dao.item("101")!!

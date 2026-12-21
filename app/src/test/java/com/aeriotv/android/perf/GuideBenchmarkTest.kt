@@ -3,6 +3,7 @@ package com.aeriotv.android.perf
 import com.aeriotv.android.core.data.EPGProgramme
 import com.aeriotv.android.core.data.M3UChannel
 import com.aeriotv.android.core.data.db.entity.PlaylistEntity
+import com.aeriotv.android.core.guide.GuideIdentityHash
 import com.aeriotv.android.core.parser.XMLTVParser
 import java.io.File
 import java.util.Random
@@ -46,6 +47,13 @@ class GuideBenchmarkTest {
         // The common case: a playlist that has one in ten of the feed's channels.
         val known = (0 until shape.channels step 10).map { XmltvFixtures.channelKey(it) }.toHashSet()
         suite.case("xmltv.tenth.75k") { check(XMLTVParser.parseFile(file, known).size == known.size * shape.perChannel) }
+
+        // The guide's identity check runs over every channel on each launch, ahead of the first
+        // programmes; two sizes so growth faster than the list shows.
+        val ids8k = channels(7_894)
+        val ids50k = channels(50_000)
+        suite.case("identity.entries.8k") { check(GuideIdentityHash.entries(ids8k).size == ids8k.size) }
+        suite.case("identity.entries.50k") { check(GuideIdentityHash.entries(ids50k).size == ids50k.size) }
 
         RefreshHarness().use { h ->
             val now = System.currentTimeMillis()

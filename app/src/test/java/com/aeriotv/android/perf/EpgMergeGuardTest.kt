@@ -19,23 +19,30 @@ class EpgMergeGuardTest {
 
     private inline fun ms(block: () -> Unit): Long { val t = System.nanoTime(); block(); return (System.nanoTime() - t) / 1_000_000 }
 
-    /** Deterministic guard: the small-group delete must seek by channel, never scan by end time. */
+    /** Deterministic guard: the small-group delete must seek by channel and end time, never scan the playlist by end time. */
     @Test
     fun spanDeleteUsesTheChannelIndex() {
         RefreshHarness().use { h ->
-            val sql = "EXPLAIN QUERY PLAN DELETE FROM epg_programme WHERE playlistId = 'p' AND +endMillis > 1 AND startMillis < 2 AND channelId IN ('a','b','c')"
+            val sql = "EXPLAIN QUERY PLAN DELETE FROM epg_programme " +
+                "INDEXED BY index_epg_programme_playlistId_channelId_endMillis_startMillis " +
+                "WHERE playlistId = 'p' AND endMillis > 1 AND startMillis < 2 AND channelId IN ('a','b','c')"
             val plan = h.db.openHelper.readableDatabase.query(sql).use { c -> buildList { while (c.moveToNext()) add(c.getString(3)) } }
-            assertTrue(plan.toString(), plan.all { "playlistId_channelId_startMillis" in it })
+            assertTrue(plan.toString(), plan.all { "playlistId_channelId_endMillis_startMillis" in it && "endMillis>?" in it })
         }
     }
 
-    /** The launch guide's per-channel batches must seek by channel, not walk the time window. */
+    /**
+     * The launch guide's per-channel batches must seek by channel AND end time: never walk the
+     * time window (the 2026-12-14 regression), nor a channel's whole history (2026-12-21).
+     */
     @Test
-    fun channelBatchReadUsesTheChannelIndex() {
+    fun channelBatchReadUsesTheChannelEndIndex() {
         RefreshHarness().use { h ->
-            val sql = "EXPLAIN QUERY PLAN SELECT title FROM epg_programme WHERE playlistId = 'p' AND channelId IN ('a','b','c') AND +endMillis > 1 AND startMillis < 2"
+            val sql = "EXPLAIN QUERY PLAN SELECT title FROM epg_programme " +
+                "INDEXED BY index_epg_programme_playlistId_channelId_endMillis_startMillis " +
+                "WHERE playlistId = 'p' AND channelId IN ('a','b','c') AND endMillis > 1 AND startMillis < 2"
             val plan = h.db.openHelper.readableDatabase.query(sql).use { c -> buildList { while (c.moveToNext()) add(c.getString(3)) } }
-            assertTrue(plan.toString(), plan.all { "playlistId_channelId_startMillis" in it })
+            assertTrue(plan.toString(), plan.all { "playlistId_channelId_endMillis_startMillis" in it && "endMillis>?" in it })
         }
     }
 
