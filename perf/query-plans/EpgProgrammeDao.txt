@@ -16,7 +16,7 @@
   SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis>?)
 
 ## EpgProgrammeDao.paintRowsForChannels
-  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=? AND channelId=? AND startMillis<?)
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_endMillis_startMillis (playlistId=? AND channelId=? AND endMillis>?)
 
 ## EpgProgrammeDao.searchInWindow
   SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis>?)
@@ -52,25 +52,25 @@
   SEARCH epg_programme USING COVERING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis>?)
 
 ## EpgProgrammeDao.deleteFiller
-  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=? AND channelId=?)
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_endMillis_startMillis (playlistId=? AND channelId=?)
 
 ## EpgProgrammeDao.deleteForChannels
   SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=? AND channelId=?)
 
 ## EpgProgrammeDao.deleteNonCanonical
-  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=?)
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_endMillis_startMillis (playlistId=?)
 
 ## EpgProgrammeDao.deleteEndedBeforeForPlaylist
   SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis<?)
 
 ## EpgProgrammeDao.deleteEndedBeforeForChannels
-  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis<?)
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_endMillis_startMillis (playlistId=? AND channelId=? AND endMillis<?)
 
 ## EpgProgrammeDao.deleteCoveredWindowForChannels
-  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis>?)
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_endMillis_startMillis (playlistId=? AND channelId=? AND endMillis>?)
 
 ## EpgProgrammeDao.deleteCoveredSpanForChannels
-  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=? AND channelId=? AND startMillis<?)
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_endMillis_startMillis (playlistId=? AND channelId=? AND endMillis>?)
 
 ## EpgProgrammeDao.keysInSpanBlocking
   SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis>?)

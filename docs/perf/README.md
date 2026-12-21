@@ -321,6 +321,32 @@ that sends JSON uncompressed costs every remote, VPN and mobile-data user roughl
 Check with `curl.exe -s -o NUL -D - -H "Accept-Encoding: gzip" -H "X-API-Key: ..." <server>/api/channels/channels/`
 and look for `Content-Encoding: gzip`.
 
+## Result: the launch guide read walked every channel's history (2026-12-21)
+
+`EpgProgrammeDao.paintRowsForChannels` reads a few hours of guide for a batch of channels. Kept off
+the time-window index by a `+endMillis` hint (2026-12-14), SQLite used the
+`(playlistId, channelId, startMillis)` index with only `startMillis < to`: for every channel it
+walked all saved programmes from the oldest one, and read each table row to test `endMillis`. With
+Guide Days set to All the cache holds up to 30 days back. A Chromecast HD (7,916 channels) took
+about 1.7 s per 400-channel chunk and 33 to 37 s for the whole launch guide.
+
+Python's SQLite 3.45 on a 1.85M-row, 932 MB copy of that shape (2,000 channels, 30 days back,
+14 ahead, some 6 h and 48 h blocks), 400 channels, window now-2 h..now+8 h, best of 3, warm cache:
+
+| query | ms | table rows read | rows returned |
+|---|---:|---:|---:|
+| before: channel+start index | 174 | 239,354 | 3,557 |
+| index `(playlistId, channelId, endMillis)` | 123 | ~111,000 | 3,557 |
+| after: index `(playlistId, channelId, endMillis, startMillis)`, named with `INDEXED BY` | 69 | 3,557 | 3,557 |
+| rejected: lower bound `startMillis > from - longest programme` | 35 | ~23,000 | 3,557 |
+
+All four return identical rows. The bound was rejected: it needs the longest programme stored and
+kept current on every guide write, and a missed write path would drop a long programme from the
+guide. The index costs a one-time build on the first launch after the update (5.6 s for 1.85M
+rows on this PC; not measured on a TV) and about 13% more database. On a TV the table rows are
+random flash reads, so the gap should be larger than on this PC; the device numbers come from the
+`guide batch:` lines (`read`).
+
 ## Not measured yet (needs a device)
 
 - Room snapshot write (`snapshot.write`) and the download.

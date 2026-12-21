@@ -145,8 +145,8 @@ class VodCatalogListIndexTest {
         old.close()
 
         // Room checks the upgraded table against the entity on open.
-        val now = build(DatabaseModule.MIGRATION_43_44)
-        assertEquals(44, now.openHelper.readableDatabase.version)
+        val now = build(DatabaseModule.MIGRATION_43_44, DatabaseModule.MIGRATION_44_45)
+        assertEquals(45, now.openHelper.readableDatabase.version)
         assertEquals(4, now.vodCatalogDao().count("p1", "m"))
         now.close()
     }
