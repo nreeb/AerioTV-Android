@@ -267,6 +267,21 @@ object E2e {
         device.waitForIdle()
     }
 
+    /** OK held down until a long press opens, then let go. */
+    fun holdOk() {
+        val down = android.os.SystemClock.uptimeMillis()
+        fun send(action: Int, repeat: Int) = instrumentation.uiAutomation.injectInputEvent(
+            KeyEvent(down, android.os.SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_DPAD_CENTER, repeat), true,
+        )
+        send(KeyEvent.ACTION_DOWN, 0)
+        Thread.sleep(600)
+        // A held button repeats.
+        repeat(4) { send(KeyEvent.ACTION_DOWN, it + 1); Thread.sleep(50) }
+        send(KeyEvent.ACTION_UP, 0)
+        Thread.sleep(500)
+        device.waitForIdle()
+    }
+
     /**
      * Compose does not always tell accessibility that focus moved, so the cached tree can still
      * show the old node focused; drop the cache before asking (API 34+).

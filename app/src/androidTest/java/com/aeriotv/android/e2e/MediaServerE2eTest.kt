@@ -281,6 +281,69 @@ class MediaServerE2eTest {
         snap("movie-resume")
     }
 
+    // ------------------------------------------------------------------ marking a season
+
+    /** "Prairie Doctors" has 3 episodes a season in the playlist and 6 on Plex; Plex has season 1 watched. */
+    @Test
+    fun t10_seasonLongPress_marksThePlaylistsEpisodesOnPlex() {
+        E2e.seedAll()
+        E2e.launch()
+        openTab("TV Shows")
+        openSubTab("Library")
+        openTitle("Prairie Doctors")
+        scrollTo("Season 2")
+        // What Plex has for the show is read as its page opens.
+        awaitRequest("pms", "GET", "/allLeaves", 30_000)
+        Thread.sleep(2_000)
+        E2e.resetFakes()
+
+        holdSeason("Season 2")
+        snap("season-menu")
+        choose("Mark Season as Watched")
+        awaitRequest("pms", "GET", "/:/scrobble")
+        Thread.sleep(3_000)
+        assertEquals("only the 3 episodes the playlist has", 3, requestsMatching("pms", "GET", "/:/scrobble").size)
+        snap("season-watched")
+
+        // Every episode is watched now, so the menu offers the way back, and asks first.
+        holdSeason("Season 2")
+        choose("Mark Season as Unwatched")
+        require("Clear all Season 2 progress?")
+        snap("season-confirm")
+        choose("Mark as Unwatched")
+        awaitRequest("pms", "GET", "/:/unscrobble")
+        snap("season-unwatched")
+        holdSeason("Season 2")
+        require("Mark Season as Watched")
+        choose("Cancel")
+    }
+
+    /** Long press on a season: a held finger on the phone, a held OK button on TV. */
+    private fun holdSeason(label: String) {
+        if (isTv) {
+            E2e.dpadFocus(label)
+            E2e.holdOk()
+        } else {
+            scrollTo(label).longClick()
+        }
+        device.waitForIdle()
+        require(label)
+    }
+
+    /** A row of the open menu, reached with the remote on TV. */
+    private fun choose(label: String) {
+        require(label)
+        // Longer than the menu's guard against the button's own release.
+        Thread.sleep(1_000)
+        if (isTv) {
+            E2e.dpadFocus(label)
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+        } else {
+            tap(label)
+        }
+        device.waitForIdle()
+    }
+
     // ------------------------------------------------------------------ navigation helpers
 
     private fun openTab(tab: String) {
