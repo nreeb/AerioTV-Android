@@ -72,11 +72,26 @@ class ServerSetupViewModel @Inject constructor(
         }
     }
 
-    /** After a sign-in: a request server another device uses was connected already, or one is looked for. */
+    /** The servers signed in to when the request server was last looked for. */
+    private var lookedFrom: Set<String>? = null
+
+    /**
+     * After a sign-in: a request server another device uses was connected already, or one is looked
+     * for. Not finding one stands until another server is signed in to, which is another place to look.
+     */
     fun findRequests(playlistId: String) {
-        if (_find.value != RequestFind.Idle) return
+        if (_find.value != RequestFind.Idle && _find.value != RequestFind.NotFound) return
+        val before = _find.value
+        // Set at once, so a second call cannot start a second search.
+        _find.value = RequestFind.Looking
         viewModelScope.launch {
-            _find.value = RequestFind.Looking
+            val from = signedInServers()
+            if (from == lookedFrom) {
+                _find.value = before
+                return@launch
+            }
+            lookedFrom = from
+            _error.value = null
             // The sign-in applies another device's request server; give it a moment to land.
             here()?.let {
                 _find.value = it
@@ -95,8 +110,13 @@ class ServerSetupViewModel @Inject constructor(
                 return@launch
             }
             _find.value = if (url != null) RequestFind.Found(url) else RequestFind.NotFound
+            // Another server was signed in to while this one was being tried.
+            if (url == null && signedInServers() != from) findRequests(playlistId)
         }
     }
+
+    private suspend fun signedInServers(): Set<String> =
+        listOfNotNull(plex.store.plex.first()?.server?.id).plus(plex.store.accounts.first().values.map { it.server.id }).toSet()
 
     /** The request server already set up here; one another device signed in to may still need its password. */
     private suspend fun here(): RequestFind? = seerr.store.setup.first()?.let {

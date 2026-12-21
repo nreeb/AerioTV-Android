@@ -164,7 +164,7 @@ and sign-in for another server are added (do not add new ones):
   in from their sections of Media Server Integration (`EmbySettingsSection` with `EmbyViewModel`,
   `JellyfinSettingsSection` with `JellyfinViewModel`; the rows both use are in `UserServerSteps.kt`)
   and from their buttons in the first-run step. The step then looks for a request server,
-  whichever server was signed in to.
+  whichever server was signed in to, and offers the servers not signed in to yet.
 - Text that names "the media server" goes through `ServerNaming` (badges, request wording, the
   unreachable message, `DetailCopy`): "Plex" with Plex alone or nothing set up, "Emby" with Emby
   alone, "Media Server" with several. Plex rows in `SettingsScreen`, `SyncSettingsScreen` and

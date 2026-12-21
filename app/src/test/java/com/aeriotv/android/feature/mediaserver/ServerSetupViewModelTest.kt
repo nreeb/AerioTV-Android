@@ -152,6 +152,42 @@ class ServerSetupViewModelTest {
     }
 
     @Test
+    fun `signing in to a second server looks again, from its machine too`() = runTest(main.dispatcher) {
+        plexSetup.value = PlexSetup("acct", "Nick", false, server, null)
+        val vm = viewModel()
+        vm.findRequests("p")
+        advanceUntilIdle()
+        assertEquals(RequestFind.NotFound, vm.find.value)
+        answering += "http://192.168.1.7:5055"
+        others.value = mapOf(ServerKind.JELLYFIN to jellyfin())
+        vm.findRequests("p")
+        advanceUntilIdle()
+        assertEquals(RequestFind.Found("http://192.168.1.7:5055"), vm.find.value)
+        // Found stands: a third sign-in asks nothing more.
+        val count = asked.size
+        others.value = others.value + (ServerKind.EMBY to jellyfin().let { it.copy(server = it.server.copy(id = "e")) })
+        vm.findRequests("p")
+        advanceUntilIdle()
+        assertEquals(count, asked.size)
+    }
+
+    @Test
+    fun `a server signed in to during the search is looked at next`() = runTest(main.dispatcher) {
+        plexSetup.value = PlexSetup("acct", "Nick", false, server, null)
+        answering += "http://192.168.1.7:5055"
+        val vm = viewModel()
+        coEvery { playlists.effectiveBaseUrl(playlist) } coAnswers {
+            others.value = mapOf(ServerKind.JELLYFIN to jellyfin())
+            vm.findRequests("p") // the screen asks again; the search under way finishes first
+            "http://192.168.1.9:9191"
+        }
+        // The first search has already read which servers there are when the second one signs in.
+        vm.findRequests("p")
+        advanceUntilIdle()
+        assertEquals(RequestFind.Found("http://192.168.1.7:5055"), vm.find.value)
+    }
+
+    @Test
     fun `a request server that came with the sign in counts as connected without a search`() = runTest(main.dispatcher) {
         seerrSetup.value = SeerrSetup("http://seerr", "s")
         val vm = viewModel()

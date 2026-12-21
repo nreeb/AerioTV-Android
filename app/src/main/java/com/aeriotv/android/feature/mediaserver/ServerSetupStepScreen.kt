@@ -52,8 +52,9 @@ import com.aeriotv.android.ui.settings.SettingsTextField
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
 
 /**
- * Setup, after Add Profiles and before Home: "Movies and TV from your own servers". One Plex
- * sign-in (code, plus a QR code on TV), then the request server is looked for on the home network.
+ * Setup, after Add Profiles and before Home: "Movies and TV from your own servers". A sign-in to
+ * one server (Plex's code comes with a QR code on TV), then the request server is looked for on the
+ * home network. The finished screen offers the servers not signed in to yet, so all can be set up here.
  * Skip for Now is always there. Calls [onDone] at once when the step does not apply.
  */
 @Composable
@@ -191,6 +192,14 @@ fun ServerSetupStepScreen(
                     embySetup?.let { Body("Emby: ${it.server.name}") }
                     jellyfinSetup?.let { Body("Jellyfin: ${it.server.name}") }
                     ui.error?.let { Body(it, error = true) }
+                    MoreServers(
+                        listOfNotNull(
+                            MoreServer(ServerKind.PLEX, busy = ui.busy) { plexVm.signIn() }.takeIf { server == null },
+                            MoreServer(ServerKind.EMBY) { embyVm.start() }.takeIf { embySetup == null },
+                            MoreServer(ServerKind.JELLYFIN) { jellyfinVm.start() }.takeIf { jellyfinSetup == null },
+                        ),
+                        sideBySide = isTv,
+                    )
                     Spacer(Modifier.height(4.dp))
                     Text(ServerSetupCopy.REQUESTS, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     RequestsPart(find, findError, isTv, passwordKind, primary, passwordFocus, onConnect = vm::connect)
@@ -211,6 +220,23 @@ fun ServerSetupStepScreen(
                 }
             }
         }
+    }
+}
+
+/** A server that can still be signed in to; [busy] while its sign-in is getting ready. */
+private class MoreServer(val kind: ServerKind, val busy: Boolean = false, val signIn: () -> Unit)
+
+/** A button for each of [servers]: side by side on a TV, where height is short, else stacked. */
+@Composable
+private fun MoreServers(servers: List<MoreServer>, sideBySide: Boolean) {
+    if (servers.isEmpty()) return
+    val button: @Composable (MoreServer, Modifier) -> Unit = { server, modifier ->
+        SecondaryButton(ServerSetupCopy.signInAlso(server.kind.label), modifier) { if (!server.busy) server.signIn() }
+    }
+    if (sideBySide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { servers.forEach { button(it, Modifier.weight(1f)) } }
+    } else {
+        servers.forEach { button(it, Modifier) }
     }
 }
 
@@ -326,11 +352,11 @@ private fun PrimaryButton(label: String, focus: FocusRequester, busy: Boolean = 
 }
 
 @Composable
-private fun SecondaryButton(label: String, onClick: () -> Unit) {
+private fun SecondaryButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).dpadFocusRing(RoundedCornerShape(50)),
-    ) { Text(label, style = MaterialTheme.typography.titleMedium) }
+        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp).dpadFocusRing(RoundedCornerShape(50)),
+    ) { Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
 }
 
 @Composable
