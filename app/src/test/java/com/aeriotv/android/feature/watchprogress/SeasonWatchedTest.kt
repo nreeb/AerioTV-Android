@@ -100,7 +100,7 @@ class SeasonWatchedTest {
 
     @Test fun aMarkedSeasonDoesNotPushOthersOutOfRecents() {
         val season = (1..60).map { row("ep-$it", 100, true, it) }
-        val movie = row("m", 50, false, 0, series = null)
+        val movie = row("m", 50, false, 0, series = null).copy(durationMs = 7_200_000)
         val recent = recentTitles(season + movie, 30)
         assertEquals(listOf("ep-1", "m"), recent.map { it.videoId })
         assertEquals(listOf("m"), continueWatching(recent).map { it.videoId })
