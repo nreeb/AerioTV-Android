@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -27,6 +26,7 @@ import com.aeriotv.android.core.media.seerr.SeerrSetup
 import com.aeriotv.android.core.media.server.ServerLibrary
 import com.aeriotv.android.core.media.server.ServerLibraryType
 import com.aeriotv.android.core.media.server.ServerRoute
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.server.UserServer
 import com.aeriotv.android.core.media.server.UserServerSetup
 import com.aeriotv.android.testing.ComponentActivityRule
@@ -70,11 +70,12 @@ class MediaServerSettingsScreenTest {
 
     private val seerrSetup = MutableStateFlow<SeerrSetup?>(null)
     private val seerrUi = MutableStateFlow(SeerrSettingsState())
+    private val requestsVia = MutableStateFlow<ServerKind?>(null)
     private val seerrVm = mockk<SeerrSettingsViewModel>(relaxed = true) {
         every { this@mockk.setup } returns seerrSetup
         every { this@mockk.ui } returns seerrUi
         every { notify } returns MutableStateFlow(true)
-        every { passwordKind } returns MutableStateFlow(null)
+        every { passwordKind } returns requestsVia
     }
     private var libraryOpened = 0
     private var back = 0
@@ -233,13 +234,14 @@ class MediaServerSettingsScreenTest {
     }
 
     @Test
-    fun `with Jellyfin alone the profile choice names no server, and requests are not offered`() {
+    fun `with Jellyfin alone the profile choice names no server, and requests sign in with it`() {
         jellyfinSetup.value = UserServerSetup(UserServer("j", "Home Jellyfin", "http://h:8096"), "u", "alex", "t", null)
         others.value = true
         show()
         scrollTo("Separate media server account for each profile")
         text("All profiles use the same media server sign-ins.").assertExists()
-        compose.onAllNodesWithText("Seerr", useUnmergedTree = true, substring = true).assertCountEquals(0)
+        requestsVia.value = ServerKind.JELLYFIN
+        scrollTo("Jellyfin Password")
     }
 
     @Test

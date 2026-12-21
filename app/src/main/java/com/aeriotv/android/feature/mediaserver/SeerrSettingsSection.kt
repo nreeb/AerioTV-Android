@@ -27,8 +27,9 @@ import com.aeriotv.android.ui.settings.SettingsToggleRow
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
 
 /**
- * The Seerr block on the Media Server Integration page. Shown once Plex or Emby is signed in; with
- * another server and no Plex it signs in with that account, asking for its password each time.
+ * The Seerr block on the Media Server Integration page. Shown once any server is signed in. It signs
+ * in with Plex when that is set up; with another server, or once the request server says it uses
+ * another one, with that account, asking for its password each time.
  */
 @Composable
 fun SeerrSettingsSection(viewModel: SeerrSettingsViewModel = hiltViewModel()) {

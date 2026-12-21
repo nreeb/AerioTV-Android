@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -12,6 +11,7 @@ import com.aeriotv.android.core.media.PlexSetup
 import com.aeriotv.android.core.media.plex.PlexConnection
 import com.aeriotv.android.core.media.plex.PlexServer
 import com.aeriotv.android.testing.ComponentActivityRule
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.server.UserServer
 import com.aeriotv.android.core.media.server.UserServerSetup
 import io.mockk.every
@@ -44,11 +44,13 @@ class ServerSetupStepScreenTest {
     private val find = MutableStateFlow<RequestFind>(RequestFind.Idle)
     private val error = MutableStateFlow<String?>(null)
     private val perProfile = MutableStateFlow(false)
+    private val via = MutableStateFlow<ServerKind?>(null)
     private val stepVm = mockk<ServerSetupViewModel>(relaxed = true) {
         every { this@mockk.opening } returns this@ServerSetupStepScreenTest.opening
         every { this@mockk.find } returns this@ServerSetupStepScreenTest.find
         every { this@mockk.error } returns this@ServerSetupStepScreenTest.error
         every { this@mockk.perProfile } returns this@ServerSetupStepScreenTest.perProfile
+        every { this@mockk.passwordKind } returns this@ServerSetupStepScreenTest.via
     }
     private var done = 0
     private val embyUi = MutableStateFlow(EmbyViewModel.Ui())
@@ -163,7 +165,7 @@ class ServerSetupStepScreenTest {
         find.value = RequestFind.Connected
         error.value = "The server did not accept this Plex account."
         compose.waitForIdle()
-        text(ServerSetupCopy.CONNECTED).assertExists()
+        text(ServerSetupCopy.connected("Plex")).assertExists()
         text("The server did not accept this Plex account.").assertExists()
         text(ServerSetupCopy.DONE).performClick()
         assertEquals(1, done)
@@ -214,7 +216,7 @@ class ServerSetupStepScreenTest {
     }
 
     @Test
-    fun `the offer also signs in to Jellyfin, and asks nothing about requests with it alone`() {
+    fun `the offer also signs in to Jellyfin, and asks for its password to turn on requests`() {
         opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, true)
         show()
         text(ServerSetupCopy.SIGN_IN_JELLYFIN).performClick()
@@ -231,8 +233,17 @@ class ServerSetupStepScreenTest {
         text("Jellyfin: Home Jellyfin").assertExists()
         text("Does everyone use the same media server account?").assertExists()
         verify(exactly = 0) { jellyfinVm.cancel() }
-        compose.onAllNodesWithText(ServerSetupCopy.REQUESTS, useUnmergedTree = true).assertCountEquals(0)
-        verify(exactly = 0) { stepVm.findRequests(any()) }
+        verify { stepVm.findRequests("p") }
+        via.value = ServerKind.JELLYFIN
+        find.value = RequestFind.Found("http://10.0.0.2:5055")
+        compose.waitForIdle()
+        text(ServerSetupCopy.passwordNote("Jellyfin")).assertExists()
+        compose.onNode(hasSetTextAction()).performTextInput("pass")
+        text(ServerSetupCopy.USE_IT).performClick()
+        verify { stepVm.connect("http://10.0.0.2:5055", "pass") }
+        find.value = RequestFind.Connected
+        compose.waitForIdle()
+        text(ServerSetupCopy.connected("Jellyfin")).assertExists()
         text(ServerSetupCopy.DONE).performClick()
         assertEquals(1, done)
     }

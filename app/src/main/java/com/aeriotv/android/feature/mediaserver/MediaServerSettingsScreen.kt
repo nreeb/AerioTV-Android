@@ -218,7 +218,7 @@ fun MediaServerSettingsScreen(
 
                     item("jellyfin") { JellyfinSettingsSection(jellyfin) }
 
-                    if (server != null || embySetup != null) {
+                    if (server != null || others) {
                         item("seerr") { SeerrSettingsSection() }
                     }
 

@@ -10,7 +10,8 @@ import javax.inject.Singleton
 
 sealed interface SeerrConnect {
     data object Ok : SeerrConnect
-    data class Failed(val message: String) : SeerrConnect
+    /** [needs] is the server whose password to ask for, when the request server uses that one instead. */
+    data class Failed(val message: String, val needs: ServerKind? = null) : SeerrConnect
 }
 
 /**
@@ -43,18 +44,23 @@ class SeerrRepository internal constructor(
     suspend fun connect(typed: String, localTyped: String = ""): SeerrConnect {
         val token = plex.plex.first()?.accountToken
             ?: return SeerrConnect.Failed("Sign in to Plex first.")
-        return connectWith(typed, localTyped, "Plex") { it.signIn(token) }
+        // With Plex alone a refusal is the account's: nothing more is asked of the server.
+        val accepts: suspend (SeerrClient) -> SeerrConnect.Failed? = {
+            if (plex.accounts.first().isEmpty()) null else accepted(it, ServerKind.PLEX)
+        }
+        return connectWith(typed, localTyped, "Plex", accepts) { it.signIn(token) }
     }
 
     /**
-     * Connects with the account of the [kind] of server signed in to, for a home without Plex. The
-     * request server must be Seerr or Jellyseerr set up for that kind; [password] is sent once and
-     * never kept.
+     * Connects with the account of the [kind] of server signed in to. The request server must be
+     * Seerr or Jellyseerr set up for that kind; one that uses Plex is signed in to with Plex when
+     * that is signed in to here too. [password] is sent once and never kept.
      */
     suspend fun connectWithPassword(kind: ServerKind, typed: String, localTyped: String, password: String): SeerrConnect {
         val userName = plex.account(kind).first()?.userName?.takeIf { it.isNotBlank() }
             ?: return SeerrConnect.Failed("Sign in to ${kind.label} first.")
-        return connectWith(typed, localTyped, kind.label, { accepted(it, kind) }) { it.signInWithPassword(userName, password) }
+        val result = connectWith(typed, localTyped, kind.label, { accepted(it, kind) }) { it.signInWithPassword(userName, password) }
+        return if ((result as? SeerrConnect.Failed)?.needs == ServerKind.PLEX) connect(typed, localTyped) else result
     }
 
     /**
@@ -84,14 +90,19 @@ class SeerrRepository internal constructor(
     }
 
     /** Why a request server cannot take a sign-in with [kind], or null when it can. */
-    private suspend fun accepted(client: SeerrClient, kind: ServerKind): String? = when (val type = client.mediaServerType()) {
-        NOT_SET_UP -> "Finish setting up the request server first."
-        else -> when (val uses = TYPES[type]) {
-            kind -> null
-            ServerKind.PLEX -> "This request server uses Plex. Sign in to Plex to use it."
-            // No answer from an address that does answer, or Overseerr, which has no such sign-in.
-            null -> "This request server cannot sign in with ${kind.label}. It needs Seerr or Jellyseerr."
-            else -> "This request server uses ${uses.label}, not ${kind.label}."
+    private suspend fun accepted(client: SeerrClient, kind: ServerKind): SeerrConnect.Failed? {
+        val type = client.mediaServerType()
+        if (type == NOT_SET_UP) return SeerrConnect.Failed("Finish setting up the request server first.")
+        val withPlex = plex.plex.first() != null
+        // Overseerr names no server: it only knows Plex.
+        val uses = TYPES[type] ?: ServerKind.PLEX.takeIf { withPlex }
+        return when {
+            uses == kind -> null
+            uses == null -> SeerrConnect.Failed("This request server cannot sign in with ${kind.label}. It needs Seerr or Jellyseerr.")
+            uses == ServerKind.PLEX -> SeerrConnect.Failed("This request server uses Plex. Sign in to Plex to use it.", needs = uses.takeIf { withPlex })
+            plex.account(uses).first() != null ->
+                SeerrConnect.Failed("This request server uses ${uses.label}. Enter your ${uses.label} password to sign in.", needs = uses)
+            else -> SeerrConnect.Failed("This request server uses ${uses.label}, not ${kind.label}.")
         }
     }
 
@@ -99,7 +110,7 @@ class SeerrRepository internal constructor(
         typed: String,
         localTyped: String,
         kind: String,
-        accepts: suspend (SeerrClient) -> String? = { null },
+        accepts: suspend (SeerrClient) -> SeerrConnect.Failed?,
         signIn: suspend (SeerrClient) -> SeerrSignIn,
     ): SeerrConnect {
         val remote = when (val address = parse(typed)) {
@@ -122,7 +133,7 @@ class SeerrRepository internal constructor(
             val result = signIn(client)
             if (result is SeerrSignIn.Refused) {
                 // Say why a server of the wrong kind refused, rather than blaming the account.
-                accepts(client)?.let { return SeerrConnect.Failed(it) }
+                accepts(client)?.let { return it }
             }
             when (result) {
                 is SeerrSignIn.Ok -> {

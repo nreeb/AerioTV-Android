@@ -73,7 +73,7 @@ Sync (shared-cases files and `SyncableMarksGuardTest`):
 - Server-only marks never leave the device.
 
 ## Real servers
-The live contract tests (`live/EmbyLiveContractTest`, `live/SeerrEmbyLiveContractTest`) run the
+The live contract tests (`live/EmbyLiveContractTest`, `live/SeerrLiveContractTest`) run the
 app's own clients against a real Emby and a real Jellyseerr set up for it, and are skipped unless
 given an address:
 ```bash
