@@ -117,4 +117,32 @@ class MediaServersAtRestTest {
         val failed = DsyncAtRest.sealBucket(raw, { null })[DsyncV2.CATEGORIES] as JsonObject
         assertNull(failed["mediaServerAccounts"])
     }
+
+    private fun accountsBucket(data: String) = Json.parseToJsonElement(
+        """{"schemaVersion":3,"categories":{"mediaServerAccounts":{"updatedAt":"t","deviceId":"d","data":$data}}}""",
+    ).jsonObject
+
+    @Test fun aSignInFromAServerThisVersionDoesNotKnowIsSealedWhole() {
+        val raw = accountsBucket(
+            """{"futureAccount":{"token":"future-token","userId":"u-9","where":{"address":"http://10.0.0.9"},"keys":["k-1"],"on":true,"changedAt":5}}""",
+        )
+        val sealed = DsyncAtRest.sealBucket(raw, seal)
+        for (secret in listOf("future-token", "u-9", "http://10.0.0.9", "k-1")) {
+            assertFalse(secret, sealed.toString().contains("\"$secret\""))
+        }
+        assertEquals("what goes back to the server is unchanged", raw, DsyncAtRest.openBucket(sealed, open))
+        val failed = DsyncAtRest.sealBucket(raw, { null })[DsyncV2.CATEGORIES] as JsonObject
+        assertNull("one that cannot be sealed is left out", failed["mediaServerAccounts"])
+    }
+
+    @Test fun aKnownPartSealedWholeByAnOlderVersionStillOpens() {
+        // An app from before Emby seals every field of the part; the updated app must read them all.
+        val whole = accountsBucket(
+            """{"embyAccount":{"token":"sealed:t","userId":"sealed:u","userName":"sealed:alex","serverId":"sealed:s","address":"sealed:http://a","changedAt":5}}""",
+        )
+        assertEquals(
+            accountsBucket("""{"embyAccount":{"token":"t","userId":"u","userName":"alex","serverId":"s","address":"http://a","changedAt":5}}"""),
+            DsyncAtRest.openBucket(whole, open),
+        )
+    }
 }
