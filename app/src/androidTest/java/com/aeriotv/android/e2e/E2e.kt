@@ -15,6 +15,7 @@ import androidx.test.uiautomator.Until
 import com.aeriotv.android.core.data.SourceType
 import com.aeriotv.android.core.data.repository.PlaylistRepository
 import com.aeriotv.android.core.media.seerr.SeerrConnect
+import com.aeriotv.android.core.media.server.ServerKind
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -36,6 +37,11 @@ object E2e {
     const val PMS = 18092
     const val SEERR = 18093
     const val XTREAM = 18094
+    const val EMBY = 18095
+    const val JELLYFIN = 18096
+    /** The one user of the fake Emby and Jellyfin servers (fake_media.py). */
+    const val USER = "alex"
+    const val PASSWORD = "e2e-pass"
     private const val HOST = "http://127.0.0.1"
 
     val instrumentation get() = InstrumentationRegistry.getInstrumentation()
@@ -134,7 +140,37 @@ object E2e {
         check(result == SeerrConnect.Ok) { "Seerr connect failed: $result" }
     }
 
+    fun signedIn(kind: ServerKind): Boolean = runBlocking { hooks.mediaServer().store.account(kind).first() != null }
+
+    /** The Emby or Jellyfin sign-in, done the way the app does it, against its fake server. */
+    fun seedUserServer(kind: ServerKind) = runBlocking {
+        if (signedIn(kind)) return@runBlocking
+        val port = if (kind == ServerKind.EMBY) EMBY else JELLYFIN
+        val ok = if (kind == ServerKind.EMBY) {
+            hooks.emby().run { signIn(checkNotNull(serverAt("$HOST:$port")) { "no fake Emby" }, USER, PASSWORD) }
+        } else {
+            hooks.jellyfin().run { signIn(checkNotNull(serverAt("$HOST:$port")) { "no fake Jellyfin" }, USER, PASSWORD) }
+        }
+        check(ok) { "The fake ${kind.label} refused the sign-in" }
+    }
+
+    fun signOut(kind: ServerKind) = runBlocking {
+        if (kind == ServerKind.PLEX) hooks.mediaServer().signOut() else if (signedIn(kind)) hooks.mediaServer().signOut(kind)
+    }
+
+    /** The playlist, Plex and Seerr, and no other server. */
     fun seedAll() {
+        ServerKind.USER_KINDS.forEach { signOut(it) }
+        seedPlexHome()
+    }
+
+    /** The playlist, all three media servers and Seerr. */
+    fun seedEveryServer() {
+        seedPlexHome()
+        ServerKind.USER_KINDS.forEach { seedUserServer(it) }
+    }
+
+    private fun seedPlexHome() {
         seedPreferences()
         seedPlaylist()
         seedPlex()

@@ -1,6 +1,6 @@
 # Media server end-to-end run on the self-hosted emulator runner: builds the debug APK
 # (with plex.tv pointed at a local fake) and its instrumented tests, then on the phone
-# emulator and then the Android TV emulator starts fake Plex, Seerr and Xtream servers,
+# emulator and then the Android TV emulator starts fake Plex, Emby, Jellyfin, Seerr and Xtream servers,
 # runs the tests against them and keeps the results, per-step screenshots, logcat and
 # the fakes' request log as artifacts.
 #

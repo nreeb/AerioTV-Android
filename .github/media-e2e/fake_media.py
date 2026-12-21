@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""FORK-ONLY (EnhancedMain emulator runner). A fake Plex, Seerr and Xtream playlist
+"""FORK-ONLY (EnhancedMain emulator runner). A fake Plex, Emby, Jellyfin, Seerr and Xtream playlist
 for the Android media server end-to-end run. Adapted from the Apple fork's
 .github/apple-sim/fake_media.py.
 
-Four tiny servers, all made-up data, no network needed:
+Six tiny servers, all made-up data, no network needed:
   --plextv PORT  plex.tv account + resources + discover (watchlist, search), and
                  TMDB-style poster images under /tmdb/t/p/<size>/<path>
   --pms PORT     a Plex Media Server: libraries, items, On Deck, episodes, posters
   --seerr PORT   a Seerr (Overseerr/Jellyseerr) API under /api/v1
   --xtream PORT  an Xtream Codes playlist (player_api.php): a few live channels,
                  VOD movies and series, some of them also on the fake Plex
+  --emby PORT, --jellyfin PORT
+                 an Emby and a Jellyfin server holding some of the same titles and one of
+                 their own each ("Tin Lantern", "Salt Marsh"); user "alex", password "e2e-pass",
+                 and a Quick Connect code that is approved by itself
 
 The debug APK built for the run points plex.tv at --plextv (Gradle property
 e2ePlexUrl); the tests add the playlist and Seerr through the app's own code, and
@@ -20,6 +24,7 @@ and kept in memory: GET /_log on any port returns them as JSON, newest last, and
 POST /_reset clears the log and puts the watchlist and requests back.
 
 Usage: fake_media.py --plextv 18091 --pms 18092 --seerr 18093 --xtream 18094
+                      --emby 18095 --jellyfin 18096
 """
 import argparse
 import json
@@ -486,6 +491,170 @@ def xtream_route(path, q, base):
         return 404, {"error": "not mocked"}, "application/json", None
     return 200, body, "application/json", None
 
+# ---------------------------------------------------------------- Emby and Jellyfin
+# One table of titles for both; ids are the Plex numbers in each server's own form. The answers
+# have the shape of the unit-test fixtures (app/src/test/resources/media-server/{emby,jellyfin}),
+# which the contract check holds to real servers: do not add fields that are not there.
+TICKS = 10_000_000
+EMBY_ONLY = dict(id=900117, title="Tin Lantern", year=2015, genre="Drama")
+JELLYFIN_ONLY = dict(id=900118, title="Salt Marsh", year=2014, genre="Drama")
+
+
+class UserServerFake:
+    """A server with users of its own. [kind] is "emby" or "jellyfin"."""
+
+    def __init__(self, kind, server_id, version, movies, only):
+        self.kind, self.server_id, self.version = kind, server_id, version
+        self.token = f"fake-{kind}-token"
+        self.user = "user-1" if kind == "emby" else "a001".zfill(32)
+        self.movies = [m for m in MOVIES if m["id"] in movies] + [only]
+        self.shows = [SHOWS[0]]
+        self.reset()
+
+    def reset(self):
+        self.favorites, self.code_checks = set(), 0
+
+    def item_id(self, number):
+        return str(number) if self.kind == "emby" else str(number).zfill(32)
+
+    def _base(self, number, title, kind, folder, position=0, played=False):
+        i = self.item_id(number)
+        data = {"PlaybackPositionTicks": position * TICKS, "PlayCount": 1 if played else 0,
+                "IsFavorite": i in self.favorites, "Played": played}
+        if position or played:
+            data["LastPlayedDate"] = self._date(NOW - DAY)
+        o = {"Name": title, "ServerId": self.server_id, "Id": i, "Type": kind, "IsFolder": folder,
+             "DateCreated": self._date(NOW - (int(number) % 100) * DAY), "ProviderIds": {},
+             "ImageTags": {"Primary": f"tag{number}"}, "UserData": data}
+        if not folder:
+            o.update(MediaType="Video", RunTimeTicks=6_000 * TICKS)
+        return o
+
+    @staticmethod
+    def _date(t):
+        return time.strftime("%Y-%m-%dT%H:%M:%S.0000000Z", time.gmtime(t))
+
+    def movie(self, m):
+        return {**self._base(movie_key(m), m["title"], "Movie", False), "ProductionYear": m["year"],
+                "ProviderIds": {"Tmdb": str(m["id"])}}
+
+    def show(self, s):
+        return {**self._base(show_key(s), s["title"], "Series", True), "ProductionYear": s["year"],
+                "ProviderIds": {"Tmdb": str(s["id"])}}
+
+    def episode(self, s, season, ep):
+        started = season == 2 and ep == 1
+        return {**self._base(episode_key(s, season, ep), f"Episode {ep}", "Episode", False,
+                             position=900 if started else 0, played=season == 1),
+                "SeriesId": self.item_id(show_key(s)), "SeriesName": s["title"], "SeriesPrimaryImageTag": "tag-s",
+                "SeasonName": f"Season {season}", "ParentIndexNumber": season, "IndexNumber": ep}
+
+    def episodes(self, s):
+        return [self.episode(s, se, ep) for se in range(1, s["seasons"] + 1) for ep in range(1, EPISODES_PER_SEASON + 1)]
+
+    def every(self):
+        return ([self.movie(m) for m in self.movies] + [self.show(s) for s in self.shows]
+                + [e for s in self.shows for e in self.episodes(s)])
+
+    def authorized(self, headers):
+        if self.kind == "emby":
+            return headers.get("X-Emby-Token") == self.token
+        return f'Token="{self.token}"' in (headers.get("Authorization") or "")
+
+    def signed_in(self):
+        return {"User": {"Name": "alex", "ServerId": self.server_id, "Id": self.user, "HasPassword": True,
+                         "HasConfiguredPassword": True}, "AccessToken": self.token, "ServerId": self.server_id}
+
+    def route(self, path, q, method, body, headers):
+        status, payload, ctype = self._route(path, {k.lower(): v[0] for k, v in q.items()}, method, body, headers)
+        return status, payload, ctype, None
+
+    def _route(self, path, q, method, body, headers):
+        ok = lambda o: (200, o, "application/json")
+        gone = (404, {"error": "not mocked"}, "application/json")
+        page = lambda items: ok({"Items": items[int(q.get("startindex", 0)):][:int(q.get("limit", 500))],
+                                 "TotalRecordCount": len(items), "StartIndex": int(q.get("startindex", 0))})
+        if self.kind == "emby":
+            path = path.removeprefix("/emby")
+        if self.token in str(q):
+            return 400, {"error": "token in address"}, "application/json"
+        if path == "/System/Info/Public":
+            return ok({"ServerName": f"Test {self.kind.title()}", "Version": self.version, "Id": self.server_id})
+        if path == "/Users/Public":
+            return ok([{"Name": "alex", "ServerId": self.server_id, "Id": self.user, "HasPassword": True,
+                        "HasConfiguredPassword": True}])
+        if path == "/Users/AuthenticateByName" and method == "POST":
+            sent = json.loads(body or b"{}")
+            if sent.get("Username") != "alex" or sent.get("Pw") != "e2e-pass":
+                return 401, b"Invalid username or password entered.", "text/plain"
+            return ok(self.signed_in())
+        if self.kind == "jellyfin" and path.startswith("/QuickConnect/"):
+            if path.endswith("/Enabled"):
+                return ok(True)
+            if path.endswith("/Connect"):
+                self.code_checks += 1
+            # Waiting at the first check, approved from the second on, as if entered meanwhile.
+            return ok({"Authenticated": self.code_checks > 1, "Secret": "e2e-secret", "Code": "482913",
+                       "DeviceId": "device-1", "DeviceName": "Android", "AppName": "AerioTV",
+                       "AppVersion": "1", "DateAdded": self._date(NOW)})
+        if self.kind == "jellyfin" and path == "/Users/AuthenticateWithQuickConnect" and method == "POST":
+            good = json.loads(body or b"{}").get("Secret") == "e2e-secret" and self.code_checks > 1
+            return ok(self.signed_in()) if good else (401, b"", "text/plain")
+        if "/Images/" in path:
+            return 200, poster_png(seed_of(path)), "image/png"
+        if not self.authorized(headers):
+            return 401, b"Access token is invalid or expired.", "text/plain"
+
+        parts = path.strip("/").split("/")
+        # Emby keeps a person's things under /Users/<id>/, Jellyfin beside the rest.
+        if self.kind == "emby" and parts[:2] == ["Users", self.user]:
+            parts = {"Views": ["UserViews"], "FavoriteItems": ["UserFavoriteItems"], "PlayedItems": ["UserPlayedItems"]}.get(
+                (parts + [""])[2], parts[2:3]) + parts[3:]
+            if parts == []:
+                return ok({"Name": "alex", "ServerId": self.server_id, "Id": self.user})
+            if parts[:2] == ["Items", "Resume"]:
+                parts = ["UserItems", "Resume"]
+        if parts == ["UserViews"]:
+            return page([{"Name": n, "ServerId": self.server_id, "Id": self.item_id(i), "Type": "CollectionFolder",
+                          "CollectionType": t, "IsFolder": True} for i, n, t in ((1, "Movies", "movies"), (2, "TV Shows", "tvshows"))])
+        if parts == ["UserItems", "Resume"]:
+            return page([e for s in self.shows for e in self.episodes(s) if e["UserData"]["PlaybackPositionTicks"]])
+        if parts == ["Shows", "NextUp"]:
+            return page([])
+        if parts[0] == "Shows" and parts[-1] == "Episodes":
+            return page([e for s in self.shows if self.item_id(show_key(s)) == parts[1] for e in self.episodes(s)])
+        if parts == ["Items", "Latest"]:
+            if "Episode" in q.get("includeitemtypes", ""):
+                return ok([e for s in self.shows for e in self.episodes(s)][-6:])
+            return ok([self.movie(m) for m in self.movies])
+        if parts == ["Items"]:
+            if q.get("filters") == "IsFavorite":
+                return page([i for i in self.every() if i["UserData"]["IsFavorite"]])
+            titles = [self.show(s) for s in self.shows] if q.get("parentid") == self.item_id(2) else [self.movie(m) for m in self.movies]
+            return page(sorted(titles, key=lambda o: o["Name"]))
+        if parts[0] == "Items" and len(parts) == 2:
+            item = next((i for i in self.every() if i["Id"] == parts[1]), None)
+            if item is None:
+                return gone
+            item["Overview"] = f"{item['Name']} is made-up test data."
+            if not item["IsFolder"]:
+                item["MediaSources"] = [{"Protocol": "File", "Id": item["Id"], "Type": "Default", "Container": "mp4"}]
+            return ok(item)
+        if parts[0] == "UserFavoriteItems":
+            (self.favorites.add if method == "POST" else self.favorites.discard)(parts[1])
+            return ok({"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": method == "POST", "Played": False})
+        if parts[0] == "UserPlayedItems":
+            return ok({"PlaybackPositionTicks": 0, "PlayCount": 1, "IsFavorite": False, "Played": method == "POST"})
+        if parts[0] == "MediaSegments":
+            return page([])
+        if parts[0] == "Sessions" or parts[:2] == ["Videos", "ActiveEncodings"]:
+            return 204, b"", "text/plain"
+        return gone         # /Videos/...: no media files in the mock
+
+
+EMBY = UserServerFake("emby", "8d3c2f6a9b1e4c7d", "4.10.3.0", {900101, 900102, 900106}, EMBY_ONLY)
+JELLYFIN = UserServerFake("jellyfin", "7c1d9e5b3a8f4c2e9b6d0f1a2c3e4b5d", "12.4.0", {900101, 900104, 900107}, JELLYFIN_ONLY)
+
 # ---------------------------------------------------------------- request log
 
 LOG = []
@@ -503,11 +672,13 @@ def reset():
         LOG.clear()
     WATCHLIST[:] = list(START_WATCHLIST)
     REQUESTS.clear()
+    EMBY.reset()
+    JELLYFIN.reset()
 
 # ---------------------------------------------------------------- HTTP plumbing
 
 
-def make_handler(name, route):
+def make_handler(name, route, with_headers=False):
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -541,7 +712,7 @@ def make_handler(name, route):
                 return
             remember(name, self.command, self.path, body)
             try:
-                status, payload, ctype, extra = route(u.path, q, self.command, body)
+                status, payload, ctype, extra = route(u.path, q, self.command, body, *([self.headers] if with_headers else []))
             except Exception as e:                      # keep serving; show the bug in the log
                 print(f"[{name}] ERROR {self.command} {self.path}: {e!r}", flush=True)
                 status, payload, ctype, extra = 500, {"error": str(e)}, "application/json", None
@@ -572,6 +743,8 @@ def main():
     ap.add_argument("--pms", type=int, default=18092)
     ap.add_argument("--seerr", type=int, default=18093)
     ap.add_argument("--xtream", type=int, default=18094)
+    ap.add_argument("--emby", type=int, default=18095)
+    ap.add_argument("--jellyfin", type=int, default=18096)
     a = ap.parse_args()
     pms_uri = f"http://{a.host}:{a.pms}"
 
@@ -600,9 +773,9 @@ def main():
         return xtream_route(path, q, xtream_base)
 
     servers = [("plex.tv", a.plextv, plextv), ("pms", a.pms, pms), ("seerr", a.seerr, seerr),
-               ("xtream", a.xtream, xtream)]
+               ("xtream", a.xtream, xtream), ("emby", a.emby, EMBY.route), ("jellyfin", a.jellyfin, JELLYFIN.route)]
     for name, port, route in servers:
-        srv = ThreadingHTTPServer((a.host, port), make_handler(name, route))
+        srv = ThreadingHTTPServer((a.host, port), make_handler(name, route, name in ("emby", "jellyfin")))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         print(f"[{name}] listening on http://{a.host}:{port}", flush=True)
     print(f"catalog: {len(MOVIES)} movies, {len(SHOWS)} shows "
