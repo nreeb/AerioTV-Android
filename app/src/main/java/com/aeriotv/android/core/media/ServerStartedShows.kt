@@ -45,9 +45,12 @@ class ServerStartedShows internal constructor(
     private suspend fun refresh() = lock.withLock {
         runCatching {
             lastMs = clock()
-            val session = repository.session() ?: run { _episodes.value = emptyList(); return@runCatching }
-            val deck = session.onDeck() ?: return@runCatching
-            _episodes.value = deck.mapNotNull { e ->
+            val sessions = repository.sessions()
+            if (sessions.isEmpty()) { _episodes.value = emptyList(); return@runCatching }
+            val decks = sessions.map { it.onDeck() }
+            // Nobody answered: keep what was shown.
+            if (decks.all { it == null }) return@runCatching
+            val all = decks.filterNotNull().flatten().mapNotNull { e ->
                 val show = e.showKey ?: return@mapNotNull null
                 // On Deck also holds the next unwatched episode of a show you are watching, at
                 // position 0, so the show stays on the row between episodes.
@@ -57,6 +60,12 @@ class ServerStartedShows internal constructor(
                     viewOffsetMs = e.viewOffsetMs, durationMs = e.durationMs, lastViewedAt = e.lastViewedAt,
                     linkedSeriesKey = dao.linkedItemKey(VodCatalogStore.KIND_SERIES, show),
                 )
+            }
+            // One server keeps its own order. With several, the most recent first, and a playlist
+            // show watched on two servers once (the most recent).
+            _episodes.value = if (sessions.size == 1) all else {
+                val seen = HashSet<String>()
+                all.sortedByDescending { it.lastViewedAt }.filter { it.linkedSeriesKey == null || seen.add(it.linkedSeriesKey) }
             }
         }
     }

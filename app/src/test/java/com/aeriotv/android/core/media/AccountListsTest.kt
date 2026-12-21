@@ -117,7 +117,7 @@ class AccountListsTest {
     private val clock = MediaTesting.Clock()
     private var session: FakeSession? = FakeSession()
     private var sessionCalls = 0
-    private val mockRepo = mockk<MediaServerRepository> { coEvery { session(any()) } answers { sessionCalls++; session } }
+    private val mockRepo = mockk<MediaServerRepository> { MediaTesting.stubSessions(this, null, onCall = { sessionCalls++ }) { session } }
     private val dao = FakeMediaServerDao()
 
     @Test fun onDeckBecomesTheStartedEpisodesWithTheirPlaylistShow() = runTest {

@@ -140,6 +140,17 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+        // DEVICE BENCHMARKS ONLY (not for distribution): the perf build, with Plex's account
+        // services pointed at the fake servers the benchmark module runs on the device, and a
+        // setup screen (app/src/benchmark) that fills the app with their content. Built and run by
+        // :benchmark; see docs/Performance.md.
+        create("benchmark") {
+            initWith(getByName("perf"))
+            matchingFallbacks += listOf("perf", "release")
+            buildConfigField("String", "PLEX_ACCOUNT_URL", "\"http://127.0.0.1:18191\"")
+            buildConfigField("String", "PLEX_RESOURCES_URL", "\"http://127.0.0.1:18191\"")
+            buildConfigField("String", "PLEX_DISCOVER_URL", "\"http://127.0.0.1:18191\"")
+        }
         release {
             // R8 on (Play Console 2026-09-09: "App optimization is below our
             // threshold, Obfuscation 1%"). Keep rules in proguard-rules.pro;
@@ -216,6 +227,26 @@ android {
             test.testLogging { showStandardStreams = true }
             // Whole-refresh benchmarks hold a 63k-row guide plus Room in memory.
             test.maxHeapSize = "3g"
+            // Timing benchmarks (see docs/Performance.md): -Pbench runs them against the stored
+            // baselines, -PbenchRecord writes new ones. Budgets and query plans run in every build.
+            if (project.hasProperty("bench")) test.systemProperty("bench.run", "true")
+            if (project.hasProperty("benchRecord")) test.systemProperty("bench.record", "true")
+            if (project.hasProperty("benchAllowSlower")) test.systemProperty("bench.allowSlower", "true")
+            test.systemProperty("bench.root", rootDir.absolutePath)
+            // Contract checks against real servers (CI "Media server contract" job; skipped otherwise).
+            listOf("embyLive" to "emby.live.url", "embyLiveUser" to "emby.live.user", "embyLivePassword" to "emby.live.password",
+                "seerrLive" to "seerr.live.url").forEach { (prop, key) ->
+                project.findProperty(prop)?.let { test.systemProperty(key, it.toString()) }
+            }
+            test.systemProperty("emby.live.out", layout.buildDirectory.dir("reports/emby-live").get().asFile.absolutePath)
+            test.systemProperty("seerr.live.out", layout.buildDirectory.dir("reports/seerr-live").get().asFile.absolutePath)
+            // Baselines, query plans and the guidance files the guard tests read are test inputs.
+            test.inputs.files(
+                fileTree(rootDir.resolve("perf")),
+                fileTree(rootDir.resolve("docs")),
+                fileTree(rootDir.resolve(".claude")) { include("rules/**", "skills/**", "agents/**") },
+            )
+                .withPropertyName("perfAndGuidance").optional()
         }
     }
 

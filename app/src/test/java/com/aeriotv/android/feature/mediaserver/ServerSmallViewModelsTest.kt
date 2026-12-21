@@ -1,5 +1,7 @@
 package com.aeriotv.android.feature.mediaserver
 
+import com.aeriotv.android.core.media.testing.MediaTesting
+
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
 import com.aeriotv.android.core.data.db.dao.MediaServerDao.ServerStartedRow
 import com.aeriotv.android.core.data.db.dao.PlaylistDao
@@ -192,7 +194,7 @@ class NewArrivalsViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val session = mockk<MediaServerSession>()
-    private val repository = mockk<MediaServerRepository> { coEvery { session(any()) } returns session }
+    private val repository = mockk<MediaServerRepository> { MediaTesting.stubSessions(this, null) { session } }
     private val dao = mockk<MediaServerDao> { coEvery { linkedItemKey(any(), any()) } returns null }
     private val now = System.currentTimeMillis() / 1000
 
@@ -215,7 +217,7 @@ class NewArrivalsViewModelTest {
         val cards = vm.rows.value[true]!!
         assertEquals(listOf("m:plex:8", "m:uuid-9"), cards.map { it.key })
         assertEquals("uuid-9", cards[1].movieUuid)
-        assertEquals(ServerKeys.poster("/t/9"), cards[1].posterUrl)
+        assertEquals(ServerKeys.poster("plex", "/t/9"), cards[1].posterUrl)
         assertNull(cards[0].posterUrl)
         assertEquals(2001, cards[1].year)
         assertEquals("New", cards[1].note)
@@ -240,7 +242,7 @@ class NewArrivalsViewModelTest {
         assertEquals(-5, cards[0].seriesId)
         assertEquals("Lost", cards[0].title)
         assertNull(cards[0].year)
-        assertEquals(ServerKeys.poster("/s/5"), cards[0].posterUrl)
+        assertEquals(ServerKeys.poster("plex", "/s/5"), cards[0].posterUrl)
         assertEquals("New Season", cards[0].note)
     }
 
@@ -259,7 +261,7 @@ class NewArrivalsViewModelTest {
         advanceUntilIdle()
         assertEquals(emptyList<MediaItem>(), vm.rows.value[true])
 
-        coEvery { repository.session(any()) } returns null
+        MediaTesting.stubSessions(repository) { null }
         vm.load(movies = true)
         advanceUntilIdle()
         assertTrue(vm.rows.value.isEmpty())
@@ -290,12 +292,12 @@ class LibraryBadgesViewModelTest {
         val badged = vm.badged(items)
         assertEquals(items.size, badged.size)
         assertEquals(
-            listOf(SourceBadge.BOTH, SourceBadge.PLAYLIST, SourceBadge.PLEX, SourceBadge.BOTH, SourceBadge.PLEX, SourceBadge.PLAYLIST, null),
+            listOf(SourceBadge.BOTH, SourceBadge.PLAYLIST, SourceBadge.SERVER, SourceBadge.BOTH, SourceBadge.SERVER, SourceBadge.PLAYLIST, null),
             badged.take(7).map { it.badge },
         )
         assertSame(noted, badged[7])
         assertSame(tagged, badged[8])
-        assertEquals(SourceBadge.PLEX, LibraryBadges.badge(serverOnly = true, linked = false))
+        assertEquals(SourceBadge.SERVER, LibraryBadges.badge(serverOnly = true, linked = false))
     }
 }
 
@@ -344,7 +346,7 @@ class RequestCopyViewModelTest {
     }
     private val library = mockk<MediaServerLibrary> {
         coEvery { ratingKeyFor(any(), any()) } returns null
-        coEvery { copiesOf(any(), any(), any(), any()) } returns MediaServerLibrary.Copies("uuid", null)
+        coEvery { copiesOf(any(), any(), any(), any()) } returns MediaServerLibrary.Copies("uuid", emptyList())
     }
     private val vm = RequestCopyViewModel(repository, library)
 
@@ -375,7 +377,7 @@ class RequestCopyViewModelTest {
         coEvery { repository.detail(42, true) } returns null
         assertNull(vm.offer("m", "uuid", 42, "Heat", 1995))
 
-        coEvery { library.copiesOf("m", 42, any(), any()) } returns MediaServerLibrary.Copies("uuid", "9")
+        coEvery { library.copiesOf("m", 42, any(), any()) } returns MediaServerLibrary.Copies("uuid", listOf("9"))
         assertNull(vm.offer("m", "uuid", 42, "Heat", 1995))
 
         coEvery { library.ratingKeyFor("m", "uuid") } returns "9"
@@ -404,7 +406,8 @@ class ServerCopyViewModelTest {
     fun `the copy and the next episode come from the library and the session`() = runTest {
         val library = mockk<MediaServerLibrary> {
             every { revision } returns MutableStateFlow(3)
-            coEvery { resolveCopy("m", "uuid", 42) } returns "9"
+            coEvery { resolveCopies("m", "uuid", 42) } returns listOf("9")
+            every { serverCount } returns 1
         }
         val session = mockk<MediaServerSession> {
             coEvery { episodes("5") } returns listOf(
@@ -413,14 +416,28 @@ class ServerCopyViewModelTest {
             )
             coEvery { episodes("6") } returns null
         }
-        val repository = mockk<MediaServerRepository> { coEvery { session(any()) } returns session }
+        val repository = mockk<MediaServerRepository> { MediaTesting.stubSessions(this, null) { session } }
         val vm = ServerCopyViewModel(library, repository)
         assertEquals(3, vm.revision.value)
-        assertEquals("9", vm.ratingKey("m", "uuid", 42))
+        assertEquals(listOf("9"), vm.ratingKeys("m", "uuid", 42))
+        // One server: no other copies, and nothing is asked of the library.
+        assertEquals(emptyList<String>(), vm.otherCopies("m", 42, "9"))
         assertEquals("52" to false, vm.nextEpisode("5")?.let { it.first.ratingKey to it.second })
         assertNull(vm.nextEpisode("6"))
-        coEvery { repository.session(any()) } returns null
+        MediaTesting.stubSessions(repository) { null }
         assertNull(vm.nextEpisode("5"))
+    }
+
+    @Test
+    fun `with several servers the other copies are the rest of the title's copies`() = runTest {
+        val library = mockk<MediaServerLibrary> {
+            every { revision } returns MutableStateFlow(0)
+            every { serverCount } returns 2
+            coEvery { copiesOf("m", 42) } returns MediaServerLibrary.Copies(null, listOf("emby-1:7", "9"))
+        }
+        val vm = ServerCopyViewModel(library, mockk())
+        assertEquals(listOf("emby-1:7"), vm.otherCopies("m", 42, "9"))
+        assertEquals(emptyList<String>(), vm.otherCopies("m", null, "9"))
     }
 }
 
@@ -493,12 +510,12 @@ class PlaylistMarksViewModelTest {
     fun `copies are looked up once per title`() = runTest {
         val library = mockk<MediaServerLibrary> {
             every { revision } returns MutableStateFlow(0)
-            coEvery { copiesOf("m", 1, "A", 2020) } returns MediaServerLibrary.Copies("uuid", null)
-            coEvery { copiesOf("s", 2, "B", 2020) } returns MediaServerLibrary.Copies(null, "9")
+            coEvery { copiesOf("m", 1, "A", 2020) } returns MediaServerLibrary.Copies("uuid", emptyList())
+            coEvery { copiesOf("s", 2, "B", 2020) } returns MediaServerLibrary.Copies(null, listOf("9"))
         }
         val vm = PlaylistMarksViewModel(library)
         val copies = vm.copies(listOf(seerrTitle(1, title = "A"), seerrTitle(1, title = "A"), seerrTitle(2, movie = false, title = "B")))
-        assertEquals(mapOf(1 to MediaServerLibrary.Copies("uuid", null), 2 to MediaServerLibrary.Copies(null, "9")), copies)
+        assertEquals(mapOf(1 to MediaServerLibrary.Copies("uuid", emptyList()), 2 to MediaServerLibrary.Copies(null, listOf("9"))), copies)
         coVerify(exactly = 1) { library.copiesOf("m", 1, "A", 2020) }
     }
 }
