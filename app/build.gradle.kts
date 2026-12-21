@@ -209,8 +209,6 @@ android {
         // throwing, so JVM tests can run code that logs (RefreshPerf).
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
-        // Gradle's -D flags configure Gradle's JVM, not the test JVM. Forward the
-        // benchmark knobs so `-Pperf.scale=1.0` (or -Dperf.scale) reaches the tests.
         unitTests.all { test ->
             // Robolectric loads app classes through its own class loader; without this the coverage
             // report counts every Robolectric test's lines as missed.
@@ -218,11 +216,6 @@ android {
                 isIncludeNoLocationClasses = true
                 excludes = listOf("jdk.internal.*")
             }
-            val scale = (project.findProperty("perf.scale") as String?)
-                ?: System.getProperty("perf.scale")
-            if (scale != null) test.systemProperty("perf.scale", scale)
-            // Timing benchmarks are opt-in: -Pperf.run=true (see perf/PerfGate.kt).
-            if (project.hasProperty("perf.run") || System.getProperty("perf.run") != null) test.systemProperty("perf.run", "true")
             // Print each test's stdout (the benchmark tables) without needing -i.
             test.testLogging { showStandardStreams = true }
             // Whole-refresh benchmarks hold a 63k-row guide plus Room in memory.

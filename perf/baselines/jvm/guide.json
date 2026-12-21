@@ -1,0 +1,25 @@
+{
+    "note": "Written by -PbenchRecord. CPU is in units of the calibration workload; alloc is bytes. See docs/Performance.md.",
+    "cases": {
+        "db.channels.save.8k": {
+            "cpu": 1.2808,
+            "alloc": 709656
+        },
+        "db.guide.merge.16k": {
+            "cpu": 3.6919,
+            "alloc": 3008
+        },
+        "db.guide.save.small": {
+            "cpu": 0.3111,
+            "alloc": 532842
+        },
+        "xmltv.all.75k": {
+            "cpu": 4.7104,
+            "alloc": 225365384
+        },
+        "xmltv.tenth.75k": {
+            "cpu": 3.7159,
+            "alloc": 143587064
+        }
+    }
+}

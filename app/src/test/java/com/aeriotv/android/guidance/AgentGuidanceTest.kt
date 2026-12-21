@@ -114,7 +114,7 @@ class AgentGuidanceTest {
             Regex("""(?:the |use the |Use the )([a-z][a-z0-9-]+) (skill|agent)""").findAll(text).forEach { m ->
                 val name = m.groupValues[1]
                 val known = if (m.groupValues[2] == "skill") name in skills else name in agents
-                if (!known && name !in setOf("device-logs", "perf-measure", "verify")) problems += "$where: names a ${m.groupValues[2]} `$name` that does not exist"
+                if (!known && name !in setOf("device-logs", "verify")) problems += "$where: names a ${m.groupValues[2]} `$name` that does not exist"
             }
         }
         if (problems.isNotEmpty()) {

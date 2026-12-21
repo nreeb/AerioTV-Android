@@ -76,7 +76,11 @@ slower again. Memory is held to the stored baseline as always. Time may also nev
 over the stored baseline, so many small slowdowns cannot add up unseen. A new case is held to those
 two only, until the other branch has it.
 
-Suites: `MediaServerBenchmarkTest` (`media-server`: title matching, key parsing, library refresh).
+Suites: `MediaServerBenchmarkTest` (`media-server`: title matching, key parsing, library refresh),
+`RefreshBenchmarkTest` (`refresh`: reading an M3U, decoding Dispatcharr's lists, channel order, guide
+times) and `GuideBenchmarkTest` (`guide`: reading an XMLTV guide, writing it and the channels to the
+database). What was measured while building those, and what was tried and rejected:
+`docs/perf/README.md`.
 
 Benchmark runs use a fixed 3 GB heap and finish compiling during the warm-up, so garbage collection
 and the compiler do not decide a result. If a case still fails now and then on unchanged code, steady

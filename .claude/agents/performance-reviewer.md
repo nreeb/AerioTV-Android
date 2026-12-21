@@ -41,6 +41,18 @@ nothing.
   read too high so a whole grid recomposes for one cell.
 - New locks shared between the main thread and background work.
 
+## Playback
+- Allocation, boxing or a lock in `VideoFrameMetadataListener`, `DataSource` reads, extractors or audio sinks;
+  a lock held across I/O on the loader thread.
+- Any change to buffer thresholds, start gates or load control timing.
+- A second request for a live channel that is already playing.
+
+## Rejected on purpose: flag any that come back
+- Stripping `Log.d/v/i` with R8 (`DebugLogger` captures them for people's reports).
+- Changing the guide's indexes or its merge delete query without new measurements.
+- Re-architecting how the video frame listeners chain.
+- Sharing one network dispatcher between clients (share the `ConnectionPool` only).
+
 ## Growth
 - Work that grows faster than the data (nested loops over two lists, repeated `contains` on a
   list, sorting inside a loop).

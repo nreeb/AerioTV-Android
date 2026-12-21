@@ -15,43 +15,9 @@ import org.robolectric.RobolectricTestRunner
  * scan the whole table once per group (32 s here, see [EpgProgrammeDao.deleteCoveredSpanForChannels]).
  */
 @RunWith(RobolectricTestRunner::class)
-class EpgSaveBenchmarkTest {
-
-    private fun rows(channels: Int, per: Int, now: Long, wholeSeconds: Boolean): List<EpgProgrammeEntity> {
-        val rnd = Random(3)
-        val out = ArrayList<EpgProgrammeEntity>(channels * per)
-        for (c in 0 until channels) {
-            var t = now - 3_600_000L - rnd.nextInt(1_800_000)
-            if (wholeSeconds) t = t / 1000 * 1000
-            repeat(per) { k ->
-                val len = 1_800_000L + 900_000L * rnd.nextInt(4)
-                out += EpgProgrammeEntity(
-                    playlistId = "p", channelId = "disp:ch$c", title = "Show ${rnd.nextInt(5000)}",
-                    description = if (k % 2 == 0) "A short synopsis of the programme that is long enough to look like guide data." else "",
-                    startMillis = t, endMillis = t + len, category = "", dispatcharrProgramId = null, fetchedAt = now,
-                )
-                t += len
-            }
-        }
-        return out
-    }
+class EpgMergeGuardTest {
 
     private inline fun ms(block: () -> Unit): Long { val t = System.nanoTime(); block(); return (System.nanoTime() - t) / 1_000_000 }
-
-    @Test
-    fun mergeTimeByTimestampShape() = runBlocking {
-        PerfGate.require()
-        RefreshHarness().use { h ->
-            val dao = h.db.epgProgrammeDao()
-            val now = System.currentTimeMillis()
-            for ((label, whole) in listOf("ms-jitter" to false, "whole-seconds" to true)) {
-                val data = rows(7_894, 8, now, whole)
-                val pid = "m-$label"
-                val runs = List(3) { ms { runBlocking { dao.mergeForPlaylist(pid, data.map { it.copy(playlistId = pid) }, now) } } }
-                println("EPGMERGE $label rows=${data.size} merge_ms(cold,warm,warm)=$runs")
-            }
-        }
-    }
 
     /** Deterministic guard: the small-group delete must seek by channel, never scan by end time. */
     @Test
@@ -86,7 +52,7 @@ class EpgSaveBenchmarkTest {
             val now = System.currentTimeMillis()
             fun timeMerge(whole: Boolean): Long {
                 val pid = "r-$whole"
-                val data = rows(6_000, 8, now, whole).map { it.copy(playlistId = pid) }
+                val data = guideRows(6_000, 8, now, whole).map { it.copy(playlistId = pid) }
                 runBlocking { dao.mergeForPlaylist(pid, data, now) } // fill, so the next merge has rows to delete
                 return List(3) { ms { runBlocking { dao.mergeForPlaylist(pid, data, now) } } }.sorted()[1]
             }
@@ -96,4 +62,24 @@ class EpgSaveBenchmarkTest {
             assertTrue("whole-second merge ${whole}ms vs ms-jitter ${jitter}ms", whole <= jitter * 3 + 150)
         }
     }
+}
+
+/** A guide of [channels] x [per] programmes ending one hour ago or later, the same on every call. */
+internal fun guideRows(channels: Int, per: Int, now: Long, wholeSeconds: Boolean): List<EpgProgrammeEntity> {
+    val rnd = Random(3)
+    val out = ArrayList<EpgProgrammeEntity>(channels * per)
+    for (c in 0 until channels) {
+        var t = now - 3_600_000L - rnd.nextInt(1_800_000)
+        if (wholeSeconds) t = t / 1000 * 1000
+        repeat(per) { k ->
+            val len = 1_800_000L + 900_000L * rnd.nextInt(4)
+            out += EpgProgrammeEntity(
+                playlistId = "p", channelId = "disp:ch$c", title = "Show ${rnd.nextInt(5000)}",
+                description = if (k % 2 == 0) "A short synopsis of the programme that is long enough to look like guide data." else "",
+                startMillis = t, endMillis = t + len, category = "", dispatcharrProgramId = null, fetchedAt = now,
+            )
+            t += len
+        }
+    }
+    return out
 }

@@ -43,6 +43,25 @@ The baselines in `perf/baselines/device` come from the fork's emulator runner on
 them from your own device. CI emulators vary a lot between identical runs, so judge a small change
 only from builds timed in turns on one quiet machine (docs/Performance.md section 5).
 
+## A playback session on a device
+No benchmark covers ten minutes of live TV. Measure it by hand, before and after, on the same device
+and channel, only on a device its owner said to use:
+```bash
+./gradlew :app:assembleGithubPerf
+adb -s SERIAL install -r app/build/outputs/apk/github/perf/app-github-perf.apk
+adb -s SERIAL logcat -G 32M      # then play for 10 minutes
+adb -s SERIAL logcat -d -s AerioTrace AerioFpsMatch
+```
+- `perf` is the release build signed with the debug key. Never time a debug build. Install with `-r`
+  and never uninstall without asking: that erases someone's playlists and settings.
+- `[PERF]` (every 15 s) has the frame rate, longest gap and processing offset; count the `[JUDDER]`
+  and `[STALL]` lines; `[TUNE] firstByte` is the press to the first byte.
+- `[STARTUP] refresh` and `[GUIDE] first paint` time the guide. A refresh running right after launch
+  competes with it: note whether one was, and take at least three runs.
+- `adb -s SERIAL shell dumpsys meminfo com.aeriotv.android` for memory. Count `OutOfMemoryError` too: a
+  low-memory TV can throw it without crashing.
+- `./gradlew :app:assembleGithubRelease -PcomposeReports` lists unstable Compose parameters.
+
 ## Adding protection for a new path
 1. **Budget**: in a test, count calls with the fakes (`FakeSession.calls`,
    `FakeMediaServerDao.queries` and `log`, or a recording transport) and assert exact numbers.
