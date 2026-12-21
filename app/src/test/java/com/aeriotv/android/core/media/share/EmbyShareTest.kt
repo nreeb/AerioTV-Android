@@ -288,6 +288,14 @@ class EmbyShareTest {
         assertTrue("written for an earlier request server: Plex is used", seerrCalls.any { it.endsWith("/auth/plex") })
     }
 
+    @Test fun aRequestServerOfAKindThisVersionDoesNotKnowIsNotTriedWithPlex() = runBlocking {
+        store.signIn("plex-acct", "Nick", false)
+        share.receive(doc("""{"seerr":{"url":"$seerrUrl","changedAt":9000000},"seerrSignIn":{"kind":"Future","changedAt":9000000}}"""))
+        assertTrue(seerrCalls.isEmpty())
+        assertNull(seerrStore.setup.first())
+        assertEquals("kept for other devices", "Future", SharedSetup.seerrKindOf(share.current()))
+    }
+
     @Test fun takingASignInWritesTheStoreOnce() = runBlocking {
         var writes = 0
         val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch {
