@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -11,6 +12,8 @@ import com.aeriotv.android.core.media.PlexSetup
 import com.aeriotv.android.core.media.plex.PlexConnection
 import com.aeriotv.android.core.media.plex.PlexServer
 import com.aeriotv.android.testing.ComponentActivityRule
+import com.aeriotv.android.core.media.server.UserServer
+import com.aeriotv.android.core.media.server.UserServerSetup
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -55,9 +58,16 @@ class ServerSetupStepScreenTest {
         every { this@mockk.setup } returns embySetup
     }
 
+    private val jellyfinUi = MutableStateFlow(JellyfinViewModel.Ui())
+    private val jellyfinSetup = MutableStateFlow<UserServerSetup?>(null)
+    private val jellyfinVm = mockk<JellyfinViewModel>(relaxed = true) {
+        every { this@mockk.ui } returns jellyfinUi
+        every { this@mockk.setup } returns jellyfinSetup
+    }
+
     private fun show(childOnly: Boolean = false) {
         compose.setContent {
-            ServerSetupStepScreen(playlistId = "p", childOnly = childOnly, onDone = { done++ }, plexVm = plexVm, vm = stepVm, embyVm = embyVm)
+            ServerSetupStepScreen(playlistId = "p", childOnly = childOnly, onDone = { done++ }, plexVm = plexVm, vm = stepVm, embyVm = embyVm, jellyfinVm = jellyfinVm)
         }
     }
 
@@ -201,5 +211,27 @@ class ServerSetupStepScreenTest {
         text(ServerSetupCopy.DONE_TITLE).assertExists()
         text("Emby: Home Emby").assertExists()
         verify { stepVm.findRequests("p") }
+    }
+
+    @Test
+    fun `the offer also signs in to Jellyfin, and asks nothing about requests with it alone`() {
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        show()
+        text(ServerSetupCopy.SIGN_IN_JELLYFIN).performClick()
+        verify { jellyfinVm.start() }
+        val home = UserServer("j", "Home Jellyfin", "http://h:8096")
+        jellyfinUi.value = JellyfinViewModel.Ui(step = JellyfinViewModel.Step.Code(home, "482913"))
+        compose.waitForIdle()
+        text("482 913").assertExists()
+        text(ServerSetupCopy.SKIP).assertExists()
+        jellyfinUi.value = JellyfinViewModel.Ui()
+        jellyfinSetup.value = UserServerSetup(home, "u", "alex", "t", null)
+        compose.waitForIdle()
+        text(ServerSetupCopy.DONE_TITLE).assertExists()
+        text("Jellyfin: Home Jellyfin").assertExists()
+        compose.onAllNodesWithText(ServerSetupCopy.REQUESTS, useUnmergedTree = true).assertCountEquals(0)
+        verify(exactly = 0) { stepVm.findRequests(any()) }
+        text(ServerSetupCopy.DONE).performClick()
+        assertEquals(1, done)
     }
 }

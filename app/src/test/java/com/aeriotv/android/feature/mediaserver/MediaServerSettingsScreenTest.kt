@@ -22,6 +22,8 @@ import com.aeriotv.android.core.media.server.ServerRoute
 import com.aeriotv.android.testing.ComponentActivityRule
 import com.aeriotv.android.testing.TestViewModels
 import com.aeriotv.android.testing.vm
+import com.aeriotv.android.core.media.server.ServerRoute
+import com.aeriotv.android.core.media.server.UserServerSetup
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -68,8 +70,15 @@ class MediaServerSettingsScreenTest {
     private var libraryOpened = 0
     private var back = 0
 
+    private val jellyfinSetup = MutableStateFlow<UserServerSetup?>(null)
+    private val jellyfinVm = mockk<JellyfinViewModel>(relaxed = true) {
+        every { this@mockk.ui } returns MutableStateFlow(JellyfinViewModel.Ui())
+        every { this@mockk.setup } returns jellyfinSetup
+        every { route(any()) } returns ServerRoute.LOCAL
+    }
+
     private fun show() {
-        val owner = TestViewModels(vm(seerrVm), vm(ScreenFakes.idleEmby()))
+        val owner = TestViewModels(vm(seerrVm), vm(ScreenFakes.idleEmby()), vm(jellyfinVm))
         compose.setContent {
             owner.Provide {
                 CompositionLocalProvider(LocalOpenServerLibrary provides { libraryOpened++ }) {
@@ -210,5 +219,13 @@ class MediaServerSettingsScreenTest {
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("10.0.0.5")
         text("Connect").performClick()
         verify { seerrVm.connect("seerr.home", "10.0.0.5") }
+    }
+
+    @Test
+    fun `Jellyfin is offered below Emby`() {
+        show()
+        val emby = text("Sign In to Emby").fetchSemanticsNode().positionInRoot.y
+        val jellyfin = text("Sign In to Jellyfin").fetchSemanticsNode().positionInRoot.y
+        assertTrue(jellyfin > emby)
     }
 }
