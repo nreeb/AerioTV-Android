@@ -87,7 +87,10 @@ class UpdateChecker @Inject constructor() {
         if (release.prerelease) return Outcome.UpToDate
         val remote = release.tagName.removePrefix("v").removePrefix("V")
         if (!isNewer(remote, localVersionName)) return Outcome.UpToDate
+        return offer(release, remote)
+    }
 
+    internal fun offer(release: GithubRelease, remote: String): Outcome {
         val apks = release.assets.filter {
             it.name.endsWith(".apk", ignoreCase = true) &&
                 it.state == "uploaded" &&
@@ -104,6 +107,11 @@ class UpdateChecker @Inject constructor() {
                 notes = plainTextNotes(release.body.orEmpty()),
                 apkUrl = apk.browserDownloadUrl,
                 apkSizeBytes = apk.size,
+                // Optional: without it the update installs the same, only not precompiled.
+                profileUrl = release.assets.singleOrNull {
+                    it.name.endsWith(".dm", ignoreCase = true) && it.state == "uploaded" &&
+                        it.size in 1..MAX_PROFILE_BYTES && it.browserDownloadUrl.startsWith("https://")
+                }?.browserDownloadUrl.orEmpty(),
             ),
         )
     }
@@ -126,7 +134,7 @@ class UpdateChecker @Inject constructor() {
         }.replace(Regex("\n{3,}"), "\n\n").trim()
 
     @Serializable
-    private data class GithubRelease(
+    internal data class GithubRelease(
         @SerialName("tag_name") val tagName: String,
         val body: String? = null,
         val prerelease: Boolean = false,
@@ -134,7 +142,7 @@ class UpdateChecker @Inject constructor() {
     )
 
     @Serializable
-    private data class GithubAsset(
+    internal data class GithubAsset(
         val name: String,
         val size: Long = 0L,
         val state: String = "",
@@ -142,6 +150,9 @@ class UpdateChecker @Inject constructor() {
     )
 
     companion object {
+        /** The profile is about 32 KB; anything near this is not one. */
+        const val MAX_PROFILE_BYTES = 2_000_000L
+
         private val LATEST_RELEASE_URL =
             "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest"
 

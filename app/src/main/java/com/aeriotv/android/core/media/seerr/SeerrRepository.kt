@@ -221,9 +221,9 @@ class SeerrRepository internal constructor(
             if (!client.signedOut(session)) return null
             store.endSession()
         }
-        // A server connected with Emby asks for its password again (never kept); only a Plex one
-        // signs in again on its own, even once Plex is added later.
-        if (setup.serverKind == ServerKind.EMBY.label) return null
+        // Only a request server connected with Plex signs in again on its own; another kind asks for
+        // its own sign-in again, even once Plex is added later. No kind is one from before they were kept.
+        if (setup.serverKind != null && setup.serverKind != ServerKind.PLEX.label) return null
         val token = plex.plex.first()?.accountToken ?: return null
         val fresh = (client.signIn(token) as? SeerrSignIn.Ok)?.session ?: return null
         store.renewSession(fresh)

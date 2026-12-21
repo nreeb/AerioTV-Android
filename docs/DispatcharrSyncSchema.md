@@ -757,7 +757,9 @@ Row: `[userId:int, username:string, displayName:string(max 40 B), pinType:"none"
   into its own shared setup or Drive file. Such an app may still keep it unsealed in its raw copy of
   the whole bucket, as apps from before `mediaServers` sealing do with `plexAccount`. `token`,
   `address` and `seerrSession` are sealed at rest here; a device that cannot seal leaves the
-  category out of its saved copy rather than writing it plain.
+  category out of its saved copy rather than writing it plain. A part a version does not know is a
+  sign-in too: every text in it is sealed, and opening opens every text of every part, so it still
+  reads after an update that knows it.
 - `seerrSession` is present only when the request server signed in with Emby. It lets another
   device use the request server without asking for the Emby password; when it ends, that device
   asks.
