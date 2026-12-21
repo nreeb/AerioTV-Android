@@ -2276,6 +2276,9 @@ fun AudioTracksSheet(
     currentTrackId: Int?,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
+    // Live TV: Audio Sync edits the playing channel's saved value. On-demand
+    // playback keeps one value until the app closes.
+    audioSyncPerChannel: Boolean = false,
 ) {
     com.aeriotv.android.ui.FormFactorModal(onDismiss = onDismiss) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
@@ -2311,7 +2314,7 @@ fun AudioTracksSheet(
                     )
                 }
             }
-            // Task #184: Audio Sync (session-wide, positive = audio later).
+            // Task #184: Audio Sync (positive = audio later).
             // Reads/writes the AudioSyncOffset singleton directly - it is a
             // global playback knob shared by every player instance, so
             // threading it through each caller would add plumbing for no
@@ -2319,20 +2322,13 @@ fun AudioTracksSheet(
             Spacer(Modifier.height(14.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.decorSecondary.copy(alpha = 0.2f))
             Spacer(Modifier.height(10.dp))
-            // The slider edits the value the playing sound uses: the saved
-            // surround value on a 5.1 passthrough channel, else the session one.
-            val surroundOut by com.aeriotv.android.core.playback.AudioSyncOffset.surroundOut
+            // The live player's value is the playing channel's (saved per
+            // channel); on-demand playback uses the session value.
+            val syncOffset = com.aeriotv.android.core.playback.AudioSyncOffset
+            val syncMs by (if (audioSyncPerChannel) syncOffset.channel else syncOffset.session)
                 .collectAsState()
-            var syncMs by remember(surroundOut) {
-                mutableStateOf(com.aeriotv.android.core.playback.AudioSyncOffset.activeMs)
-            }
             fun applySync(newMs: Long) {
-                val clamped = newMs.coerceIn(
-                    com.aeriotv.android.core.playback.AudioSyncOffset.MIN_MS,
-                    com.aeriotv.android.core.playback.AudioSyncOffset.MAX_MS,
-                )
-                syncMs = clamped
-                com.aeriotv.android.core.playback.AudioSyncOffset.activeMs = clamped
+                if (audioSyncPerChannel) syncOffset.channelMs = newMs else syncOffset.sessionMs = newMs
             }
             // TV remote: the slider's own arrow-key step is 1% of the range
             // (20 ms), which the 50 ms rounding below snapped straight back,
@@ -2390,12 +2386,7 @@ fun AudioTracksSheet(
             }
             Text(
                 text = "Positive plays audio later; negative plays it earlier. " +
-                    if (surroundOut) {
-                        "This channel's 5.1 sound goes to your receiver, so this setting " +
-                            "is saved and used on every 5.1 passthrough channel."
-                    } else {
-                        "Applies until the app closes."
-                    },
+                    if (audioSyncPerChannel) "Saved for this channel." else "Applies until the app closes.",
                 style = MaterialTheme.typography.bodySmall.subtext(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

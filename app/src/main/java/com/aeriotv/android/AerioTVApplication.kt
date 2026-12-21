@@ -57,7 +57,6 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
     @Inject lateinit var dispatcharrWarmup: DispatcharrWarmupCoordinator
     @Inject lateinit var debugLogger: DebugLogger
     @Inject lateinit var appPreferences: AppPreferences
-    @Inject lateinit var audioSyncMemory: com.aeriotv.android.core.playback.AudioSyncMemory
     @Inject lateinit var reminderBannerBus: ReminderBannerBus
     @Inject lateinit var resourceTelemetry: ResourceTelemetry
     @Inject lateinit var multiviewStore: MultiviewStore
@@ -169,8 +168,8 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
         profileManager.start()
         // Dispatcharr Sync: idle unless Settings > Sync uses Dispatcharr.
         dispatcharrSync.start()
-        // Audio Sync: restore the saved offset while passthrough is on.
-        audioSyncMemory.start()
+        // Audio Sync: the live player's per-channel values.
+        com.aeriotv.android.core.playback.AudioSyncChannelStore.init(this)
         // Drive backup update: finish categories that waited for the VOD catalog.
         driveSync.startIdUpdateRetry()
         appScope.launch { driveSync.launchCredentialsPull() }
