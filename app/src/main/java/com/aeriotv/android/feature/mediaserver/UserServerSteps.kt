@@ -40,6 +40,9 @@ import com.aeriotv.android.ui.settings.SettingsTextField
 import com.aeriotv.android.ui.settings.SettingsToggleRow
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
 
+private const val SIGNED_IN = "in"
+private const val SIGNED_OUT = "out"
+
 /*
  * The rows of Settings > Media Server Integration that every server with users of its own shares
  * (Emby, Jellyfin), so they look and move alike. What only one of them has stays in its section.
@@ -48,18 +51,21 @@ import com.aeriotv.android.ui.settings.rememberIsTvDevice
 /**
  * The first row of the step on screen. On TV every change of [step], and signing in or out here,
  * puts the remote there, as the row it was on has gone. Opening the page leaves the remote where it
- * was, also when the stored sign-in is read only after the page shows.
+ * was, also when the stored sign-in is read only after the page shows. What it was on is saved, so
+ * scrolling the section off the screen and back does not count as a change.
  */
 @Composable
 internal fun rememberStepFocus(step: Any, idle: Boolean, signedIn: Boolean): FocusRequester {
     val isTv = rememberIsTvDevice()
     val first = remember { FocusRequester() }
-    var acted by remember { mutableStateOf(false) }
-    var wasSignedIn by remember { mutableStateOf(false) }
+    var acted by rememberSaveable { mutableStateOf(false) }
+    var last by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(step, signedIn) {
-        if (!idle || (wasSignedIn && !signedIn)) acted = true
-        wasSignedIn = signedIn
-        if (!isTv || !acted) return@LaunchedEffect
+        val now = if (!idle) step.toString() else if (signedIn) SIGNED_IN else SIGNED_OUT
+        if (!idle || (last == SIGNED_IN && !signedIn)) acted = true
+        val changed = now != last
+        last = now
+        if (!isTv || !acted || !changed) return@LaunchedEffect
         withFrameNanos {}
         runCatching { first.requestFocus() }
     }
