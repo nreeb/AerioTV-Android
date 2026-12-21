@@ -6,6 +6,7 @@ holds to a real server).
   python scripts/fake-emby/fake_emby.py                    # the fixture library on port 8096
   python scripts/fake-emby/fake_emby.py --large 20000      # 20,000 movies and 2,000 shows
   python scripts/fake-emby/fake_emby.py --delay-ms 150     # every answer 150 ms late
+  python scripts/fake-emby/fake_emby.py --video clip.mp4   # every title plays this file
 
 Sign in with any name and password ("wrong" is refused). Calls after sign-in need the token in
 the X-Emby-Token header, as the real server does; a token anywhere in an address is refused and
@@ -13,7 +14,7 @@ logged as LEAK, so a test run shows it. Favorites, watched marks and play positi
 in memory while it runs. Point the emulator at it with `adb reverse tcp:8096 tcp:8096` and the
 address http://127.0.0.1:8096.
 """
-import argparse, copy, json, os, struct, sys, threading, time, zlib
+import argparse, copy, json, os, re, struct, sys, threading, time, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -110,8 +111,10 @@ def main():
     p.add_argument("--fixtures", default=DEFAULT_FIXTURES)
     p.add_argument("--large", type=int, default=0, help="serve this many generated movies (and a tenth as many shows)")
     p.add_argument("--delay-ms", type=int, default=0)
+    p.add_argument("--video", help="a video file every title plays (without it, playing answers 404)")
     a = p.parse_args()
     lib = Library(a.fixtures, a.large)
+    video = open(a.video, "rb").read() if a.video else None
 
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -128,6 +131,25 @@ def main():
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def send_video(self):
+            """The file, whole or the byte range the player asked for."""
+            first, last, code = 0, len(video) - 1, 200
+            wanted = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range") or "")
+            if wanted and wanted.group(1):
+                first, code = min(int(wanted.group(1)), last), 206
+                last = min(int(wanted.group(2) or last), last)
+            self.send_response(code)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            if code == 206:
+                self.send_header("Content-Range", f"bytes {first}-{last}/{len(video)}")
+            self.send_header("Content-Length", str(last - first + 1))
+            self.end_headers()
+            try:
+                self.wfile.write(video[first:last + 1])
+            except ConnectionError:
+                pass  # the player stopped reading, which is how seeking works
 
         def body(self):
             n = int(self.headers.get("Content-Length") or 0)
@@ -214,6 +236,8 @@ def main():
                 return self.send(204)
             if path.startswith("/Videos/ActiveEncodings"):
                 return self.send(204)
+            if video and path.startswith("/Videos/") and path.endswith("/stream"):
+                return self.send_video()
             sys.stdout.write("MISS %s %s\n" % (m, self.path))
             return self.send(404, "{}")
 

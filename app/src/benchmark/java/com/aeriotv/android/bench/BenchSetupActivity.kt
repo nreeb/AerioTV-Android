@@ -7,6 +7,8 @@ import androidx.lifecycle.lifecycleScope
 import com.aeriotv.android.core.data.SourceType
 import com.aeriotv.android.core.data.repository.PlaylistRepository
 import com.aeriotv.android.core.media.MediaServerRepository
+import com.aeriotv.android.core.media.emby.EmbyServer
+import com.aeriotv.android.core.media.emby.EmbySignIn
 import com.aeriotv.android.core.media.plex.PlexConnection
 import com.aeriotv.android.core.media.plex.PlexServer
 import com.aeriotv.android.core.preferences.AppPreferences
@@ -25,10 +27,10 @@ import java.net.URLEncoder
 /**
  * Benchmark build only. Sets the app up the way a person would end up, through the app's own
  * repositories, against the fake servers the benchmark module runs on this device: the Xtream
- * playlist, the Plex sign-in and server, and a quiet start. Then tells the fake it is done
+ * playlist, the Plex and Emby sign-ins, and a quiet start. Then tells the fake it is done
  * (GET <report>/_setup?ok=...) and closes. Running it again on a set-up app changes nothing.
  *
- * Extras: xtream (base address), pms (Plex server address), report (where to say it is done).
+ * Extras: xtream (base address), pms and emby (server addresses; one left out is not set up), report (where to say it is done).
  * Fake credentials only; nothing real is ever passed in.
  */
 class BenchSetupActivity : ComponentActivity() {
@@ -45,11 +47,12 @@ class BenchSetupActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val xtream = intent.getStringExtra("xtream")
         val pms = intent.getStringExtra("pms")
+        val emby = intent.getStringExtra("emby")
         val report = intent.getStringExtra("report")
         lifecycleScope.launch {
             val result = runCatching {
-                require(xtream != null && pms != null) { "missing xtream or pms extra" }
-                setUp(xtream, pms)
+                require(xtream != null) { "missing xtream extra" }
+                setUp(xtream, pms, emby)
             }
             result.exceptionOrNull()?.let { Log.e(TAG, "setup failed", it) }
             if (report != null) tell(report, result.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message}" })
@@ -57,7 +60,7 @@ class BenchSetupActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun setUp(xtream: String, pms: String) {
+    private suspend fun setUp(xtream: String, pms: String?, emby: String?) {
         val hooks = EntryPointAccessors.fromApplication(applicationContext, Hooks::class.java)
         hooks.preferences().setSkipLoadingScreen(true)
         val playlists = hooks.playlists()
@@ -73,7 +76,7 @@ class BenchSetupActivity : ComponentActivity() {
             ).getOrThrow()
         }
         val store = hooks.mediaServer().store
-        if (store.plex.first()?.server == null) {
+        if (pms != null && store.plex.first()?.server == null) {
             store.signIn("bench-account-token", "Benchmark", hasPass = true)
             store.setServer(
                 PlexServer(
@@ -83,6 +86,12 @@ class BenchSetupActivity : ComponentActivity() {
                     accessToken = "bench-server-token",
                     connections = listOf(PlexConnection(pms, local = true, relay = false)),
                 ),
+            )
+        }
+        if (emby != null && store.emby.first() == null) {
+            store.signInEmby(
+                EmbyServer("bench-emby", "Benchmark Emby", emby),
+                EmbySignIn("bench-emby-token", "bench-emby-user", "Benchmark", "bench-emby"),
             )
         }
     }

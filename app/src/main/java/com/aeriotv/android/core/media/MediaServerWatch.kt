@@ -72,6 +72,12 @@ class MediaServerWatch internal constructor(
     private val sending = Mutex()
     private val targets = ConcurrentHashMap<String, Target>()
     private val offsets = ConcurrentHashMap<String, Offset>()
+    /**
+     * How many times each video was stopped. A position saved as the player closes is handled in the
+     * background, after the stop: without this it would look like a new playback, and the server
+     * would show the title as playing with nothing left to stop it.
+     */
+    private val stops = ConcurrentHashMap<String, Int>()
     private val playingEpisodes = ConcurrentHashMap<String, EpisodeOf>()
     /** Playlist videos the server does not have, so each is looked up once per playback. */
     private val unknown: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -227,8 +233,13 @@ class MediaServerWatch internal constructor(
         } else if (!library.connected || videoId in unknown) {
             return
         }
+        // Read now, not in the background: by then the player may have closed.
+        val known = targets[videoId]
+        val stopsBefore = stops[videoId]
+        val open = { stops[videoId] == stopsBefore }
         scope.launch {
-            val target = targetFor(videoId, seriesId, season, episode) ?: return@launch
+            val target = known ?: targetFor(videoId, seriesId, season, episode) ?: return@launch
+            if (known == null && !open()) targets.remove(videoId, target)
             val now = clock()
             val watched = WatchRules.isWatched(positionMs, durationMs)
             if (watched && !target.marked) {
@@ -237,7 +248,7 @@ class MediaServerWatch internal constructor(
             }
             if (now - target.lastSentMs < REPORT_EVERY_MS) return@launch
             target.lastSentMs = now
-            if (!watched) report(target, "playing", positionMs, durationMs)
+            if (!watched) report(target, "playing", positionMs, durationMs, open)
         }
     }
 
@@ -245,6 +256,7 @@ class MediaServerWatch internal constructor(
     fun stopped(videoId: String, positionMs: Long, durationMs: Long) {
         // A player torn down before it started has no position; sending 0 would lose the resume point.
         if (!reportsForProfile() || positionMs <= 0 || durationMs <= 0) return
+        stops.merge(videoId, 1, Int::plus)
         // Dropped, so watching it again can mark it watched again.
         val target = targets.remove(videoId) ?: return
         scope.launch {
@@ -253,11 +265,11 @@ class MediaServerWatch internal constructor(
         }
     }
 
-    private suspend fun report(target: Target, state: String, positionMs: Long, durationMs: Long) {
+    private suspend fun report(target: Target, state: String, positionMs: Long, durationMs: Long, current: () -> Boolean = { true }) {
         for (copy in target.copies) {
             // A copy of another length would move that server's position somewhere else.
             if (copy.checkLength && !WatchRules.sameLength(durationMs, copy.durationMs)) continue
-            send(copy.ratingKey, positionMs, durationMs, watched = null, state = state)
+            send(copy.ratingKey, positionMs, durationMs, watched = null, state = state, current = current)
         }
     }
 
@@ -267,9 +279,12 @@ class MediaServerWatch internal constructor(
         durationMs: Long,
         watched: Boolean?,
         state: String = "stopped",
+        /** Asked just before sending: false drops the report, whose playback has since ended. */
+        current: () -> Boolean = { true },
     ) {
         // In order, so a late "playing" cannot undo a "stopped".
         sending.withLock {
+            if (!current()) return@withLock
             val tag = ServerRef.tagOf(ratingKey)
             val serverId = repository.setups.first().firstOrNull { it.tag == tag }?.serverId ?: return@withLock
             val report = PendingReports.Report(serverId, ratingKey, positionMs, durationMs, watched, clock())

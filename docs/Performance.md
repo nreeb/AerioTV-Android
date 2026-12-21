@@ -81,10 +81,12 @@ What a person feels, timed on a phone or Android TV (an emulator or a real devic
 
 How it works:
 
-- **No servers and no host needed.** The benchmark APK runs fake Xtream, Plex and plex.tv servers
-  on the device itself (`FakeHttp`, `Catalog`), serving a large made-up catalog: 1,500 channels with
-  a 12-hour guide, 8,000 movies and 1,500 series, and a Plex server with 6,000 movies and 800
-  shows, most of them also in the playlist. Posters and a short video are made on the device.
+- **No servers and no host needed.** The benchmark APK runs fake Xtream, Plex, plex.tv and Emby servers
+  on the device itself (`FakeHttp`, `Catalog`, `CatalogEmby`), serving a large made-up catalog: 1,500 channels with
+  a 12-hour guide, 8,000 movies and 1,500 series, and a Plex and an Emby server with 6,000
+  movies and 800 shows each, most titles on more than one of them. Posters and a short video are made on the device.
+  The baselines hold the app with both servers; `-e aerio.servers plex` (or `emby`) sets up one, to
+  see what a second server costs. Clear the app's data between the two.
 - **The app is the release build**, R8 and all: the `benchmark` build type (from `perf`) points
   Plex's account services at the fakes and adds a setup screen (`BenchSetupActivity`, in
   app/src/benchmark only) that signs the app in through its own repositories. It is never

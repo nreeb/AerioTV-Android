@@ -24,6 +24,7 @@ object Aerio {
     const val PKG = "com.aeriotv.android"
     const val PLEX_TV = 18191
     const val PMS = 18192
+    const val EMBY = 18193
     const val XTREAM = 18194
     private const val HOST = "http://127.0.0.1"
     private const val TAG = "AerioBench"
@@ -40,11 +41,20 @@ object Aerio {
     /** Iterations per benchmark: instrumentation argument aerio.iterations, default 5. */
     val iterations: Int get() = InstrumentationRegistry.getArguments().getString("aerio.iterations")?.toIntOrNull() ?: 5
 
+    /**
+     * Which media servers the app is set up with: instrumentation argument aerio.servers, "both"
+     * (the default, and what the baselines hold), "plex" or "emby". Clear the app's data between
+     * runs with different servers: a set-up app keeps the ones it has.
+     */
+    private val servers get() = InstrumentationRegistry.getArguments().getString("aerio.servers") ?: "both"
+    private val withPlex get() = servers != "emby"
+    private val withEmby get() = servers != "plex"
+
     // ------------------------------------------------------------------ fake servers
 
     @Volatile private var setupResult: String? = null
 
-    val servers: List<FakeHttp> by lazy {
+    private val fakes: List<FakeHttp> by lazy {
         val xtreamBase = "$HOST:$XTREAM"
         // The video is made before the first benchmark, never while one is timed.
         Media.video
@@ -52,6 +62,7 @@ object Aerio {
         listOf(
             FakeHttp("plex.tv", PLEX_TV) { Catalog.plexTv(it, "$HOST:$PMS") },
             FakeHttp("pms", PMS, Catalog::pms),
+            FakeHttp("emby", EMBY, CatalogEmby::emby),
             FakeHttp("xtream", XTREAM) { r ->
                 if (r.path == "/_setup") {
                     setupResult = if (r.query["ok"] == "1") "ok" else (r.query["error"] ?: "failed")
@@ -63,7 +74,7 @@ object Aerio {
         ).map { it.start() }
     }
 
-    private fun hits(server: String, path: String) = servers.first { it.name == server }.hits[path]?.get() ?: 0
+    private fun hits(server: String, path: String) = fakes.first { it.name == server }.hits[path]?.get() ?: 0
 
     // ------------------------------------------------------------------ setup
 
@@ -71,15 +82,17 @@ object Aerio {
 
     /**
      * Sets the app up against the fakes (once per run) and lets it load everything: the playlist,
-     * the guide, both On Demand catalogs and the Plex library. Benchmarks measure a set-up app, as
+     * the guide, both On Demand catalogs and the media server libraries. Benchmarks measure a set-up app, as
      * people use it, not its first sync.
      */
     fun prepare(scope: MacrobenchmarkScope) {
-        servers
+        fakes
         if (ready) return
         setupResult = null
         device.executeShellCommand(
-            "am start -W -n $PKG/.bench.BenchSetupActivity --es xtream $HOST:$XTREAM --es pms $HOST:$PMS --es report $HOST:$XTREAM",
+            "am start -W -n $PKG/.bench.BenchSetupActivity --es xtream $HOST:$XTREAM " +
+                (if (withPlex) "--es pms $HOST:$PMS " else "") + (if (withEmby) "--es emby $HOST:$EMBY " else "") +
+                "--es report $HOST:$XTREAM",
         )
         val end = SystemClock.uptimeMillis() + 5 * 60_000
         while (setupResult == null && SystemClock.uptimeMillis() < end) Thread.sleep(500)
@@ -91,19 +104,24 @@ object Aerio {
         awaitMovies()
         openTab("TV Shows")
         awaitShows()
-        // The Plex library sync starts a few seconds after launch and reads every page.
-        val movies = (Catalog.MOVIE_TITLES - Catalog.PLEX_MOVIES_FROM + 199) / 200
-        val shows = (Catalog.SHOW_TITLES - Catalog.PLEX_SHOWS_FROM + 199) / 200
+        // The library syncs start a few seconds after launch and read every page.
+        val movies = pages(Catalog.MOVIE_TITLES - Catalog.PLEX_MOVIES_FROM)
+        val shows = pages(Catalog.SHOW_TITLES - Catalog.PLEX_SHOWS_FROM)
+        val emby = pages(CatalogEmby.MOVIES_TO - CatalogEmby.MOVIES_FROM) + pages(CatalogEmby.SHOWS_TO - CatalogEmby.SHOWS_FROM)
+        fun plexRead() = hits("pms", "/library/sections/1/all") >= movies && hits("pms", "/library/sections/2/all") >= shows
         val syncEnd = SystemClock.uptimeMillis() + 5 * 60_000
-        while (SystemClock.uptimeMillis() < syncEnd &&
-            (hits("pms", "/library/sections/1/all") < movies || hits("pms", "/library/sections/2/all") < shows)
-        ) Thread.sleep(1_000)
-        Log.i(TAG, "setup done; requests: " + servers.joinToString { s -> "${s.name}=${s.hits.values.sumOf { it.get() }}" })
+        while ((withPlex && !plexRead()) || (withEmby && CatalogEmby.libraryPages.get() < emby)) {
+            check(SystemClock.uptimeMillis() < syncEnd) { "The app did not read the media server libraries in 5 minutes" }
+            Thread.sleep(1_000)
+        }
+        Log.i(TAG, "setup done; requests: " + fakes.joinToString { s -> "${s.name}=${s.hits.values.sumOf { it.get() }}" })
         // Let the writes behind the sync finish before anything is timed.
         Thread.sleep(15_000)
         scope.killProcess()
         ready = true
     }
+
+    private fun pages(titles: Int) = (titles + 199) / 200
 
     // ------------------------------------------------------------------ what content looks like
 
@@ -111,9 +129,22 @@ object Aerio {
         val end = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < end) {
             if (found()) return
+            dismissSystemStall()
             Thread.sleep(100)
         }
         fail("$what did not show within ${timeoutMs / 1000} s")
+    }
+
+    /**
+     * A freshly wiped emulator can put "Process system isn't responding" over the app. That is the
+     * emulator catching up, so wait it out. The same dialog about the app itself is left alone:
+     * the benchmark must fail on it.
+     */
+    private fun dismissSystemStall() {
+        val title = runCatching { device.findObject(By.pkg("android").textContains("isn't responding"))?.text }.getOrNull() ?: return
+        if ("Aerio" in title) return
+        Log.w(TAG, "dismissing: $title")
+        runCatching { device.findObject(By.pkg("android").text("Wait"))?.click() }
     }
 
     /** Compose does not always report changes to accessibility; drop the cached tree (API 34+). */

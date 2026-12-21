@@ -116,6 +116,43 @@ class MediaServerWatchTest {
         assertEquals("a second stop has no title to report", 1, session!!.timelines.size)
     }
 
+    /** The player saves its position once more as it closes, just before it says it stopped. */
+    @Test fun thePositionSavedOnClosingDoesNotStartItAgain() = runTest {
+        val w = watch()
+        val id = w.opening("42", 0, 6_000_000)
+        w.progress(id, 5_000, 6_000_000, null, 0, 0); advanceUntilIdle()
+        clock.advance(30_000)
+        w.progress(id, 60_000, 6_000_000, null, 0, 0)
+        w.stopped(id, 60_000, 6_000_000); advanceUntilIdle()
+        assertEquals(listOf("playing", "stopped"), session!!.timelines.map { it.state })
+        assertEquals("the server ends on the last position", 60_000L, session!!.timelines.last().positionMs)
+
+        w.opening("42", 60_000, 6_000_000)
+        clock.advance(30_000)
+        w.progress(id, 90_000, 6_000_000, null, 0, 0); advanceUntilIdle()
+        assertEquals("watching it again reports again", "playing", session!!.timelines.last().state)
+    }
+
+    @Test fun thePositionSavedOnClosingDoesNotStartAPlaylistTitleAgain() = runTest {
+        val w = watch()
+        links["m" to "uuid-1"] = "42"
+        row("42", durationMs = 6_000_000)
+        w.progress("uuid-1", 60_000, 6_000_000, null, 0, 0)
+        w.stopped("uuid-1", 60_000, 6_000_000); advanceUntilIdle()
+        assertTrue("closed before the server's copy was found", session!!.timelines.isEmpty())
+        w.progress("uuid-1", 70_000, 6_000_000, null, 0, 0); advanceUntilIdle()
+        assertEquals(listOf("playing"), session!!.timelines.map { it.state })
+    }
+
+    @Test fun finishingAsThePlayerClosesStillMarksItWatched() = runTest {
+        val w = watch()
+        val id = w.opening("42", 0, 1_000)
+        w.progress(id, 950, 1_000, null, 0, 0)
+        w.stopped(id, 950, 1_000); advanceUntilIdle()
+        assertEquals(listOf("42" to true), session!!.marks)
+        assertTrue(session!!.timelines.isEmpty())
+    }
+
     @Test fun stoppingAWatchedTitleSendsNoPosition() = runTest {
         val w = watch()
         val id = w.opening("42", 0, 1_000)
