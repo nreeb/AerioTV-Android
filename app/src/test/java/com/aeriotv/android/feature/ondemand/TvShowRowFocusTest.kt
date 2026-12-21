@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
 /** Up and Down on a show's TV page go one row at a time, from any column. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class, qualifiers = "w960dp-h540dp-land-notnight-television")
+@Config(sdk = [36], application = Application::class, qualifiers = "w960dp-h540dp-land-television")
 class TvShowRowFocusTest {
     @get:Rule(order = 0) val activity = ComponentActivityRule()
     @get:Rule(order = 1) val compose = createComposeRule()
@@ -89,7 +89,7 @@ class TvShowRowFocusTest {
         focused(label)
     }
 
-    private fun press(vararg keys: Key) = keys.forEach { key ->
+    private fun press(keys: List<Key>) = keys.forEach { key ->
         compose.onRoot().performKeyInput { pressKey(key) }
         compose.waitForIdle()
     }
@@ -102,7 +102,7 @@ class TvShowRowFocusTest {
         show(seasons = 2, episodes = 10)
         buttons.keys.forEach {
             startOn(it)
-            press(Key.DirectionDown)
+            press(listOf(Key.DirectionDown))
             focused("Season 1")
         }
     }
@@ -111,13 +111,13 @@ class TvShowRowFocusTest {
     fun `down from the seasons reaches a lone episode, and up comes back`() {
         show(seasons = 6, episodes = 1)
         startOn("Play")
-        press(Key.DirectionDown, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight)
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight))
         focused("Season 4")
-        press(Key.DirectionDown)
+        press(listOf(Key.DirectionDown))
         focused("Episode 1")
-        press(Key.DirectionUp)
+        press(listOf(Key.DirectionUp))
         focused("Season 1")
-        press(Key.DirectionUp)
+        press(listOf(Key.DirectionUp))
         focused("Play")
     }
 
@@ -125,9 +125,9 @@ class TvShowRowFocusTest {
     fun `up from a far episode lands on the season row`() {
         show(seasons = 2, episodes = 10)
         startOn("Play")
-        press(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight)
+        press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionRight, Key.DirectionRight))
         focused("Episode 4")
-        press(Key.DirectionUp)
+        press(listOf(Key.DirectionUp))
         focused("Season 1")
     }
 
@@ -135,7 +135,7 @@ class TvShowRowFocusTest {
     fun `a selected season past the end of the row still takes focus`() {
         show(seasons = 30, episodes = 10, selected = 25)
         startOn("Play")
-        press(Key.DirectionDown)
+        press(listOf(Key.DirectionDown))
         focused("Season 25")
     }
 
@@ -143,9 +143,9 @@ class TvShowRowFocusTest {
     fun `a show with one season goes straight to its episodes`() {
         show(seasons = 1, episodes = 10)
         startOn("More")
-        press(Key.DirectionDown)
+        press(listOf(Key.DirectionDown))
         focused("Episode 1")
-        press(Key.DirectionUp)
+        press(listOf(Key.DirectionUp))
         focused("Play")
     }
 }
