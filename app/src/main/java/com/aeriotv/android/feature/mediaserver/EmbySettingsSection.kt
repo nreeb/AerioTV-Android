@@ -7,7 +7,6 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,14 +20,13 @@ import com.aeriotv.android.ui.settings.SettingsSection
 /**
  * The Emby part of Settings > Media Server Integration, below Plex's and laid out like it: sign in,
  * then the server and its libraries. Signing in goes through a server found on the home network, a
- * typed address, or an Emby Connect code.
+ * typed address, or an Emby Connect code. The page holding it cancels a sign-in left unfinished: this
+ * section also goes when it is scrolled off the screen.
  */
 @Composable
 fun EmbySettingsSection(viewModel: EmbyViewModel) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val setup by viewModel.setup.collectAsStateWithLifecycle()
-    // Leaving the page stops waiting for a code.
-    DisposableEffect(Unit) { onDispose { viewModel.cancel() } }
     val step = ui.step
     val first = rememberStepFocus(step::class, idle = step is EmbyViewModel.Step.Idle, signedIn = setup != null)
     LaunchedEffect(setup?.server?.id) { if (setup != null) viewModel.refresh() }

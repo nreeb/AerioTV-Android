@@ -81,7 +81,13 @@ fun ServerSetupStepScreen(
     LaunchedEffect(playlistId) { vm.open(playlistId, childOnly) }
     val open = opening
     LaunchedEffect(open?.kind) { if (open?.kind == ServerStepKind.Hidden) done() }
-    DisposableEffect(Unit) { onDispose { plexVm.cancelSignIn() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            plexVm.cancelSignIn()
+            embyVm.cancel()
+            jellyfinVm.cancel()
+        }
+    }
 
     val server = setup?.server
     // A Jellyfin account cannot sign in to a request server yet.
@@ -187,7 +193,7 @@ fun ServerSetupStepScreen(
                     }
                     if (open.asksAboutAccounts) {
                         Spacer(Modifier.height(4.dp))
-                        Text(ServerSetupCopy.ACCOUNTS_QUESTION, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(ServerSetupCopy.accountsQuestion(others = embySetup != null || jellyfinSetup != null), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ChoiceButton(ServerSetupCopy.SAME, selected = !perProfile) { vm.setPerProfile(false) }
                             ChoiceButton(ServerSetupCopy.EACH_OWN, selected = perProfile) { vm.setPerProfile(true) }

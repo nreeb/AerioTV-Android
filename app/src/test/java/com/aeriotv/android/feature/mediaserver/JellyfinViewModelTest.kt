@@ -114,6 +114,37 @@ class JellyfinViewModelTest {
         assertEquals(Step.Users(server, listOf(alex, kid)), vm.ui.value.step)
     }
 
+    @Test fun `a forgotten code screen stops after a few codes`() = runTest(main.dispatcher) {
+        codes(code, nextCode, code, nextCode)
+        coEvery { access.codeState(server, any()) } returns JellyfinCodeState.GONE
+        val vm = vm()
+        vm.choose(server)
+        advanceUntilIdle()
+        coVerify(exactly = JellyfinViewModel.MAX_CODES) { access.newCode(server) }
+        assertEquals(Step.Users(server, listOf(alex, kid)), vm.ui.value.step)
+        assertEquals("That code expired. Sign in with a password, or start again for a new code.", vm.ui.value.error)
+    }
+
+    @Test fun `cancel stops asking about the code`() = runTest(main.dispatcher) {
+        codes(code)
+        coEvery { access.codeState(server, code) } returns JellyfinCodeState.WAITING
+        val vm = vm()
+        vm.choose(server)
+        advanceTimeBy(JellyfinViewModel.POLL_MS + 1)
+        vm.cancel()
+        advanceTimeBy(JellyfinViewModel.POLL_MS * 5)
+        coVerify(exactly = 1) { access.codeState(server, code) }
+        assertEquals(Step.Idle, vm.ui.value.step)
+    }
+
+    @Test fun `leaving the page does not stop a sign-out half way`() = runTest(main.dispatcher) {
+        val vm = vm()
+        coEvery { share.serverRemoved(ServerKind.JELLYFIN) } coAnswers { vm.cancel(); yield() }
+        vm.signOut()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { access.signOut() }
+    }
+
     @Test fun `an approved code that does not sign in leaves the password`() = runTest(main.dispatcher) {
         codes(code)
         coEvery { access.codeState(server, code) } returns JellyfinCodeState.APPROVED
@@ -204,10 +235,10 @@ class JellyfinViewModelTest {
         assertEquals("Enter a user name.", vm.ui.value.error)
     }
 
-    @Test fun `a sign-in is shared and takes what waited for it, even when the step closes at once`() = runTest(main.dispatcher) {
+    @Test fun `a sign-in is shared and takes what waited for it, even when the page is left at once`() = runTest(main.dispatcher) {
         coEvery { access.signIn(server, "kid", "") } returns true
         val vm = vm()
-        // The first-run step closes this section, which cancels, as soon as the step is over.
+        // The page is left, which cancels, while the sign-in is being shared.
         coEvery { share.serverChanged(ServerKind.JELLYFIN) } coAnswers { vm.cancel(); yield() }
         vm.pick(server, kid)
         advanceUntilIdle()

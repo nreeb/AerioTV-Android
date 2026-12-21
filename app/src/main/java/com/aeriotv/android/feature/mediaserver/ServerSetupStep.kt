@@ -61,7 +61,9 @@ object ServerSetupCopy {
     const val ADDRESS = "Request server address"
     const val CONNECT = "Connect"
 
-    const val ACCOUNTS_QUESTION = "Does everyone use the same Plex account?"
+    /** The answer covers every media server, so with one other than Plex it does not name Plex alone. */
+    fun accountsQuestion(others: Boolean) =
+        if (others) "Does everyone use the same media server account?" else "Does everyone use the same Plex account?"
     const val SAME = "Same Account"
     const val EACH_OWN = "Each Their Own"
 }

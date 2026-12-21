@@ -144,7 +144,7 @@ class EmbyViewModel @Inject constructor(
 
     private fun finish() {
         _ui.update { Ui() }
-        // On its own: the first-run step moves on once the sign-in is done, and [cancel] must not stop this.
+        // Not the sign-in's job: leaving the page must not stop this half way.
         viewModelScope.launch {
             // Other devices pick the sign-in up, and what they shared that waited for Emby is taken.
             share.serverChanged(ServerKind.EMBY)
@@ -159,7 +159,14 @@ class EmbyViewModel @Inject constructor(
         _ui.update { Ui(libraries = it.libraries) }
     }
 
-    fun signOut() = run(busy = true) {
+    fun signOut() {
+        job?.cancel()
+        _ui.update { it.copy(busy = true, error = null) }
+        // Not the sign-in's job: leaving the page must not stop a sign-out half way.
+        viewModelScope.launch { forget() }
+    }
+
+    private suspend fun forget() {
         // The request server signed in with the Emby account goes too.
         val viaEmby = seerr.store.setup.first()?.serverKind == ServerKind.EMBY.label
         if (viaEmby) {
