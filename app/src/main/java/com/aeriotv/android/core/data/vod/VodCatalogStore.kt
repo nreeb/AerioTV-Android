@@ -252,8 +252,9 @@ class VodCatalogStore @Inject constructor(
      * Drop catalogs of playlists that no longer exist, and older identities
      * of [activeKey]'s playlist (a URL, account or key change re-sweeps into a
      * new identity and would otherwise leave the old rows behind forever).
+     * [keepKey] is a catalog on screen that belongs to no playlist.
      */
-    suspend fun pruneIdentities(validPlaylistIds: Set<String>, activeKey: String?) = withContext(Dispatchers.IO) {
+    suspend fun pruneIdentities(validPlaylistIds: Set<String>, activeKey: String?, keepKey: String? = null) = withContext(Dispatchers.IO) {
         writeLock.withLock {
             val keys = (dao.titlePlaylistKeys() + dao.knownPlaylistKeys()).toSet()
             val activeId = activeKey?.let(::playlistIdOf)
@@ -264,6 +265,7 @@ class VodCatalogStore @Inject constructor(
             // and forced a full foreground refill (Streamer 2026-10-26).
             val activeUser = activeKey?.let(::userOf)
             for (k in keys) {
+                if (k == keepKey) continue
                 val id = playlistIdOf(k)
                 val stale = id == null || id !in validPlaylistIds ||
                     (activeId != null && id == activeId && k != activeKey && userOf(k) == activeUser)
@@ -501,6 +503,7 @@ class VodCatalogStore @Inject constructor(
      * instead of the ~80 MB the mapped MediaItem list needed. Call off main.
      */
     suspend fun buildLibrary(q: LibraryQuery): VodWindowList = withContext(Dispatchers.IO) {
+        val started = SystemClock.elapsedRealtime()
         val kindPrefix = q.kind + ":"
         val onlyHidden = q.genre == q.onlyHiddenToken
         val args = ArrayList<Any?>()
@@ -547,10 +550,33 @@ class VodCatalogStore @Inject constructor(
             }
         }
         val list = VodWindowList(this@VodCatalogStore, q.playlistKey, q.kind, ids.copyOf(n), buckets.copyOf(n))
+        Log.i(TAG, "[VOD-DB] library built kind=${q.kind} n=$n in ${SystemClock.elapsedRealtime() - started} ms")
         // Warm the first screens so the first frame never reads on main.
         warm(list.ids, 0)
+        // Only the plain library is opened at launch; a genre or Hidden is picked later.
+        if (q.genre == null && n > 0) collectionCache.put(savedKey(q), CollectionCache.Built(list.ids, list.bucketsArray()))
         list
     }
+
+    /**
+     * [q]'s order as last built, to show while [buildLibrary] reads the catalog again (over a
+     * minute on a TV with 130,000 movies, 2026-12-21). Row ids are never reused, so an old order
+     * can only miss new titles or hold deleted ones. Null when most of its first rows are gone:
+     * the catalog was emptied and filled again.
+     */
+    suspend fun savedLibrary(q: LibraryQuery): VodWindowList? = withContext(Dispatchers.IO) {
+        if (q.genre != null) return@withContext null
+        val saved = collectionCache.get(savedKey(q)) ?: return@withContext null
+        val list = VodWindowList(this@VodCatalogStore, q.playlistKey, q.kind, saved.ids, saved.buckets)
+        warm(list.ids, 0)
+        val first = saved.ids.take(GRID_KEY_REACH)
+        list.takeIf { first.count { id -> cached(id)?.key?.startsWith(GONE) == false } * 2 > first.size }
+    }
+
+    private fun savedKey(q: LibraryQuery) = listOf(
+        "library", q.playlistKey, q.kind, q.sort.name,
+        q.hiddenGroups.sorted().hashCode(), q.hiddenTitleKeys.sorted().hashCode(),
+    ).joinToString("|")
 
     private fun placeholders(n: Int) = List(n) { "?" }.joinToString(",")
 
@@ -891,7 +917,12 @@ class VodCatalogStore @Inject constructor(
             db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, want.toTypedArray())).use { c ->
                 val rows = ArrayList<Pair<Long, MediaItem>>(want.size)
                 while (c.moveToNext()) rows += c.getLong(0) to rowItem(c)
-                synchronized(rowCache) { rows.forEach { (id, item) -> rowCache[id] = CachedRow(item, epoch) } }
+                synchronized(rowCache) {
+                    rows.forEach { (id, item) -> rowCache[id] = CachedRow(item, epoch) }
+                    // A deleted row is remembered too, or every look at it reads the database again.
+                    val found = rows.mapTo(HashSet()) { it.first }
+                    want.forEach { if (it !in found) rowCache[it] = CachedRow(rowCache[it]?.item ?: goneItem(it), epoch) }
+                }
             }
         }.onFailure { Log.w(TAG, "[VOD-DB] window read failed: ${it.message}") }
     }
@@ -910,6 +941,9 @@ class VodCatalogStore @Inject constructor(
             }
         }
     }
+
+    /** Stands in for a row a finished sweep deleted, until the rebuild that sweep triggers lands. */
+    internal fun goneItem(id: Long) = MediaItem(key = "$GONE$id", title = "", year = null, rating = null, posterUrl = null, category = null)
 
     private fun rowItem(c: Cursor): MediaItem {
         val kind = c.getString(2)
@@ -958,6 +992,7 @@ class VodCatalogStore @Inject constructor(
         const val GRID_KEY_REACH = 290
         const val ROW_CACHE_SIZE = 2_400
         const val IMPORT_CHUNK = 500
+        private const val GONE = "gone:"
         const val SEARCH_LIMIT = 500
 
         /** "v1|id|url|user|hash" -> "v2|id|url|user"; null when not a v1 key. */
@@ -1018,9 +1053,7 @@ class VodWindowList internal constructor(
             store.cached(id)
         }
         store.prefetch(ids, index)
-        // A row a finished sweep deleted after this list was built: a unique
-        // blank placeholder until the rebuild that sweep triggers lands.
-        return hit ?: MediaItem(key = "gone:$id", title = "", year = null, rating = null, posterUrl = null, category = null)
+        return hit ?: store.goneItem(id)
     }
 
     /** Rail letters present in this list. */

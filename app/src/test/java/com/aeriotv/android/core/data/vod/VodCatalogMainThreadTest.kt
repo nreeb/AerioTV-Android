@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -60,9 +61,9 @@ class VodCatalogMainThreadTest {
         )
     }
 
-    private fun library() = runBlocking {
-        store.buildLibrary(VodCatalogStore.LibraryQuery("p1", "m", emptySet(), emptySet(), null, "hidden", MediaSortOrder.TitleAZ))
-    }
+    private val query = VodCatalogStore.LibraryQuery("p1", "m", emptySet(), emptySet(), null, "hidden", MediaSortOrder.TitleAZ)
+
+    private fun library() = runBlocking { store.buildLibrary(query) }
 
     private fun mainReads() = ShadowLog.getLogsForTag(VodCatalogStore.TAG).count { "main-thread row read" in it.msg }
 
@@ -114,6 +115,59 @@ class VodCatalogMainThreadTest {
         )
         val expected = ((0 until ROWS step 10) + listOf(3, 7)).filter { it != 20 }.sorted().map { "m:k$it" }
         assertEquals(expected, list.map { it.key })
+    }
+
+    @Test
+    fun `the last order is there for the next start, for the same settings only`() = runBlocking {
+        assertNull(store.savedLibrary(query))
+        val built = library()
+        val next = VodCatalogStore(db, CollectionCache(java.io.File(tmp.root, "collections")))
+        val saved = next.savedLibrary(query)!!
+        assertEquals(built.ids.toList(), saved.ids.toList())
+        assertEquals(built.letters, saved.letters)
+        assertEquals("m:k7", saved[7].key)
+        assertEquals(0, mainReads())
+        assertNull(next.savedLibrary(query.copy(sort = MediaSortOrder.YearNewest)))
+        assertNull(next.savedLibrary(query.copy(hiddenGroups = setOf("Drama"))))
+        assertNull(next.savedLibrary(query.copy(playlistKey = "p2")))
+        assertNull(next.savedLibrary(query.copy(genre = "Drama")))
+    }
+
+    @Test
+    fun `an order saved for a catalog since emptied is not shown`() = runBlocking {
+        library()
+        db.openHelper.writableDatabase.execSQL("DELETE FROM vod_title")
+        val next = VodCatalogStore(db, CollectionCache(java.io.File(tmp.root, "collections")))
+        assertNull(next.savedLibrary(query))
+    }
+
+    @Test
+    fun `a deleted row is looked up once`() {
+        val list = library()
+        db.openHelper.writableDatabase.execSQL("DELETE FROM vod_title WHERE itemKey = 'k1500'")
+        repeat(20) { assertTrue(list[1_500].key.startsWith("gone:")) }
+        assertEquals(1, mainReads())
+        assertEquals("m:k1501", list[1_501].key)
+    }
+
+    @Test
+    fun `a scan gets one window big enough for a large library`() {
+        CatalogScanConnection(db).query("SELECT id, unicode(bucket) FROM vod_title", emptyList()).use { c ->
+            val window = (c as android.database.AbstractWindowedCursor).window
+            assertTrue(c.moveToLast())
+            assertTrue(c.moveToFirst())
+            assertTrue("the cursor replaced its window", window === c.window)
+        }
+    }
+
+    @Test
+    fun `the prune leaves the catalog it is told to keep`() = runBlocking {
+        val dao = db.vodCatalogDao()
+        dao.insertIgnore(row(1).copy(playlistKey = "media-server"))
+        store.pruneIdentities(setOf("x"), "v2|x|url|me", keepKey = "media-server")
+        assertEquals(1, store.count("media-server", "m"))
+        store.pruneIdentities(setOf("x"), "v2|x|url|me")
+        assertEquals(0, store.count("media-server", "m"))
     }
 
     private companion object {
