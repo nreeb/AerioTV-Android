@@ -50,7 +50,7 @@
   SCAN vod_title
 
 ## MediaServerDao.searchServerRows
-  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_sortKey (playlistKey=? AND kind=?)
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_sortKey_title_bucket_category_year_ratingValue (playlistKey=? AND kind=?)
 
 ## MediaServerDao.serverTmdbId
   SEARCH media_server_item USING INDEX sqlite_autoindex_media_server_item_1 (ratingKey=?)
