@@ -34,6 +34,15 @@ for i in $(seq 1 30); do
   [ -n "$busy" ] && [ "$busy" -lt 30 ] && break
   sleep 10
 done
+# A dialog left from the busy first minutes would cover the app: say Wait to it.
+for _ in 1 2 3; do
+  adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -q "Not Responding" || break
+  echo "A system dialog is up; dismissing it"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  read -r x1 y1 x2 y2 <<<"$(adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="Wait"[^>]*' | grep -o 'bounds="[^"]*"' | tr -c '0-9\n' ' ' || true)" || true
+  [ -n "${y2:-}" ] && adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)) || true
+  sleep 5
+done
 adb logcat -c
 
 echo "Running device benchmarks on $avd ($iterations iterations each)"
