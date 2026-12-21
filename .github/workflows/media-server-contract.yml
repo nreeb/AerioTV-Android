@@ -1,7 +1,7 @@
-# Media server contract: the app's own Emby and request server clients against the real servers,
-# the official Emby server and Jellyseerr in Docker on a GitHub-hosted runner, with a small
-# generated library. Answers the open questions in app/src/test/resources/media-server/emby/README.md
-# and compares every fixture with the real answer. See docs/MediaServers.md section 9.
+# Media server contract: the app's own Emby, Jellyfin and request server clients against the real
+# servers, the official Emby server, Jellyfin (the oldest version the app supports and the newest)
+# and Jellyseerr in Docker on GitHub-hosted runners, with a small generated library. Answers the
+# open questions in the fixture READMEs and compares every fixture with the real answer. See docs/MediaServers.md section 9.
 # Fork value-add (nreeb/AerioTV-Android); jobs only run on the fork. No pull_request trigger.
 name: Media server contract
 
@@ -91,6 +91,62 @@ jobs:
           path: |
             app/build/reports/emby-live
             app/build/reports/seerr-live
+            app/build/test-results/testGithubDebugUnitTest
+            ${{ runner.temp }}/captured-fixtures
+            ${{ runner.temp }}/logs
+          retention-days: 30
+
+  jellyfin:
+    name: Jellyfin contract (${{ matrix.version }})
+    if: github.repository_owner == 'nreeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['10.11', latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the test library
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          bash scripts/media-server-contract/make_media.sh "$RUNNER_TEMP/contract-media"
+      - name: Start Jellyfin
+        run: |
+          docker run -d --name jellyfin -p 8096:8096 -p 7359:7359/udp \
+            -v "$RUNNER_TEMP/contract-media:/media:ro" "jellyfin/jellyfin:${{ matrix.version }}"
+          ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=200x200" -frames:v 1 "$RUNNER_TEMP/avatar.jpg"
+          python3 scripts/media-server-contract/setup_jellyfin.py --url http://localhost:8096 --avatar "$RUNNER_TEMP/avatar.jpg"
+      - name: Contract test
+        run: >
+          ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests '*JellyfinLiveContractTest'
+          -PjellyfinLive=http://localhost:8096 -PjellyfinLiveUser=contract -PjellyfinLivePassword=contract-pass
+      - name: Compare fixtures with the real answers
+        if: success() || failure()
+        run: |
+          cat app/build/reports/jellyfin-live/report.md | tee -a "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          python3 scripts/media-server-contract/compare.py --captured app/build/reports/jellyfin-live \
+            --fixtures app/src/test/resources/media-server/jellyfin --summary "$GITHUB_STEP_SUMMARY" \
+            --write "$RUNNER_TEMP/captured-fixtures"
+      - name: Server log
+        if: success() || failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          docker logs jellyfin > "$RUNNER_TEMP/logs/jellyfin.log" 2>&1 || true
+          docker inspect --format '{{.Config.Image}} {{.Image}}' jellyfin > "$RUNNER_TEMP/logs/images.txt" 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: jellyfin-contract-${{ matrix.version }}
+          path: |
+            app/build/reports/jellyfin-live
             app/build/test-results/testGithubDebugUnitTest
             ${{ runner.temp }}/captured-fixtures
             ${{ runner.temp }}/logs

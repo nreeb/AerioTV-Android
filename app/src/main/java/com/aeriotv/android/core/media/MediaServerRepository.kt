@@ -3,7 +3,8 @@ package com.aeriotv.android.core.media
 import com.aeriotv.android.BuildConfig
 import com.aeriotv.android.core.media.emby.EmbyClient
 import com.aeriotv.android.core.media.emby.EmbyProvider
-import com.aeriotv.android.core.media.emby.EmbyTransport
+import com.aeriotv.android.core.media.jellyfin.JellyfinAccess
+import com.aeriotv.android.core.media.jellyfin.JellyfinProvider
 import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.plex.PlexClient
 import com.aeriotv.android.core.media.plex.PlexEndpoints
@@ -13,6 +14,7 @@ import com.aeriotv.android.core.media.server.MediaServerProvider
 import com.aeriotv.android.core.media.server.MediaServerSession
 import com.aeriotv.android.core.media.server.ServerRef
 import com.aeriotv.android.core.media.server.ServerSetup
+import com.aeriotv.android.core.media.server.ServerTransport
 import com.aeriotv.android.core.media.server.TaggedSession
 import com.aeriotv.android.core.media.server.UserServer
 import com.aeriotv.android.core.media.server.UserSignIn
@@ -39,8 +41,11 @@ class MediaServerRepository internal constructor(
     private val endpoints: PlexEndpoints,
     others: List<MediaServerProvider> = emptyList(),
 ) {
-    @Inject constructor(store: MediaServerStore, transport: PlexTransport, endpoints: PlexEndpoints, emby: EmbyTransport) :
-        this(store, transport, endpoints, listOf(EmbyProvider(store) { embyClient(store, emby) }))
+    @Inject constructor(store: MediaServerStore, transport: PlexTransport, endpoints: PlexEndpoints, servers: ServerTransport) :
+        this(
+            store, transport, endpoints,
+            listOf(EmbyProvider(store) { embyClient(store, servers) }, JellyfinProvider(store) { JellyfinAccess.client(store, servers) }),
+        )
 
     private val plex = PlexProvider(store) { client() }
 
@@ -48,7 +53,7 @@ class MediaServerRepository internal constructor(
     val providers: List<MediaServerProvider> = listOf(plex) + others
 
     private companion object {
-        suspend fun embyClient(store: MediaServerStore, transport: EmbyTransport) =
+        suspend fun embyClient(store: MediaServerStore, transport: ServerTransport) =
             EmbyClient(transport, store.clientId(), BuildConfig.VERSION_NAME)
     }
 
