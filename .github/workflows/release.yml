@@ -63,7 +63,11 @@ jobs:
         run: |
           apk="AerioTV-$RELEASE_VERSION.apk"
           cp app/build/outputs/apk/github/release/app-github-release.apk "$apk"
-          gh release create "v$RELEASE_VERSION" "$apk" \
+          # The install profile: with it Android compiles the app during the install.
+          # Folder 0 is the Android 12+ format. adb: install-multiple the APK and this file.
+          dm="AerioTV-$RELEASE_VERSION.dm"
+          cp app/build/outputs/apk/github/release/baselineProfiles/0/app-github-release.dm "$dm"
+          gh release create "v$RELEASE_VERSION" "$apk" "$dm" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "AerioTV $RELEASE_VERSION" --generate-notes --latest
 
