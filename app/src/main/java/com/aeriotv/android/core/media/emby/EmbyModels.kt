@@ -1,15 +1,11 @@
 package com.aeriotv.android.core.media.emby
 
-/** What a server says about itself before anyone signs in (`/System/Info/Public`). */
-data class EmbyServerInfo(val id: String, val name: String, val version: String?, val localAddress: String?)
-
-/** A user listed on the server's sign-in screen (`/Users/Public`). */
-data class EmbyUser(val id: String, val name: String, val hasPassword: Boolean)
-
 /** Emby's names for the records every server with its own users shares. */
 typealias EmbySignIn = com.aeriotv.android.core.media.server.UserSignIn
 typealias EmbyServer = com.aeriotv.android.core.media.server.UserServer
 typealias EmbySetup = com.aeriotv.android.core.media.server.UserServerSetup
+typealias EmbyServerInfo = com.aeriotv.android.core.media.server.UserServerInfo
+typealias EmbyUser = com.aeriotv.android.core.media.server.ServerUser
 
 /** An Emby Connect code waiting to be entered at emby.media/pin. */
 data class EmbyPin(val code: String, val deviceId: String)

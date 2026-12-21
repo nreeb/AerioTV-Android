@@ -2,6 +2,7 @@ package com.aeriotv.android.core.media.emby
 
 import com.aeriotv.android.BuildConfig
 import com.aeriotv.android.core.media.MediaServerRepository
+import com.aeriotv.android.core.media.server.ServerAddress
 import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.server.ServerLibrary
 import kotlinx.coroutines.flow.first
@@ -81,19 +82,9 @@ class EmbyAccess internal constructor(
 
     companion object {
         /** "192.168.1.20" to "http://192.168.1.20:8096"; null for something that is not an address. */
-        fun normalize(typed: String): String? {
-            val trimmed = typed.trim().trimEnd('/').removeSuffix("/emby").removeSuffix("/Emby").trimEnd('/')
-            if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return null
-            val withScheme = if ("://" in trimmed) trimmed else "http://$trimmed"
-            val uri = runCatching { java.net.URI(withScheme) }.getOrNull() ?: return null
-            val host = uri.host ?: return null
-            if (uri.scheme != "http" && uri.scheme != "https") return null
-            val port = if (uri.port != -1 || "://" in trimmed) uri.port else DEFAULT_PORT
-            val path = uri.rawPath.orEmpty().trimEnd('/')
-            val hostPart = if (':' in host && !host.startsWith("[")) "[$host]" else host
-            return "${uri.scheme}://$hostPart" + (if (port != -1) ":$port" else "") + path
-        }
+        fun normalize(typed: String): String? =
+            ServerAddress.normalize(typed.trim().trimEnd('/').removeSuffix("/emby").removeSuffix("/Emby"))
 
-        const val DEFAULT_PORT = 8096
+        const val DEFAULT_PORT = ServerAddress.DEFAULT_PORT
     }
 }

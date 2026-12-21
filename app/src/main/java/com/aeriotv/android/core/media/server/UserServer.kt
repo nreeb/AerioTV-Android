@@ -42,3 +42,9 @@ object UserServerCodec {
         return UserServer(str("id") ?: return null, str("name") ?: kind.label, str("address") ?: return null)
     }
 }
+
+/** What a server says about itself before anyone signs in (`/System/Info/Public`). */
+data class UserServerInfo(val id: String, val name: String, val version: String?, val localAddress: String?)
+
+/** A user listed on the server's sign-in screen (`/Users/Public`). */
+data class ServerUser(val id: String, val name: String, val hasPassword: Boolean)
