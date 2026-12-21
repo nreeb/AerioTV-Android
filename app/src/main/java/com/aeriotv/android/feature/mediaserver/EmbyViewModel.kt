@@ -12,6 +12,7 @@ import com.aeriotv.android.core.media.emby.EmbyPlayback
 import com.aeriotv.android.core.media.emby.EmbyServer
 import com.aeriotv.android.core.media.emby.EmbySetup
 import com.aeriotv.android.core.media.emby.EmbyUser
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.server.ServerLibrary
 import com.aeriotv.android.core.media.server.ServerRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,7 +60,7 @@ class EmbyViewModel @Inject constructor(
     private val _ui = MutableStateFlow(Ui())
     val ui: StateFlow<Ui> = _ui.asStateFlow()
 
-    val setup: StateFlow<EmbySetup?> = store.emby.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val setup: StateFlow<EmbySetup?> = store.account(ServerKind.EMBY).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var job: Job? = null
     private var account: EmbyConnectAccount? = null
@@ -144,8 +145,8 @@ class EmbyViewModel @Inject constructor(
     private suspend fun finish() {
         _ui.update { Ui() }
         // Other devices pick the sign-in up, and what they shared that waited for Emby is taken.
-        share.embyChanged()
-        share.applyWaiting(com.aeriotv.android.core.media.server.ServerKind.EMBY)
+        share.serverChanged(ServerKind.EMBY)
+        share.applyWaiting(ServerKind.EMBY)
         loadLibraries()
     }
 
@@ -157,12 +158,12 @@ class EmbyViewModel @Inject constructor(
 
     fun signOut() = run(busy = true) {
         // The request server signed in with the Emby account goes too.
-        val viaEmby = seerr.store.setup.first()?.serverKind == com.aeriotv.android.core.media.server.ServerKind.EMBY.label
+        val viaEmby = seerr.store.setup.first()?.serverKind == ServerKind.EMBY.label
         if (viaEmby) {
             share.seerrRemoved()
             seerr.disconnect()
         }
-        share.embyRemoved()
+        share.serverRemoved(ServerKind.EMBY)
         access.signOut()
         _ui.update { Ui() }
     }
@@ -181,7 +182,7 @@ class EmbyViewModel @Inject constructor(
         val next = if (key in current) current - key else current + key
         // The library reads the new choice from the setup; all chosen is stored as "all".
         access.setLibraries(next.takeUnless { it == all })
-        share.embyChanged()
+        share.serverChanged(ServerKind.EMBY)
     }
 
     private fun show(step: Step) {

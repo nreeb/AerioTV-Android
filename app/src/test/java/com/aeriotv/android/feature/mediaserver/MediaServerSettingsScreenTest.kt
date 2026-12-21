@@ -63,7 +63,7 @@ class MediaServerSettingsScreenTest {
         every { this@mockk.setup } returns seerrSetup
         every { this@mockk.ui } returns seerrUi
         every { notify } returns MutableStateFlow(true)
-        every { viaEmby } returns MutableStateFlow(false)
+        every { passwordKind } returns MutableStateFlow(null)
     }
     private var libraryOpened = 0
     private var back = 0

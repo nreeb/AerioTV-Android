@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * [MediaServerSession] for an Emby server signed in as [userId]. [serverId] is the server's
- * [EmbyTag], which is also the tag of its titles.
+ * [ServerKind.tag], which is also the tag of its titles.
  *
  * Progress: the app reports Plex's way, a "playing" or "paused" state every few seconds and
  * "stopped" at the end. Emby wants a start, then progress, then a stop, all under one play

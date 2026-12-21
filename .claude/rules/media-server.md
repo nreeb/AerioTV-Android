@@ -40,13 +40,15 @@ media-server-mocks skill.
   test.
 - Old apps must keep working. New shared data goes in a new part of the `mediaServers` category or
   `media_servers.v1.json`, never in an existing category. Setup parts hold no tokens; a sign-in
-  other than Plex's travels only as its own part of `mediaServerAccounts` sealed by `DsyncAtRest`
-  (Drive: behind Credentials), never a password. Watchlist and hidden lists go through
-  `SyncableMarks`, and `ServerKeys.isServerMark` must recognize every server key form.
+  other than Plex's travels only as its own part of `mediaServerAccounts` (`<id>Account`), sealed
+  by `DsyncAtRest` (Drive: behind Credentials), never a password. Watchlist and hidden lists go
+  through `SyncableMarks`, and `ServerKeys.isServerMark` must recognize every server key form.
 - The request server (Seerr) signs in with the Plex token when Plex is set up, else with the Emby
   account (password asked each time, never kept; Seerr or Jellyseerr set up for Emby only). Do not
   assume either sign-in exists. Cross-app cases in
   `app/src/test/resources/media-server/*-cases.json` change in the Apple and Roku repos too.
+- Any mix of a playlist and the servers must work, none included (`ServerMixTest`). Code outside a
+  server's package takes a `ServerKind` instead of naming a kind other than Plex.
 - A server title's watch state lives on the server, never in the local progress table or sync.
 - Setup keys are read through `MediaScope` so each profile gets its own.
 - A Room entity or index change bumps the database version and adds a `Migration`.

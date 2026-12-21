@@ -1,5 +1,7 @@
 package com.aeriotv.android.feature.mediaserver
 
+import kotlinx.coroutines.flow.map
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.requests.OpenRequest
 import com.aeriotv.android.core.media.requests.ReadyBoard
 import com.aeriotv.android.core.media.requests.RequestRepository
@@ -61,7 +63,7 @@ class SeerrSettingsViewModelTest {
     private val embySetup = kotlinx.coroutines.flow.MutableStateFlow<com.aeriotv.android.core.media.emby.EmbySetup?>(null)
     private val servers = mockk<com.aeriotv.android.core.media.MediaServerStore> {
         every { plex } returns plexSetup
-        every { emby } returns embySetup
+        every { accounts } returns embySetup.map { listOfNotNull(it?.let { e -> ServerKind.EMBY to e }).toMap() }
     }
 
     private fun viewModel() = SeerrSettingsViewModel(repository, requestStore, watcher, share, servers)

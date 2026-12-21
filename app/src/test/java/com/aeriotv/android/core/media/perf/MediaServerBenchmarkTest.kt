@@ -5,7 +5,6 @@ import com.aeriotv.android.core.media.server.ServerRef
 import com.aeriotv.android.core.media.emby.EmbyClient
 import com.aeriotv.android.core.media.emby.EmbyMediaSession
 import com.aeriotv.android.core.media.emby.EmbyResponse
-import com.aeriotv.android.core.media.emby.EmbyTag
 import com.aeriotv.android.core.media.emby.RecordingEmbyTransport
 import com.aeriotv.android.core.media.ServerAliases
 import com.aeriotv.android.core.media.server.MediaServerSession
@@ -122,7 +121,7 @@ class MediaServerBenchmarkTest {
                 else -> EmbyResponse(404, "")
             }
         }
-        val tag = EmbyTag.of("8d3c2f6a9b1e4c7d")
+        val tag = ServerKind.EMBY.tag("8d3c2f6a9b1e4c7d")
         val emby = EmbyMediaSession(EmbyClient(transport, "device-1", "1"), "http://e/emby", "tok", "user-1", tag, null, ServerRoute.LOCAL)
         val plex = FakeSession().apply {
             libraries = listOf(ServerLibrary("1", "Movies", ServerLibraryType.MOVIE))
