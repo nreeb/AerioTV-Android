@@ -35,8 +35,8 @@ import org.junit.Test
 /**
  * Request and query budgets for a library refresh with Jellyfin alone and with all three servers
  * holding the same titles, each server through its real client. Counts are exact, as in
- * [EmbyBudgetsTest]: a server is never asked more because others are set up, and three servers read
- * no more than three times one.
+ * [EmbyBudgetsTest]: a server is never asked more because others are set up, and three servers with
+ * the same titles read no more than one.
  */
 class ThreeServerBudgetsTest {
     private val dao = FakeMediaServerDao()
@@ -96,18 +96,18 @@ class ThreeServerBudgetsTest {
     private fun pages(n: Int) = (n + PAGE - 1) / PAGE
     private fun binds(n: Int) = (n + VodCatalogStore.MAX_BIND - 1) / VodCatalogStore.MAX_BIND
 
+    /** Reads of a first refresh of 5,000 movies and 1,000 shows on one user server. */
+    private val oneServerReads = mapOf(
+        "items" to 2, "playlistByTmdb" to binds(5_000) + binds(1_000), "playlistByTitle" to binds(5_000) + binds(1_000),
+        "serverRowContents" to 2, "links" to 2, "aliases" to 1,
+    )
+
     @Test fun `a Jellyfin refresh asks once per page and reads what an Emby one does`() = runTest {
         stock(5_000, 1_000)
         setUp(ServerKind.JELLYFIN)
         library().refresh(key)
         assertEquals(mapOf("/UserViews" to 1, "/Items" to pages(5_000) + pages(1_000)), jellyfin.requests())
-        assertEquals(
-            mapOf(
-                "items" to 2, "playlistByTmdb" to binds(5_000) + binds(1_000), "playlistByTitle" to binds(5_000) + binds(1_000),
-                "serverRowContents" to 2, "links" to 2, "aliases" to 1,
-            ),
-            dao.queries.toMap(),
-        )
+        assertEquals(oneServerReads, dao.queries.toMap())
     }
 
     @Test fun `an unchanged Jellyfin refresh rereads the pages and touches nothing else`() = runTest {
@@ -124,7 +124,7 @@ class ThreeServerBudgetsTest {
         assertTrue("an unchanged library must not rewrite links or rows: ${dao.log}", dao.log.none { "Links" in it || "Row" in it })
     }
 
-    @Test fun `three servers are each asked what they alone would be, and read no more than three times one`() = runTest {
+    @Test fun `three servers are each asked what they alone would be, and read what one does`() = runTest {
         stock(5_000, 1_000)
         setUp(ServerKind.PLEX, ServerKind.EMBY, ServerKind.JELLYFIN)
         library().refresh(key)
@@ -132,9 +132,9 @@ class ThreeServerBudgetsTest {
         assertEquals(mapOf("/UserViews" to 1, "/Items" to paged), jellyfin.requests())
         assertEquals(mapOf("/Users/user-1/Views" to 1, "/Users/user-1/Items" to paged), emby.requests())
         assertEquals(mapOf("libraries" to 1, "libraryPage" to paged), plex.calls)
-        val plexAlone = 2 + 2 * (binds(5_000) + binds(1_000)) + 2 + 2
-        val total = dao.queries.values.sum()
-        assertTrue("three servers read $total (${dao.queries}), more than three times one ($plexAlone)", total <= 3 * plexAlone)
+        // Every server's titles are looked up together, so three servers holding the same titles read
+        // exactly what one does.
+        assertEquals(oneServerReads, dao.queries.toMap())
     }
 
     @Test fun `the first refresh after a launch writes nothing with three servers either`() = runTest {

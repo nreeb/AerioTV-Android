@@ -181,6 +181,11 @@ class JellyfinLiveContractTest {
         report.must("the stop point comes back in milliseconds with its show and last play", resumed != null && resumed.viewOffsetMs in 58_000..62_000 &&
             resumed.lastViewedAt > 0 && resumed.showKey == show.ratingKey && resumed.showTitle != null, resumed.toString())
         report.must("a show part way through is on the deck once", deck?.count { it.showKey == show.ratingKey } == 1)
+        // A report held while the server was away arrives as a stop with no start.
+        val ep3 = episodes.getOrNull(2)?.ratingKey ?: return
+        client.stopped(base, token, ep3, UUID.randomUUID().toString(), 90_000)
+        val held = client.item(base, token, uid, ep3)
+        report.must("a stop with no start keeps its position", held?.viewOffsetMs in 88_000L..92_000L && held!!.lastViewedAt > 0, held.toString())
         captured("episodes") { client.episodes(base, token, uid, show.ratingKey) }
         client.markWatched(base, token, uid, ep1.ratingKey, false)
         report.must("marking unwatched is kept", client.item(base, token, uid, ep1.ratingKey)?.viewCount == 0)
@@ -199,10 +204,14 @@ class JellyfinLiveContractTest {
         report.must("a revoked token reads as no answer", client.libraries(base, "not-a-token", uid) == null)
         discovery(info?.id)
 
-        // The rule behind a device id per profile: one sign-in per user and device.
+        // Sign-ins are copied to other profiles and devices, so a later one must not end them.
         val again = client.signIn(address, user, password)
-        report.answer(0, "signing in again from the same device ends the earlier sign-in", if (client.libraries(base, token, uid) == null) "yes" else "no")
-        report.must("and the new sign-in works", again != null && client.libraries(base, again.token, uid) != null)
+        report.must("signing in again leaves the earlier sign-in working", again != null && client.libraries(base, again.token, uid) != null && client.libraries(base, token, uid) != null)
+        // The server's rule this is built around: one sign-in per user and device.
+        val oneDevice = JellyfinClient(transport, "contract", "contract", newDevice = { "contract-fixed" })
+        val first1 = oneDevice.signIn(address, user, password)
+        oneDevice.signIn(address, user, password)
+        report.answer(0, "a sign-in from the same device id ends the earlier one", if (first1 != null && client.libraries(base, first1.token, uid) == null) "yes" else "no")
     }
 
     /** A code asked for by one device, approved by [token]'s, and traded for a sign-in. */
@@ -219,6 +228,11 @@ class JellyfinLiveContractTest {
         report.must("the code is approved", captured("quickconnect-approved") { tv.codeState(address, code) } == JellyfinCodeState.APPROVED)
         val signIn = tv.signIn(address, code)
         report.must("the approved code signs in as that user", signIn?.userId == uid && tv.libraries(base, signIn.token, uid) != null)
+        // A second code on the same install must not end the first one's sign-in.
+        val second = tv.newCode(address)
+        if (second != null) raw("POST", "$base/QuickConnect/Authorize?code=${second.code}", token)
+        val secondSignIn = second?.let { tv.signIn(address, it) }
+        report.must("a later code leaves the earlier sign-in working", secondSignIn != null && signIn != null && tv.libraries(base, signIn.token, uid) != null)
         report.must("an unknown code is gone", tv.codeState(address, code.copy(secret = "0".repeat(64))) == JellyfinCodeState.GONE)
     }
 

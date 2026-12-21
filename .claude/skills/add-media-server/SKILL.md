@@ -40,6 +40,10 @@ the client, so the client is written against real-shaped answers.
 - The provider goes into `MediaServerRepository`'s `@Inject` constructor; with no sign-in it asks
   nothing (`EmbyProviderTest`).
 
+`core/media/jellyfin/` shows a kind that shares code with another: the parser extends
+`MediaBrowserParser`, the provider `UserServerProvider`, and only what differs is written again.
+Share code only where a real server of each kind was seen to answer alike.
+
 Translate inside the session (`docs/MediaServers.md` section 2): dates to Unix seconds, ticks to
 milliseconds, Plex's "playing"/"stopped" timeline states to the server's own start, progress and
 stop calls.
@@ -105,7 +109,8 @@ type.
 - `ServerMixTest` runs every mix of a playlist and the server kinds, and picks up the new kind on
   its own; it must pass unchanged.
 - Add `<Type>BudgetsTest` like `EmbyBudgetsTest`: the type alone, and beside Plex, through its real
-  client on a fake transport. Add its parser to `MediaServerBenchmarkTest` and record only the new
+  client on a fake transport (`FakeUserServer` answers for a kind; `ThreeServerBudgetsTest` holds the
+  mixes). Add its parser to `MediaServerBenchmarkTest` and record only the new
   cases (recording keeps the better of old and new).
 - Run the media server tests and the coverage gate (`docs/MediaServers.md` section 9).
 - Follow the performance skill.

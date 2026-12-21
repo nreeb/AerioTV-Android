@@ -30,9 +30,10 @@ Paths below are under `app/src/main/java/com/aeriotv/android/` unless they start
 
 | Package | What it holds |
 |---|---|
-| `core/media/server/` | The server-neutral contract: `MediaServerSession`, `ServerModels.kt` (`ServerItem`, `ServerLibrary`, `ServerPage`, `ServerRoute`, `ServerFix`), `QualitySteps`, `ServerKind`, and the records of a server signed in to with a user of its own (`UserServer`, `UserSignIn`, `UserServerSetup`): every kind but Plex |
+| `core/media/server/` | The server-neutral contract: `MediaServerSession`, `ServerModels.kt` (`ServerItem`, `ServerLibrary`, `ServerPage`, `ServerRoute`, `ServerFix`), `QualitySteps`, `ServerKind`, and the records of a server signed in to with a user of its own (`UserServer`, `UserSignIn`, `UserServerSetup`): every kind but Plex. Also what Emby and Jellyfin share, coming from the same code: `ServerTransport` (HTTP), `MediaBrowserParser` (their answers), `UserServerProvider` (stored sign-in to session), `ServerPlays` (play sessions), `ServerPlayback` (error to fix, home or away), `ServerSearch` (home network), `ServerAddress` (typed addresses) |
 | `core/media/plex/` | Plex only: `PlexTransport` (HTTP), `PlexClient` (calls), `PlexParser`, `PlexMediaSession` (the contract for Plex), `PlexAccess` (addresses, routes), `PlexPlayback` (error to fix), `PlexServerCodec` (stored server), watchlist parsing |
 | `core/media/emby/` | Emby only: `EmbyTransport` (HTTP), `EmbyClient` (calls, under `<address>/emby`), `EmbyParser`, `EmbyMediaSession` (the contract for Emby, play sessions), `EmbyPlayback` (error to fix, home or away), `EmbyProvider` (stored sign-in to session) |
+| `core/media/jellyfin/` | Jellyfin only: `JellyfinClient` (calls), `JellyfinParser`, `JellyfinMediaSession`, `JellyfinProvider`, `JellyfinAccess` (sign-in, Quick Connect), `JellyfinFinder`. No screens yet |
 | `core/media/seerr/` | The request server: client, parser, store, address rules, `SeerrFinder` (finds it on the home network) |
 | `core/media/` | Shared machinery: `MediaServerRepository` (sign-in to session), `MediaServerStore` (encrypted setup per profile), `MediaServerLibrary` (puts server titles into the catalog), `MediaServerWatch` (reports progress), `ServerKeys` (ids), `MediaScope` (profiles), `MediaServerImageInterceptor` (posters) |
 | `core/media/state/` | Small pure rules: badges, Continue Watching, marks, pending reports |
@@ -268,10 +269,29 @@ without this feature). An app without the feature must ignore everything here an
   The intro is the chapter markers of type IntroStart and IntroEnd.
 - Unconfirmed against a real server: listed in `app/src/test/resources/media-server/emby/README.md`.
 
+## 7b. Jellyfin specifics
+
+Client, session and sign-in only so far; no screen offers it. Checked on real 10.11 and 12 servers
+(`app/src/test/resources/media-server/jellyfin/README.md` lists what they settled).
+
+- API root is the address itself. Every call sends `Authorization: MediaBrowser Token="...",
+  Client="AerioTV", ...`, without the token before sign-in. Jellyfin 12 refuses the `X-Emby-*` headers
+  Emby takes, so never share header code between the two.
+- Jellyfin keeps one sign-in per user and device id: signing in again ends the last one. The app
+  copies sign-ins to other profiles and, through sync, to other devices, so `JellyfinClient` makes
+  every sign-in (password or code) with a new device id. All other calls send this install's id.
+- Sign-in, all in `JellyfinAccess`: a server found by `UdpJellyfinFinder` or typed, then a Quick
+  Connect code (`newCode`, `codeState` every few seconds, `signIn`) or a name and password. A code's
+  secret signs in once approved: it is never shown, stored or logged. Users are hidden unless the
+  owner shows them, so an empty user list means "ask for the name", not an error.
+- Favorites, progress, Continue Watching and recently added work as Emby's do (section 7a), under
+  Jellyfin's own addresses. A transcode must name its media source. The intro is the first Intro
+  media segment.
+
 ## 8. Security
 
 - Tokens and server addresses are encrypted at rest with `CredentialCipher`.
-- Tokens travel in headers (`playbackHeaders()`, `X-Plex-Token`, `X-Emby-Token`), never in an address, a log or a
+- Tokens travel in headers (`playbackHeaders()`, `X-Plex-Token`, `X-Emby-Token`, Jellyfin's `Authorization`), never in an address, a log or a
   stored key. If a player or Cast receiver cannot send headers, say so in the PR and keep the token
   out of logs.
 - `core/debug/LogSanitizer.kt` masks known token headers and query names. A new token shape
@@ -297,23 +317,25 @@ Coverage floors per area are in `scripts/media-server-coverage.py`: 95% for clie
 rules (including `core/media/server`), 95% for `core/media/share`, 90% for `core/media` itself, 85%
 for `feature/mediaserver`. Run it locally before a PR (commands below); a CI workflow may run it
 too. Floors are raised, never lowered to make a change pass. A new package is not
-counted until it is added to `AREAS` in that script (`core/media/emby` is, at 95% like the Plex clients).
+counted until it is added to `AREAS` in that script (`core/media/emby` and `core/media/jellyfin` are, at 95% like the Plex clients).
 `core/sync/SyncableMarks.kt` is outside these areas; `SyncableMarksGuardTest` holds it instead.
 
 Performance is held to exact budgets (`MediaServerBudgetsTest`, and `EmbyBudgetsTest` for Emby
-alone and beside Plex through the real Emby client: requests per refresh, nothing
+alone and beside Plex through the real Emby client, `ThreeServerBudgetsTest` for Jellyfin alone and
+all three: requests per refresh, nothing
 before sign-in, nothing rewritten when nothing changed), timing baselines
 (`MediaServerBenchmarkTest`, which also times a 20k-title Emby refresh alone and beside Plex: two
-servers may take no more than twice one) and the query-plan snapshots. See `docs/Performance.md`.
+servers may take no more than twice one, all three no more than three times) and the query-plan snapshots. See `docs/Performance.md`.
 
 - **Shared scenarios**: `core/media/scenarios/ServerScenarios` holds what every server type must do
   alike (token only in a header, null for no answer and an empty list for none, paging when the
   total moves, progress units, `fixFor`), run once per type from that type's fixtures.
-- **Real servers**: the live contract tests in `core/media/live/` run the app's own Emby and
-  request server clients against a real Emby and a Jellyseerr set up for it, built from
+- **Real servers**: the live contract tests in `core/media/live/` run the app's own Emby, Jellyfin
+  and request server clients against a real Emby, Jellyfin 10.11 and the newest Jellyfin, and a
+  Jellyseerr set up for Emby, built from
   `scripts/media-server-contract/` (a generated library, first-run setup, and `compare.py`, which
   checks every fixture's shape against the real answer). They are skipped without an address; a
-  CI job may run them. The Emby fixture README records what they confirmed and on which version.
+  CI job may run them. Each fixture README records what they confirmed and on which version.
 - **A fake server for devices**: `scripts/fake-emby/fake_emby.py` answers in the fixtures' shape
   for emulators and screenshots, with `--large 20000` for big-library checks and `--delay-ms` for
   a slow server. It refuses a token in an address and logs it as `LEAK`.

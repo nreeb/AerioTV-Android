@@ -16,6 +16,9 @@ import com.aeriotv.android.core.media.server.ServerResponse
 import com.aeriotv.android.core.media.server.ServerTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -154,7 +157,9 @@ class JellyfinClientCallsTest {
     }
 
     @Test fun `episodes come in season and episode order`() = runBlocking {
-        val t = answering(jellyfin("episodes.json"))
+        // The server's order is not relied on: the same episodes, last first.
+        val answer = Json.parseToJsonElement(jellyfin("episodes.json")).jsonObject
+        val t = answering(JsonObject(answer + ("Items" to JsonArray(answer.getValue("Items").jsonArray.reversed()))).toString())
         val eps = client(t).episodes(BASE, "tok", USER, SHOW)!!
         assertEquals(listOf("211", "212", "213", "221").map(::id), eps.map { it.ratingKey })
         assertTrue(t.sent.single().url.startsWith("$BASE/Shows/$SHOW/Episodes?userId=$USER"))

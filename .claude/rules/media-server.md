@@ -20,14 +20,15 @@ paths:
   - "app/src/test/resources/media-server/**"
   - "scripts/media-server-coverage.py"
 ---
-# Media servers (Plex, Emby, Seerr)
+# Media servers (Plex, Emby, Jellyfin, Seerr)
 
 `docs/MediaServers.md` explains how this works. Read the section you need before changing it.
 To add a server type, use the add-media-server skill. To write tests, fixtures or fakes, use the
 media-server-mocks skill.
 
 - Library, watch, playback and screens talk to a server only through `MediaServerSession`. Server
-  specifics stay in that server's package (`core/media/plex/`, `core/media/emby/`).
+  specifics stay in that server's package (`core/media/plex/`, `core/media/emby/`,
+  `core/media/jellyfin/`); what Emby and Jellyfin share is in `core/media/server/`.
 - A title can be on several servers and in the playlist at once. Never assume one server or one
   copy. Anything that names a server title keeps the server it came from. Do not add to the
   single-server assumptions listed in `docs/MediaServers.md` section 3.
@@ -63,4 +64,4 @@ media-server-mocks skill.
 - Performance is held by `MediaServerBudgetsTest` (exact request and query counts),
   `MediaServerBenchmarkTest` (timing baselines) and the query-plan snapshots; see
   `docs/Performance.md`. A second server must cost no more than the work it adds: never per row,
-  never a request per poster, and two servers no more than twice one.
+  never a request per poster, two servers no more than twice one and three no more than three times.

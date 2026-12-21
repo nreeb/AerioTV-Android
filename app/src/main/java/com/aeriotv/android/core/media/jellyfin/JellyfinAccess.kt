@@ -1,7 +1,6 @@
 package com.aeriotv.android.core.media.jellyfin
 
 import com.aeriotv.android.BuildConfig
-import com.aeriotv.android.core.media.MediaScope
 import com.aeriotv.android.core.media.MediaServerRepository
 import com.aeriotv.android.core.media.MediaServerStore
 import com.aeriotv.android.core.media.server.ServerAddress
@@ -12,7 +11,6 @@ import com.aeriotv.android.core.media.server.ServerUser
 import com.aeriotv.android.core.media.server.UserServer
 import com.aeriotv.android.core.media.server.UserSignIn
 import kotlinx.coroutines.flow.first
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -82,14 +80,6 @@ class JellyfinAccess @Inject constructor(
 
     companion object {
         internal suspend fun client(store: MediaServerStore, transport: ServerTransport) =
-            JellyfinClient(transport, deviceId(store.clientId(), MediaScope.suffixNow()), BuildConfig.VERSION_NAME)
-
-        /**
-         * This install's id, and one of its own for each profile with its own sign-in: Jellyfin ends
-         * a user's last sign-in from a device when that user signs in from it again, so two profiles
-         * sharing an id would sign each other out.
-         */
-        internal fun deviceId(install: String, profile: String): String =
-            if (profile.isEmpty()) install else UUID.nameUUIDFromBytes("$install$profile".toByteArray()).toString()
+            JellyfinClient(transport, store.clientId(), BuildConfig.VERSION_NAME)
     }
 }
