@@ -43,6 +43,8 @@ object ServerSetupCopy {
     const val SIGN_IN = "Sign In to Plex"
     const val SIGN_IN_EMBY = "Sign In to Emby"
     const val SIGN_IN_JELLYFIN = "Sign In to Jellyfin"
+    /** On the finished screen, for each server not signed in to yet. */
+    fun signInAlso(kind: String) = "Also Sign In to $kind"
     const val SKIP = "Skip for Now"
     const val CANCEL = "Cancel"
     const val CODE_HINT = "On any device, go to plex.tv/link and enter this code."

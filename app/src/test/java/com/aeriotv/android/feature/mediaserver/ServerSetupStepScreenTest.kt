@@ -2,9 +2,11 @@ package com.aeriotv.android.feature.mediaserver
 
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -247,6 +249,65 @@ class ServerSetupStepScreenTest {
         text(ServerSetupCopy.connected("Jellyfin")).assertExists()
         text(ServerSetupCopy.DONE).performClick()
         assertEquals(1, done)
+    }
+
+    @Test
+    fun `once signed in to one server the others are offered, until all are`() {
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        setup.value = PlexSetup("acct", "Nick", false, server, null)
+        show()
+        compose.onAllNodesWithText(ServerSetupCopy.signInAlso("Plex")).assertCountEquals(0)
+        text("Also Sign In to Emby").performClick()
+        verify { embyVm.start() }
+        text("Also Sign In to Jellyfin").performClick()
+        verify { jellyfinVm.start() }
+
+        // Its steps show, and leaving them comes back here with nothing lost.
+        jellyfinUi.value = JellyfinViewModel.Ui(step = JellyfinViewModel.Step.Address)
+        compose.waitForIdle()
+        compose.onAllNodesWithText(ServerSetupCopy.DONE_TITLE).assertCountEquals(0)
+        jellyfinUi.value = JellyfinViewModel.Ui()
+        compose.waitForIdle()
+        text("Plex: Home").assertExists()
+
+        jellyfinSetup.value = UserServerSetup(UserServer("j", "Home Jellyfin", "http://h:8096"), "u", "alex", "t", null)
+        embySetup.value = UserServerSetup(UserServer("e", "Home Emby", "http://h:8097"), "u", "alex", "t", null)
+        compose.waitForIdle()
+        text("Emby: Home Emby").assertExists()
+        text("Jellyfin: Home Jellyfin").assertExists()
+        compose.onAllNodesWithText("Also Sign In", substring = true).assertCountEquals(0)
+        verify(atLeast = 2) { stepVm.findRequests("p") }
+        assertEquals(0, done)
+        text(ServerSetupCopy.DONE).performClick()
+        assertEquals(1, done)
+    }
+
+    @Test
+    fun `Plex can be added after another server, and choosing its server comes back too`() {
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        jellyfinSetup.value = UserServerSetup(UserServer("j", "Home Jellyfin", "http://h:8096"), "u", "alex", "t", null)
+        show()
+        text("Also Sign In to Plex").performClick()
+        verify { plexVm.signIn() }
+        ui.value = MediaServerUiState(code = "WXYZ")
+        compose.waitForIdle()
+        text("WXYZ").assertExists()
+        ui.value = MediaServerUiState()
+        setup.value = PlexSetup("acct", "Nick", false, server, null)
+        compose.waitForIdle()
+        text("Plex: Home").assertExists()
+        text("Jellyfin: Home Jellyfin").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "+television")
+    fun `on a TV the remote starts on Done, not on another sign in`() {
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        setup.value = PlexSetup("acct", "Nick", false, server, null)
+        find.value = RequestFind.NotFound
+        show()
+        compose.waitForIdle()
+        compose.onNodeWithText(ServerSetupCopy.DONE).assertIsFocused()
     }
 
     @Test
