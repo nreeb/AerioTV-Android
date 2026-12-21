@@ -111,8 +111,7 @@ class DebugLogger @Inject constructor(
             )
             log(
                 TAG, Level.INFO,
-                "App: ${com.aeriotv.android.BuildConfig.VERSION_NAME} " +
-                    "(${com.aeriotv.android.BuildConfig.VERSION_CODE}) " +
+                "App: ${com.aeriotv.android.core.update.AppVersion.label} " +
                     com.aeriotv.android.BuildConfig.FLAVOR,
             )
             log(TAG, Level.INFO, "Connection: ${describeConnection()}")

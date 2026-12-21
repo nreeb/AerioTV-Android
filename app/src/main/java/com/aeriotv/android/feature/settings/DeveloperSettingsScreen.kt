@@ -451,7 +451,7 @@ private fun BuildInfoSection() {
     DevSectionGroup(header = "Build") {
         InfoRow(icon = Icons.Outlined.Build, label = "Application ID", value = BuildConfig.APPLICATION_ID)
         DevRowDivider()
-        InfoRow(icon = null, label = "Version", value = BuildConfig.VERSION_NAME)
+        InfoRow(icon = null, label = "Version", value = com.aeriotv.android.core.update.AppVersion.label)
         DevRowDivider()
         InfoRow(icon = null, label = "Version Code", value = BuildConfig.VERSION_CODE.toString())
         DevRowDivider()
