@@ -19,6 +19,10 @@ on:
         description: Branch, tag or commit to test (blank for this branch)
         required: false
         default: ''
+      base:
+        description: Branch or commit to time against (blank for the last commit before this one)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -63,18 +67,32 @@ jobs:
     name: Timing baselines
     if: github.repository_owner == 'nreeb'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Benchmarks against the stored baselines
-        run: ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests '*BenchmarkTest' ${{ inputs.record && '-PbenchRecord' || '-Pbench' }}
+      # Hosted machines differ by more than the tolerance, so time is compared with the base branch
+      # on this same machine; memory and long-term drift with the stored baselines.
+      - name: Benchmarks against the base branch
+        if: ${{ !inputs.record }}
+        env:
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$BASE"
+          for ref in "$BASE" "origin/$BASE" HEAD~1; do
+            if git rev-parse --verify --quiet "$ref^{commit}" > /dev/null; then base="$ref"; break; fi
+          done
+          bash perf/bench-compare.sh "$base"
+      - name: Record baselines
+        if: ${{ inputs.record }}
+        run: ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests '*BenchmarkTest' -PbenchRecord
       - name: Report
         if: success() || failure()
         run: cat build/reports/bench/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
