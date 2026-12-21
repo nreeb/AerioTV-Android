@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import com.aeriotv.android.core.data.db.AerioDatabase
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
+import com.aeriotv.android.core.data.db.dao.ServerRowContent
 import com.aeriotv.android.core.data.db.dao.ServerSearchRow
 import com.aeriotv.android.core.data.db.dao.VodMatchRow
 import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
@@ -80,6 +81,8 @@ class MediaServerLibrary internal constructor(
     private var known: Map<String, ServerSetup> = emptyMap()
     /** Each server's library fingerprint at its last read. */
     private val identities = HashMap<String, Long>()
+    /** Each server's rows as last stored, watch state included, so the same answer again writes nothing. */
+    private val storedPrints = HashMap<String, Int>()
     private var aliasesLoaded = false
     /** What the last matching was done for; the same again needs no matching. */
     private var matchedIdentity: Long? = null
@@ -161,7 +164,7 @@ class MediaServerLibrary internal constructor(
     private suspend fun forget(tags: Set<String>, playlistKey: String) = lock.withLock {
         withContext(Dispatchers.IO) {
             db.withTransaction { tags.forEach { dao.clearItems(it) } }
-            tags.forEach { identities.remove(it) }
+            tags.forEach { identities.remove(it); storedPrints.remove(it) }
             matchedIdentity = null
             runCatching { write(playlistKey) }
         }
@@ -207,19 +210,30 @@ class MediaServerLibrary internal constructor(
             // One server set up: its rows are all there is, so the whole-table clear it always was
             // (SQLite's fast path) also drops any left by a server no longer set up.
             val alone = setUp.size == 1
+            // The stored titles, read once and only on the first refresh after a launch, when what
+            // is stored is not known yet. The matching below then uses them instead of its own read.
+            var stored: LinkedHashMap<String, List<MediaServerItemEntity>>? = null
             for (session in sessions) {
                 // A server that did not answer keeps what it had.
                 val items = fetch(session) ?: continue
-                db.withTransaction {
-                    if (alone) dao.clearItems() else dao.clearItems(session.tag)
-                    items.chunked(CHUNK).forEach { dao.insertItems(it) }
+                val print = items.hashCode()
+                if (session.tag !in storedPrints) {
+                    val rows = stored ?: LinkedHashMap(
+                        listOf(VodCatalogStore.KIND_MOVIE, VodCatalogStore.KIND_SERIES).flatMap { dao.items(it) }.groupBy { it.server },
+                    ).also { stored = it }
+                    store(session.tag, items, rows, alone)
+                } else if (storedPrints[session.tag] != print) {
+                    replaceItems(session.tag, items, alone)
                 }
+                stored?.set(session.tag, items)
+                storedPrints[session.tag] = print
                 identities[session.tag] = LibraryIdentity.of(items)
                 read = true
             }
             if (!read) return@runCatching
             // Several servers: rows of one signed out while the app was closed go too.
             if (!alone) dao.clearItemsExcept(setUp.toList())
+            storedPrints.keys.retainAll(setUp)
             // Only watching progress moved: the links and rows already match what the servers have.
             val identity = if (setUp.all { it in identities }) {
                 setUp.sorted().fold(17L) { h, tag -> 31 * h + identities.getValue(tag) }
@@ -227,7 +241,7 @@ class MediaServerLibrary internal constructor(
                 null
             }
             if (identity == matchedIdentity && playlistKey == matchedPlaylist) return@runCatching
-            write(playlistKey)
+            write(playlistKey, stored?.filterKeys { it in setUp }?.values?.flatten())
             matchedIdentity = identity
             matchedPlaylist = playlistKey
         }.onFailure {
@@ -236,6 +250,25 @@ class MediaServerLibrary internal constructor(
             Log.w(TAG, "library sync failed: ${it.javaClass.simpleName}")
         }
         Unit
+    }
+
+    private suspend fun replaceItems(tag: String, items: List<MediaServerItemEntity>, alone: Boolean) = db.withTransaction {
+        if (alone) dao.clearItems() else dao.clearItems(tag)
+        items.chunked(CHUNK).forEach { dao.insertItems(it) }
+    }
+
+    /**
+     * Brings the stored rows of one server to [items], writing only what differs: between two
+     * launches that is usually a title or two, and rewriting them all would slow the first screens.
+     */
+    private suspend fun store(tag: String, items: List<MediaServerItemEntity>, stored: Map<String, List<MediaServerItemEntity>>, alone: Boolean) {
+        val had = stored[tag].orEmpty().associateBy { it.ratingKey }
+        val have = items.mapTo(HashSet()) { it.ratingKey }
+        val gone = had.keys.any { it !in have } || (alone && stored.keys.any { it != tag })
+        if (gone) return replaceItems(tag, items, alone)
+        val changed = items.filter { had[it.ratingKey] != it }
+        if (changed.isEmpty()) return
+        db.withTransaction { changed.chunked(CHUNK).forEach { dao.insertItems(it) } }
     }
 
     private suspend fun hasServerRows(playlistKey: String?): Boolean = withContext(Dispatchers.IO) {
@@ -254,6 +287,7 @@ class MediaServerLibrary internal constructor(
         }
         lastAttemptMs = 0L
         matchedIdentity = null
+        storedPrints.clear()
         publish()
     }
 
@@ -437,10 +471,11 @@ class MediaServerLibrary internal constructor(
         server = tag,
     )
 
-    private suspend fun write(playlistKey: String) {
+    /** Matches every server's titles with the playlist's. [known]: the stored titles, when just read. */
+    private suspend fun write(playlistKey: String, known: List<MediaServerItemEntity>? = null) {
         var changed = false
         for (kind in listOf(VodCatalogStore.KIND_MOVIE, VodCatalogStore.KIND_SERIES)) {
-            val items = dao.items(kind)
+            val items = known?.filter { it.kind == kind } ?: dao.items(kind)
             val server = items.map { MatchTitle(it.ratingKey, it.tmdbId, cleanArtTitle(it.title), it.year) }
             val candidates = LinkedHashMap<String, VodMatchRow>()
             server.mapNotNull { it.tmdbId }.distinct().chunked(VodCatalogStore.MAX_BIND)
@@ -472,10 +507,11 @@ class MediaServerLibrary internal constructor(
                     changed = true
                 }
                 val keep = rows.mapTo(HashSet()) { it.itemKey }
-                val old = dao.serverRowKeys(playlistKey, kind)
-                old.filterNot { it in keep }.chunked(VodCatalogStore.MAX_BIND)
+                val old = dao.serverRowContents(playlistKey, kind).associateBy { it.itemKey }
+                old.keys.filterNot { it in keep }.chunked(VodCatalogStore.MAX_BIND)
                     .forEach { dao.deleteRows(playlistKey, kind, it); changed = true }
                 for (r in rows) {
+                    if (old[r.itemKey] == r.content()) continue
                     // Updated in place so a row keeps its id and the grid keeps its place.
                     val updated = dao.updateServerRow(
                         playlistKey, kind, r.itemKey, r.title, r.sortKey, r.bucket, r.year, r.posterUrl,
@@ -521,6 +557,9 @@ class MediaServerLibrary internal constructor(
             payload = "", generation = MediaServerDao.SERVER_GENERATION,
         )
     }
+
+    private fun VodTitleEntity.content() =
+        ServerRowContent(itemKey, title, sortKey, bucket, year, posterUrl, tmdbId, cleanTitle, normTitle, artKey)
 
     private fun publish() {
         catalog.clearRowCache()

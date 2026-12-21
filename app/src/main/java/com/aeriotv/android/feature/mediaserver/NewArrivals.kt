@@ -17,6 +17,9 @@ import com.aeriotv.android.core.media.server.ServerRef
 import com.aeriotv.android.feature.movies.MediaItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -39,16 +42,19 @@ class NewArrivalsViewModel @Inject constructor(
                 return@launch
             }
             val type = if (movies) ServerLibraryType.MOVIE else ServerLibraryType.SHOW
-            var answered = false
-            val added = sessions.flatMap { session ->
-                val wanted = session.libraryKeys
-                val libraries = session.libraries() ?: return@flatMap emptyList()
-                answered = true
-                libraries.filter { it.type == type && (wanted == null || it.key in wanted) }
-                    .flatMap { session.recentlyAdded(it.key, movies).orEmpty() }
-            }
+            // Every server at once: with several, the row takes as long as the slowest, not their sum.
+            val answers = coroutineScope {
+                sessions.map { session ->
+                    async {
+                        val wanted = session.libraryKeys
+                        session.libraries()?.filter { it.type == type && (wanted == null || it.key in wanted) }
+                            ?.flatMap { session.recentlyAdded(it.key, movies).orEmpty() }
+                    }
+                }.awaitAll()
+            }.filterNotNull()
             // No server answered: the row stays as it was.
-            if (!answered) return@launch
+            if (answers.isEmpty()) return@launch
+            val added = answers.flatten()
             val kind = if (movies) VodCatalogStore.KIND_MOVIE else VodCatalogStore.KIND_SERIES
             val cards = RecentArrivals.of(added, System.currentTimeMillis() / 1000, MAX).mapNotNull { arrival ->
                 // The playlist's copy where the server's title is matched to one.

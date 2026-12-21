@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
 import com.aeriotv.android.core.data.db.dao.MediaServerDao.Companion.SERVER_GENERATION
+import com.aeriotv.android.core.data.db.dao.ServerRowContent
 import com.aeriotv.android.core.data.db.dao.ServerSearchRow
 import com.aeriotv.android.core.data.db.dao.VodMatchRow
 import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
@@ -160,6 +161,11 @@ class MediaServerDaoTest {
         assertEquals("42", updated.tmdbId)
         assertEquals(1999, updated.year)
         assertEquals(SERVER_GENERATION, updated.generation)
+
+        assertEquals(
+            ServerRowContent("srv:1", "New", "new", "N", 1999, "/n", "42", "new", "new", "art"),
+            dao.serverRowContents("p1", "m").single { it.itemKey == "srv:1" },
+        )
 
         dao.deleteRows("p1", "m", listOf("srv:2"))
         assertEquals(listOf("srv:1"), dao.serverRowKeys("p1", "m"))

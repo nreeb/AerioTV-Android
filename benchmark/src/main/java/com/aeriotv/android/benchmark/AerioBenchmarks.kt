@@ -9,6 +9,7 @@ import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assume
 import org.junit.Rule
 import org.junit.Test
@@ -65,7 +66,10 @@ class AerioBenchmarks {
         startActivityAndWait(Aerio.launchIntent())
         Aerio.awaitLiveTv()
         Aerio.device.waitForIdle()
-        Thread.sleep(3_000)
+        // The media servers' libraries are read again 8 seconds after start, so by default that work
+        // runs beside what is timed, as it does for a person who starts browsing straight away.
+        // `-e aerio.settle 20` waits it out, to time a screen on its own.
+        Thread.sleep((InstrumentationRegistry.getArguments().getString("aerio.settle")?.toLongOrNull() ?: 3L) * 1_000)
     }
 
     private fun MacrobenchmarkScope.inLibrary() {

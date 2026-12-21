@@ -110,13 +110,13 @@ class MediaServerBudgetsTest {
         lib.refresh(key)
         val s = session!!
         assertEquals("server calls by name", mapOf("libraries" to 1, "libraryPage" to pages(movies) + pages(shows)), s.calls)
-        // Matching: one items() read per kind, and the playlist read in bind-sized chunks, by id and by name.
+        // Storing and matching share one items() read per kind, and the playlist read in bind-sized chunks, by id and by name.
         assertEquals(2, dao.queries["items"])
         assertEquals(binds(movies) + binds(shows), dao.queries["playlistByTmdb"])
         assertEquals(binds(movies) + binds(shows), dao.queries["playlistByTitle"])
-        assertEquals(2, dao.queries["serverRowKeys"])
+        assertEquals(2, dao.queries["serverRowContents"])
         assertEquals(2, dao.queries["links"])
-        val unexpected = dao.queries.keys - setOf("items", "playlistByTmdb", "playlistByTitle", "serverRowKeys", "links")
+        val unexpected = dao.queries.keys - setOf("items", "playlistByTmdb", "playlistByTitle", "serverRowContents", "links")
         assertTrue("reads outside the refresh budget: $unexpected", unexpected.isEmpty())
     }
 
@@ -131,6 +131,39 @@ class MediaServerBudgetsTest {
         assertEquals(mapOf("libraries" to 1, "libraryPage" to pages(2_000) + pages(400)), session!!.calls)
         assertTrue("an unchanged library must not re-match: ${dao.queries}", dao.queries.isEmpty())
         assertTrue("an unchanged library must not rewrite links or rows: ${dao.log}", dao.log.none { "Links" in it || "Row" in it || "Rows" in it })
+    }
+
+    /** Every launch reads the libraries again, seconds after the first screen: with nothing new, that writes nothing. */
+    @Test fun `the first refresh after a launch writes nothing when the library is the same`() = runTest {
+        stock(movies = 2_000, shows = 400)
+        library().refresh(key)
+        dao.log.clear()
+        dao.queries.clear()
+        dao.rowUpdates = 0
+        library().refresh(key) // the app started again: nothing remembered, everything stored
+        assertEquals("writes", emptyList<String>(), dao.log)
+        assertEquals("server-only rows rewritten in place", 0, dao.rowUpdates)
+        assertEquals(2, dao.queries["items"])
+    }
+
+    @Test fun `after a launch only what changed is written`() = runTest {
+        stock(movies = 2_000, shows = 400)
+        library().refresh(key)
+        dao.log.clear()
+        dao.rowUpdates = 0
+        val s = session!!
+        s.pages["1"] = s.pages["1"]!!.map {
+            when (it.ratingKey) {
+                "m3" -> it.copy(viewOffsetMs = 90_000) // watched elsewhere
+                "m1999" -> it.copy(title = "Movie 1999 Restored") // only on the server, renamed
+                else -> it
+            }
+        }
+        library().refresh(key)
+        assertEquals(listOf("insertItems(2)"), dao.log)
+        assertEquals(1, dao.rowUpdates)
+        assertEquals(90_000, dao.items["m3"]!!.viewOffsetMs)
+        assertEquals("Movie 1999 Restored", dao.serverRows(key, M).single { it.itemKey == "plex:m1999" }.title)
     }
 
     @Test fun `opening the library tab after a refresh asks the server nothing`() = runTest {

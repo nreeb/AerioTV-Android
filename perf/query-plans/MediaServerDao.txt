@@ -37,6 +37,9 @@
 ## MediaServerDao.serverRowKeys
   SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_generation (playlistKey=? AND kind=? AND generation=?)
 
+## MediaServerDao.serverRowContents
+  SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_generation (playlistKey=? AND kind=? AND generation=?)
+
 ## MediaServerDao.updateServerRow
   SEARCH vod_title USING INDEX index_vod_title_playlistKey_kind_itemKey (playlistKey=? AND kind=? AND itemKey=?)
 
