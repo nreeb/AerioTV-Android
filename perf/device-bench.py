@@ -13,11 +13,14 @@ is only ever compared with itself).
 
 A number is a regression when it is more than TOLERANCE worse than its baseline AND worse by more
 than its noise floor (an emulator's frame times wander by a millisecond or two; a start-up by tens).
+Record from several runs of the same build, one file each: the baseline then also holds how far
+identical runs differ, and compare allows for that, so it flags changes and not the machine.
 A benchmark in the baseline that did not run fails too: a benchmark cannot quietly disappear.
 """
 import argparse
 import glob
 import json
+import math
 import os
 import sys
 
@@ -71,11 +74,21 @@ def load(device):
         return json.load(f)["benchmarks"]
 
 
-def verdict(metric, now, base):
+def spreads(device):
+    """{benchmark: {number: how much slower, as a share, the slowest identical run was}}; may be empty."""
+    p = baseline_path(device)
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf-8") as f:
+        return json.load(f).get("spread", {})
+
+
+def verdict(metric, now, base, spread=0.0):
     if base is None:
         return "no baseline"
     worse = now - base
-    if worse > base * TOLERANCE and worse > FLOOR_MS[kind(metric)]:
+    # Identical runs that differ by more than TOLERANCE cannot show a change smaller than that.
+    if worse > base * max(TOLERANCE, spread) and worse > FLOOR_MS[kind(metric)]:
         return f"SLOWER +{worse / base * 100:.0f}%"
     return "ok"
 
@@ -99,6 +112,7 @@ def compare(device, paths):
     if base is None:
         sys.exit(f"No baseline for {device}: record one with 'record {device} <results>' (docs/Performance.md)")
     now = numbers(paths)
+    spread = spreads(device)
     rows, failures = [], []
     for b in sorted(set(base) | set(now)):
         if b not in now:
@@ -106,7 +120,7 @@ def compare(device, paths):
             continue
         for m in sorted(now[b]):
             old = base.get(b, {}).get(m)
-            v = verdict(m, now[b][m], old)
+            v = verdict(m, now[b][m], old, spread.get(b, {}).get(m, 0.0))
             rows.append((b, m, old, now[b][m], v))
             if v.startswith("SLOWER") or v == "no baseline":
                 failures.append(f"{b} {m}: {v} ({old} -> {now[b][m]})")
@@ -118,7 +132,19 @@ def compare(device, paths):
 
 def record(device, paths, allow_slower):
     old = load(device) or {}
-    now = numbers(paths)
+    # Each file is one run of the same build. The baseline is their best; how far the slowest was
+    # from it is the spread compare() allows for. One run alone tells nothing about the spread.
+    runs = [numbers([p]) for pattern in paths for p in (sorted(glob.glob(pattern, recursive=True)) or [pattern])]
+    now, spread = {}, {}
+    for run in runs:
+        for b, row in run.items():
+            for m, v in row.items():
+                now.setdefault(b, {})[m] = min(v, now.get(b, {}).get(m, v))
+    for b, row in now.items():
+        for m, best in row.items():
+            slowest = max(run[b][m] for run in runs if m in run.get(b, {}))
+            if best > 0 and slowest > best:
+                spread.setdefault(b, {})[m] = math.ceil((slowest / best - 1) * 100) / 100
     raised = []
     kept = {}
     for b, row in now.items():
@@ -132,7 +158,7 @@ def record(device, paths, allow_slower):
     os.makedirs(BASELINES, exist_ok=True)
     with open(baseline_path(device), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"note": "Written by perf/device-bench.py record. Milliseconds; medians, frame percentiles.",
-                   "benchmarks": kept}, f, indent=2, sort_keys=True)
+                   "runs": len(runs), "spread": spread, "benchmarks": kept}, f, indent=2, sort_keys=True)
         f.write("\n")
     print(f"Recorded {baseline_path(device)}" + (f"; raised on purpose: {', '.join(raised)}" if raised else ""))
 

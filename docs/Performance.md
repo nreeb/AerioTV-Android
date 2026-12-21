@@ -106,6 +106,15 @@ number more than 20% worse than its baseline, and worse by more than its noise f
 frames, 40 ms for spans, 60 ms for start-up), fails. Recording keeps the better of the old and new
 numbers unless `--allow-slower` is given. A benchmark that stops running fails.
 
+**Give `record` two or more runs of the same build**, one results file each. The CI emulators are
+shared machines: two identical TV runs differed by 40-80% in many numbers. The baseline
+therefore also holds each number's spread between identical runs, and `compare` allows for it. So
+CI catches a screen that got much slower or stopped working, not a small loss. To see a small
+one, compare two builds or two set-ups on one quiet machine, in turns (A, B, A, B), eight runs or
+more each, and look at the medians over all runs and the fastest run, not one run's number.
+`-e aerio.settle 20` waits that many seconds after the app starts before timing: a gap that goes
+away with it comes from work the app does just after a launch.
+
 Baselines are kept per device. The committed ones come from the fork's emulator runner (`tv_api34`,
 `phone_api34`). Its workflow lives on the fork's EnhancedMain only: it runs on pushes there and,
 by hand, on any branch, and can record new baselines for a maintainer to commit. On your own device,
