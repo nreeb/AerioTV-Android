@@ -59,6 +59,13 @@ class SeerrEmbyTest {
 
     @After fun tearDown() = MediaTesting.resetGlobals()
 
+    @Test fun `a request server of an unknown kind is never signed in to with Plex`() = runBlocking {
+        servers.signIn("plex-acct", "Nick", false)
+        store.connect(base, "connect.sid=old", null, "Future")
+        assertNull(repo.myRequests())
+        assertTrue(sent.none { it.url.endsWith("/auth/plex") })
+    }
+
     @Test fun `the Emby account signs in once and only the session is kept`() = runBlocking {
         assertEquals(SeerrConnect.Ok, repo.connectWithEmby(base, "", "hunter2-pass"))
         val signIn = sent.single { it.url.endsWith("/auth/jellyfin") }
