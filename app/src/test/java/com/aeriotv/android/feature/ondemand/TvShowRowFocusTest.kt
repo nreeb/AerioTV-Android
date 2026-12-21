@@ -68,6 +68,7 @@ class TvShowRowFocusTest {
                 if (seasons > 1) item {
                     SeasonPicker(
                         seasons = (1..seasons).toList(), selected = current, onSelect = { current = it },
+                        onLongPress = {},
                         edgeInset = TV_DETAIL_INSET, isTv = true, entry = season.entry,
                         modifier = Modifier.tvFocusRow(season, down = episode),
                     )
