@@ -76,6 +76,13 @@ interface MediaServerDao {
     )
     suspend fun serverRowKeys(playlistKey: String, kind: String): List<String>
 
+    /** The stored server-only rows, to write only the ones that changed. */
+    @Query(
+        "SELECT itemKey, title, sortKey, bucket, year, posterUrl, tmdbId, cleanTitle, normTitle, artKey FROM vod_title " +
+            "WHERE playlistKey = :playlistKey AND kind = :kind AND generation = $SERVER_GENERATION"
+    )
+    suspend fun serverRowContents(playlistKey: String, kind: String): List<ServerRowContent>
+
     @Query(
         "UPDATE vod_title SET title = :title, sortKey = :sortKey, bucket = :bucket, year = :year, " +
             "posterUrl = :posterUrl, tmdbId = :tmdbId, cleanTitle = :cleanTitle, normTitle = :normTitle, " +
@@ -162,5 +169,11 @@ interface MediaServerDao {
         const val SERVER_GENERATION = 9223372036854775807L
     }
 }
+
+/** Everything a refresh may change in a server-only row. */
+data class ServerRowContent(
+    val itemKey: String, val title: String, val sortKey: String, val bucket: String, val year: Int?, val posterUrl: String?,
+    val tmdbId: String?, val cleanTitle: String, val normTitle: String, val artKey: String,
+)
 
 data class ServerSearchRow(val itemKey: String, val title: String, val year: Int?, val posterUrl: String?)

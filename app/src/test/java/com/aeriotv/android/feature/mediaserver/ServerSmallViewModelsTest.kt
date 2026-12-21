@@ -1,5 +1,7 @@
 package com.aeriotv.android.feature.mediaserver
 
+import kotlinx.coroutines.delay
+import com.aeriotv.android.core.media.server.TaggedSession
 import com.aeriotv.android.core.media.testing.MediaTesting
 
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
@@ -244,6 +246,24 @@ class NewArrivalsViewModelTest {
         assertNull(cards[0].year)
         assertEquals(ServerKeys.poster("plex", "/s/5"), cards[0].posterUrl)
         assertEquals("New Season", cards[0].note)
+    }
+
+    /** Two servers answering in 100 and 300 ms take 300 together, not 400. */
+    @Test
+    fun `every server is asked for its new titles at once`() = runTest(main.dispatcher) {
+        fun slow(id: String, ms: Long) = TaggedSession(mockk<MediaServerSession>(relaxed = true) {
+            every { serverId } returns id
+            every { libraryKeys } returns null
+            coEvery { libraries() } returns listOf(ServerLibrary("1", "Movies", ServerLibraryType.MOVIE))
+            coEvery { recentlyAdded("1", true) } coAnswers { delay(ms); listOf(serverItem("9", title = "New on $id").copy(addedAt = now - ms)) }
+        })
+        coEvery { repository.sessions(any()) } returns listOf(slow("emby-a", 100), slow("emby-b", 300))
+        val vm = NewArrivalsViewModel(repository, dao)
+        val from = testScheduler.currentTime
+        vm.load(movies = true)
+        advanceUntilIdle()
+        assertEquals(300, testScheduler.currentTime - from)
+        assertEquals(2, vm.rows.value[true]!!.size)
     }
 
     @Test

@@ -131,7 +131,10 @@ Rules:
   looked for when more than one server is set up; a copy of another length is told only whether it
   was watched. Held reports stay while their server is set up and are dropped once it is not
   (nothing set up at all keeps them: sign-out clears them itself).
-- `ServerStartedShows` and new arrivals read every server; a playlist show on two servers is one
+- The library is read again 8 seconds after every launch and once it is stale. The first read
+  compares with the stored rows and writes only what differs (`MediaServerLibrary.store`), so an
+  unchanged library writes nothing while someone starts browsing.
+- `ServerStartedShows` and new arrivals read every server, all at once (never one after another); a playlist show on two servers is one
   Continue Watching entry (the one watched last).
 
 ### Known single-server assumptions

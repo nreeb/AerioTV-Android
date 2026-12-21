@@ -127,11 +127,11 @@ class EmbyBudgetsTest {
         assertEquals(2, dao.queries["items"])
         assertEquals(binds(5_000) + binds(1_000), dao.queries["playlistByTmdb"])
         assertEquals(binds(5_000) + binds(1_000), dao.queries["playlistByTitle"])
-        assertEquals(2, dao.queries["serverRowKeys"])
+        assertEquals(2, dao.queries["serverRowContents"])
         assertEquals(2, dao.queries["links"])
         // Shows only Emby has (half of them) get an id, stored and read back in chunks.
         assertEquals(aliasChunks(500), dao.queries["aliases"])
-        val unexpected = dao.queries.keys - setOf("items", "playlistByTmdb", "playlistByTitle", "serverRowKeys", "links", "aliases")
+        val unexpected = dao.queries.keys - setOf("items", "playlistByTmdb", "playlistByTitle", "serverRowContents", "links", "aliases")
         assertTrue("reads outside the refresh budget: $unexpected", unexpected.isEmpty())
     }
 
@@ -164,6 +164,22 @@ class EmbyBudgetsTest {
         // A show on both servers and not in the playlist gets one row, from the first server in
         // alphabetical order (Emby), so those 500 shows get ids: one read per 500, as Emby alone.
         assertEquals(aliasChunks(500), dao.queries["aliases"])
+    }
+
+    @Test fun `the first refresh after a launch writes nothing with two servers either`() = runTest {
+        stock(2_000, 400)
+        plex.libraries = listOf(ServerLibrary("1", "Movies", ServerLibraryType.MOVIE))
+        plex.pages["1"] = (1..2_000).map { i -> FakeSession.movie("m$i", "Movie $i", 1990 + i % 30, tmdb = "t$i") }
+        setups.value = listOf(plexSetup, embySetup)
+        library().refresh(key)
+        val items = dao.items.toMap()
+        dao.log.clear()
+        dao.rowUpdates = 0
+        library().refresh(key)
+        // Clearing rows of a server signed out while the app was closed is one statement that finds none.
+        assertEquals(listOf("clearItemsExcept"), dao.log)
+        assertEquals(0, dao.rowUpdates)
+        assertEquals(items, dao.items.toMap())
     }
 
     private companion object {

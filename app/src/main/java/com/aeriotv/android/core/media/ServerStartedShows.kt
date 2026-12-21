@@ -9,6 +9,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -47,7 +50,8 @@ class ServerStartedShows internal constructor(
             lastMs = clock()
             val sessions = repository.sessions()
             if (sessions.isEmpty()) { _episodes.value = emptyList(); return@runCatching }
-            val decks = sessions.map { it.onDeck() }
+            // Asked at once, so a slow server does not hold up another's shows any longer than itself.
+            val decks = coroutineScope { sessions.map { async { it.onDeck() } }.awaitAll() }
             // Nobody answered: keep what was shown.
             if (decks.all { it == null }) return@runCatching
             val all = decks.filterNotNull().flatten().mapNotNull { e ->

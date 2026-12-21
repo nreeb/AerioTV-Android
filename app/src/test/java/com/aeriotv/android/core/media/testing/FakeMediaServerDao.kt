@@ -1,6 +1,7 @@
 package com.aeriotv.android.core.media.testing
 
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
+import com.aeriotv.android.core.data.db.dao.ServerRowContent
 import com.aeriotv.android.core.data.db.dao.ServerSearchRow
 import com.aeriotv.android.core.data.db.dao.VodMatchRow
 import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
@@ -125,12 +126,22 @@ class FakeMediaServerDao : MediaServerDao {
 
     override suspend fun serverRowKeys(playlistKey: String, kind: String) = q("serverRowKeys").let { serverRows(playlistKey, kind).map { it.itemKey } }
 
+    override suspend fun serverRowContents(playlistKey: String, kind: String) = q("serverRowContents").let {
+        serverRows(playlistKey, kind).map {
+            ServerRowContent(it.itemKey, it.title, it.sortKey, it.bucket, it.year, it.posterUrl, it.tmdbId, it.cleanTitle, it.normTitle, it.artKey)
+        }
+    }
+
+    /** Rows rewritten in place. Not in [log], which older tests read as "what was added or removed". */
+    var rowUpdates = 0
+
     override suspend fun updateServerRow(
         playlistKey: String, kind: String, itemKey: String, title: String, sortKey: String, bucket: String,
         year: Int?, posterUrl: String?, tmdbId: String?, cleanTitle: String, normTitle: String, artKey: String,
     ): Int {
         val i = titles.indexOf(playlistKey, kind, itemKey)
         if (i < 0) return 0
+        rowUpdates++
         titles[i] = titles[i].copy(
             title = title, sortKey = sortKey, bucket = bucket, year = year, posterUrl = posterUrl, tmdbId = tmdbId,
             cleanTitle = cleanTitle, normTitle = normTitle, artKey = artKey,

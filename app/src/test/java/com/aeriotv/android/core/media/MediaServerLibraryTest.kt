@@ -124,7 +124,9 @@ class MediaServerLibraryTest {
     }
 
     @Test fun itemsAreClearedThenInsertedInOneGo() = runTest {
-        attached()
+        val lib = attached()
+        session!!.pages["1"] = session!!.pages["1"]!!.drop(1) // one left the server
+        lib.refresh(key)
         val i = dao.log.indexOf("clearItems")
         assertTrue(i >= 0)
         assertTrue(dao.log[i + 1].startsWith("insertItems"))
@@ -157,9 +159,10 @@ class MediaServerLibraryTest {
         val lib = attached()
         session!!.pages["2"] = null
         clock.advance(10 * 60_000)
+        val writes = dao.log.size
         lib.refresh(key)
         assertEquals(4, dao.items.size)
-        assertEquals(1, dao.log.count { it == "clearItems" })
+        assertEquals(writes, dao.log.size)
     }
 
     @Test fun anUnchangedLibraryIsNotMatchedAgain() = runTest {
@@ -170,6 +173,23 @@ class MediaServerLibraryTest {
         assertEquals("only the items were rewritten", listOf("clearItems", "insertItems(4)"), dao.log.drop(writes))
         assertEquals(5_000, dao.items["100"]!!.viewOffsetMs)
         assertEquals(1, lib.revision.value)
+    }
+
+    @Test fun aTitleGoneSinceTheLastLaunchGoesFromTheStoredRowsToo() = runTest {
+        attached()
+        session!!.pages["1"] = session!!.pages["1"]!!.drop(2)
+        val again = library()
+        again.refresh(key)
+        assertEquals(setOf("102", "200"), dao.items.keys)
+        assertTrue(dao.links.none { it.kind == M })
+    }
+
+    @Test fun signingOutAndInAgainStoresTheTitlesAgain() = runTest {
+        val lib = attached()
+        lib.clear()
+        assertTrue(dao.items.isEmpty())
+        lib.refresh(key)
+        assertEquals(4, dao.items.size)
     }
 
     @Test fun aChangedLibraryIsMatchedAgainAndOldRowsGo() = runTest {
