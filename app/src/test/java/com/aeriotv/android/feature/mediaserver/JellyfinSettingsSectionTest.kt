@@ -132,7 +132,7 @@ class JellyfinSettingsSectionTest {
         verify(exactly = 1) { vm.refresh() }
         text("alex").assertExists()
         text("JELLYFIN SERVER").assertExists()
-        text("Home Network").assertExists()
+        text("Home network").assertExists()
         text("Reconnect").performClick()
         verify(exactly = 2) { vm.refresh() }
         text("Change Server").performClick()
