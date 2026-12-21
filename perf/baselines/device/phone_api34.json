@@ -1,0 +1,116 @@
+{
+  "benchmarks": {
+    "openMovies": {
+      "Aerio.tab.MoviesFirstMs": 84.24,
+      "frameDurationCpuMs.P50": 555.67,
+      "frameDurationCpuMs.P90": 853.91,
+      "frameDurationCpuMs.P99": 935.34,
+      "frameOverrunMs.P50": 702.9,
+      "frameOverrunMs.P90": 1002.26,
+      "frameOverrunMs.P99": 1230.57
+    },
+    "openTitle": {
+      "Aerio.detailFirstMs": 994.2,
+      "frameDurationCpuMs.P50": 371.28,
+      "frameDurationCpuMs.P90": 549.7,
+      "frameDurationCpuMs.P99": 772.14,
+      "frameOverrunMs.P50": 470.93,
+      "frameOverrunMs.P90": 645.75,
+      "frameOverrunMs.P99": 1136.19
+    },
+    "openTvShows": {
+      "Aerio.tab.TVShowsFirstMs": 24.6,
+      "frameDurationCpuMs.P50": 510.12,
+      "frameDurationCpuMs.P90": 892.89,
+      "frameDurationCpuMs.P99": 1141.77,
+      "frameOverrunMs.P50": 687.39,
+      "frameOverrunMs.P90": 1003.35,
+      "frameOverrunMs.P99": 1247.69
+    },
+    "play": {
+      "Aerio.playFirstMs": 1993.93
+    },
+    "scrollGuide": {
+      "frameDurationCpuMs.P50": 335.87,
+      "frameDurationCpuMs.P90": 540.05,
+      "frameDurationCpuMs.P99": 768.76,
+      "frameOverrunMs.P50": 495.09,
+      "frameOverrunMs.P90": 770.01,
+      "frameOverrunMs.P99": 1097.64
+    },
+    "scrollLibrary": {
+      "frameDurationCpuMs.P50": 342.43,
+      "frameDurationCpuMs.P90": 476.28,
+      "frameDurationCpuMs.P99": 625.43,
+      "frameOverrunMs.P50": 480.62,
+      "frameOverrunMs.P90": 671.32,
+      "frameOverrunMs.P99": 845.04
+    },
+    "startCold": {
+      "Aerio.tab.LiveTVFirstMs": 1039.09,
+      "timeToInitialDisplayMs": 4144.03
+    },
+    "startWarm": {
+      "Aerio.tab.LiveTVFirstMs": 32.11,
+      "timeToInitialDisplayMs": 1537.89
+    }
+  },
+  "note": "Written by perf/device-bench.py record. Milliseconds; medians, frame percentiles.",
+  "runs": 2,
+  "spread": {
+    "openMovies": {
+      "Aerio.tab.MoviesFirstMs": 6.79,
+      "frameDurationCpuMs.P50": 0.02,
+      "frameDurationCpuMs.P90": 0.1,
+      "frameDurationCpuMs.P99": 0.36,
+      "frameOverrunMs.P50": 0.08,
+      "frameOverrunMs.P90": 0.15,
+      "frameOverrunMs.P99": 0.21
+    },
+    "openTitle": {
+      "Aerio.detailFirstMs": 0.13,
+      "frameDurationCpuMs.P50": 0.4,
+      "frameDurationCpuMs.P90": 0.65,
+      "frameDurationCpuMs.P99": 0.55,
+      "frameOverrunMs.P50": 0.53,
+      "frameOverrunMs.P90": 0.61,
+      "frameOverrunMs.P99": 0.2
+    },
+    "openTvShows": {
+      "Aerio.tab.TVShowsFirstMs": 7.37,
+      "frameDurationCpuMs.P50": 0.08,
+      "frameDurationCpuMs.P90": 0.04,
+      "frameDurationCpuMs.P99": 0.09,
+      "frameOverrunMs.P50": 0.04,
+      "frameOverrunMs.P90": 0.03,
+      "frameOverrunMs.P99": 0.06
+    },
+    "play": {
+      "Aerio.playFirstMs": 0.2
+    },
+    "scrollGuide": {
+      "frameDurationCpuMs.P50": 0.08,
+      "frameDurationCpuMs.P90": 0.29,
+      "frameDurationCpuMs.P99": 0.47,
+      "frameOverrunMs.P50": 0.06,
+      "frameOverrunMs.P90": 0.28,
+      "frameOverrunMs.P99": 0.38
+    },
+    "scrollLibrary": {
+      "frameDurationCpuMs.P50": 0.12,
+      "frameDurationCpuMs.P90": 0.2,
+      "frameDurationCpuMs.P99": 0.27,
+      "frameOverrunMs.P50": 0.11,
+      "frameOverrunMs.P90": 0.17,
+      "frameOverrunMs.P99": 0.28
+    },
+    "startCold": {
+      "Aerio.tab.LiveTVFirstMs": 0.09,
+      "timeToInitialDisplayMs": 0.16
+    },
+    "startWarm": {
+      "Aerio.tab.LiveTVFirstMs": 1.13,
+      "timeToInitialDisplayMs": 0.02
+    }
+  }
+}
