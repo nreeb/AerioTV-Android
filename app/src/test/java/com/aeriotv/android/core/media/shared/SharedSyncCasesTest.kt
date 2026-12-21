@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.media.shared
 
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.share.SharedSetup
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -51,7 +52,7 @@ class SharedSyncCasesTest {
     }
 
     private fun checkEmby(doc: JsonObject, case: JsonObject): List<String> {
-        val emby = SharedSetup.embyOf(doc)
+        val emby = SharedSetup.serverOf(doc, ServerKind.EMBY)
         val actual = mapOf(
             "embyServerId" to emby?.serverId,
             "embyServerName" to emby?.serverName,

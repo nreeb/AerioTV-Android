@@ -31,17 +31,17 @@ class EmbyProvider(
 
     override val kind = ServerKind.EMBY
 
-    override val setup: Flow<ServerSetup?> = store.emby
+    override val setup: Flow<ServerSetup?> = store.account(kind)
         .map { setup ->
             setup ?: return@map null
-            val tag = EmbyTag.of(setup.server.id)
+            val tag = kind.tag(setup.server.id)
             // A fingerprint of the user and token, so a new sign-in is a change without carrying the token.
             ServerSetup(tag, kind, tag, setup.libraryKeys, "${setup.userId}:${setup.token.hashCode()}")
         }
         .distinctUntilChanged()
 
     override suspend fun session(reconnect: Boolean): MediaServerSession? = mutex.withLock {
-        val setup = store.emby.first() ?: return null
+        val setup = store.account(kind).first() ?: return null
         val server = setup.server
         val client = client()
         val known = reached?.takeIf { !reconnect && it == (server.id to server.address) }
@@ -62,7 +62,7 @@ class EmbyProvider(
             base = client.base(server.address),
             token = setup.token,
             userId = setup.userId,
-            serverId = EmbyTag.of(server.id),
+            serverId = kind.tag(server.id),
             libraryKeys = setup.libraryKeys,
             route = EmbyPlayback.route(server.address),
             plays = plays,

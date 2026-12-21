@@ -18,6 +18,7 @@ fixtures in `app/src/test/resources/media-server/`.
 | The real Ktor transport (timeouts, redirects, TLS, headers on the wire) | `LocalHttpServer` on loopback |
 | Library, watch, Continue Watching, screens' view models | `testing/FakeSession`, `testing/FakeMediaServerDao`, `testing/MediaTesting` |
 | Store, profiles, sync | `MediaTesting.store(...)`, `MediaTesting.activateProfile(...)`, in-memory DataStore, `resetGlobals()` in setup |
+| What must hold in every mix of a playlist and servers (16 with three kinds) | `scenarios/ServerMixTest` |
 | What every server type must do the same way | `scenarios/ServerScenarios`, run once per type (`PlexScenariosTest`, `EmbyScenariosTest`) |
 | Whether the fixtures still match the real server | The live contract tests in `live/` (skipped without a server; see "Real servers" below) |
 | The app on an emulator or device with no server | `scripts/fake-emby/fake_emby.py` (fixture library, or `--large 20000`) |

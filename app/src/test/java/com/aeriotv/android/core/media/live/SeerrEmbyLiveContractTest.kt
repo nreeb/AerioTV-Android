@@ -30,9 +30,9 @@ class SeerrEmbyLiveContractTest {
             val type = client.mediaServerType()
             report.must("settings say the request server is set up for Emby (3)", type == 3, "mediaServerType=$type")
             report.answer(13, "mediaServerType for Emby in /api/v1/settings/public", "$type")
-            val wrong = client.signInEmby(user, "not-the-password")
+            val wrong = client.signInWithPassword(user, "not-the-password")
             report.must("a wrong Emby password is refused", wrong == SeerrSignIn.Refused, "$wrong")
-            val ok = client.signInEmby(user, password)
+            val ok = client.signInWithPassword(user, password)
             report.must("the Emby account signs in and gets a session", ok is SeerrSignIn.Ok)
             report.answer(13, "POST /api/v1/auth/jellyfin with {username, password} gives a connect.sid cookie", if (ok is SeerrSignIn.Ok) "yes: ${ok.session.substringBefore('=')}" else "no: $ok")
             if (ok is SeerrSignIn.Ok) {

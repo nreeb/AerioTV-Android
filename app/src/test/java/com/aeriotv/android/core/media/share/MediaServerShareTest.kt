@@ -63,7 +63,7 @@ class MediaServerShareTest {
         seerrTransport.answer = { method, url, _ -> if (method == "POST" && url.endsWith("/auth/plex")) SeerrResponse(200, "{}", "connect.sid=s") else null }
         share = MediaServerShare(
             mockk<Context>(relaxed = true), MediaTesting.dataStore(), repo, library, seerr, preferences,
-            PlexAccountSync(repo, library), EmbyAccountSync(repo, seerrStore), clock,
+            PlexAccountSync(repo, library), UserAccountSync(repo, seerrStore), clock,
         ) { pushes++ }
     }
 

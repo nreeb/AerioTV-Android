@@ -324,7 +324,7 @@ class ServerComposablesTest {
             every { setup } returns MutableStateFlow(null)
             every { ui } returns MutableStateFlow(SeerrSettingsState())
             every { notify } returns MutableStateFlow(true)
-            every { viaEmby } returns MutableStateFlow(false)
+            every { passwordKind } returns MutableStateFlow(null)
         }))
         compose.setContent { owner.Provide { PlexSignInDialog(onClose = {}) } }
         text("Sign In to Plex").performClick()

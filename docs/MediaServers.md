@@ -11,14 +11,14 @@ Two kinds of server take part:
 - **Request server** (Seerr, also Overseerr and Jellyseerr): asks for a title the person does not
   have. With Plex signed in it signs in with the Plex account token (`SeerrClient.signIn`,
   `/auth/plex`). With Emby and no Plex it signs in with the Emby account
-  (`SeerrRepository.connectWithEmby`, `/auth/jellyfin`), asking for the Emby password each time and
+  (`SeerrRepository.connectWithPassword`, `/auth/jellyfin`), asking for the Emby password each time and
   never keeping it; only a Seerr or Jellyseerr server set up for Emby accepts that (Overseerr has no
   such sign-in), and a refusal reads `/settings/public` to say why. `SeerrSetup.serverKind` keeps
   which way it signed in, and request wording names that server (`ServerNaming.requests`). An
   Emby sign-in that ends is not renewed in the background, nor with Plex once Plex is added: the
   Seerr section asks for the Emby password. The shared `seerrSignIn` part carries that kind, so
   another device never tries Plex on an Emby-connected request server; the request server's session
-  travels inside the Emby sign-in (`EmbyAccountPart`), and a device asks for the Emby password only
+  travels inside the Emby sign-in (`UserAccountPart`), and a device asks for the Emby password only
   when that session ends.
 
 Everything here costs nothing until someone signs in: no request, no query, no worker.
@@ -30,9 +30,9 @@ Paths below are under `app/src/main/java/com/aeriotv/android/` unless they start
 
 | Package | What it holds |
 |---|---|
-| `core/media/server/` | The server-neutral contract: `MediaServerSession`, `ServerModels.kt` (`ServerItem`, `ServerLibrary`, `ServerPage`, `ServerRoute`, `ServerFix`), `QualitySteps` |
+| `core/media/server/` | The server-neutral contract: `MediaServerSession`, `ServerModels.kt` (`ServerItem`, `ServerLibrary`, `ServerPage`, `ServerRoute`, `ServerFix`), `QualitySteps`, `ServerKind`, and the records of a server signed in to with a user of its own (`UserServer`, `UserSignIn`, `UserServerSetup`): every kind but Plex |
 | `core/media/plex/` | Plex only: `PlexTransport` (HTTP), `PlexClient` (calls), `PlexParser`, `PlexMediaSession` (the contract for Plex), `PlexAccess` (addresses, routes), `PlexPlayback` (error to fix), `PlexServerCodec` (stored server), watchlist parsing |
-| `core/media/emby/` | Emby only: `EmbyTransport` (HTTP), `EmbyClient` (calls, under `<address>/emby`), `EmbyParser`, `EmbyMediaSession` (the contract for Emby, play sessions), `EmbyPlayback` (error to fix, home or away), `EmbyProvider` (stored sign-in to session), `EmbyServerCodec`, `EmbyTag` |
+| `core/media/emby/` | Emby only: `EmbyTransport` (HTTP), `EmbyClient` (calls, under `<address>/emby`), `EmbyParser`, `EmbyMediaSession` (the contract for Emby, play sessions), `EmbyPlayback` (error to fix, home or away), `EmbyProvider` (stored sign-in to session) |
 | `core/media/seerr/` | The request server: client, parser, store, address rules, `SeerrFinder` (finds it on the home network) |
 | `core/media/` | Shared machinery: `MediaServerRepository` (sign-in to session), `MediaServerStore` (encrypted setup per profile), `MediaServerLibrary` (puts server titles into the catalog), `MediaServerWatch` (reports progress), `ServerKeys` (ids), `MediaScope` (profiles), `MediaServerImageInterceptor` (posters) |
 | `core/media/state/` | Small pure rules: badges, Continue Watching, marks, pending reports |
@@ -142,8 +142,10 @@ Rules:
 These remain from when there was one Plex server; they are the ones to change when the screens
 and sign-in for another server are added (do not add new ones):
 
-- `MediaServerStore` keeps one `PlexSetup` under `plex_*` keys and one `EmbySetup` under `emby_*`
-  keys: one server of each kind. Another server type adds a `MediaServerProvider` (see section 2).
+- `MediaServerStore` keeps one server of each kind: Plex's `PlexSetup` under `plex_*` keys, and for
+  every other `ServerKind` one `UserServerSetup` under `<kind id>_*` keys (`emby_token`), read with
+  `account(kind)` or all at once with `accounts`. Another server type adds a `ServerKind` and a
+  `MediaServerProvider` (see section 2); storage, sharing and the request server follow from the kind.
 - `MediaServerRepository` takes `PlexTransport`, and `client(): PlexClient` is used directly by
   `PlexWatchlist`, `MediaServerShare`, `PlexAccountSync` and `MediaServerViewModel`.
 - The Plex settings screen and the library browser use the Plex session (`sessionForTag` with
@@ -203,14 +205,16 @@ without this feature). An app without the feature must ignore everything here an
   sign-in travels as its own part, `plexAccount` (`PlexAccountPart`), inside the same
   `mediaServers` category; `core/sync/dsync/DsyncAtRest` seals that part's token at rest, by name.
   In Google Drive it is `plexSignIn` in `media_servers.v1.json`, only with the Credentials item on.
-  Emby's setup is the `emby` part; its sign-in is `embyAccount` (`EmbyAccountPart`,
-  `EmbyAccountSync`) in a category of its own, `mediaServerAccounts` (section 4.15), because an app
+  Emby's setup is the `emby` part; its sign-in is `embyAccount` (`UserAccountPart`,
+  `UserAccountSync`) in a category of its own, `mediaServerAccounts` (section 4.15), because an app
   that predates it would copy an unknown part of `mediaServers` into its shared setup and Drive file.
   `DsyncAtRest` seals its token, address and request server session (an older app may still keep
   its raw bucket copy unsealed). In Google Drive it is `embySignIn` in its own file,
-  `media_server_accounts.v1.json`, only with the Credentials item on. Another server type's sign-in follows Emby: a part in
-  `mediaServerAccounts`, its secret fields added to `DsyncAtRest`, and a Drive field behind
-  Credentials. Never a password. A device that receives a setup without a sign-in shows "Sign in to
+  `media_server_accounts.v1.json`, only with the Credentials item on. Every other `ServerKind`
+  follows Emby from its id alone: the setup part `<id>`, the sign-in part `<id>Account`, sealed the
+  same way, and the Drive field `<id>SignIn`. Never a password. A sign-in part from a server this
+  version does not know is sealed whole at rest, and a request server signed in to with one waits
+  for an update: Plex is never tried on it. A device that receives a setup without a sign-in shows "Sign in to
   finish", and taking a sign-in makes no server call.
 - Never put server-only titles, tokens or new setting names into existing shared categories or Drive
   files. Watchlist and hidden-title lists pass through `SyncableMarks` both ways;
@@ -252,7 +256,7 @@ without this feature). An app without the feature must ignore everything here an
   watchlist, and the Watchlist button favorites every Emby copy of a title
   (`setFavorite`). A title on no Emby server stays in the app's own list only. Plex sessions
   answer null and are never asked.
-- The tag is `emby-<server id>` (`EmbyTag.of`), so a server keeps its titles across address changes.
+- The tag is `emby-<server id>` (`ServerKind.tag`), so a server keeps its titles across address changes.
   `EmbyProvider` checks `/System/Info/Public` answers with that id before giving a session.
 - Progress: the app reports Plex's way. `EmbyMediaSession.timeline` sends the first report of a
   title to `/Sessions/Playing` with a new play session id, later ones to `/Sessions/Playing/Progress`,

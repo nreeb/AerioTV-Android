@@ -47,49 +47,52 @@ class SeerrRepository internal constructor(
     }
 
     /**
-     * Connects with the Emby account signed in to, for a home with Emby and no Plex. The request
-     * server must be Seerr or Jellyseerr set up for Emby; [password] is sent once and never kept.
+     * Connects with the account of the [kind] of server signed in to, for a home without Plex. The
+     * request server must be Seerr or Jellyseerr set up for that kind; [password] is sent once and
+     * never kept.
      */
-    suspend fun connectWithEmby(typed: String, localTyped: String, password: String): SeerrConnect {
-        val userName = plex.emby.first()?.userName?.takeIf { it.isNotBlank() }
-            ?: return SeerrConnect.Failed("Sign in to Emby first.")
-        return connectWith(typed, localTyped, "Emby", ::embyAccepted) { it.signInEmby(userName, password) }
+    suspend fun connectWithPassword(kind: ServerKind, typed: String, localTyped: String, password: String): SeerrConnect {
+        val userName = plex.account(kind).first()?.userName?.takeIf { it.isNotBlank() }
+            ?: return SeerrConnect.Failed("Sign in to ${kind.label} first.")
+        return connectWith(typed, localTyped, kind.label, { accepted(it, kind) }) { it.signInWithPassword(userName, password) }
     }
 
     /**
-     * Keeps a request server another device signed in to with Emby, with no session yet: the Emby
-     * sign-in may bring one, else settings asks for the Emby password. Makes no request.
+     * Keeps a request server another device signed in to with [kind], with no session yet: that
+     * server's sign-in may bring one, else settings asks for its password. Makes no request.
      */
-    suspend fun adoptEmby(url: String) {
+    suspend fun adopt(kind: ServerKind, url: String) {
         forget()
-        store.connect(url, "", null, ServerKind.EMBY.label)
+        store.connect(url, "", null, kind.label)
         store.endSession()
-        com.aeriotv.android.core.media.state.ServerNaming.requestsGoTo(ServerKind.EMBY)
+        com.aeriotv.android.core.media.state.ServerNaming.requestsGoTo(kind)
     }
 
-    /** Signs in again with Emby on the request server already connected, when its sign-in has ended. */
-    suspend fun renewWithEmby(password: String): SeerrConnect {
+    /** Signs in again with [kind] on the request server already connected, when its sign-in has ended. */
+    suspend fun renewWithPassword(kind: ServerKind, password: String): SeerrConnect {
         val setup = store.setup.first() ?: return SeerrConnect.Failed("Connect a request server first.")
-        val userName = plex.emby.first()?.userName ?: return SeerrConnect.Failed("Sign in to Emby first.")
+        val userName = plex.account(kind).first()?.userName ?: return SeerrConnect.Failed("Sign in to ${kind.label} first.")
         val client = SeerrClient(transport, addressFor(setup))
-        return when (val result = client.signInEmby(userName, password)) {
+        return when (val result = client.signInWithPassword(userName, password)) {
             is SeerrSignIn.Ok -> {
                 forget()
                 store.renewSession(result.session)
                 SeerrConnect.Ok
             }
-            else -> failedSignIn(result, "Emby")
+            else -> failedSignIn(result, kind.label)
         }
     }
 
-    /** Why a request server cannot take an Emby sign-in, or null when it can. */
-    private suspend fun embyAccepted(client: SeerrClient): String? = when (client.mediaServerType()) {
-        EMBY -> null
-        PLEX -> "This request server uses Plex. Sign in to Plex to use it."
-        JELLYFIN -> "This request server uses Jellyfin, not Emby."
+    /** Why a request server cannot take a sign-in with [kind], or null when it can. */
+    private suspend fun accepted(client: SeerrClient, kind: ServerKind): String? = when (val type = client.mediaServerType()) {
         NOT_SET_UP -> "Finish setting up the request server first."
-        // No answer from an address that does answer, or Overseerr, which has no Emby sign-in.
-        else -> "This request server cannot sign in with Emby. It needs Seerr or Jellyseerr."
+        else -> when (val uses = TYPES[type]) {
+            kind -> null
+            ServerKind.PLEX -> "This request server uses Plex. Sign in to Plex to use it."
+            // No answer from an address that does answer, or Overseerr, which has no such sign-in.
+            null -> "This request server cannot sign in with ${kind.label}. It needs Seerr or Jellyseerr."
+            else -> "This request server uses ${uses.label}, not ${kind.label}."
+        }
     }
 
     private suspend fun connectWith(
@@ -223,7 +226,7 @@ class SeerrRepository internal constructor(
         }
         // Only a request server connected with Plex signs in again on its own; another kind asks for
         // its own sign-in again, even once Plex is added later. No kind is one from before they were kept.
-        if (setup.serverKind != null && setup.serverKind != ServerKind.PLEX.label) return null
+        if (!setup.viaPlex) return null
         val token = plex.plex.first()?.accountToken ?: return null
         val fresh = (client.signIn(token) as? SeerrSignIn.Ok)?.session ?: return null
         store.renewSession(fresh)
@@ -246,9 +249,7 @@ class SeerrRepository internal constructor(
     private companion object {
         const val STALE_MS = 15 * 60_000L
         /** Seerr's `MediaServerType` numbers. */
-        const val PLEX = 1
-        const val JELLYFIN = 2
-        const val EMBY = 3
+        val TYPES = mapOf(1 to ServerKind.PLEX, 2 to ServerKind.JELLYFIN, 3 to ServerKind.EMBY)
         const val NOT_SET_UP = 4
     }
 }
