@@ -729,7 +729,7 @@ fun SeriesDetailScreen(
                             seasons = seasons.keys.toList(),
                             selected = selectedSeason,
                             onSelect = { selectedSeason = it },
-                            onLongPress = { seasonMenuGuard.arm(); seasonMenu = it },
+                            onLongPress = { selectedSeason = it; seasonMenuGuard.arm(); seasonMenu = it },
                             edgeInset = edgeInset,
                             isTv = isTv,
                         )
