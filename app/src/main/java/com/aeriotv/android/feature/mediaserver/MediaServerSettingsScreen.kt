@@ -215,14 +215,10 @@ fun MediaServerSettingsScreen(
                         item("profiles") {
                             SettingsSection(
                                 header = "Profiles",
-                                footer = if (perProfile) {
-                                    "Each profile signs in to Plex on its own, with its own watch history."
-                                } else {
-                                    "All profiles use the same Plex sign-in."
-                                },
+                                footer = ProfileAccountsText.note(perProfile, emby = embySetup != null),
                             ) {
                                 SettingsToggleRow(
-                                    title = "Separate Plex account for each profile",
+                                    title = ProfileAccountsText.title(emby = embySetup != null),
                                     checked = perProfile,
                                     onCheckedChange = viewModel::setPerProfile,
                                 )
