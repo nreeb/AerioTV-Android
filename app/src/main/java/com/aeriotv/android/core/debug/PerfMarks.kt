@@ -2,6 +2,7 @@ package com.aeriotv.android.core.debug
 
 import android.os.Build
 import android.os.Trace
+import androidx.annotation.ChecksSdkIntAtLeast
 
 /**
  * Named spans in the system trace, for the device benchmarks (benchmark module) and anyone
@@ -21,6 +22,7 @@ object PerfMarks {
 
     private val waiting = LinkedHashSet<String>()
 
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
     private fun tracing() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Trace.isEnabled()
 
     fun untilNextImage(name: String) {

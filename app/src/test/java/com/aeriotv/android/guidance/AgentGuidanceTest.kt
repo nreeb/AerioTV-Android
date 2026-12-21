@@ -40,15 +40,15 @@ class AgentGuidanceTest {
     private val declarations: Map<String, File> by lazy {
         val out = HashMap<String, File>()
         // Classes, objects and top-level functions (composables are named like classes), plus file names.
-        val decl = Regex("""(?:class|object|interface|typealias|fun)\s+([A-Z]\w*)""")
-        listOf(src, test, File(root, "app/src/androidTest"), File(root, "app/src/debug"), File(root, "app/src/github"),
+        // An extension function (`fun Type.name`) does not declare Type: skip a name followed by a dot.
+        val decl = Regex("""(?:class|object|interface|typealias|fun)\s+([A-Z]\w*+)(?!\.)""")
+        val files = listOf(src, test, File(root, "app/src/androidTest"), File(root, "app/src/debug"), File(root, "app/src/github"),
             File(root, "app/src/benchmark"), File(root, "benchmark/src"))
             .filter { it.exists() }
-            .flatMap { d -> d.walkTopDown().filter { it.extension == "kt" }.toList() }
-            .forEach { f ->
-                out.putIfAbsent(f.nameWithoutExtension, f)
-                decl.findAll(f.readText()).forEach { out.putIfAbsent(it.groupValues[1], f) }
-            }
+            .flatMap { d -> d.walkTopDown().filter { it.extension == "kt" }.sortedBy { it.path }.toList() }
+        // A file named after a class wins, so the answer does not depend on the order folders are walked.
+        files.forEach { f -> out.putIfAbsent(f.nameWithoutExtension, f) }
+        files.forEach { f -> decl.findAll(f.readText()).forEach { out.putIfAbsent(it.groupValues[1], f) } }
         out
     }
 
