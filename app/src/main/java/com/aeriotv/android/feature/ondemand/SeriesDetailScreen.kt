@@ -107,6 +107,7 @@ import com.aeriotv.android.feature.movies.tmdbSearchTitle
 import com.aeriotv.android.feature.watchprogress.UpNextEntry
 import com.aeriotv.android.feature.watchprogress.WatchProgressViewModel
 import com.aeriotv.android.ui.tv.TvFocusRow
+import com.aeriotv.android.ui.tv.TvKeepEntryOnScreen
 import com.aeriotv.android.ui.tv.tvFocusRow
 import com.aeriotv.android.ui.tv.tvFocusScale
 import kotlinx.coroutines.delay
@@ -545,8 +546,17 @@ fun SeriesDetailScreen(
     val seasonRowShown = seasonRow.takeIf { seasons.size > 1 }
     val episodeRowShown = episodeRow.takeIf { episodes.isNotEmpty() }
     val castRowShown = castRow.takeIf { castCrewPeople.isNotEmpty() }
-    // Coming back to the strip returns to the card that was left.
+    // Down into the strip lands on the episode to watch next; Up from the cast returns to the card
+    // that was left.
     var lastEpisodeId by remember(seriesId) { mutableStateOf<Int?>(null) }
+    val entryIndex = remember(episodesInSeason, episodeProgress) {
+        upNextIndex(episodesInSeason, episodeProgress) ?: 0
+    }
+    val entryEpisodeId = episodesInSeason.getOrNull(entryIndex)?.id
+    var aboveStrip by remember(seriesId) { mutableStateOf(true) }
+    val stripState = rememberLazyListState()
+    // Never while the strip itself is in use: marking a card watched moves the entry.
+    TvKeepEntryOnScreen(stripState, entryIndex, enabled = isTv && aboveStrip, selectedSeason, episodesInSeason.size)
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (series == null) {
@@ -618,7 +628,9 @@ fun SeriesDetailScreen(
                             ?: info?.effectivePlot?.takeIf { it.isNotBlank() }
                             ?: series.plot?.takeIf { it.isNotBlank() }
                         TvDetailHero(
-                            modifier = Modifier.tvFocusRow(heroRow, down = seasonRowShown ?: episodeRowShown),
+                            modifier = Modifier
+                                .onFocusChanged { if (it.hasFocus) aboveStrip = true }
+                                .tvFocusRow(heroRow, down = seasonRowShown ?: episodeRowShown),
                             artUrl = tmdbHeroArt ?: info?.backdropUrl ?: tmdbPosterArt ?: series.posterUrl ?: tmdbPosterUrl,
                             // tvOS shows VODDisplayItem.displayName, which
                             // drops every trailing "(YYYY)" group
@@ -716,7 +728,13 @@ fun SeriesDetailScreen(
                             edgeInset = edgeInset,
                             isTv = isTv,
                             entry = seasonRow.entry,
-                            modifier = if (isTv) Modifier.tvFocusRow(seasonRow, up = heroRow, down = episodeRowShown) else Modifier,
+                            modifier = if (isTv) {
+                                Modifier
+                                    .onFocusChanged { if (it.hasFocus) aboveStrip = true }
+                                    .tvFocusRow(seasonRow, up = heroRow, down = episodeRowShown)
+                            } else {
+                                Modifier
+                            },
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -764,7 +782,10 @@ fun SeriesDetailScreen(
                     // and 36 pt vertical headroom for the focus scale.
                     item(key = "episode-strip") {
                         LazyRow(
-                            modifier = Modifier.tvFocusRow(episodeRow, up = seasonRowShown ?: heroRow, down = castRowShown),
+                            state = stripState,
+                            modifier = Modifier
+                                .onFocusChanged { if (it.hasFocus) aboveStrip = false }
+                                .tvFocusRow(episodeRow, up = seasonRowShown ?: heroRow, down = castRowShown),
                             contentPadding = PaddingValues(horizontal = edgeInset, vertical = 18.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
@@ -781,7 +802,8 @@ fun SeriesDetailScreen(
                                     onClick = { playEpisode(ep, false) },
                                     onToggleWatched = { toggleWatched(ep) },
                                     modifier = Modifier
-                                        .then(if (ep.id == lastEpisodeId) Modifier.focusRequester(episodeRow.entry) else Modifier)
+                                        .then(if (ep.id == entryEpisodeId) Modifier.focusRequester(episodeRow.entry) else Modifier)
+                                        .then(if (ep.id == lastEpisodeId) Modifier.focusRequester(episodeRow.back) else Modifier)
                                         .onFocusChanged {
                                             if (it.isFocused) {
                                                 peopleEpisodeNumber = ep.episodeNumber
@@ -1315,18 +1337,8 @@ internal fun SeasonPicker(
     modifier: Modifier = Modifier,
 ) {
     val rowState = rememberLazyListState()
-    if (isTv) {
-        // A show resumed in a late season opens with that pill off the end of the row, where it
-        // could not take focus.
-        LaunchedEffect(selected, seasons) {
-            val index = seasons.indexOf(selected)
-            val info = rowState.layoutInfo
-            val fullyShown = info.visibleItemsInfo.any {
-                it.index == index && it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset
-            }
-            if (index >= 0 && !fullyShown) rowState.scrollToItem(index)
-        }
-    }
+    // A show resumed in a late season opens with that pill off the end of the row.
+    TvKeepEntryOnScreen(rowState, seasons.indexOf(selected), enabled = isTv, seasons)
     LazyRow(
         state = rowState,
         modifier = modifier.fillMaxWidth(),
