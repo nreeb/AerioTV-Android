@@ -2,12 +2,16 @@ package com.aeriotv.android.core.media.live
 
 import com.aeriotv.android.core.media.jellyfin.JellyfinClient
 import com.aeriotv.android.core.media.jellyfin.JellyfinCodeState
+import com.aeriotv.android.core.media.jellyfin.JellyfinMediaSession
 import com.aeriotv.android.core.media.jellyfin.UdpJellyfinFinder
 import com.aeriotv.android.core.media.server.KtorServerTransport
 import com.aeriotv.android.core.media.server.ServerItem
 import com.aeriotv.android.core.media.server.ServerItemType
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.server.ServerLibraryType
+import com.aeriotv.android.core.media.server.ServerPlays
 import com.aeriotv.android.core.media.server.ServerResponse
+import com.aeriotv.android.core.media.server.ServerRoute
 import com.aeriotv.android.core.media.server.ServerSearch
 import com.aeriotv.android.core.media.server.ServerTransport
 import kotlinx.coroutines.delay
@@ -183,9 +187,10 @@ class JellyfinLiveContractTest {
         report.must("a show part way through is on the deck once", deck?.count { it.showKey == show.ratingKey } == 1)
         // A report held while the server was away arrives as a stop with no start.
         val ep3 = episodes.getOrNull(2)?.ratingKey ?: return
-        client.stopped(base, token, ep3, UUID.randomUUID().toString(), 90_000)
-        val held = client.item(base, token, uid, ep3)
-        report.must("a stop with no start keeps its position", held?.viewOffsetMs in 88_000L..92_000L && held!!.lastViewedAt > 0, held.toString())
+        val app = JellyfinMediaSession(client, base, token, uid, ServerKind.JELLYFIN.tag(signIn.serverId), null, ServerRoute.LOCAL, ServerPlays())
+        val accepted = app.timeline(ep3, "stopped", 90_000, 0)
+        val held = waitFor { client.item(base, token, uid, ep3)?.takeIf { it.viewOffsetMs > 0 && it.lastViewedAt > 0 } }
+        report.must("a held stop keeps its position and when it was played", accepted && held?.viewOffsetMs in 88_000L..92_000L, held.toString())
         captured("episodes") { client.episodes(base, token, uid, show.ratingKey) }
         client.markWatched(base, token, uid, ep1.ratingKey, false)
         report.must("marking unwatched is kept", client.item(base, token, uid, ep1.ratingKey)?.viewCount == 0)
