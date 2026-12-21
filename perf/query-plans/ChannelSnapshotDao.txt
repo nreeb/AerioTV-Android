@@ -27,5 +27,11 @@
 ## ChannelSnapshotDao.forPlaylistAllProfiles
   SCAN channel_snapshot
 
+## ChannelSnapshotDao.historyKeyRowsAllProfiles
+  SCAN channel_snapshot
+
+## ChannelSnapshotDao.nameKeyRowsAllProfiles
+  SCAN channel_snapshot
+
 ## ChannelSnapshotDao.deleteAllProfilesForPlaylist
   SCAN channel_snapshot
