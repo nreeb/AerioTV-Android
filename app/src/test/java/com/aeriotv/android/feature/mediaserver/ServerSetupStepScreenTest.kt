@@ -323,6 +323,28 @@ class ServerSetupStepScreenTest {
     }
 
     @Test
+    fun `leaving the step cancels an unfinished sign in, but finishing one does not`() {
+        val shown = androidx.compose.runtime.mutableStateOf(true)
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        embyUi.value = EmbyViewModel.Ui(step = EmbyViewModel.Step.Code("48213"))
+        compose.setContent {
+            if (shown.value) {
+                ServerSetupStepScreen("p", childOnly = false, onDone = {}, plexVm = plexVm, vm = stepVm, embyVm = embyVm, jellyfinVm = jellyfinVm)
+            }
+        }
+        compose.waitForIdle()
+        embyUi.value = EmbyViewModel.Ui()
+        embySetup.value = UserServerSetup(UserServer("e", "Home Emby", "http://h:8097"), "u", "alex", "t", null)
+        compose.waitForIdle()
+        verify(exactly = 0) { embyVm.cancel() }
+        verify(exactly = 0) { jellyfinVm.cancel() }
+        shown.value = false
+        compose.waitForIdle()
+        verify(exactly = 1) { embyVm.cancel() }
+        verify(exactly = 1) { jellyfinVm.cancel() }
+    }
+
+    @Test
     fun `a mistyped password keeps the address that was typed`() {
         opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
         setup.value = PlexSetup("acct", "Nick", false, server, null)
