@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.sync.dsync
 
+import com.aeriotv.android.core.media.share.EmbyAccountPart
 import com.aeriotv.android.core.media.share.PlexAccountPart
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -18,8 +19,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * empty key to the server. Pure, so the unit test pins it.
  */
 object DsyncAtRest {
-    /** The categories that carry a secret: the tmdbKey's key and a profile's Plex token. */
-    val SECRET = setOf(DsyncKey.TmdbKey, DsyncKey.MediaServers)
+    /** The categories that carry a secret: the tmdbKey's key and a profile's Plex and Emby sign-ins. */
+    val SECRET = setOf(DsyncKey.TmdbKey, DsyncKey.MediaServers, DsyncKey.MediaServerAccounts)
 
     private const val API_KEY = "apiKey"
     private const val DATA = "data"
@@ -47,11 +48,21 @@ object DsyncAtRest {
     fun openBucket(raw: JsonObject, open: (String) -> String?): JsonObject = mapBucket(raw, open)
 
     private fun mapSecret(data: JsonObject, f: (String) -> String?, key: DsyncKey): JsonObject? {
-        if (key != DsyncKey.MediaServers) return mapField(data, API_KEY, f)
-        val part = data[PlexAccountPart.PART] as? JsonObject ?: return data
-        val mapped = mapField(part, PlexAccountPart.TOKEN, f) ?: return null
-        return JsonObject(LinkedHashMap(data).apply { put(PlexAccountPart.PART, mapped) })
+        if (key != DsyncKey.MediaServers && key != DsyncKey.MediaServerAccounts) return mapField(data, API_KEY, f)
+        var out = data
+        for ((partName, fields) in MEDIA_SECRETS) {
+            var part = out[partName] as? JsonObject ?: continue
+            for (field in fields) part = mapField(part, field, f) ?: return null
+            out = JsonObject(LinkedHashMap(out).apply { put(partName, part) })
+        }
+        return out
     }
+
+    /** Each media server sign-in part and its fields that are secret. The Emby address is too. */
+    private val MEDIA_SECRETS = listOf(
+        PlexAccountPart.PART to listOf(PlexAccountPart.TOKEN),
+        EmbyAccountPart.PART to listOf(EmbyAccountPart.TOKEN, "address", EmbyAccountPart.SEERR_SESSION),
+    )
 
     private fun mapField(data: JsonObject, name: String, f: (String) -> String?): JsonObject? {
         val v = (data[name] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return data

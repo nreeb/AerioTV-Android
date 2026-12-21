@@ -3,6 +3,7 @@ package com.aeriotv.android.perf
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -25,6 +26,9 @@ class FakeDispatcharrServer(
     @Volatile var lastAcceptEncoding: String? = null
     val requestsByPath = ConcurrentHashMap<String, Int>()
     val bytes = AtomicLong()
+    private val active = AtomicInteger()
+    /** The most requests that were being answered at the same moment. */
+    val peakConcurrent = AtomicInteger()
 
     private val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         // Concurrent handlers, so overlapping client requests really overlap.
@@ -32,8 +36,10 @@ class FakeDispatcharrServer(
         createContext("/") { ex ->
             val path = ex.requestURI.path
             requestsByPath.merge(path, 1, Int::plus)
+            peakConcurrent.accumulateAndGet(active.incrementAndGet(), ::maxOf)
             // A remote server: every request pays the round trip before it answers.
             if (latencyMs > 0) Thread.sleep(latencyMs)
+            active.decrementAndGet()
             ex.requestHeaders.getFirst("Accept-Encoding")?.let { lastAcceptEncoding = it }
             requestLog += path + (ex.requestURI.rawQuery?.let { "?$it" } ?: "")
             val query = ex.requestURI.rawQuery.orEmpty().split('&').filter { '=' in it }

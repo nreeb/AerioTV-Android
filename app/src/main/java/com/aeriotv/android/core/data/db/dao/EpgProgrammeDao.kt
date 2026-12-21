@@ -259,7 +259,7 @@ interface EpgProgrammeDao {
     // it switches to a scan of every row the playlist owns that ends after `from`,
     // once per delete. A grid whose channels split into thousands of small span
     // groups then costs groups x table rows: 5,607 deletes over 63k rows took 32 s
-    // (perf/EpgSaveBenchmarkTest). Pinned to the channel index it is a seek per channel.
+    // (perf/EpgMergeGuardTest). Pinned to the channel index it is a seek per channel.
     @Query(
         "DELETE FROM epg_programme WHERE playlistId = :playlistId " +
             "AND +endMillis > :fromMillis AND startMillis < :toMillis " +

@@ -92,4 +92,29 @@ class MediaServersAtRestTest {
     @Test fun mediaServersMergeRowByRow() {
         assertTrue(DsyncKey.MediaServers in DsyncGate.ROW_MERGE_KEYS)
     }
+
+    @Test fun theEmbySignInCategoryIsSealedTokenAddressAndSession() {
+        assertTrue(DsyncKey.MediaServerAccounts in DsyncAtRest.SECRET)
+        val account = com.aeriotv.android.core.media.share.EmbyAccountPart.Account(
+            "emby-token", "user-1", "alex", "srv", "Home Emby", "http://192.168.1.20:8096", null, "connect.sid=s",
+        )
+        val data = JsonObject(
+            mapOf(
+                com.aeriotv.android.core.media.share.EmbyAccountPart.PART to
+                    com.aeriotv.android.core.media.share.EmbyAccountPart.encode(account, 5),
+            ),
+        )
+        val raw = Json.parseToJsonElement(
+            """{"schemaVersion":3,"categories":{"mediaServerAccounts":{"updatedAt":"t","deviceId":"d","data":$data}}}""",
+        ).jsonObject
+        val sealed = DsyncAtRest.sealBucket(raw, seal).toString()
+        for (secret in listOf("\"emby-token\"", "\"http://192.168.1.20:8096\"", "\"connect.sid=s\"")) {
+            assertFalse(secret, sealed.contains(secret))
+        }
+        assertTrue("the user name is not a secret", sealed.contains("\"alex\""))
+        assertEquals(raw, DsyncAtRest.openBucket(Json.parseToJsonElement(sealed).jsonObject, open))
+        // One that cannot be sealed is left out rather than written plain.
+        val failed = DsyncAtRest.sealBucket(raw, { null })[DsyncV2.CATEGORIES] as JsonObject
+        assertNull(failed["mediaServerAccounts"])
+    }
 }

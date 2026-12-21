@@ -65,42 +65,4 @@ class DayChunkWalkTest {
             }
         }
     }
-
-    /** Timing report: All Available at a mid-size lineup. Opt-in. */
-    @Test
-    fun walkAllAvailable() = runBlocking {
-        PerfGate.require()
-        val channels = 2_000
-        val now = System.currentTimeMillis()
-        val handler = DispatcharrFixtures.epgGridWindowHandler(channels, now - 3 * day, now + 6 * day, now)
-        FakeDispatcharrServer(emptyMap(), dynamicRoutes = mapOf("/api/epg/grid/" to handler)).use { server ->
-            RefreshHarness().use { h ->
-                val pl = playlist(server.baseUrl, null)
-                h.db.playlistDao().upsert(pl)
-                val t0 = System.nanoTime()
-                h.repository.loadEpg(pl).getOrThrow()
-                val liveMs = (System.nanoTime() - t0) / 1_000_000
-                val w0 = System.nanoTime()
-                awaitQuiet(server)
-                val walkMs = (System.nanoTime() - w0) / 1_000_000 - 1_500
-                val n = chunkRequests(server).size
-                val rows = h.db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM epg_programme").use { c -> c.moveToFirst(); c.getInt(0) }
-                println(
-                    "DAYWALK channels=$channels live_ms=$liveMs chunk_requests=$n walk_ms=$walkMs " +
-                        "per_chunk_ms=${walkMs / maxOf(n, 1)} (of which ${250} is the fixed pause) rows=$rows bytes=${server.bytes}",
-                )
-                val t1 = System.nanoTime()
-                h.repository.loadEpg(pl).getOrThrow()
-                val before = chunkRequests(server).size
-                val liveMs2 = (System.nanoTime() - t1) / 1_000_000
-                awaitQuiet(server)
-                println("DAYWALK second launch: live_ms=$liveMs2 new_chunk_requests=${chunkRequests(server).size - before}")
-                println("DAYWALK new requests: ${chunkRequests(server).drop(before)}")
-                println("DAYWALK first-walk requests: ${chunkRequests(server).take(before)}")
-                val t2 = System.nanoTime()
-                h.repository.loadEpg(pl).getOrThrow()
-                println("DAYWALK third launch live_ms=${(System.nanoTime() - t2) / 1_000_000}")
-            }
-        }
-    }
 }
