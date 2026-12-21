@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.net.URLEncoder
+import java.util.UUID
 
 /**
  * Jellyfin requests, checked against real 10.11 and 12 servers (see the fixtures' README).
@@ -27,13 +28,16 @@ import java.net.URLEncoder
  * Jellyfin 12 refuses Emby's headers, which Jellyfin kept until then. The API root is the server's
  * address itself; [base] only trims it.
  *
- * [deviceId] names this install and profile. Jellyfin keeps one sign-in per user and device: a new
- * one ends the last, so two profiles must never share an id.
+ * [deviceId] names this install. Jellyfin keeps one sign-in per user and device and ends the last one
+ * when another is made, but the app copies sign-ins: to other profiles, and to other devices through
+ * sync. So every sign-in is made as a [newDevice] and no copy is ever ended by a later one. A token
+ * works whatever device sends it.
  */
 class JellyfinClient(
     private val transport: ServerTransport,
     private val deviceId: String,
     private val version: String,
+    private val newDevice: () -> String = { UUID.randomUUID().toString() },
 ) {
     fun base(address: String): String = address.trim().trimEnd('/')
 
@@ -51,16 +55,16 @@ class JellyfinClient(
             put("Username", userName)
             put("Pw", password)
         }
-        return ok("POST", "${base(address)}/Users/AuthenticateByName", null, body).parsed(JellyfinParser::signIn)
+        return ok("POST", "${base(address)}/Users/AuthenticateByName", null, body, device = newDevice()).parsed(JellyfinParser::signIn)
     }
 
     /** Whether the server lets a device sign in with a code; null when it did not answer. */
     suspend fun quickConnectOffered(address: String): Boolean? =
         ok("GET", "${base(address)}/QuickConnect/Enabled", null).parsed(JellyfinParser::enabled)
 
-    /** A new code to approve in another Jellyfin app; null when the server is away or does not offer it. */
+    /** A new code to approve in another Jellyfin app, which signs in the device that asked for it; null when the server is away or does not offer it. */
     suspend fun newCode(address: String): JellyfinCode? =
-        ok("POST", "${base(address)}/QuickConnect/Initiate", null).parsed(JellyfinParser::code)
+        ok("POST", "${base(address)}/QuickConnect/Initiate", null, device = newDevice()).parsed(JellyfinParser::code)
 
     suspend fun codeState(address: String, code: JellyfinCode): JellyfinCodeState {
         val answer = send("GET", "${base(address)}/QuickConnect/Connect?secret=${enc(code.secret)}", null)
@@ -178,9 +182,11 @@ class JellyfinClient(
         base + thumb + (if ('?' in thumb) "&" else "?") + "maxWidth=$width&quality=90"
 
     /** Who is asking, and with [token] the sign-in, in the one form every Jellyfin version takes. */
-    fun headers(token: String?): Map<String, String> = mapOf(
+    fun headers(token: String?): Map<String, String> = headers(token, deviceId)
+
+    private fun headers(token: String?, device: String): Map<String, String> = mapOf(
         "Authorization" to "MediaBrowser " + (if (token != null) "Token=\"${enc(token)}\", " else "") +
-            "Client=\"$CLIENT\", Device=\"$DEVICE\", DeviceId=\"${enc(deviceId)}\", Version=\"${enc(version)}\"",
+            "Client=\"$CLIENT\", Device=\"$DEVICE\", DeviceId=\"${enc(device)}\", Version=\"${enc(version)}\"",
     )
 
     private fun JsonObjectBuilder.played(id: String, playSessionId: String, positionMs: Long) {
@@ -198,11 +204,13 @@ class JellyfinClient(
 
     private suspend fun send(
         method: String, url: String, token: String?, body: JsonObject? = null, timeoutMs: Long = REQUEST_TIMEOUT_MS,
-    ): ServerResponse? = transport.send(method, url, headers(token) + ACCEPT, body?.toString(), timeoutMs)
+        device: String = deviceId,
+    ): ServerResponse? = transport.send(method, url, headers(token, device) + ACCEPT, body?.toString(), timeoutMs)
 
     private suspend fun ok(
         method: String, url: String, token: String?, body: JsonObject? = null, timeoutMs: Long = REQUEST_TIMEOUT_MS,
-    ): String? = send(method, url, token, body, timeoutMs)?.takeIf { it.status in 200..299 }?.body
+        device: String = deviceId,
+    ): String? = send(method, url, token, body, timeoutMs, device)?.takeIf { it.status in 200..299 }?.body
 
     /** Answers can hold hundreds of titles, so they are read off the caller's (main) thread. */
     private suspend fun <T> String?.parsed(read: (String) -> T): T? =

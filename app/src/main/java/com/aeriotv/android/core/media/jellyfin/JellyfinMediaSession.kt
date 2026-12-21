@@ -44,9 +44,7 @@ class JellyfinMediaSession(
         val paused = state == "paused"
         val play = plays.of(ratingKey)
         if (state == "stopped") {
-            // A stop with no start (a report held while the server was away) opens one first,
-            // so the server has a play session to close.
-            if (!play.started && !client.playing(base, token, ratingKey, play.id, positionMs, paused = true, play.transcoding)) return false
+            // Jellyfin keeps the position of a stop with no start (a report held while it was away).
             val ok = client.stopped(base, token, ratingKey, play.id, positionMs)
             if (ok) {
                 plays.end(ratingKey)

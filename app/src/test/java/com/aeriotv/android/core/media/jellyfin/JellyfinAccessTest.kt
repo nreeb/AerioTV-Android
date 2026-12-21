@@ -28,7 +28,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -109,8 +108,6 @@ class JellyfinAccessTest {
         assertEquals(JellyfinCodeState.APPROVED, a.codeState(server, code))
         assertTrue(a.signIn(server, code))
         assertEquals("alex", account()!!.userName)
-        // One device from the code to the sign-in: the server ties them together.
-        assertEquals(1, t.sent.map { deviceOf(it.headers) }.toSet().size)
     }
 
     @Test fun `libraries are read with the stored token, and choices and sign-out go to the store`() = runBlocking {
@@ -127,26 +124,21 @@ class JellyfinAccessTest {
         assertNull(account())
     }
 
-    @Test fun `each profile with its own sign-in is its own device, so none signs another out`() = runBlocking {
+    @Test fun `every sign-in is a device of its own, so none ends another or its copies`() = runBlocking {
         // Jellyfin ends a user's earlier sign-in from a device when the same user signs in from it again.
-        val t = answering(jellyfin("authenticate.json"))
-        val a = access(t)
-        suspend fun device(): String {
-            a.signIn(server, "alex", "x")
-            return deviceOf(t.sent.last().headers)
+        val t = RecordingEmbyTransport { sent ->
+            RecordingEmbyTransport.ok(jellyfin(if ("Initiate" in sent.url) "quickconnect-initiate.json" else "authenticate.json"))
         }
-        val shared = device()
-        assertEquals(store.clientId(), shared)
-        MediaTesting.activateProfile("kids")
-        assertEquals("one sign-in for everyone is one device", shared, device())
-        store.setPerProfile(true)
-        val kids = device()
-        MediaTesting.activateProfile("guest")
-        val guest = device()
-        assertEquals(3, setOf(shared, kids, guest).size)
-        MediaTesting.activateProfile("kids")
-        assertEquals("a profile keeps its device", kids, device())
-        assertNotEquals(JellyfinAccess.deviceId("install-1", "@prof:kids"), JellyfinAccess.deviceId("install-2", "@prof:kids"))
+        val a = access(t)
+        repeat(2) { a.signIn(server, "alex", "x") }
+        repeat(2) { a.newCode(server) }
+        val used = t.sent.map { deviceOf(it.headers) }
+        assertEquals(4, used.toSet().size)
+        assertFalse(store.clientId() in used)
+        // Everything else is this install, whichever sign-in it uses.
+        a.libraries()
+        a.users(server)
+        assertEquals(setOf(store.clientId()), t.sent.drop(4).map { deviceOf(it.headers) }.toSet())
     }
 
     @Test fun `the repository asks nothing of the network until Jellyfin is set up, then connects to it once`() = runBlocking {
@@ -160,7 +152,7 @@ class JellyfinAccessTest {
         assertEquals(listOf(tag), repository.setups.first().map { it.tag })
         val session = repository.sessions().single()
         assertEquals(ServerKind.JELLYFIN, session.kind)
-        assertEquals("$tag:$MOVIES", session.libraries()!!.first().key.let { if (it.startsWith(tag)) it else "$tag:$it" })
+        assertEquals(MOVIES, session.libraries()!!.first().key)
         repository.sessions()
         assertEquals("probed once, then reused", 1, t.sent.count { path(it.url) == "/System/Info/Public" })
         assertEquals(tag, repository.sessionFor("$tag:101")!!.tag)

@@ -37,10 +37,11 @@ Positions and lengths are ticks, 10,000 to a millisecond. Dates are ISO 8601.
    `ApiKey` in the address (which the app never uses). It refuses every form Emby uses, which 10.11
    still takes.
 2. **One sign-in per user and device.** A user signing in again with the same `DeviceId` ends that
-   device's earlier sign-in at once. A sign-in from another `DeviceId` does not. So each profile with
-   its own sign-in is a device of its own (`JellyfinAccess.deviceId`).
+   device's earlier sign-in at once. A sign-in from another `DeviceId` does not, and a token works
+   whatever `DeviceId` it is sent with. So the app makes every sign-in as a new device
+   (`JellyfinClient`), and copies on other profiles and devices keep working.
 3. **Hidden users.** New accounts are hidden, so `/Users/Public` is often an empty list.
-4. **Quick Connect.** Starting it is a `POST` (12 answers 405 to `GET`). An unapproved code answers 404
+4. **Quick Connect.** A code signs in the device that asked for it. Starting it is a `POST` (12 answers 405 to `GET`). An unapproved code answers 404
    to the sign-in, and an unknown secret 404 to the check.
 5. **Streaming.** `master.m3u8` needs `mediaSourceId` (400 without it). The addresses the server writes
    into the playlists carry no token, and each needs the header: a segment without it is a 401. A
