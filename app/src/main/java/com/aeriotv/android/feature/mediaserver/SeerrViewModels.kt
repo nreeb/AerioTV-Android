@@ -34,6 +34,21 @@ import javax.inject.Inject
 
 data class SeerrSettingsState(val busy: Boolean = false, val error: String? = null)
 
+/**
+ * The server whose account and password the request server signs in with: the one it was connected
+ * with, or, before one is connected, the one it said it uses ([asked]), else the one set up without
+ * Plex. Null when it signs in with Plex, which needs no password.
+ */
+internal fun requestPasswordKind(
+    servers: com.aeriotv.android.core.media.MediaServerStore,
+    repository: SeerrRepository,
+    asked: kotlinx.coroutines.flow.Flow<ServerKind?>,
+) = combine(servers.plex, servers.accounts, repository.store.setup, asked) { p, others, s, told ->
+    val connected = s?.serverKind
+    if (connected != null) ServerKind.ofLabel(connected).takeIf { it != ServerKind.PLEX }
+    else told?.takeIf { it in others } ?: others.keys.firstOrNull().takeIf { p == null }
+}
+
 @HiltViewModel
 class SeerrSettingsViewModel @Inject constructor(
     private val repository: SeerrRepository,
@@ -42,16 +57,9 @@ class SeerrSettingsViewModel @Inject constructor(
     private val share: MediaServerShare,
     servers: com.aeriotv.android.core.media.MediaServerStore,
 ) : ViewModel() {
-    /**
-     * The server whose account and password the request server signs in with: the one it was
-     * connected with, or, before one is connected, the one set up without Plex. Null when it signs
-     * in with Plex, which needs no password.
-     */
-    val passwordKind = kotlinx.coroutines.flow.combine(servers.plex, servers.accounts, repository.store.setup) { p, others, s ->
-        val connected = s?.serverKind
-        if (connected != null) ServerKind.ofLabel(connected).takeIf { it != ServerKind.PLEX }
-        else others.keys.firstOrNull().takeIf { p == null }
-    }
+    private val asked = MutableStateFlow<ServerKind?>(null)
+
+    val passwordKind = requestPasswordKind(servers, repository, asked)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val notify = store.notify.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
@@ -65,18 +73,8 @@ class SeerrSettingsViewModel @Inject constructor(
     private val _ui = MutableStateFlow(SeerrSettingsState())
     val ui = _ui.asStateFlow()
 
-    fun connect(address: String, local: String = "") {
-        if (_ui.value.busy) return
-        viewModelScope.launch {
-            _ui.value = SeerrSettingsState(busy = true)
-            _ui.value = when (val result = repository.connect(address, local)) {
-                SeerrConnect.Ok -> {
-                    share.seerrChanged()
-                    SeerrSettingsState()
-                }
-                is SeerrConnect.Failed -> SeerrSettingsState(error = result.message)
-            }
-        }
+    fun connect(address: String, local: String = "") = settle {
+        repository.connect(address, local).also { if (it == SeerrConnect.Ok) share.seerrChanged() }
     }
 
     /** Connects signing in with the account on [kind]; [password] is sent once and not kept. */
@@ -95,14 +93,15 @@ class SeerrSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _ui.value = SeerrSettingsState(busy = true)
             _ui.value = when (val result = block()) {
-                SeerrConnect.Ok -> SeerrSettingsState()
-                is SeerrConnect.Failed -> SeerrSettingsState(error = result.message)
+                SeerrConnect.Ok -> SeerrSettingsState().also { asked.value = null }
+                is SeerrConnect.Failed -> SeerrSettingsState(error = result.message).also { result.needs?.let { asked.value = it } }
             }
         }
     }
 
     fun disconnect() {
         viewModelScope.launch {
+            asked.value = null
             share.seerrRemoved()
             repository.disconnect()
             _ui.value = SeerrSettingsState()

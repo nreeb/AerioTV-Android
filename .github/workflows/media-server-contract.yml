@@ -63,7 +63,7 @@ jobs:
       - name: Start the request server
         run: |
           docker run -d --name seerr --network contract -p 5055:5055 -e JELLYFIN_TYPE=emby -e LOG_LEVEL=info "$SEERR_IMAGE"
-          python3 scripts/media-server-contract/setup_seerr.py --url http://localhost:5055 --emby-host emby
+          python3 scripts/media-server-contract/setup_seerr.py --url http://localhost:5055 --kind emby
       - name: Contract tests
         run: >
           ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests 'com.aeriotv.android.core.media.live.*'
@@ -120,18 +120,24 @@ jobs:
           bash scripts/media-server-contract/make_media.sh "$RUNNER_TEMP/contract-media"
       - name: Start Jellyfin
         run: |
-          docker run -d --name jellyfin -p 8096:8096 -p 7359:7359/udp \
+          docker network create contract
+          docker run -d --name jellyfin --network contract -p 8096:8096 -p 7359:7359/udp \
             -v "$RUNNER_TEMP/contract-media:/media:ro" "jellyfin/jellyfin:${{ matrix.version }}"
           ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=200x200" -frames:v 1 "$RUNNER_TEMP/avatar.jpg"
           python3 scripts/media-server-contract/setup_jellyfin.py --url http://localhost:8096 --avatar "$RUNNER_TEMP/avatar.jpg"
-      - name: Contract test
+      - name: Start the request server
+        run: |
+          docker run -d --name seerr --network contract -p 5055:5055 -e LOG_LEVEL=info "${{ inputs.seerr_image || 'fallenbagel/jellyseerr:latest' }}"
+          python3 scripts/media-server-contract/setup_seerr.py --url http://localhost:5055 --kind jellyfin
+      - name: Contract tests
         run: >
-          ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests '*JellyfinLiveContractTest'
+          ./gradlew --no-daemon :app:testGithubDebugUnitTest --tests '*JellyfinLiveContractTest' --tests '*SeerrLiveContractTest'
+          -PseerrLive=http://localhost:5055 -PseerrLiveKind=jellyfin
           -PjellyfinLive=http://localhost:8096 -PjellyfinLiveUser=contract -PjellyfinLivePassword=contract-pass
       - name: Compare fixtures with the real answers
         if: success() || failure()
         run: |
-          cat app/build/reports/jellyfin-live/report.md | tee -a "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          cat app/build/reports/jellyfin-live/report.md app/build/reports/seerr-live/report.md | tee -a "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           python3 scripts/media-server-contract/compare.py --captured app/build/reports/jellyfin-live \
             --fixtures app/src/test/resources/media-server/jellyfin --summary "$GITHUB_STEP_SUMMARY" \
             --write "$RUNNER_TEMP/captured-fixtures"
@@ -140,13 +146,15 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
           docker logs jellyfin > "$RUNNER_TEMP/logs/jellyfin.log" 2>&1 || true
-          docker inspect --format '{{.Config.Image}} {{.Image}}' jellyfin > "$RUNNER_TEMP/logs/images.txt" 2>&1 || true
+          docker logs seerr > "$RUNNER_TEMP/logs/seerr.log" 2>&1 || true
+          docker inspect --format '{{.Config.Image}} {{.Image}}' jellyfin seerr > "$RUNNER_TEMP/logs/images.txt" 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: success() || failure()
         with:
           name: jellyfin-contract-${{ matrix.version }}
           path: |
             app/build/reports/jellyfin-live
+            app/build/reports/seerr-live
             app/build/test-results/testGithubDebugUnitTest
             ${{ runner.temp }}/captured-fixtures
             ${{ runner.temp }}/logs

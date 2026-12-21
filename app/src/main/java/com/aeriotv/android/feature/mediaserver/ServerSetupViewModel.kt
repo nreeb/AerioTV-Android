@@ -9,6 +9,7 @@ import com.aeriotv.android.core.media.seerr.SeerrConnect
 import com.aeriotv.android.core.media.seerr.SeerrFinder
 import com.aeriotv.android.core.media.seerr.SeerrRepository
 import com.aeriotv.android.core.media.seerr.SeerrTransport
+import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.share.MediaServerShare
 import com.aeriotv.android.core.media.share.SharedSetup
 import com.aeriotv.android.core.profiles.ProfileRole
@@ -24,8 +25,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The setup step after Add Profiles: whether to show it, the request server search once Plex is
- * signed in, and the shared-account question. The Plex sign-in itself is [MediaServerViewModel]'s.
+ * The setup step after Add Profiles: whether to show it, the request server search once a server is
+ * signed in to, and the shared-account question. The Plex sign-in itself is [MediaServerViewModel]'s.
  */
 @HiltViewModel
 class ServerSetupViewModel @Inject constructor(
@@ -49,12 +50,18 @@ class ServerSetupViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
 
+    private val asked = MutableStateFlow<ServerKind?>(null)
+    private val via = requestPasswordKind(plex.store, seerr, asked)
+
+    /** The server whose password the request server's sign-in takes; null when Plex signs in. */
+    val passwordKind = via.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val perProfile = plex.store.perProfile.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun open(playlistId: String, childOnly: Boolean) {
         if (_opening.value != null) return
         viewModelScope.launch {
-            val signedIn = plex.store.plex.first()?.server != null
+            val signedIn = plex.store.plex.first()?.server != null || plex.store.accounts.first().isNotEmpty()
             val shared = SharedSetup.plexOf(share.current())
             val adults = profiles.forPlaylist(playlistId).count { it.effectiveRole() != ProfileRole.Child }
             _opening.value = Opening(
@@ -65,7 +72,7 @@ class ServerSetupViewModel @Inject constructor(
         }
     }
 
-    /** After the Plex sign-in: a request server another device uses was connected already, or one is looked for. */
+    /** After a sign-in: a request server another device uses was connected already, or one is looked for. */
     fun findRequests(playlistId: String) {
         if (_find.value != RequestFind.Idle) return
         viewModelScope.launch {
@@ -77,11 +84,12 @@ class ServerSetupViewModel @Inject constructor(
             }
             val server = plex.store.plex.first()?.server
             val plexUris = server?.connections.orEmpty().sortedByDescending { it.local }.map { it.uri }
+            val others = plex.store.accounts.first().values.map { it.server.address }
             val dispatcharr = playlists.playlistById(playlistId)?.let { row ->
                 runCatching { playlists.effectiveBaseUrl(row) }.getOrNull()
             }
             val finder = SeerrFinder { url -> SeerrClient(transport, url).reachable() }
-            val url = finder.find(SeerrFinder.candidates(plexUris, listOfNotNull(dispatcharr)))
+            val url = finder.find(SeerrFinder.candidates(plexUris + others, listOfNotNull(dispatcharr)))
             if (seerr.store.setup.first() != null) {
                 _find.value = RequestFind.Connected
                 return@launch
@@ -90,18 +98,24 @@ class ServerSetupViewModel @Inject constructor(
         }
     }
 
-    /** "Use It", or Connect with a typed address. The sign-in is the Plex account's. */
-    fun connect(address: String) {
+    /**
+     * "Use It", or Connect with a typed address. The sign-in is the Plex account's, else the account
+     * [passwordKind] names with its [password], sent once and not kept.
+     */
+    fun connect(address: String, password: String = "") {
         viewModelScope.launch {
             val before = _find.value
             _error.value = null
             _find.value = RequestFind.Looking
-            when (val result = seerr.connect(address)) {
+            val kind = via.first()
+            val result = if (kind == null) seerr.connect(address) else seerr.connectWithPassword(kind, address, "", password)
+            when (result) {
                 SeerrConnect.Ok -> {
                     share.seerrChanged()
                     _find.value = RequestFind.Connected
                 }
                 is SeerrConnect.Failed -> {
+                    result.needs?.let { asked.value = it }
                     _error.value = result.message
                     _find.value = before
                 }

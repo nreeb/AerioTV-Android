@@ -77,10 +77,10 @@ type.
 - Show a mockup to the maintainer before building any visible change.
 
 ## 7. Request server, setup step and prompt
-- Seerr signs in with Plex when Plex is set up, else with Emby (`SeerrRepository.connectWithPassword`).
-  Decide with the maintainer how a household with only the new type signs in to it; Emby's way
-  (asking the password each time, `SeerrSetup.serverKind`, a refusal explained from
-  `/settings/public`) is the pattern. Add this server's addresses to `SeerrFinder.candidates`.
+- Seerr signs in with Plex when Plex is set up, else with the other server's account
+  (`SeerrRepository.connectWithPassword`: the password each time, `SeerrSetup.serverKind`, a refusal
+  explained from `/settings/public`). Add the new kind's `mediaServerType` number to the repository's
+  table and to `SeerrMixTest`, whose mixes pick up the kind on their own.
 - The first-run step offers Plex, Emby and Jellyfin; the sign-in prompt is Plex-only. Adding the new type to
   either is a visible change and needs a mockup first. Build its settings section from the
   rows in `UserServerSteps.kt` and reuse it in the step, as Emby and Jellyfin do, rather than a second sign-in screen.

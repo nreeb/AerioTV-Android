@@ -10,16 +10,19 @@ Two kinds of server take part:
   state on the server.
 - **Request server** (Seerr, also Overseerr and Jellyseerr): asks for a title the person does not
   have. With Plex signed in it signs in with the Plex account token (`SeerrClient.signIn`,
-  `/auth/plex`). With Emby and no Plex it signs in with the Emby account
-  (`SeerrRepository.connectWithPassword`, `/auth/jellyfin`), asking for the Emby password each time and
-  never keeping it; only a Seerr or Jellyseerr server set up for Emby accepts that (Overseerr has no
-  such sign-in), and a refusal reads `/settings/public` to say why. `SeerrSetup.serverKind` keeps
-  which way it signed in, and request wording names that server (`ServerNaming.requests`). An
-  Emby sign-in that ends is not renewed in the background, nor with Plex once Plex is added: the
-  Seerr section asks for the Emby password. The shared `seerrSignIn` part carries that kind, so
-  another device never tries Plex on an Emby-connected request server; the request server's session
-  travels inside the Emby sign-in (`UserAccountPart`), and a device asks for the Emby password only
-  when that session ends.
+  `/auth/plex`). With Emby or Jellyfin and no Plex it signs in with that account
+  (`SeerrRepository.connectWithPassword`, `/auth/jellyfin` for both), asking for its password each
+  time and never keeping it; only a Seerr or Jellyseerr server set up for that server accepts it
+  (Overseerr has no such sign-in). A refusal reads `/settings/public` to say why, and with several
+  servers signed in, which one it uses: the screens then ask for that one's password
+  (`requestPasswordKind`), or sign in with Plex. A home with Plex alone makes no extra request.
+  `SeerrSetup.serverKind` keeps which way it signed in, and request wording names that server
+  (`ServerNaming.requests`). A sign-in with a password that ends is not renewed in the background,
+  nor with Plex once Plex is added: the Seerr section asks for the password. The shared `seerrSignIn`
+  part carries that kind, so another device never tries Plex on such a request server; the request
+  server's session travels inside that server's sign-in (`UserAccountPart`), and a device asks for
+  the password only when that session ends. `SeerrMixTest` runs every mix of servers against every
+  kind of request server, `ShareMixTest` every mix between two devices.
 
 Everything here costs nothing until someone signs in: no request, no query, no worker.
 
@@ -151,8 +154,8 @@ and sign-in for another server are added (do not add new ones):
   `PlexWatchlist`, `MediaServerShare`, `PlexAccountSync` and `MediaServerViewModel`.
 - The Plex settings screen and the library browser use the Plex session (`sessionForTag` with
   `ServerRef.PLEX_TAG`).
-- The request server signs in with Plex when Plex is set up, else with Emby (top of this file);
-  `SeerrFinder.candidates` only knows Plex addresses (and reads `plex.direct` names).
+- The request server signs in with Plex when Plex is set up, else with the first other server (top
+  of this file). `SeerrFinder.candidates` tries every server's machine, Plex's first.
 - Settings used for every server are stored under Plex names: `plex_playlist_watch`,
   `plex_per_profile`, `plex_pending_reports`. Keep the names; they are stored keys.
 - Places that still read `store.plex` directly (share, Drive, settings, setup step, Plex
@@ -160,8 +163,8 @@ and sign-in for another server are added (do not add new ones):
 - The library browser and the sign-in prompt (`PlexSignInPrompt`) are Plex's. Emby and Jellyfin sign
   in from their sections of Media Server Integration (`EmbySettingsSection` with `EmbyViewModel`,
   `JellyfinSettingsSection` with `JellyfinViewModel`; the rows both use are in `UserServerSteps.kt`)
-  and from their buttons in the first-run step. The step asks about a request server only with Plex
-  or Emby signed in.
+  and from their buttons in the first-run step. The step then looks for a request server,
+  whichever server was signed in to.
 - Text that names "the media server" goes through `ServerNaming` (badges, request wording, the
   unreachable message, `DetailCopy`): "Plex" with Plex alone or nothing set up, "Emby" with Emby
   alone, "Media Server" with several. Plex rows in `SettingsScreen`, `SyncSettingsScreen` and
@@ -273,7 +276,7 @@ without this feature). An app without the feature must ignore everything here an
 
 ## 7b. Jellyfin specifics
 
-The request server does not take a Jellyfin account yet. Checked on real 10.11 and 12 servers
+Checked on real 10.11 and 12 servers
 (`app/src/test/resources/media-server/jellyfin/README.md` lists what they settled).
 
 - API root is the address itself. Every call sends `Authorization: MediaBrowser Token="...",
@@ -335,7 +338,7 @@ servers may take no more than twice one, all three no more than three times) and
   total moves, progress units, `fixFor`), run once per type from that type's fixtures.
 - **Real servers**: the live contract tests in `core/media/live/` run the app's own Emby, Jellyfin
   and request server clients against a real Emby, Jellyfin 10.11 and the newest Jellyfin, and a
-  Jellyseerr set up for Emby, built from
+  Jellyseerr set up for each of them, built from
   `scripts/media-server-contract/` (a generated library, first-run setup, and `compare.py`, which
   checks every fixture's shape against the real answer). They are skipped without an address; a
   CI job may run them. Each fixture README records what they confirmed and on which version.

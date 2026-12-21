@@ -44,9 +44,9 @@ media-server-mocks skill.
   other than Plex's travels only as its own part of `mediaServerAccounts` (`<id>Account`), sealed
   by `DsyncAtRest` (Drive: behind Credentials), never a password. Watchlist and hidden lists go
   through `SyncableMarks`, and `ServerKeys.isServerMark` must recognize every server key form.
-- The request server (Seerr) signs in with the Plex token when Plex is set up, else with the Emby
-  account (password asked each time, never kept; Seerr or Jellyseerr set up for Emby only). Do not
-  assume either sign-in exists. Cross-app cases in
+- The request server (Seerr) signs in with the Plex token when Plex is set up, else with the Emby or
+  Jellyfin account (password asked each time, never kept; Seerr or Jellyseerr set up for that server
+  only). Do not assume any sign-in exists, nor that it uses the first one. Cross-app cases in
   `app/src/test/resources/media-server/*-cases.json` change in the Apple and Roku repos too.
 - Any mix of a playlist and the servers must work, none included (`ServerMixTest`). Code outside a
   server's package takes a `ServerKind` instead of naming a kind other than Plex.

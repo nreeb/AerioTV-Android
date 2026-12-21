@@ -97,6 +97,24 @@ class SeerrSettingsViewModelTest {
     }
 
     @Test
+    fun `a request server that uses another server than Plex asks for that password next`() = runTest(main.dispatcher) {
+        plexSetup.value = mockk()
+        embySetup.value = mockk()
+        coEvery { repository.connect(any(), any()) } returns SeerrConnect.Failed("Enter it.", needs = ServerKind.EMBY)
+        val vm = viewModel()
+        backgroundScope.launch { vm.passwordKind.collect {} }
+        runCurrent()
+        assertEquals(null, vm.passwordKind.value)
+        vm.connect("seerr.home")
+        advanceUntilIdle()
+        assertEquals(ServerKind.EMBY, vm.passwordKind.value)
+        assertEquals("Enter it.", vm.ui.value.error)
+        vm.disconnect()
+        advanceUntilIdle()
+        assertEquals(null, vm.passwordKind.value)
+    }
+
+    @Test
     fun `disconnect tells the household first, then forgets the server`() = runTest(main.dispatcher) {
         coEvery { repository.connect(any(), any()) } returns SeerrConnect.Failed("x")
         val vm = viewModel()
