@@ -78,8 +78,8 @@ class ServerSetupViewModel @Inject constructor(
         viewModelScope.launch {
             _find.value = RequestFind.Looking
             // The sign-in applies another device's request server; give it a moment to land.
-            if (seerr.store.setup.first() != null) {
-                _find.value = RequestFind.Connected
+            here()?.let {
+                _find.value = it
                 return@launch
             }
             val server = plex.store.plex.first()?.server
@@ -90,12 +90,17 @@ class ServerSetupViewModel @Inject constructor(
             }
             val finder = SeerrFinder { url -> SeerrClient(transport, url).reachable() }
             val url = finder.find(SeerrFinder.candidates(plexUris + others, listOfNotNull(dispatcharr)))
-            if (seerr.store.setup.first() != null) {
-                _find.value = RequestFind.Connected
+            here()?.let {
+                _find.value = it
                 return@launch
             }
             _find.value = if (url != null) RequestFind.Found(url) else RequestFind.NotFound
         }
+    }
+
+    /** The request server already set up here; one another device signed in to may still need its password. */
+    private suspend fun here(): RequestFind? = seerr.store.setup.first()?.let {
+        if (it.session == null && !it.viaPlex) RequestFind.Found(it.baseUrl) else RequestFind.Connected
     }
 
     /**
@@ -108,7 +113,11 @@ class ServerSetupViewModel @Inject constructor(
             _error.value = null
             _find.value = RequestFind.Looking
             val kind = via.first()
-            val result = if (kind == null) seerr.connect(address) else seerr.connectWithPassword(kind, address, "", password)
+            val result = when {
+                kind == null -> seerr.connect(address)
+                seerr.store.setup.first()?.baseUrl == address -> seerr.renewWithPassword(kind, password)
+                else -> seerr.connectWithPassword(kind, address, "", password)
+            }
             when (result) {
                 SeerrConnect.Ok -> {
                     share.seerrChanged()

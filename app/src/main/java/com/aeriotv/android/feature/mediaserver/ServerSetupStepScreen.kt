@@ -106,10 +106,13 @@ fun ServerSetupStepScreen(
         signedIn -> "done"
         else -> "intro"
     }
-    LaunchedEffect(stage, find) {
+    val passwordFocus = remember { FocusRequester() }
+    LaunchedEffect(stage, find, passwordKind) {
         if (stage == null) return@LaunchedEffect
         withFrameNanos {}
-        runCatching { primary.requestFocus() }
+        // On a TV the remote starts where something has to be typed; a phone's keyboard stays down.
+        val typeFirst = isTv && stage == "done" && find is RequestFind.Found && passwordKind != null
+        runCatching { (if (typeFirst) passwordFocus else primary).requestFocus() }
     }
 
     if (open == null || stage == null) {
@@ -190,7 +193,7 @@ fun ServerSetupStepScreen(
                     ui.error?.let { Body(it, error = true) }
                     Spacer(Modifier.height(4.dp))
                     Text(ServerSetupCopy.REQUESTS, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    RequestsPart(find, findError, isTv, passwordKind, primary, onConnect = vm::connect)
+                    RequestsPart(find, findError, isTv, passwordKind, primary, passwordFocus, onConnect = vm::connect)
                     if (open.asksAboutAccounts) {
                         Spacer(Modifier.height(4.dp))
                         Text(ServerSetupCopy.accountsQuestion(others = embySetup != null || jellyfinSetup != null), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -219,10 +222,13 @@ private fun RequestsPart(
     /** The server whose password signing in takes; null with Plex, which needs none. */
     via: ServerKind?,
     primary: FocusRequester,
+    passwordFocus: FocusRequester,
     onConnect: (address: String, password: String) -> Unit,
 ) {
     // Held only while on screen; never saved or logged.
     var password by remember(via) { mutableStateOf("") }
+    // Kept while a sign-in is tried, so a mistyped password does not cost the address too.
+    var address by rememberSaveable { mutableStateOf("") }
     val passwordField: @Composable () -> Unit = {
         if (via != null) {
             Body(ServerSetupCopy.passwordNote(via.label))
@@ -230,6 +236,7 @@ private fun RequestsPart(
                 label = ServerSetupCopy.password(via.label),
                 value = password,
                 onValueChange = { password = it },
+                modifier = Modifier.focusRequester(passwordFocus),
                 secure = true,
                 secureLabel = "password",
             )
@@ -253,7 +260,6 @@ private fun RequestsPart(
                 Body(ServerSetupCopy.NOT_FOUND_TV)
             } else {
                 Body(ServerSetupCopy.NOT_FOUND_PHONE)
-                var address by rememberSaveable { mutableStateOf("") }
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it },

@@ -188,12 +188,15 @@ class MediaServerShare internal constructor(
     suspend fun seerrChanged() {
         val setup = seerr.store.setup.first() ?: return
         val at = now()
-        record(
-            listOfNotNull(
-                SharedSetup.SEERR to SharedSetup.seerr(setup.baseUrl, at),
-                setup.serverKind?.let { SharedSetup.SEERR_SIGN_IN to SharedSetup.seerrSignIn(it, at) },
-            ),
-        )
+        // A profile with its own account keeps its request server to itself, as it does its servers.
+        if (!ownAccount()) {
+            record(
+                listOfNotNull(
+                    SharedSetup.SEERR to SharedSetup.seerr(setup.baseUrl, at),
+                    setup.serverKind?.let { SharedSetup.SEERR_SIGN_IN to SharedSetup.seerrSignIn(it, at) },
+                ),
+            )
+        }
         // A request session signed in to with another server than Plex travels with that sign-in.
         val kind = setup.serverKind?.let(ServerKind::ofLabel)?.takeIf { it != ServerKind.PLEX } ?: return
         if (plex.store.account(kind).first() != null) plex.store.touchAccount(kind)
@@ -308,8 +311,9 @@ class MediaServerShare internal constructor(
             return
         }
         val url = SharedSetup.seerrUrl(doc) ?: return
-        if (here?.baseUrl == url) return
         val said = SharedSetup.seerrKindOf(doc)
+        // The same address may have moved to another server; written before kinds, it says nothing.
+        if (here?.baseUrl == url && (said == null || said == (here.serverKind ?: ServerKind.PLEX.label))) return
         // A kind this version does not know waits for an update: Plex would only be refused.
         val kind = if (said == null) ServerKind.PLEX else ServerKind.ofLabel(said) ?: return
         if (kind == ServerKind.PLEX) {

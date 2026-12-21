@@ -127,6 +127,8 @@ class MediaServerShareTest {
         signedInOn()
         share.plexChanged()
         share.plexRemoved()
+        seerrStore.connect(seerrUrl, "s")
+        share.seerrChanged()
         share.seerrRemoved()
         assertNull(share.document.first())
     }

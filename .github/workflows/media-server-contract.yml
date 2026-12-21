@@ -104,7 +104,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['10.11', latest]
+        include:
+          # Jellyseerr's last version, as homes still run it, cannot sign in to Jellyfin 12: that needs Seerr.
+          - { version: '10.11', seerr: 'fallenbagel/jellyseerr:latest' }
+          - { version: latest, seerr: 'ghcr.io/seerr-team/seerr:latest' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,7 +130,7 @@ jobs:
           python3 scripts/media-server-contract/setup_jellyfin.py --url http://localhost:8096 --avatar "$RUNNER_TEMP/avatar.jpg"
       - name: Start the request server
         run: |
-          docker run -d --name seerr --network contract -p 5055:5055 -e LOG_LEVEL=info "${{ inputs.seerr_image || 'fallenbagel/jellyseerr:latest' }}"
+          docker run -d --name seerr --network contract -p 5055:5055 -e LOG_LEVEL=info "${{ matrix.seerr }}"
           python3 scripts/media-server-contract/setup_seerr.py --url http://localhost:5055 --kind jellyfin
       - name: Contract tests
         run: >

@@ -2,6 +2,7 @@ package com.aeriotv.android.feature.mediaserver
 
 import android.app.Application
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasSetTextAction
@@ -246,5 +247,32 @@ class ServerSetupStepScreenTest {
         text(ServerSetupCopy.connected("Jellyfin")).assertExists()
         text(ServerSetupCopy.DONE).performClick()
         assertEquals(1, done)
+    }
+
+    @Test
+    @Config(qualifiers = "+television")
+    fun `on a TV the remote starts on the password when one is needed`() {
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        jellyfinSetup.value = UserServerSetup(UserServer("j", "Home Jellyfin", "http://h:8096"), "u", "alex", "t", null)
+        via.value = ServerKind.JELLYFIN
+        find.value = RequestFind.Found("http://10.0.0.2:5055")
+        show()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun `a mistyped password keeps the address that was typed`() {
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        setup.value = PlexSetup("acct", "Nick", false, server, null)
+        find.value = RequestFind.NotFound
+        show()
+        compose.onNode(hasSetTextAction()).performTextInput("seerr.home")
+        find.value = RequestFind.Looking
+        compose.waitForIdle()
+        find.value = RequestFind.NotFound
+        compose.waitForIdle()
+        text(ServerSetupCopy.CONNECT).performClick()
+        verify { stepVm.connect("seerr.home", any()) }
     }
 }
