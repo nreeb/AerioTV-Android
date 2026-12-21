@@ -3,22 +3,30 @@
     "cases": {
         "db.channels.save.8k": {
             "cpu": 1.2808,
-            "alloc": 709656
+            "alloc": 706648
         },
         "db.guide.merge.16k": {
             "cpu": 3.6919,
-            "alloc": 3008
+            "alloc": 2096
         },
         "db.guide.save.small": {
             "cpu": 0.3111,
-            "alloc": 532842
+            "alloc": 528976
+        },
+        "identity.entries.50k": {
+            "cpu": 0.7969,
+            "alloc": 31564368
+        },
+        "identity.entries.8k": {
+            "cpu": 0.1093,
+            "alloc": 4865168
         },
         "xmltv.all.75k": {
             "cpu": 4.7104,
             "alloc": 225365384
         },
         "xmltv.tenth.75k": {
-            "cpu": 3.7159,
+            "cpu": 3.4859,
             "alloc": 143587064
         }
     }
