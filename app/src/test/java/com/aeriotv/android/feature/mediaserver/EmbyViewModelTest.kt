@@ -187,7 +187,7 @@ class EmbyViewModelTest {
     @Test fun `leaving as the sign-in ends does not stop it being shared`() = runTest(main.dispatcher) {
         coEvery { access.signIn(server, "kid", "") } returns true
         val vm = vm()
-        // The first-run step closes this section, which cancels, as soon as the step is over.
+        // The page is left, which cancels, while the sign-in is being shared.
         coEvery { share.serverChanged(ServerKind.EMBY) } coAnswers { vm.cancel(); kotlinx.coroutines.yield() }
         vm.pick(server, kid)
         advanceUntilIdle()

@@ -146,6 +146,20 @@ class JellyfinSettingsSectionTest {
 
     @Test
     @Config(qualifiers = "w960dp-h1600dp-television")
+    fun `on a TV a stored sign-in read after the page opens leaves the remote where it was`() {
+        show()
+        setup.value = UserServerSetup(server, "user-1", "alex", "t", null)
+        compose.waitForIdle()
+        text("Sign Out").assertExists()
+        compose.onAllNodes(isFocused()).assertCountEquals(0)
+        // Signing out here takes the row the remote is on, so it goes to the one that took its place.
+        setup.value = null
+        compose.waitForIdle()
+        compose.onNode(isFocused().and(hasText("Sign In to Jellyfin").or(hasAnyDescendant(hasText("Sign In to Jellyfin"))))).assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h1600dp-television")
     fun `on a TV each step puts the remote on its first choice`() {
         show()
         ui.value = JellyfinViewModel.Ui(step = Step.Code(server, "482913"))

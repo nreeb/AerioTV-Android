@@ -154,7 +154,7 @@ class ServerSetupStepScreenTest {
         text(ServerSetupCopy.USE_IT).performClick()
         verify { stepVm.connect("http://10.0.0.2:5055") }
 
-        text(ServerSetupCopy.ACCOUNTS_QUESTION).assertExists()
+        text("Does everyone use the same Plex account?").assertExists()
         text(ServerSetupCopy.EACH_OWN).performClick()
         verify { stepVm.setPerProfile(true) }
         text(ServerSetupCopy.SAME).performClick()
@@ -215,7 +215,7 @@ class ServerSetupStepScreenTest {
 
     @Test
     fun `the offer also signs in to Jellyfin, and asks nothing about requests with it alone`() {
-        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, false)
+        opening.value = ServerSetupViewModel.Opening(ServerStepKind.Offer, null, true)
         show()
         text(ServerSetupCopy.SIGN_IN_JELLYFIN).performClick()
         verify { jellyfinVm.start() }
@@ -229,6 +229,8 @@ class ServerSetupStepScreenTest {
         compose.waitForIdle()
         text(ServerSetupCopy.DONE_TITLE).assertExists()
         text("Jellyfin: Home Jellyfin").assertExists()
+        text("Does everyone use the same media server account?").assertExists()
+        verify(exactly = 0) { jellyfinVm.cancel() }
         compose.onAllNodesWithText(ServerSetupCopy.REQUESTS, useUnmergedTree = true).assertCountEquals(0)
         verify(exactly = 0) { stepVm.findRequests(any()) }
         text(ServerSetupCopy.DONE).performClick()

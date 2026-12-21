@@ -104,6 +104,7 @@ class JellyfinViewModel @Inject constructor(
 
     private suspend fun waitFor(server: UserServer, first: JellyfinCode) {
         var code = first
+        var shown = 1
         _ui.update { it.copy(step = Step.Code(server, code.code), busy = false, error = null) }
         while (true) {
             delay(POLL_MS)
@@ -111,6 +112,10 @@ class JellyfinViewModel @Inject constructor(
                 JellyfinCodeState.APPROVED -> break
                 // Expired, or the server restarted: a new code takes its place.
                 JellyfinCodeState.GONE -> {
+                    if (shown++ == MAX_CODES) {
+                        showUsers(server, access.users(server).orEmpty())
+                        return fail("That code expired. Sign in with a password, or start again for a new code.")
+                    }
                     code = access.newCode(server) ?: return showUsers(server, access.users(server).orEmpty())
                     _ui.update { it.copy(step = Step.Code(server, code.code)) }
                 }
@@ -145,7 +150,7 @@ class JellyfinViewModel @Inject constructor(
 
     private fun finish() {
         _ui.update { Ui() }
-        // On its own: the first-run step moves on once the sign-in is done, and [cancel] must not stop this.
+        // Not the sign-in's job: leaving the page must not stop this half way.
         viewModelScope.launch {
             // Other devices pick the sign-in up, and what they shared that waited for Jellyfin is taken.
             share.serverChanged(ServerKind.JELLYFIN)
@@ -159,7 +164,14 @@ class JellyfinViewModel @Inject constructor(
         _ui.update { Ui(libraries = it.libraries) }
     }
 
-    fun signOut() = run(busy = true) {
+    fun signOut() {
+        job?.cancel()
+        _ui.update { it.copy(busy = true, error = null) }
+        // Not the sign-in's job: leaving the page must not stop a sign-out half way.
+        viewModelScope.launch { forget() }
+    }
+
+    private suspend fun forget() {
         // The request server signed in with the Jellyfin account goes too.
         if (seerr.store.setup.first()?.serverKind == ServerKind.JELLYFIN.label) {
             share.seerrRemoved()
@@ -209,5 +221,8 @@ class JellyfinViewModel @Inject constructor(
     companion object {
         /** How often to ask whether the code was approved. */
         const val POLL_MS = 5_000L
+
+        /** Codes shown one after another before a forgotten screen stops asking for more. */
+        const val MAX_CODES = 3
     }
 }

@@ -6,7 +6,6 @@ import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,14 +20,13 @@ import com.aeriotv.android.ui.settings.SettingsSection
 /**
  * The Jellyfin part of Settings > Media Server Integration, below Emby's and laid out like it. The
  * server comes first (found on the home network, or a typed address), then a Quick Connect code
- * when the server offers one, with a user and password always a press away.
+ * when the server offers one, with a user and password always a press away. The page holding it
+ * cancels a sign-in left unfinished: this section also goes when it is scrolled off the screen.
  */
 @Composable
 fun JellyfinSettingsSection(viewModel: JellyfinViewModel) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val setup by viewModel.setup.collectAsStateWithLifecycle()
-    // Leaving the page stops waiting for a code.
-    DisposableEffect(Unit) { onDispose { viewModel.cancel() } }
     val step = ui.step
     val signedIn = setup
     val first = rememberStepFocus(step::class, idle = step is Step.Idle, signedIn = signedIn != null)
