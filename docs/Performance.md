@@ -64,6 +64,18 @@ machine does not change the result. Each suite compares with `perf/baselines/jvm
   `AgentGuidanceTest`. Benchmarks cannot quietly disappear.
 - Build the inputs outside the timed block; time only the work.
 
+**Against another branch** (what CI does): machines differ from each other by more than 15%, so
+
+```bash
+perf/bench-compare.sh origin/main        # the branch or commit yours will merge into
+```
+
+times that branch and yours on the same machine, one after the other, and holds each time to within
+15% of the other branch's. If something is slower it times both once more, and fails only if it is
+slower again. Memory is held to the stored baseline as always. Time may also never be more than 50%
+over the stored baseline, so many small slowdowns cannot add up unseen. A new case is held to those
+two only, until the other branch has it.
+
 Suites: `MediaServerBenchmarkTest` (`media-server`: title matching, key parsing, library refresh).
 
 Benchmark runs use a fixed 3 GB heap and finish compiling during the warm-up, so garbage collection

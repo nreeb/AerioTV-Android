@@ -243,6 +243,8 @@ android {
             if (project.hasProperty("benchRecord")) test.systemProperty("bench.record", "true")
             if (project.hasProperty("benchAllowSlower")) test.systemProperty("bench.allowSlower", "true")
             test.systemProperty("bench.root", rootDir.absolutePath)
+            // Numbers the base branch got on this machine a moment ago (perf/bench-compare.sh).
+            (project.findProperty("benchBase") as String?)?.let { test.systemProperty("bench.base", it) }
             // Contract checks against real servers (CI "Media server contract" job; skipped otherwise).
             listOf("embyLive" to "emby.live.url", "embyLiveUser" to "emby.live.user", "embyLivePassword" to "emby.live.password",
                 "seerrLive" to "seerr.live.url").forEach { (prop, key) ->
