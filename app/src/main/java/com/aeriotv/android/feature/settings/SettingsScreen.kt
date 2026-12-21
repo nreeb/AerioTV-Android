@@ -205,7 +205,6 @@ fun SettingsScreen(
     }
     val installedAt = packageInfo?.firstInstallTime ?: 0L
     val updatedAt = packageInfo?.lastUpdateTime ?: 0L
-    val versionName = packageInfo?.versionName ?: "0.1.0"
 
     // TV: external links surface as a QR dialog (no browser on Android TV);
     // phones keep the ACTION_VIEW intent in openUrl.
@@ -370,7 +369,7 @@ fun SettingsScreen(
                         // not as a trailing value.
                         subtitleOverride = { section ->
                             if (section == SettingsSection.About) {
-                                "$versionName (${packageInfo?.longVersionCode ?: 0L})"
+                                com.aeriotv.android.core.update.AppVersion.label
                             } else null
                         },
                         syncEnabled = syncEnabled,
@@ -391,14 +390,10 @@ fun SettingsScreen(
                 AboutSection(
                     showHeader = fullRoot,
                     onShowWhatsNew = { showWhatsNew = true },
-                    versionName = versionName,
-                    versionCode = packageInfo?.longVersionCode ?: 0L,
                     installedAt = installedAt,
                     updatedAt = updatedAt,
                     onCopy = {
                         val text = buildAboutClipboard(
-                            versionName,
-                            packageInfo?.longVersionCode ?: 0L,
                             installedAt,
                             updatedAt,
                         )
@@ -970,8 +965,6 @@ internal fun SetUpAnotherDeviceCard(subtitle: String, onClick: () -> Unit) {
 private fun AboutSection(
     showHeader: Boolean = true,
     onShowWhatsNew: () -> Unit,
-    versionName: String,
-    versionCode: Long,
     installedAt: Long,
     updatedAt: Long,
     onCopy: () -> Unit,
@@ -991,7 +984,7 @@ private fun AboutSection(
             AboutInfoRow("System", "Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
             AboutDivider()
             AboutVersionRow(
-                value = "$versionName ($versionCode)",
+                value = com.aeriotv.android.core.update.AppVersion.label,
                 onClick = onShowWhatsNew,
             )
             AboutDivider()
@@ -1310,15 +1303,13 @@ private fun formatInstallTime(ms: Long): String {
 }
 
 private fun buildAboutClipboard(
-    versionName: String,
-    versionCode: Long,
     installedAt: Long,
     updatedAt: Long,
 ): String = buildString {
     appendLine("AerioTV diagnostics")
     appendLine("Device: ${deviceDisplayName()}")
     appendLine("System: Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
-    appendLine("App Version: $versionName ($versionCode)")
+    appendLine("App Version: ${com.aeriotv.android.core.update.AppVersion.label}")
     appendLine("First Installed: ${formatInstallTime(installedAt)}")
     appendLine("Last Updated: ${if (updatedAt > 0 && updatedAt != installedAt) formatInstallTime(updatedAt) else "Never"}")
 }
@@ -1429,9 +1420,7 @@ fun settingsSectionSubtitle(section: SettingsSection, syncEnabled: String, media
         // The provider label: Off, Google Drive, or Dispatcharr.
         SettingsSection.Sync -> syncEnabled
         SettingsSection.MediaServer -> mediaServers
-        // Apple shows AboutInfo.version, "1.8.40 (123)", under About on every
-        // platform; same shape here so the rails read identically.
-        SettingsSection.About ->
-            "${com.aeriotv.android.BuildConfig.VERSION_NAME} (${com.aeriotv.android.BuildConfig.VERSION_CODE})"
+        // Apple shows its version under About on every platform; so does this.
+        SettingsSection.About -> com.aeriotv.android.core.update.AppVersion.label
         else -> section.subtitle
     }

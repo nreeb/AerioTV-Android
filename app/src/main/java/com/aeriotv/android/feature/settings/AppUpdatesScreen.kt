@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.aeriotv.android.BuildConfig
 import com.aeriotv.android.core.update.UpdateState
 import com.aeriotv.android.feature.update.UpdateViewModel
 import com.aeriotv.android.ui.settings.settingsFormWidth
@@ -78,7 +77,7 @@ fun AppUpdatesScreen(
                         "recordings; AerioTV closes during the install and you reopen " +
                         "it from your home screen.",
                 ) {
-                    SettingsInfoRow(label = "Version", value = BuildConfig.VERSION_NAME)
+                    SettingsInfoRow(label = "Version", value = com.aeriotv.android.core.update.AppVersion.label)
                     SettingsInfoRow(label = "Channel", value = "GitHub releases")
                     SettingsActionRow(
                         label = "Check for Updates",

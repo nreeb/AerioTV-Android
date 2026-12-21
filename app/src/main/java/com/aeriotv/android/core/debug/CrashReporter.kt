@@ -99,8 +99,7 @@ object CrashReporter {
             appendLine("==== AerioTV crash report ====")
             appendLine("Time: ${timestamps.get()!!.format(Date())}")
             appendLine(
-                "App: ${com.aeriotv.android.BuildConfig.VERSION_NAME} " +
-                    "(${com.aeriotv.android.BuildConfig.VERSION_CODE}) " +
+                "App: ${com.aeriotv.android.core.update.AppVersion.label} " +
                     com.aeriotv.android.BuildConfig.FLAVOR,
             )
             appendLine(
