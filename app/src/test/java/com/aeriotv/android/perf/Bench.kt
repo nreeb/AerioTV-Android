@@ -25,7 +25,9 @@ import java.lang.management.ManagementFactory
  * - Time is divided by a fixed calibration workload measured in the same run, so a faster or
  *   slower machine does not move the result; allocation needs no such help.
  * - A case fails when it is more than its tolerance (default [TOLERANCE]) slower or heavier than
- *   its baseline, after one re-measure to rule out a noisy moment.
+ *   its baseline in every one of up to [REPEATS] repeats, each with its own calibration beside it:
+ *   a shared machine's speed drifts between the start of a run and the case, but a real slowdown
+ *   is there every time.
  * - Record: `-PbenchRecord`. Writes the baseline, but keeps the lower of old and new for every case,
  *   so a baseline only ratchets down. Raising one needs `-PbenchAllowSlower` and a reason in the PR.
  * - A case in the baseline that no longer runs fails the suite, so a benchmark cannot quietly vanish.
@@ -38,6 +40,7 @@ object Bench {
     const val TOLERANCE = 0.15
     private const val WARMUPS = 2
     private const val RUNS = 7
+    private const val REPEATS = 3
     private const val MIN_SAMPLE_NS = 100_000_000L
 
     /** Below these, a difference is noise, not a regression. */
@@ -76,9 +79,11 @@ object Bench {
     }
 
     /** CPU time of a fixed workload on this machine, now. Every case is expressed in these units. */
-    val calibrationNs: Long by lazy {
+    val calibrationNs: Long by lazy { calibrate() }
+
+    private fun calibrate(): Long {
         val data = IntArray(200_000) { (it * 2_654_435_761L % 1_000_003L).toInt() }
-        measure(warmups = 3, runs = 11) {
+        return measure(warmups = 3, runs = 11) {
             repeat(5) { data.copyOf().sort() }
         }.cpuNs.coerceAtLeast(1)
     }
@@ -120,21 +125,25 @@ object Bench {
             val report = StringBuilder("### $name (calibration ${calibrationNs / 1000} us)\n\n")
             report.append("| case | time (units) | baseline | alloc KB | baseline KB | |\n|---|---:|---:|---:|---:|---|\n")
             for (c in cases) {
-                var s = measure(block = c.block)
+                val first = measure(block = c.block)
+                var units = first.cpuNs.toDouble() / calibrationNs
+                var alloc = first.allocBytes
                 val base = stored?.get(c.name)?.jsonObject
-                var verdict = check(s, base, c.tolerance)
-                if (verdict != null && !recording) {
-                    // One re-measure: a single noisy moment on a shared machine is not a regression.
+                var verdict = check(units, alloc, base, c.tolerance)
+                var repeats = 0
+                while (verdict != null && base != null && !recording && repeats++ < REPEATS) {
+                    // Calibrated again right beside it: the machine may be slower now than at the start.
+                    val calibration = calibrate()
                     val again = measure(block = c.block)
-                    s = Sample(minOf(s.cpuNs, again.cpuNs), minOf(s.allocBytes, again.allocBytes))
-                    verdict = check(s, base, c.tolerance)
+                    units = minOf(units, again.cpuNs.toDouble() / calibration)
+                    alloc = minOf(alloc, again.allocBytes)
+                    verdict = check(units, alloc, base, c.tolerance)
                 }
-                val units = s.cpuNs.toDouble() / calibrationNs
-                results[c.name] = units to s.allocBytes
+                results[c.name] = units to alloc
                 val baseUnits = base?.get("cpu")?.jsonPrimitive?.double
                 val baseAlloc = base?.get("alloc")?.jsonPrimitive?.long
                 report.append("| ${c.name} | ${"%.3f".format(units)} | ${baseUnits?.let { "%.3f".format(it) } ?: "none"} | ")
-                report.append("${s.allocBytes / 1024} | ${baseAlloc?.div(1024) ?: "none"} | ${verdict ?: "ok"} |\n")
+                report.append("${alloc / 1024} | ${baseAlloc?.div(1024) ?: "none"} | ${verdict ?: "ok"} |\n")
                 if (verdict != null) failures += "${c.name}: $verdict"
             }
             for ((small, large, ratio) in growth) {
@@ -163,18 +172,17 @@ object Bench {
             }
         }
 
-        private fun check(s: Sample, base: JsonObject?, tolerance: Double): String? {
+        private fun check(units: Double, alloc: Long, base: JsonObject?, tolerance: Double): String? {
             if (base == null) return "no baseline yet: record one with -PbenchRecord"
             val baseUnits = base["cpu"]!!.jsonPrimitive.double
             val baseAlloc = base["alloc"]!!.jsonPrimitive.long
-            val units = s.cpuNs.toDouble() / calibrationNs
             val cpuOver = units > baseUnits * (1 + tolerance) &&
                 (units - baseUnits) * calibrationNs > MIN_CPU_DELTA_NS
-            val allocOver = s.allocBytes > baseAlloc * (1 + tolerance) && s.allocBytes - baseAlloc > MIN_ALLOC_DELTA
+            val allocOver = alloc > baseAlloc * (1 + tolerance) && alloc - baseAlloc > MIN_ALLOC_DELTA
             return when {
-                cpuOver && allocOver -> "slower (${pct(units, baseUnits)}) and allocates more (${pct(s.allocBytes.toDouble(), baseAlloc.toDouble())})"
+                cpuOver && allocOver -> "slower (${pct(units, baseUnits)}) and allocates more (${pct(alloc.toDouble(), baseAlloc.toDouble())})"
                 cpuOver -> "slower: ${pct(units, baseUnits)}"
-                allocOver -> "allocates more: ${pct(s.allocBytes.toDouble(), baseAlloc.toDouble())}"
+                allocOver -> "allocates more: ${pct(alloc.toDouble(), baseAlloc.toDouble())}"
                 else -> null
             }
         }

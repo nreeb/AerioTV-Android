@@ -56,7 +56,8 @@ real schema, and compares the result with `perf/query-plans/<Dao>.txt`. Any chan
 is divided by a fixed calibration workload measured in the same run, so a faster or slower
 machine does not change the result. Each suite compares with `perf/baselines/jvm/<suite>.json`.
 
-- A case more than 15% slower or heavier than its baseline fails, after one re-measure.
+- A case more than 15% slower or heavier than its baseline fails, if it is so again in up to
+  three repeats, each with its own calibration beside it.
 - Recording (`-PbenchRecord`) keeps the lower of the old and new numbers for every case, so a
   baseline only moves down. Raising one needs `-PbenchAllowSlower` and a reason in the PR.
 - A case that stops running fails its suite; a suite with no baseline fails
