@@ -20,7 +20,6 @@
     },
     "VideoType": "VideoFile",
     "ImageTags": {},
-    "BackdropImageTags": [],
     "LocationType": "FileSystem",
     "MediaType": "Video"
   },
@@ -53,7 +52,6 @@
     "ImageTags": {
       "Primary": "156126309803b65f64789eefe8d7c663"
     },
-    "BackdropImageTags": [],
     "LocationType": "FileSystem",
     "MediaType": "Video"
   },
@@ -84,7 +82,6 @@
     "ImageTags": {
       "Primary": "61a4b965146bdaa0060f5c1a8280852b"
     },
-    "BackdropImageTags": [],
     "LocationType": "FileSystem",
     "MediaType": "Video"
   },
@@ -115,7 +112,6 @@
     "ImageTags": {
       "Primary": "0e7a130c6153575d622c1c1319832de5"
     },
-    "BackdropImageTags": [],
     "LocationType": "FileSystem",
     "MediaType": "Video"
   },
@@ -146,7 +142,6 @@
     "ImageTags": {
       "Primary": "69f8719d1b16d7b812eef8b8f1e2b948"
     },
-    "BackdropImageTags": [],
     "LocationType": "FileSystem",
     "MediaType": "Video"
   },
@@ -179,7 +174,6 @@
     "ImageTags": {
       "Primary": "06975d2c7e167751b5a5b42be5118cd7"
     },
-    "BackdropImageTags": [],
     "LocationType": "FileSystem",
     "MediaType": "Video"
   }

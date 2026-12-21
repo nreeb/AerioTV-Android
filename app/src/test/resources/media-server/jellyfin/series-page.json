@@ -15,7 +15,6 @@
       "IsFolder": true,
       "Type": "Series",
       "UserData": {
-        "PlayedPercentage": 0,
         "UnplayedItemCount": 4,
         "PlaybackPositionTicks": 0,
         "PlayCount": 0,
