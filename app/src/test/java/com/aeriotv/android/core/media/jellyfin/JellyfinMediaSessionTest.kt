@@ -55,11 +55,12 @@ class JellyfinMediaSessionTest {
         assertEquals(2, t.sent.map { it.play() }.toSet().size)
     }
 
-    @Test fun `a stop held while the server was away is one request`() = runBlocking {
+    @Test fun `a stop held while the server was away opens the play session it closes`() = runBlocking {
         val t = answering("")
         assertTrue(session(t).timeline("1", "stopped", 30_000, 60_000))
-        assertEquals(listOf(stop), t.paths())
-        assertTrue("\"PositionTicks\":300000000" in t.sent.single().body!!)
+        assertEquals(listOf(start, stop), t.paths())
+        assertEquals(t.sent[0].play(), t.sent[1].play())
+        t.sent.forEach { assertTrue("\"PositionTicks\":300000000" in it.body!!) }
     }
 
     @Test fun `a report the server refused is tried again next time`() = runBlocking {
@@ -68,6 +69,7 @@ class JellyfinMediaSessionTest {
         val s = session(t)
         assertFalse(s.timeline("1", "playing", 1_000, 60_000))
         assertFalse(s.timeline("1", "stopped", 1_000, 60_000))
+        assertEquals("nothing is stopped that never started", listOf(start, start), t.paths())
         up = true
         assertTrue(s.timeline("1", "playing", 2_000, 60_000))
         assertEquals(start, t.paths().last())

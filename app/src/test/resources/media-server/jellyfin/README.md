@@ -49,7 +49,8 @@ Positions and lengths are ticks, 10,000 to a millisecond. Dates are ISO 8601.
 6. **Lists** carry `PlayCount`, `LastPlayedDate` and `ProductionYear` without being asked.
 7. **Next Up** with `enableResumable=false` leaves out a show whose next episode is part way, which
    Resume lists.
-8. **A stop with no start** is accepted and keeps the position.
+8. **A stop with no start** is accepted and keeps the position, but 10.11 sets no `LastPlayedDate`, so
+   the app opens a play session first.
 9. **Discovery** answers only to Jellyfin's name, not Emby's.
 10. **10.11 joins episodes to a show found in the same scan only on the next scan.** Until then the
     show has no episodes in any app.
