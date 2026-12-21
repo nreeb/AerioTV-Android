@@ -16,6 +16,8 @@ import com.aeriotv.android.core.data.db.dao.PlaylistDao
 import com.aeriotv.android.core.data.db.dao.WatchProgressDao
 import com.aeriotv.android.core.data.db.entity.ChannelSnapshotEntity
 import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
+import com.aeriotv.android.feature.watchprogress.recentTitles
+import com.aeriotv.android.feature.watchprogress.recentWindow
 import com.aeriotv.android.core.preferences.AppPreferences
 import com.aeriotv.android.feature.watchprogress.continueWatching
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -88,8 +90,8 @@ class HomeChannelsPublisher @Inject constructor(
                 playlistDao.observeActive(),
                 appPreferences.recentChannelIds,
                 favoriteChannelDao.observeAll(),
-                watchProgressDao.observeRecent(PROGRESS_WINDOW)
-                    .map { rows -> rows.filter { it.vodType != "recording" } },
+                watchProgressDao.observeRecent(recentWindow(PROGRESS_WINDOW))
+                    .map { rows -> recentTitles(rows, PROGRESS_WINDOW).filter { it.vodType != "recording" } },
             ) { playlists, recents, favorites, progress ->
                 PublishInputs(
                     activePlaylistId = playlists.firstOrNull()?.id,
@@ -115,7 +117,7 @@ class HomeChannelsPublisher @Inject constructor(
             activePlaylistId = playlistDao.firstActive()?.id,
             recentIds = emptyList(),
             favoriteIds = favoriteChannelDao.allOnce().map { it.channelId },
-            progress = watchProgressDao.allOnce().take(PROGRESS_WINDOW),
+            progress = recentTitles(watchProgressDao.allOnce(), PROGRESS_WINDOW),
         )
         runCatching { publish(inputs) }
             .onFailure { android.util.Log.w(TAG, "publishNow failed", it) }
