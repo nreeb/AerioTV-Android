@@ -19,15 +19,15 @@ import com.aeriotv.android.core.media.seerr.SeerrSetup
 import com.aeriotv.android.core.media.server.ServerLibrary
 import com.aeriotv.android.core.media.server.ServerLibraryType
 import com.aeriotv.android.core.media.server.ServerRoute
+import com.aeriotv.android.core.media.server.UserServerSetup
 import com.aeriotv.android.testing.ComponentActivityRule
 import com.aeriotv.android.testing.TestViewModels
 import com.aeriotv.android.testing.vm
-import com.aeriotv.android.core.media.server.ServerRoute
-import com.aeriotv.android.core.media.server.UserServerSetup
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
