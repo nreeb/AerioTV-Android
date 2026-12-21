@@ -226,10 +226,20 @@ object Aerio {
     /** Opens a main tab: the bottom bar on a phone, the top bar's pills (focus follows) on a TV. */
     fun openTab(tab: String) {
         if (!isTv) {
-            val target = device.findObjects(By.text(tab).pkg(PKG))
+            // The VOD tabs join the bar once the catalog has loaded; wait, as on a TV below. A word
+            // elsewhere on the screen is not the tab: the bar is at the bottom.
+            fun item() = device.findObjects(By.text(tab).pkg(PKG))
                 .mapNotNull { o -> runCatching { o to o.visibleBounds }.getOrNull() }
-                .maxByOrNull { it.second.top } ?: fail("No \"$tab\" tab")
-            target.first.click()
+                .filter { it.second.top > device.displayHeight * 4 / 5 }
+                .maxByOrNull { it.second.top }
+            val deadline = System.currentTimeMillis() + TAB_WAIT_MS
+            var target = item()
+            while (target == null && System.currentTimeMillis() < deadline) {
+                Thread.sleep(500)
+                fresh()
+                target = item()
+            }
+            (target ?: fail("No \"$tab\" tab after ${TAB_WAIT_MS / 1000} s")).first.click()
             return
         }
         key(KeyEvent.KEYCODE_DPAD_UP, 6, 80)
