@@ -60,6 +60,14 @@ fun seriesTarget(
         }
 }
 
+/** The season a series page shows: the one picked, else the one being watched, else the first that is not Specials. */
+internal fun activeSeason(seasons: Set<Int>, picked: Int?, watching: Int?): Int =
+    picked?.takeIf { it in seasons }
+        ?: watching?.takeIf { it in seasons }
+        ?: seasons.firstOrNull { it != 0 }
+        ?: seasons.firstOrNull()
+        ?: 0
+
 /** Proves which row (if any) the hero / detail label came from. */
 private fun logTarget(seriesId: String?, target: SeriesTarget, reason: String) {
     Log.i(

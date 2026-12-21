@@ -306,19 +306,10 @@ fun SeriesDetailScreen(
 
     // Apple seats the season that holds the resume target (seatSelectedSeason,
     // VODDetailView 904-911) rather than defaulting to the first non-special.
-    var selectedSeason by remember(seasons.keys) {
-        mutableStateOf(seasons.keys.firstOrNull { it != 0 } ?: seasons.keys.firstOrNull() ?: 0)
-    }
-    // Reset together with selectedSeason: when the season list changes (episodes arriving in
-    // more than one pass) the tab falls back to the first season and must be seated again.
-    var seasonSeated by remember(seriesId, seasons.keys) { mutableStateOf(false) }
-    LaunchedEffect(target?.episode?.uuid, seasons.keys) {
-        val season = target?.episode?.seasonNumber ?: return@LaunchedEffect
-        if (!seasonSeated && seasons.containsKey(season)) {
-            selectedSeason = season
-            seasonSeated = true
-        }
-    }
+    // It follows the target until a season is picked: the watch history can arrive after the
+    // episodes, and until then the target is the first episode.
+    var pickedSeason by remember(seriesId) { mutableStateOf<Int?>(null) }
+    val selectedSeason = activeSeason(seasons.keys, pickedSeason, target?.episode?.seasonNumber)
 
     val episodesInSeason = remember(seasons, selectedSeason) {
         seasons[selectedSeason]
@@ -546,7 +537,7 @@ fun SeriesDetailScreen(
     }
 
     // TV: Up and Down step through these rows one at a time.
-    val heroRow = remember(seriesId) { TvFocusRow() }
+    val heroRow = remember(seriesId) { TvFocusRow(entry = firstActionFocus) }
     val seasonRow = remember(seriesId) { TvFocusRow() }
     val episodeRow = remember(seriesId) { TvFocusRow() }
     val castRow = remember(seriesId) { TvFocusRow() }
@@ -721,11 +712,11 @@ fun SeriesDetailScreen(
                         SeasonPicker(
                             seasons = seasons.keys.toList(),
                             selected = selectedSeason,
-                            onSelect = { selectedSeason = it },
+                            onSelect = { pickedSeason = it },
                             edgeInset = edgeInset,
                             isTv = isTv,
                             entry = seasonRow.entry,
-                            modifier = if (isTv) Modifier.tvFocusRow(seasonRow, down = episodeRowShown) else Modifier,
+                            modifier = if (isTv) Modifier.tvFocusRow(seasonRow, up = heroRow, down = episodeRowShown) else Modifier,
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -795,6 +786,9 @@ fun SeriesDetailScreen(
                                             if (it.isFocused) {
                                                 peopleEpisodeNumber = ep.episodeNumber
                                                 lastEpisodeId = ep.id
+                                                // Marking an episode watched can move the resume target
+                                                // on; the strip must not change under the remote.
+                                                pickedSeason = selectedSeason
                                             }
                                         },
                                 )

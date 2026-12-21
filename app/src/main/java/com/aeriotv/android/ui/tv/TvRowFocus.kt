@@ -8,9 +8,13 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 
 /** One row of a page of stacked rows. [entry] goes on the item the row should be entered at. */
-class TvFocusRow {
+class TvFocusRow(val entry: FocusRequester = FocusRequester()) {
     internal val group = FocusRequester()
-    val entry = FocusRequester()
+
+    /** The entry item when it is there, else whatever the row starts with. */
+    internal fun enter() {
+        if (!entry.tryRequest()) group.tryRequest()
+    }
 }
 
 /**
@@ -27,11 +31,16 @@ fun Modifier.tvFocusRow(row: TvFocusRow, up: TvFocusRow? = null, down: TvFocusRo
     .focusRequester(row.group)
     // focusProperties must precede focusGroup to apply to the group.
     .focusProperties {
-        onEnter = { row.entry.tryRequest() }
+        // Up and Down only: a direct request for another item in the row must still get that item.
+        onEnter = {
+            if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
+                row.entry.tryRequest()
+            }
+        }
         onExit = {
             when (requestedFocusDirection) {
-                FocusDirection.Up -> up?.group?.tryRequest()
-                FocusDirection.Down -> down?.group?.tryRequest()
+                FocusDirection.Up -> up?.enter()
+                FocusDirection.Down -> down?.enter()
                 else -> Unit
             }
         }
@@ -39,6 +48,4 @@ fun Modifier.tvFocusRow(row: TvFocusRow, up: TvFocusRow? = null, down: TvFocusRo
     .focusGroup()
 
 /** A requester that is attached to nothing throws; here that only means "no such item". */
-private fun FocusRequester.tryRequest() {
-    runCatching { requestFocus() }
-}
+private fun FocusRequester.tryRequest(): Boolean = runCatching { requestFocus() }.getOrDefault(false)
