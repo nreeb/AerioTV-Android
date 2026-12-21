@@ -16,8 +16,10 @@ Two kinds of server take part:
   such sign-in), and a refusal reads `/settings/public` to say why. `SeerrSetup.serverKind` keeps
   which way it signed in, and request wording names that server (`ServerNaming.requests`). An
   Emby sign-in that ends is not renewed in the background, nor with Plex once Plex is added: the
-  Seerr section asks for the Emby password. Known gap: the shared `seerr` part carries no kind, so
-  another device with Plex that receives an Emby-connected request server tries Plex and is refused.
+  Seerr section asks for the Emby password. The shared `seerrSignIn` part carries that kind, so
+  another device never tries Plex on an Emby-connected request server; the request server's session
+  travels inside the Emby sign-in (`EmbyAccountPart`), and a device asks for the Emby password only
+  when that session ends.
 
 Everything here costs nothing until someone signs in: no request, no query, no worker.
 
@@ -198,9 +200,15 @@ without this feature). An app without the feature must ignore everything here an
   sign-in travels as its own part, `plexAccount` (`PlexAccountPart`), inside the same
   `mediaServers` category; `core/sync/dsync/DsyncAtRest` seals that part's token at rest, by name.
   In Google Drive it is `plexSignIn` in `media_servers.v1.json`, only with the Credentials item on.
-  Another server type's sign-in follows the same pattern: its own account part, added to
-  `DsyncAtRest`, and its Drive field behind Credentials. Never a password. A device that receives a
-  setup without a sign-in shows "Sign in to finish" and makes no server call.
+  Emby's setup is the `emby` part; its sign-in is `embyAccount` (`EmbyAccountPart`,
+  `EmbyAccountSync`) in a category of its own, `mediaServerAccounts` (section 4.15), because an app
+  that predates it would copy an unknown part of `mediaServers` into its shared setup and Drive file.
+  `DsyncAtRest` seals its token, address and request server session (an older app may still keep
+  its raw bucket copy unsealed). In Google Drive it is `embySignIn` in its own file,
+  `media_server_accounts.v1.json`, only with the Credentials item on. Another server type's sign-in follows Emby: a part in
+  `mediaServerAccounts`, its secret fields added to `DsyncAtRest`, and a Drive field behind
+  Credentials. Never a password. A device that receives a setup without a sign-in shows "Sign in to
+  finish", and taking a sign-in makes no server call.
 - Never put server-only titles, tokens or new setting names into existing shared categories or Drive
   files. Watchlist and hidden-title lists pass through `SyncableMarks` both ways;
   `SyncableMarksGuardTest` fails the build if sync code reads them another way.

@@ -40,9 +40,9 @@ media-server-mocks skill.
   test.
 - Old apps must keep working. New shared data goes in a new part of the `mediaServers` category or
   `media_servers.v1.json`, never in an existing category. Setup parts hold no tokens; a sign-in
-  travels only as its own account part sealed by `DsyncAtRest` (Drive: behind Credentials), never a
-  password. Watchlist and hidden lists go through `SyncableMarks`, and `ServerKeys.isServerMark`
-  must recognize every server key form.
+  other than Plex's travels only as its own part of `mediaServerAccounts` sealed by `DsyncAtRest`
+  (Drive: behind Credentials), never a password. Watchlist and hidden lists go through
+  `SyncableMarks`, and `ServerKeys.isServerMark` must recognize every server key form.
 - The request server (Seerr) signs in with the Plex token when Plex is set up, else with the Emby
   account (password asked each time, never kept; Seerr or Jellyseerr set up for Emby only). Do not
   assume either sign-in exists. Cross-app cases in

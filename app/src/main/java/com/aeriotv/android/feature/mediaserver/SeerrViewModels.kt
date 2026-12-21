@@ -81,7 +81,10 @@ class SeerrSettingsViewModel @Inject constructor(
     }
 
     /** Signs in again with Emby once the request server's sign-in has ended. */
-    fun renewWithEmby(password: String) = settle { repository.renewWithEmby(password) }
+    fun renewWithEmby(password: String) = settle {
+        // The new session travels with the Emby sign-in, so other devices need no password.
+        repository.renewWithEmby(password).also { if (it == SeerrConnect.Ok) share.seerrChanged() }
+    }
 
     private fun settle(block: suspend () -> SeerrConnect) {
         if (_ui.value.busy) return

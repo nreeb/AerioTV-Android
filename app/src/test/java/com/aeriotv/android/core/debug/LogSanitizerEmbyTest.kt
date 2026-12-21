@@ -19,6 +19,8 @@ class LogSanitizerEmbyTest {
             """{"username":"alex","password":"s3cretvalue"}""",
             // An Emby Connect code being checked: with the device id it can be traded for a token.
             "GET https://connect.emby.media/service/pin?deviceId=d1&pin=s3cretvalue",
+            // The shared Emby sign-in carries the request server's session.
+            """{"embyAccount":{"userId":"u","seerrSession":"s3cretvalue"}}""",
         )
         for (line in lines) assertFalse(line, LogSanitizer.redact(line).contains("s3cretvalue"))
     }

@@ -2,6 +2,7 @@ package com.aeriotv.android.feature.mediaserver
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.first
 import com.aeriotv.android.core.media.emby.EmbyAccess
 import com.aeriotv.android.core.media.emby.EmbyConnect
 import com.aeriotv.android.core.media.emby.EmbyConnectAccount
@@ -34,6 +35,8 @@ import javax.inject.Inject
 class EmbyViewModel @Inject constructor(
     private val access: EmbyAccess,
     store: com.aeriotv.android.core.media.MediaServerStore,
+    private val share: com.aeriotv.android.core.media.share.MediaServerShare,
+    private val seerr: com.aeriotv.android.core.media.seerr.SeerrRepository,
 ) : ViewModel() {
     /** Where the sign-in stands. [Idle] is signed out, or signed in when [setup] is set. */
     sealed interface Step {
@@ -140,6 +143,9 @@ class EmbyViewModel @Inject constructor(
 
     private suspend fun finish() {
         _ui.update { Ui() }
+        // Other devices pick the sign-in up, and what they shared that waited for Emby is taken.
+        share.embyChanged()
+        share.applyWaiting(com.aeriotv.android.core.media.server.ServerKind.EMBY)
         loadLibraries()
     }
 
@@ -150,6 +156,13 @@ class EmbyViewModel @Inject constructor(
     }
 
     fun signOut() = run(busy = true) {
+        // The request server signed in with the Emby account goes too.
+        val viaEmby = seerr.store.setup.first()?.serverKind == com.aeriotv.android.core.media.server.ServerKind.EMBY.label
+        if (viaEmby) {
+            share.seerrRemoved()
+            seerr.disconnect()
+        }
+        share.embyRemoved()
         access.signOut()
         _ui.update { Ui() }
     }
@@ -168,6 +181,7 @@ class EmbyViewModel @Inject constructor(
         val next = if (key in current) current - key else current + key
         // The library reads the new choice from the setup; all chosen is stored as "all".
         access.setLibraries(next.takeUnless { it == all })
+        share.embyChanged()
     }
 
     private fun show(step: Step) {

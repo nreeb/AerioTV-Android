@@ -56,6 +56,17 @@ class SeerrRepository internal constructor(
         return connectWith(typed, localTyped, "Emby", ::embyAccepted) { it.signInEmby(userName, password) }
     }
 
+    /**
+     * Keeps a request server another device signed in to with Emby, with no session yet: the Emby
+     * sign-in may bring one, else settings asks for the Emby password. Makes no request.
+     */
+    suspend fun adoptEmby(url: String) {
+        forget()
+        store.connect(url, "", null, ServerKind.EMBY.label)
+        store.endSession()
+        com.aeriotv.android.core.media.state.ServerNaming.requestsGoTo(ServerKind.EMBY)
+    }
+
     /** Signs in again with Emby on the request server already connected, when its sign-in has ended. */
     suspend fun renewWithEmby(password: String): SeerrConnect {
         val setup = store.setup.first() ?: return SeerrConnect.Failed("Connect a request server first.")

@@ -4,6 +4,8 @@ import com.aeriotv.android.BuildConfig
 import com.aeriotv.android.core.media.emby.EmbyClient
 import com.aeriotv.android.core.media.emby.EmbyProvider
 import com.aeriotv.android.core.media.emby.EmbyTransport
+import com.aeriotv.android.core.media.emby.EmbyServer
+import com.aeriotv.android.core.media.emby.EmbySignIn
 import com.aeriotv.android.core.media.server.ServerKind
 import com.aeriotv.android.core.media.plex.PlexClient
 import com.aeriotv.android.core.media.plex.PlexEndpoints
@@ -99,6 +101,15 @@ class MediaServerRepository internal constructor(
     suspend fun signOutEmby() {
         providers.filter { it.kind == ServerKind.EMBY }.forEach { it.forget() }
         store.signOutEmby()
+    }
+
+    /** Takes another device's Emby sign-in: one write, no request. A new token or server drops the cached session. */
+    suspend fun adoptEmby(server: EmbyServer, signIn: EmbySignIn, libraries: Set<String>?, stamp: Long) {
+        val here = store.emby.first()
+        if (here?.token != signIn.token || here.server != server) {
+            providers.filter { it.kind == ServerKind.EMBY }.forEach { it.forget() }
+        }
+        store.adoptEmby(server, signIn, libraries, stamp)
     }
 
     /** Signs out of Plex on this profile. */

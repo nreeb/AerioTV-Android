@@ -72,7 +72,7 @@ class MediaServerViewModel @Inject constructor(
             _ui.value = MediaServerUiState(busy = true)
             val account = client.account(token) ?: return@launch fail("Signed in, but Plex did not return the account. Try again.")
             repository.store.signIn(token, account.name, account.subscriptionActive)
-            share.applyWaiting()
+            share.applyWaiting(com.aeriotv.android.core.media.server.ServerKind.PLEX)
             val picked = repository.store.plex.first()?.server
             if (picked == null) loadServers(token, pickOnlyOne = true) else refresh()
         }
@@ -160,10 +160,13 @@ class MediaServerViewModel @Inject constructor(
     fun signOut() {
         signInJob?.cancel()
         viewModelScope.launch {
-            // The request server signs in with the Plex account, so it goes too.
-            if (seerr.store.setup.first() != null) share.seerrRemoved()
+            // The request server signed in with the Plex account goes too; one signed in with
+            // Emby stays.
+            val request = seerr.store.setup.first()
+            val viaEmby = request?.serverKind == com.aeriotv.android.core.media.server.ServerKind.EMBY.label
+            if (request != null && !viaEmby) share.seerrRemoved()
             if (setup.value?.server != null) share.plexRemoved()
-            seerr.disconnect()
+            if (!viaEmby) seerr.disconnect()
             repository.signOut()
             library.clear()
             _ui.value = MediaServerUiState()

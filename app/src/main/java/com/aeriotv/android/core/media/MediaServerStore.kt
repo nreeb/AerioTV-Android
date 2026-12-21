@@ -103,13 +103,53 @@ class MediaServerStore internal constructor(
             it[k.server] = cipher.encrypt(EmbyServerCodec.encode(server)).orEmpty()
             it[k.userId] = signIn.userId
             it[k.userName] = signIn.userName
+            it[k.changed] = now()
+        }
+    }
+
+    /**
+     * Takes another device's Emby sign-in in one write: the sign-in, its libraries and [stamp], the
+     * time of the change it came from (0 when not known, so any synced copy wins).
+     */
+    suspend fun adoptEmby(server: EmbyServer, signIn: EmbySignIn, libraries: Set<String>?, stamp: Long) {
+        val k = EmbyKeys()
+        dataStore.edit {
+            val previous = cipher.decrypt(it[k.server])?.let(EmbyServerCodec::decode)
+            if (previous != null && (previous.id != server.id || it[k.userId] != signIn.userId)) {
+                dropEmbyReports(it, EmbyTag.of(previous.id))
+            }
+            // Encrypting again gives new bytes: only a changed sign-in is written.
+            if (cipher.decrypt(it[k.token]) != signIn.token) it[k.token] = cipher.encrypt(signIn.token).orEmpty()
+            if (previous != server) it[k.server] = cipher.encrypt(EmbyServerCodec.encode(server)).orEmpty()
+            it[k.userId] = signIn.userId
+            it[k.userName] = signIn.userName
+            if (libraries == null) it.remove(k.libraries) else it[k.libraries] = libraries
+            it[k.changed] = stamp
         }
     }
 
     /** Null shows all of them. */
     suspend fun setEmbyLibraries(keys: Set<String>?) {
         val k = EmbyKeys()
-        dataStore.edit { if (keys == null) it.remove(k.libraries) else it[k.libraries] = keys }
+        dataStore.edit {
+            if (keys == it[k.libraries]) return@edit
+            if (keys == null) it.remove(k.libraries) else it[k.libraries] = keys
+            it[k.changed] = now()
+        }
+    }
+
+    /** When this profile's Emby sign-in, server, libraries or request session last changed (Unix seconds, 0 never). */
+    suspend fun embyAccountStamp(): Long = dataStore.data.first()[EmbyKeys().changed] ?: 0L
+
+    suspend fun setEmbyAccountStamp(seconds: Long) {
+        val key = EmbyKeys().changed
+        dataStore.edit { it[key] = seconds }
+    }
+
+    /** Something the Emby sign-in carries changed outside the store (the request session): send it again. */
+    suspend fun touchEmbyAccount() {
+        val key = EmbyKeys().changed
+        dataStore.edit { it[key] = now() }
     }
 
     /** Forgets the Emby sign-in and its held reports; Plex's are untouched. */
@@ -120,6 +160,7 @@ class MediaServerStore internal constructor(
             listOf(k.token, k.server, k.userId, k.userName).forEach(it::remove)
             it.remove(k.libraries)
             if (server != null) dropEmbyReports(it, EmbyTag.of(server.id))
+            it[k.changed] = now()
         }
     }
 
@@ -137,6 +178,7 @@ class MediaServerStore internal constructor(
         val userId = MediaScope.stringKey("emby_user_id", s)
         val userName = MediaScope.stringKey("emby_user_name", s)
         val libraries = MediaScope.setKey("emby_libraries", s)
+        val changed = longPreferencesKey(EMBY_CHANGED + s)
     }
 
     /** When this profile's sign-in, server or libraries last changed (Unix seconds, 0 never). */
@@ -147,9 +189,14 @@ class MediaServerStore internal constructor(
         dataStore.edit { it[key] = seconds }
     }
 
-    /** Moves when any profile's sign-in, server or libraries change. */
-    val accountStamps: Flow<String> = dataStore.data
-        .map { prefs -> prefs.asMap().filterKeys { it.name.startsWith(CHANGED) }.map { "${it.key.name}=${it.value}" }.sorted().joinToString() }
+    /** Moves when any profile's Plex sign-in, server or libraries change. */
+    val accountStamps: Flow<String> = stamps(CHANGED)
+
+    /** Moves when any profile's Emby sign-in, libraries or request session change. */
+    val embyAccountStamps: Flow<String> = stamps(EMBY_CHANGED)
+
+    private fun stamps(prefix: String): Flow<String> = dataStore.data
+        .map { prefs -> prefs.asMap().filterKeys { it.name.startsWith(prefix) }.map { "${it.key.name}=${it.value}" }.sorted().joinToString() }
         .distinctUntilChanged()
 
     private fun now() = clock() / 1000
@@ -298,5 +345,6 @@ class MediaServerStore internal constructor(
         val PLAYLIST_WATCH = booleanPreferencesKey("plex_playlist_watch")
         val PER_PROFILE = booleanPreferencesKey("plex_per_profile")
         const val CHANGED = "plex_account_changed"
+        const val EMBY_CHANGED = "emby_account_changed"
     }
 }

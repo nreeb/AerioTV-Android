@@ -85,10 +85,16 @@ type.
 ## 8. Sharing between devices
 - New `mediaServers` part (and `media_servers.v1.json` field) for this type, listed in
   `SharedSetup.KNOWN`. No token or password in it.
-- Its sign-in, if shared, is its own account part beside `plexAccount`, added to `DsyncAtRest` so
-  the token is sealed at rest; in Drive, only behind the Credentials item. Never a password.
-- Update `docs/DispatcharrSyncSchema.md` section 4.14 and the cross-app `sync-cases.json`, and say
-  in the PR that Apple and Roku need the same change.
+- Its sign-in, if shared, is its own part of the `mediaServerAccounts` category, like `embyAccount`
+  (`EmbyAccountPart`, `EmbyAccountSync`), never in `mediaServers`: an app that predates it would
+  copy an unknown part there into its shared setup and Drive file. Add its secret fields to
+  `DsyncAtRest` so they are sealed at rest; in Drive, a field of `DriveAccountsFile`, behind the
+  Credentials item. Never a password. Taking it makes no request and counts as the oldest change.
+- If the request server can sign in with it, write that kind into `seerrSignIn` and carry the
+  request server's session in the sign-in part, as Emby does.
+- Update `docs/DispatcharrSyncSchema.md` sections 4.14 and 4.15 and the cross-app `sync-cases.json`
+  (new expectation fields go in a group of their own: Apple's runner fails on a field it does not
+  know), and say in the PR that Apple and Roku need the same change.
 - Test that an app without this type keeps the part untouched and makes no call.
 
 ## 9. Gates

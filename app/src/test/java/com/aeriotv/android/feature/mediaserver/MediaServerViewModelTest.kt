@@ -115,7 +115,7 @@ class MediaServerViewModelTest {
         advanceUntilIdle()
         assertEquals(3, checks)
         coVerify { store.signIn("acct", "Nick", true) }
-        coVerify { share.applyWaiting() }
+        coVerify { share.applyWaiting(com.aeriotv.android.core.media.server.ServerKind.PLEX) }
         coVerify { store.setServer(server) }
         coVerify { share.plexChanged() }
         val ui = vm.ui.value
@@ -135,7 +135,7 @@ class MediaServerViewModelTest {
         coEvery { client.checkPin(any()) } returns "acct"
         coEvery { client.account("acct") } returns PlexAccount("Nick", false)
         // Another device's setup lands with the sign-in.
-        coEvery { share.applyWaiting() } coAnswers { plex.value = plex.value?.copy(server = server) }
+        coEvery { share.applyWaiting(any()) } coAnswers { plex.value = plex.value?.copy(server = server) }
 
         val vm = viewModel()
         vm.signIn()
@@ -338,6 +338,21 @@ class MediaServerViewModelTest {
         coVerify { repository.signOut() }
         coVerify { library.clear() }
         assertEquals(MediaServerUiState(), vm.ui.value)
+    }
+
+    @Test
+    fun `sign out keeps a request server signed in with Emby`() = runTest(main.dispatcher) {
+        signedIn()
+        seerrSetup.value = SeerrSetup("http://seerr", "s", serverKind = "Emby")
+        val vm = viewModel()
+        backgroundScope.launch { vm.setup.collect {} }
+        runCurrent()
+        vm.signOut()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { share.seerrRemoved() }
+        coVerify(exactly = 0) { seerr.disconnect() }
+        coVerify { share.plexRemoved() }
+        coVerify { repository.signOut() }
     }
 
     @Test
