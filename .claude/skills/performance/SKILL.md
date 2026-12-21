@@ -40,7 +40,8 @@ The JSON is under benchmark/build/outputs/connected_android_test_additional_outp
 table in the PR. A new screen or flow people wait on gets a benchmark in `AerioBenchmarks` and, if
 it needs a new end point, a `PerfMarks` span in the app (never anything visible).
 The baselines in `perf/baselines/device` come from the fork's emulator runner only; never record
-them from your own device.
+them from your own device. CI emulators vary a lot between identical runs, so judge a small change
+only from builds timed in turns on one quiet machine (docs/Performance.md section 5).
 
 ## Adding protection for a new path
 1. **Budget**: in a test, count calls with the fakes (`FakeSession.calls`,
