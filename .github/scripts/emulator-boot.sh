@@ -40,6 +40,10 @@ if [ "$booted" != "1" ]; then echo "::error::$avd did not finish booting in 10 m
 # The package manager can lag boot_completed by a few seconds.
 for _ in $(seq 1 30); do adb shell pm path android >/dev/null 2>&1 && break; sleep 2; done
 
+# Before anything can stall: a wiped phone image is so busy at first that the system itself stops
+# responding, and that dialog then covers whatever runs next (turning it off later does not close it).
+adb shell settings put global hide_error_dialogs 1 || true
+
 # Steadier screenshots and timing.
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb shell settings put global "$s" 0 || true
