@@ -113,8 +113,6 @@ it is fixed.
 - Two lines in `PlaylistViewModel.kt` still show an error's own message: the add and edit playlist
   forms ("Could not connect: ...", "Save failed: ...", from `loadFailureMessage`) and Refresh
   Session. The guide's and the list's lines go through `PlaylistErrorCopy`.
-- The now-line is drawn after the cells in the row pass (`NOW_RED` in `GuideGrid.kt`), so it runs
-  through program titles.
 - The DVR lists and the recording details still format times with the locale's own short style
   instead of `ClockFormat` (`DvrMediaTabContent.kt`, `ProgramInfoTarget.kt`), so they can ignore
   the Time Format setting.
