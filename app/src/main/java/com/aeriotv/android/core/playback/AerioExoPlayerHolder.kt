@@ -4201,6 +4201,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // previous channel that is still waiting must not tune it under this
         // one once the kept feed ends and goLive() primes this channel.
         playbackSession.begin()
+        frozenHealsSpent = 0
         val ts = timeshift.get()
         val from = (writer.headWallMs - ADOPT_LIVE_CUSHION_MS).coerceAtLeast(writer.tailWallMs)
         isCatchup = false
@@ -4359,6 +4360,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // holder's own catch-up retries land here too, which is harmless: no
         // delayed live recovery belongs to a catch-up session.
         playbackSession.begin()
+        frozenHealsSpent = 0
         if (isTimeshifting) {
             isTimeshifting = false
             timeshift.get().onGoLive()
@@ -5564,7 +5566,9 @@ class AerioExoPlayerHolder @Inject constructor(
                 // because a full buffer is never "empty". One same-url
                 // re-prime, then the player and surface rebuild, whose budget
                 // ends in the unavailable card.
-                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
+                // Not during a server-side stream switch: forceReload refuses
+                // there and would log the refusal on every tick.
+                if (watchdogReloadEnabled && !audioOnlyHoldActive && !inSwitchWindow() &&
                     lastPlayUrl?.let { isRawTsUrl(it) } == true
                 ) {
                     val frozenStep = FrozenPlayheadRule.decide(
