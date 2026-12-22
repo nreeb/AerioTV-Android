@@ -54,3 +54,9 @@
 
 ## ReminderDao.rehome
   SEARCH reminder USING INDEX sqlite_autoindex_reminder_1 (reminderKey=? AND profileScope=?)
+
+## ReminderDao.channelsNamed
+  SCAN channel_snapshot
+
+## ReminderDao.showingsNear
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=? AND channelId=? AND startMillis>? AND startMillis<?)
