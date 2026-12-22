@@ -21,8 +21,8 @@ change a rule there first. This is how to apply them on Android.
 | Layout: Basic or Channel Preview (TV only) | `AppPreferences.liveTvLayout`, "basic" or "preview" | `previewMode` in `GuideScreen.kt` |
 | Guide Colors: Auto, Theme, Studio | `GuideColors` | `guideStudioActive`, `guideStudioPalette` |
 
-- Broadcast: rounded tiles with a gutter, one line per cell (title, episode, a NEW or LIVE flag),
-  time only in the header. Turning it on with the untouched default theme shows the Primetime theme
+- Broadcast: rounded tiles with a gutter, one line per cell (title, episode, a NEW or LIVE flag
+  chip at the right edge), time only in the header. Turning it on with the untouched default theme shows the Primetime theme
   on this device only (`AppPreferences.displayedTheme`); it never writes the synced theme.
 - Channel Preview: `GuidePreviewBanner` above the grid shows the focused program; cells keep title
   and tags. `GuideScreen.kt` lifts the banner by `GuidePreviewBanner.tvLift`, and `MainScaffold.kt`
@@ -64,7 +64,7 @@ Every Live TV surface has all of these. The guide and the channel list share the
 | Why a playlist load, refresh, test or switch failed | `PlaylistErrorCopy`: a fixed sentence by kind of failure, never the error's own text |
 | Search results | `LiveSearchCopy` |
 | Clock and guide times | `ClockFormat` (one mode for the whole app): `ClockFormat.short` for a time, `ClockFormat.range` for a start and end. No other pattern, in the header, a cell, the banner or the player |
-| Program flags (LIVE, NEW, PREMIERE, FINALE, REPEAT) | `epgFlagsOf`, drawn by `EpgFlagBadge`; a person can hide each kind (`core/ui/EpgBadges.kt`) |
+| Program flags (LIVE, NEW, PREMIERE, FINALE, REPEAT) | `epgFlagsOf`, drawn by `EpgFlagBadge`, and by the grid's canvas from the same numbers (`EpgBadgeStyle`): one chip shape everywhere. A person can hide each kind (`core/ui/EpgBadges.kt`) |
 
 - Never show an exception's message, a URL, an address or a host: a screenshot must not expose a
   person's server. `LogSanitizer.redact` removes credentials only, not hosts.
@@ -116,5 +116,6 @@ it is fixed.
 - The DVR lists and the recording details still format times with the locale's own short style
   instead of `ClockFormat` (`DvrMediaTabContent.kt`, `ProgramInfoTarget.kt`), so they can ignore
   the Time Format setting.
-- Flags are drawn three ways: a full pill in Broadcast cells, a 3 dp chip in the other cells (both
-  canvas code in `GuideGrid.kt`), and `EpgFlagBadge` in the banner and sheets.
+- Flag lettering still has three sizes (7.5 sp in a grid cell, 9 sp in the banner, the theme's
+  labelSmall in lists and sheets); the chip shape is one (`EpgBadgeStyle`). Some feeds also put
+  small raised "Live" or "New" letters in the title text itself; that is the feed's title, not a flag.

@@ -37,4 +37,5 @@ paths:
 - Never block the cached launch paint on the network, and never show one profile's rows to another.
 - Errors on screen never carry an exception's message or a host. `LogSanitizer.redact` removes
   credentials only. A failed load, refresh, test or switch is worded by `PlaylistErrorCopy`.
-- Time text comes from `ClockFormat.short` and `ClockFormat.range` only, in canvas code too.
+- Time text comes from `ClockFormat.short` and `ClockFormat.range` only, and a flag chip's shape
+  from `EpgBadgeStyle`, in canvas code too.

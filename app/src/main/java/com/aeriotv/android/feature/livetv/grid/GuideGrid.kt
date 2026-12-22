@@ -854,7 +854,7 @@ private fun GridRow(
     // Color Programs by Category (Apple CategoryColor.backgroundColor).
     val palette = com.aeriotv.android.core.category.LocalCategoryPalette.current
     val tintScale = com.aeriotv.android.core.category.categoryTintScale(com.aeriotv.android.ui.theme.LocalTrueBlack.current)
-    val badgeStyle = TextStyle(color = Color.White, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+    val badgeStyle = TextStyle(color = Color.White, fontSize = com.aeriotv.android.core.ui.EpgBadgeStyle.GRID_FONT, fontWeight = FontWeight.Bold)
     val showBadges = com.aeriotv.android.core.ui.LocalShowEpgBadges.current
     val showSubtitles = com.aeriotv.android.core.ui.LocalShowProgramSubtitles.current
     val hiddenBadges = com.aeriotv.android.core.ui.LocalHiddenEpgBadges.current
@@ -1328,6 +1328,12 @@ private fun GridRow(
         clipRect(railWidthPx, 0f, size.width, size.height) {
         translate(left = railWidthPx) {
             val stripW = size.width - railWidthPx
+            // Flag chips: one shape in every cell style, the same numbers
+            // EpgFlagBadge uses in the banner and the sheets (EpgBadgeStyle).
+            val chipPadH = com.aeriotv.android.core.ui.EpgBadgeStyle.COMPACT_PAD_H.toPx()
+            val chipPadV = com.aeriotv.android.core.ui.EpgBadgeStyle.PAD_V.toPx()
+            val chipGap = com.aeriotv.android.core.ui.EpgBadgeStyle.COMPACT_GAP.toPx()
+            val chipCorner = CornerRadius(com.aeriotv.android.core.ui.EpgBadgeStyle.CORNER.toPx())
             // Clamped: a draw start outside the rows window used to leave the
             // whole row blank (Logan 2026-09-19).
             val vs = state.drawStartMs
@@ -1502,7 +1508,7 @@ private fun GridRow(
                             // lives in the header and the program banner, not in every cell.
                             val flags = if (showBadges) cell.epgFlags().filter { it.label == "NEW" || it.label == "LIVE" }
                                 .map { measure(it.label, badgeStyle, 12.sp.toPx(), ellipsis = false) to it.color } else emptyList()
-                            val reserved = if (textW >= 110.dp.toPx()) flags.sumOf { (it.first.size.width + 12.dp.toPx() + 4.dp.toPx()).toInt() } else 0
+                            val reserved = if (textW >= 110.dp.toPx()) flags.sumOf { (com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(it.first.size.width.toFloat(), chipPadH) + chipGap).toInt() + 1 } else 0
                             val shown = cell.seasonEpisodeLabel()?.takeIf { showBadges }?.let { "${cell.title}   $it" } ?: cell.title
                             val oneTitle = measure(shown, titleStyle, 20.sp.toPx(), maxW = (textW - reserved).coerceAtLeast(1))
                             CellText(oneTitle, null, null, null, if (reserved > 0) flags else emptyList())
@@ -1576,12 +1582,12 @@ private fun GridRow(
                             // Broadcast: NEW / LIVE chips right-aligned and vertically centered.
                             var bx = x0 + w - padH
                             for ((badge, color) in text.badges.asReversed()) {
-                                val cw = badge.size.width + 12.dp.toPx()
-                                val ch = badge.size.height + 4.dp.toPx()
+                                val cw = com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(badge.size.width.toFloat(), chipPadH)
+                                val ch = com.aeriotv.android.core.ui.EpgBadgeStyle.chipHeight(badge.size.height.toFloat(), chipPadV)
                                 bx -= cw
-                                drawRoundRect(color, topLeft = Offset(bx, (size.height - ch) / 2f), size = Size(cw, ch), cornerRadius = CornerRadius(ch / 2f), alpha = if (past) GUIDE_BROADCAST_PAST_ALPHA else 1f)
-                                drawText(badge, topLeft = Offset(bx + 6.dp.toPx(), (size.height - badge.size.height) / 2f), alpha = textAlpha)
-                                bx -= 4.dp.toPx()
+                                drawRoundRect(color, topLeft = Offset(bx, (size.height - ch) / 2f), size = Size(cw, ch), cornerRadius = chipCorner, alpha = if (past) GUIDE_BROADCAST_PAST_ALPHA else 1f)
+                                drawText(badge, topLeft = Offset(bx + chipPadH, (size.height - badge.size.height) / 2f), alpha = textAlpha)
+                                bx -= chipGap
                             }
                         }
                         if (!broadcast && text.range == null && text.badges.isNotEmpty()) {
@@ -1590,11 +1596,11 @@ private fun GridRow(
                             val chipY = size.height - 3.dp.toPx() - chipH
                             var bx = x
                             for ((badge, color) in text.badges) {
-                                val cw = badge.size.width + 5.dp.toPx()
+                                val cw = com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(badge.size.width.toFloat(), chipPadH)
                                 if (bx + cw > x0 + w) break
-                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = CornerRadius(3.dp.toPx()))
-                                drawText(badge, topLeft = Offset(bx + 2.5.dp.toPx(), chipY + (chipH - badge.size.height) / 2f))
-                                bx += cw + 3.dp.toPx()
+                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = chipCorner)
+                                drawText(badge, topLeft = Offset(bx + chipPadH, chipY + (chipH - badge.size.height) / 2f))
+                                bx += cw + chipGap
                             }
                         }
                         text.range?.let { time ->
@@ -1619,11 +1625,11 @@ private fun GridRow(
                                 }
                             }
                             for ((badge, color) in text.badges) {
-                                val cw = badge.size.width + 5.dp.toPx()
+                                val cw = com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(badge.size.width.toFloat(), chipPadH)
                                 if (bx + cw > x0 + w) break
-                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = CornerRadius(3.dp.toPx()))
-                                drawText(badge, topLeft = Offset(bx + 2.5.dp.toPx(), chipY + (chipH - badge.size.height) / 2f))
-                                bx += cw + 3.dp.toPx()
+                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = chipCorner)
+                                drawText(badge, topLeft = Offset(bx + chipPadH, chipY + (chipH - badge.size.height) / 2f))
+                                bx += cw + chipGap
                             }
                         }
                         if (recording) {
