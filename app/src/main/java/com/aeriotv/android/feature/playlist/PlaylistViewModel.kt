@@ -845,13 +845,10 @@ class PlaylistViewModel @Inject constructor(
         // before withContext checked back, the body ran on inside the constructor and
         // trackPlaylistTask hit a null playlistTasks (seen on a slow emulator).
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-            // Reclaim download temps orphaned by a process death mid fetch,
-            // before anything else. Cheap (one cacheDir listing) and it is the
-            // only thing that recovers space a force-stopped download leaves
-            // behind -- the 4GB-cache report was exactly that, repeated.
+            // The sweep of download temps orphaned by a process death runs once per launch
+            // from AerioTVApplication, off this path: here it sat ahead of the cached paint
+            // (74 to 189 ms on a Chromecast HD, 2026-12-22) and ran a second time.
             val bootStartedAt = android.os.SystemClock.elapsedRealtime()
-            withContext(Dispatchers.IO) { repository.sweepOrphanedDownloads() }
-            val sweptAt = android.os.SystemClock.elapsedRealtime()
             val saved = repository.activePlaylist()
             val playlistAt = android.os.SystemClock.elapsedRealtime()
             if (saved == null) {
@@ -876,16 +873,7 @@ class PlaylistViewModel @Inject constructor(
             // non-Dispatcharr panels keep the fresh-cache skip (their full
             // M3U/XMLTV pass on top of the cache is what pushes small TV
             // boxes past their memory line), the same carve-out Apple keeps.
-            val cachedForGate = runCatching { repository.newestChannelFetch(saved.id) }.getOrNull()
-            val newestAt = android.os.SystemClock.elapsedRealtime()
-            val isDispatcharrSource = sourceType == SourceType.DispatcharrApiKey ||
-                sourceType == SourceType.DispatcharrUserPass
-            val channelCountForGate = maxOf(saved.channelCount, 0)
-            val largeNonDispatcharr = !isDispatcharrSource && channelCountForGate > LARGE_PLAYLIST_CHANNELS
-            val channelCacheFresh = cachedForGate != null &&
-                (System.currentTimeMillis() - cachedForGate) < CHANNEL_CACHE_TTL_MS
-            val startupRefresh = !(largeNonDispatcharr && channelCacheFresh)
-
+            //
             // Phase 130: paint the disk-cached channel list IMMEDIATELY so the
             // Live TV rail + cells are never blank on a cold launch (Archie's
             // observation: with caching working, loading times shouldn't be an
@@ -893,9 +881,22 @@ class PlaylistViewModel @Inject constructor(
             // swaps in fresh data when ready.
             com.aeriotv.android.core.app.LaunchWorkHold.awaitPinPad("cached channels")
             val readStartedAt = android.os.SystemClock.elapsedRealtime()
-            val cachedChannels = runCatching { repository.loadCachedChannels(saved.id) }
-                .getOrDefault(emptyList())
+            // The snapshot's newest fetch time comes with the rows read for the paint. It was
+            // a MAX(fetchedAt) query of its own ahead of this read: a second walk of the same
+            // rows that the paint waited on, though only the refresh decision uses it.
+            val cachedRead = runCatching { repository.loadCachedChannelsStamped(saved.id) }.getOrNull()
+            val cachedChannels = cachedRead?.channels.orEmpty()
             val readAt = android.os.SystemClock.elapsedRealtime()
+            // A failed read still gets the decision the query gave it.
+            val cachedForGate = if (cachedRead != null) cachedRead.newestFetchedAt
+            else runCatching { repository.newestChannelFetch(saved.id) }.getOrNull()
+            val isDispatcharrSource = sourceType == SourceType.DispatcharrApiKey ||
+                sourceType == SourceType.DispatcharrUserPass
+            val channelCountForGate = maxOf(saved.channelCount, 0)
+            val largeNonDispatcharr = !isDispatcharrSource && channelCountForGate > LARGE_PLAYLIST_CHANNELS
+            val channelCacheFresh = cachedForGate != null &&
+                (System.currentTimeMillis() - cachedForGate) < CHANNEL_CACHE_TTL_MS
+            val startupRefresh = !(largeNonDispatcharr && channelCacheFresh)
             // The guide sorts this list while it draws: have the costly part ready.
             withContext(Dispatchers.Default) { com.aeriotv.android.feature.livetv.ChannelSortKeys.of(cachedChannels) }
             val sortedAt = android.os.SystemClock.elapsedRealtime()
@@ -940,8 +941,8 @@ class PlaylistViewModel @Inject constructor(
                 Log.i(
                     TAG,
                     "bootstrap: painted ${cachedChannels.size} cached channels in " +
-                        "${android.os.SystemClock.elapsedRealtime() - bootStartedAt}ms (sweep ${sweptAt - bootStartedAt}, " +
-                        "playlist ${playlistAt - sweptAt}, newest ${newestAt - playlistAt}, pin wait ${readStartedAt - newestAt}, " +
+                        "${android.os.SystemClock.elapsedRealtime() - bootStartedAt}ms (" +
+                        "playlist ${playlistAt - bootStartedAt}, pin wait ${readStartedAt - playlistAt}, " +
                         "read ${readAt - readStartedAt}, sort keys ${sortedAt - readAt}, landing+publish ${android.os.SystemClock.elapsedRealtime() - sortedAt})",
                 )
                 AppLaunchTrace.noteChannels()
