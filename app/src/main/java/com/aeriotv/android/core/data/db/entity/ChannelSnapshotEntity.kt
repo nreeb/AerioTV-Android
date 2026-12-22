@@ -24,11 +24,7 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "channel_snapshot",
     indices = [
-        // The launch read is `WHERE playlistId = ? ORDER BY position`: with this it walks the
-        // index in order instead of sorting every row in a temporary B-tree (DB v46). It also
-        // serves every lookup the playlist-only index did, so that one is gone: a second index
-        // would only make each snapshot save write more.
-        Index(value = ["playlistId", "position"]),
+        Index(value = ["playlistId"]),
     ],
 )
 data class ChannelSnapshotEntity(

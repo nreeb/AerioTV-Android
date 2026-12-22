@@ -99,9 +99,9 @@ class EpgPaintIndexTest {
         old.close()
 
         // Room checks the upgraded table and its indexes against the entity on open.
-        val now45 = build(DatabaseModule.MIGRATION_44_45, DatabaseModule.MIGRATION_45_46)
+        val now45 = build(DatabaseModule.MIGRATION_44_45)
         val r = now45.openHelper.readableDatabase
-        assertEquals(46, r.version)
+        assertEquals(45, r.version)
         assertEquals(before, r.query("SELECT count(*) FROM epg_programme").use { it.moveToFirst(); it.getLong(0) })
         assertEquals(1L, r.query("SELECT count(*) FROM sqlite_master WHERE name = 'index_epg_programme_playlistId_channelId_endMillis_startMillis'").use { it.moveToFirst(); it.getLong(0) })
         assertTrue(now45.epgProgrammeDao().paintRowsForChannels("p", listOf("disp:ch1"), now - hour, now + hour).isNotEmpty())
