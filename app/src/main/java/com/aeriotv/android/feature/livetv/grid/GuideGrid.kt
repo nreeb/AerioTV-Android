@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -163,7 +164,11 @@ fun GuideGrid(
     val pxPerMs = hourWidthPx / 3_600_000f
     val textMeasurer = rememberTextMeasurer(cacheSize = 512)
     val context = androidx.compose.ui.platform.LocalContext.current
-    val logoCache = remember(context) { GuideLogoCache(context.applicationContext) }
+    // One cache for the process (perf 2026-12-22): a cache made here was
+    // thrown away each time the guide left for the player, so every logo on
+    // screen was fetched and drawn again on the way back. A logo that failed
+    // is asked for again on each entry, as it was when the cache was rebuilt.
+    val logoCache = remember(context) { GuideLogoCache.shared(context.applicationContext).also { it.forgetFailures() } }
     var gridFocused by remember { mutableStateOf(false) }
     var leftHoldLatched by remember { mutableStateOf(false) }
     var rightHoldLatched by remember { mutableStateOf(false) }
@@ -534,19 +539,26 @@ fun GuideGrid(
     // viewportStartMs again, the text cache below never saw a settled
     // viewport, and cells measured while clipped at the strip edge kept
     // their few-character layouts ("Spo...") for good.
-    androidx.compose.runtime.LaunchedEffect(state.viewportStartMs) {
-        val to = state.viewportStartMs
-        if (!state.viewportChangeAnimated) {
-            state.drawViewportStartMs = to; return@LaunchedEffect
+    //
+    // snapshotFlow, not an effect key (perf 2026-12-22): keyed on
+    // state.viewportStartMs the effect read the viewport in composition, so
+    // every Left or Right recomposed the whole grid before the pan began.
+    // collectLatest keeps what the key gave: a new target cancels the ease in
+    // flight and starts from where the draw offset is.
+    androidx.compose.runtime.LaunchedEffect(state) {
+        snapshotFlow { state.viewportStartMs }.collectLatest { to ->
+            if (!state.viewportChangeAnimated) {
+                state.drawViewportStartMs = to; return@collectLatest
+            }
+            val from = state.drawViewportStartMs
+            if (from != to) {
+                androidx.compose.animation.core.Animatable(0f).animateTo(
+                    1f,
+                    animationSpec = androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) { state.drawViewportStartMs = from + ((to - from) * value.toDouble()).toLong() }
+            }
+            state.drawViewportStartMs = to
         }
-        val from = state.drawViewportStartMs
-        if (from != to) {
-            androidx.compose.animation.core.Animatable(0f).animateTo(
-                1f,
-                animationSpec = androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            ) { state.drawViewportStartMs = from + ((to - from) * value.toDouble()).toLong() }
-        }
-        state.drawViewportStartMs = to
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalLogoCache provides logoCache) {
     Box(modifier = modifier) {
@@ -672,6 +684,9 @@ private fun TimeHeader(
     val hourStyle = labelStyle.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     val halfStyle = labelStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f), fontSize = 11.sp)
     val zone = remember { java.util.TimeZone.getDefault() }
+    // Slot labels are built once, not on every frame of a pan. Keyed on what
+    // decides a label's text and size; color is given at draw time.
+    val slotLabels = remember(textMeasurer, fmt, broadcast, zone) { SlotLabelCache<TextLayoutResult>() }
     Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
         // Clock / date cell: a plain tap (or Select on TV) opens Jump To Day,
         // and so does the long press that used to be the only way in (Roman
@@ -748,7 +763,6 @@ private fun TimeHeader(
                     if (broadcast) {
                         if (x >= 0f) drawLine(tickColor, Offset(x, size.height - (if (onHour) 8.dp else 5.dp).toPx()), Offset(x, size.height), strokeWidth = 1.5f)
                     } else if (isTv) drawLine(rule, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                    val label = fmt.format(Date(t))
                     // The edge sits at now (Logan 2026-10-08), so the first slot is
                     // partial and its mark is left of the edge. It used to be culled
                     // (x >= -1f only), which dropped the label of the column holding
@@ -762,7 +776,7 @@ private fun TimeHeader(
                     // so the String overload kept painting a cached layout in
                     // the old accent after the accent changed (11:30pm stayed
                     // orange with Custom Accent off, Nothing Phone 2026-11-06).
-                    val layout = textMeasurer.measure(label, style = slotStyle, maxLines = 1)
+                    val layout = slotLabels[t] ?: textMeasurer.measure(fmt.format(Date(t)), style = slotStyle, maxLines = 1).also { slotLabels[t] = it }
                     val y = if (broadcast) (size.height - layout.size.height) / 2f else (size.height - 16.sp.toPx()) / 2f
                     if (x >= -1f) {
                         drawText(layout, color = slotStyle.color, topLeft = Offset(x.coerceAtLeast(0f) + 6f, y))
@@ -915,7 +929,7 @@ private fun GridRow(
     // program-only match, same text as the list row. Phones and tablets only.
     val searchMatchText = if (isTv) null else com.aeriotv.android.feature.livetv.LocalGuideSearchMatches.current[channel.url]
         ?.let { com.aeriotv.android.feature.livetv.searchMatchLine(it, nowMs / 60_000L * 60_000L) }
-    val textCache = remember(state.rows, row, searchMatchText, showBadges, showSubtitles, clockMode, rail, LocalDensity.current.fontScale, subScale, textContrast, accent) { HashMap<Long, CellText>() }
+    val textCache = remember(state.rows, row, searchMatchText, showBadges, showSubtitles, clockMode, rail, LocalDensity.current.fontScale, subScale, textContrast, accent) { androidx.collection.MutableLongObjectMap<CellText>() }
     val rangeCache = remember(state.rows, row, clockMode) { HashMap<Long, String>() }
     val railWidthPx = with(LocalDensity.current) { railWidth.toPx() }
     val logos = LocalLogoCache.current
@@ -1347,7 +1361,7 @@ private fun GridRow(
             if (textCache.size > CELL_TEXT_CACHE_SOFT_CAP) {
                 val keepFrom = vs - CELL_TEXT_EVICT_MARGIN_MS
                 val keepTo = ve + CELL_TEXT_EVICT_MARGIN_MS
-                textCache.values.removeAll { it.startMs != Long.MIN_VALUE && (it.startMs < keepFrom || it.startMs >= keepTo) }
+                textCache.removeIf { _, it -> it.startMs != Long.MIN_VALUE && (it.startMs < keepFrom || it.startMs >= keepTo) }
             }
             val cells = state.rows.cells(row)
             var i = state.rows.cellIndexAt(row, vs).let { if (it < 0) 0 else it }
@@ -1728,14 +1742,35 @@ private fun GridRow(
 /**
  * Channel logos as bitmaps for the row draw pass. A miss enqueues a Coil
  * load; when it lands the snapshot map changes and the rows that read the
- * url redraw. Bounded by the number of distinct logo urls in the playlist.
+ * url redraw. Bounded by [GuideLogoBudget]: the most recently drawn logos
+ * stay, the rest are dropped and load again (from Coil's own caches) when
+ * their row comes back. One instance per process ([shared]), so the logos
+ * survive a trip to the player.
  */
 class GuideLogoCache(private val context: android.content.Context) {
     private val bitmaps = mutableStateMapOf<String, ImageBitmap?>()
     private val inFlight = HashSet<String>()
+    private val budget = GuideLogoBudget()
+    // Plain set beside the snapshot map, so [forgetFailures] can run in
+    // composition without reading (and subscribing its caller to) the map.
+    private val failed = HashSet<String>()
+
+    /** Keep [image] (null = the load failed) and drop whatever no longer fits. */
+    private fun store(url: String, image: ImageBitmap?, byteSize: Long) {
+        bitmaps[url] = image
+        if (image == null) failed.add(url) else failed.remove(url)
+        for (old in budget.record(url, byteSize)) { bitmaps.remove(old); failed.remove(old) }
+        inFlight.remove(url)
+    }
+
+    /** Forget the logos that failed to load, so the next draw asks again. */
+    fun forgetFailures() {
+        for (url in failed) { bitmaps.remove(url); budget.forget(url) }
+        failed.clear()
+    }
 
     fun bitmap(url: String): ImageBitmap? {
-        bitmaps[url]?.let { return it }
+        bitmaps[url]?.let { budget.touch(url); return it }
         if (bitmaps.containsKey(url) || !inFlight.add(url)) return null
         val request = ImageRequest.Builder(context)
             .data(url)
@@ -1755,14 +1790,21 @@ class GuideLogoCache(private val context: android.content.Context) {
                     // Sample the tile/floating verdict once, here, off the
                     // decoded bitmap: every surface reads the same answer.
                     com.aeriotv.android.core.ui.ArtworkTile.sample(url, bitmap)
-                    bitmaps[url] = bitmap.asImageBitmap()
-                    inFlight.remove(url)
+                    store(url, bitmap.asImageBitmap(), maxOf(bitmap.allocationByteCount.toLong(), bitmap.width * 4L * bitmap.height))
                 },
-                onError = { bitmaps[url] = null; inFlight.remove(url) },
+                onError = { store(url, null, 0L) },
             )
             .build()
         SingletonImageLoader.get(context).enqueue(request)
         return null
+    }
+
+    companion object {
+        @Volatile private var instance: GuideLogoCache? = null
+
+        /** The process-wide cache. [context] is the application context. */
+        fun shared(context: android.content.Context): GuideLogoCache =
+            instance ?: synchronized(this) { instance ?: GuideLogoCache(context).also { instance = it } }
     }
 }
 
