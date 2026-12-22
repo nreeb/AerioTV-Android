@@ -73,6 +73,8 @@ Every Live TV surface has all of these. The guide and the channel list share the
 ## TV remote
 - In the guide the grid is the one focus owner: `GuideGridState` resolves every key and the canvas
   draws the result (a flat 2 dp white border, no scale). Do not add focusable children inside it.
+  A focused cell too narrow for its title is drawn as a wider label tile over its neighbors
+  (`FocusedSliver`), so the focused cell always says what it is.
 - Everywhere else every action is reachable with D-pad and Back alone, and everything focusable
   shows it: `dpadFocusRing` (pass `onFilled = true` on an accent-filled button) and `tvFocusScale`.
   A plain Material button has no ring a person can see from the couch. A button on a playback
@@ -95,7 +97,7 @@ its neighbors use, and measure it at Display Scale 0.85.
 ## Prove it
 - Pure state and layout: `GuideGridStateTest`, `RailBandSlotsTest`, `PickerKeyActionTest`,
   `ChromeCardPlacementTest`, `PlaybackFailureCopyTest`, `HeldListCopyTest`, `PlaylistErrorCopyTest`,
-  `ClockFormatTest`, `GuideHintStripWidthTest`. Add to these, or a new
+  `ClockFormatTest`, `EpgBadgeStyleTest`, `FocusedSliverTest`, `GuideHintStripWidthTest`. Add to these, or a new
   pure class with its own test.
 - There are no Compose tests of the guide, the notices or the failure cards. `TvShowRowFocusTest`
   shows how a Robolectric remote-key test is written; add one when the change is about focus.
