@@ -30,13 +30,29 @@ recovery.
   client and can hit stream limits or a 503.
 - A Dispatcharr 503 has two meanings, "stopping, retry the same URL" and "no stream, move on". See
   `Dispatcharr503.kt`.
+- While a 503 failover walk step runs, the generic reload ladder stands down; the walk's outcome
+  or a time bound hands recovery back (`Live503WalkGate`). A reload behind the walk cancels it.
+  Every way a step that began on a 503 can end must report an outcome (`ABORTED` when it ended
+  before trying), or the viewer waits out the whole time bound.
+- A playhead frozen while READY with media buffered is healed by `FrozenPlayheadRule`, not the
+  stale reload (which needs an empty buffer). Its thresholds are unmeasured; tune from device logs.
+- `playUrl`, `playRetainedLive`, `playCatchup`, `stop` and `destroy` are for callers outside the
+  holder and start a new playback session. Inside the holder use `primeUrl`, `stopPipeline` and
+  `releasePlayer`, which stay in it. A new way to tune from outside must start a session too.
+- A recovery that waits before it re-tunes (a delay, a countdown, a network call) captures
+  `PlaybackSessionToken.current` first and gives up when it changed, so an old channel never
+  starts under a new one or after a close.
+- The card `NoFrameHealLadder` raises has no auto-retry: a retry is a new tune, which runs the
+  whole ladder again, forever. It waits for Retry Now or a channel change.
 - Failure text shown to users goes through `PlaybackFailureCopy`. No raw errors, URLs or hosts on
   screen: screenshots must not expose a user's server. One server text is allowed: the sentence in a
   JSON `error` or `detail` field, shown as "Server: ..." by `PlaybackFailureCopy.serverCardText` and
   `PlaybackFailureCopy.statusLine`, and only when `PlaybackFailureCopy.safeServerReason` passes it
   (short, no URL, address, host name or HTML). A raw response body is never shown.
-- Every delayed recovery job checks it still belongs to the same tune before acting
-  (`primeGeneration`, the channel id), and every failure ends in a visible status line or card.
+- Every failure ends in a visible status line or card.
+- A movie frozen at one byte that the server will not send: `VodSessionRenewal` asks for a new
+  Dispatcharr session, then `VodSkipPolicy` jumps ahead. Dropping the session id does not work, the
+  server hands back the idle session. Log lines: `[RECOVER]`, tag AerioTrace.
 - `PlaybackTracer` only observes. Keep its `[TUNE]` and `[RECOVER]` lines whole when changing a tune
   or recovery path, and never log a URL.
 - Read the header comment of a class before changing it. Many record a measured failure and an

@@ -267,12 +267,29 @@ fun PlayerScreen(
     // silently played channels[0] (the user report: picking World Cup #5200
     // played channel #1). getOrNull(-1) renders the loading state instead,
     // and the remember(channels) below re-resolves when the list lands.
-    val initialIndex = remember(channels, initialChannelId) {
-        channels.indexOfFirst { it.id == initialChannelId }
+    // A new list instance (playlist refresh mid-watch) re-resolves the channel
+    // the viewer is ON, not the one the player was opened on: the tracker
+    // follows every channel the index lands on (CurrentChannelTracker).
+    val channelTracker = remember { CurrentChannelTracker(initialChannelId) }
+    // The index state the previous list was resolved into, and that list. A
+    // zap writes the index at once but the tracker only hears of it in the
+    // next composition; when a new list lands in that same frame, the reseed
+    // below reads the old state's latest value first so the zap is kept.
+    val liveIndex = remember { LiveIndexRef() }
+    val currentIndexState = remember(channels) {
+        val seeded = channelTracker.reseed(
+            previous = liveIndex.channels,
+            previousIndex = liveIndex.state?.intValue ?: -1,
+            items = channels,
+        ) { it.id }
+        mutableIntStateOf(seeded).also {
+            liveIndex.state = it
+            liveIndex.channels = channels
+        }
     }
-    val currentIndexState = remember(channels) { mutableIntStateOf(initialIndex) }
     var currentIndex by currentIndexState
     val currentChannel = channels.getOrNull(currentIndex)
+    if (currentChannel != null) channelTracker.onResolved(currentIndex, currentChannel.id)
 
     // Task #148 milestone B: catch-up mode state. scrubTargetWallMs (below)
     // holds PROGRAMME-relative ms in this mode instead of wall-clock.
@@ -306,10 +323,13 @@ fun PlayerScreen(
     // re-resolve when it lands); a NON-empty list that's missing the id is a
     // real miss -- surface it and offer the way out instead of dying quietly.
     if (channels.isNotEmpty() && currentChannel == null) {
-        LaunchedEffect(initialChannelId) {
+        // The channel the viewer is on, which after a zap is not the one the
+        // player was opened on.
+        val missingId = channelTracker.channelId
+        LaunchedEffect(missingId) {
             Log.w(
                 TAG,
-                "[TUNE] channel id $initialChannelId not in active list " +
+                "[TUNE] channel id $missingId not in active list " +
                     "(n=${channels.size}) -- surfacing not-found instead of idling",
             )
         }
@@ -3520,4 +3540,12 @@ internal fun switchStreamFailureMessage(action: String, deniedMessage: String, e
         else "Couldn't $action (HTTP ${http.status})."
     }
     return "Couldn't $action: ${error.message ?: error.javaClass.simpleName}"
+}
+
+/** The index state PlayerScreen last seeded and the list it was seeded
+ *  against, so the next reseed can read a channel change that composition
+ *  has not reported to [CurrentChannelTracker] yet. Composition only. */
+private class LiveIndexRef {
+    var state: MutableIntState? = null
+    var channels: List<M3UChannel>? = null
 }

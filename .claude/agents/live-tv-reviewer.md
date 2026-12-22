@@ -48,7 +48,8 @@ only a device can show as "needs a device", never as fine.
 ## Recovery
 - A delayed job (a posted runnable, a launched coroutine with a delay, a countdown, a callback
   from a loader thread) that acts without checking it is still the same session. The holder's
-  checks are `primeGeneration`, `unavailableRetryGeneration` and the channel id; the walk has
+  checks are `PlaybackSessionToken` (a new session on every tune or close from outside the holder),
+  `primeGeneration`, `unavailableRetryGeneration` and the channel id; the walk has
   `LiveStreamFailover.walkBlockReason`. Trace: the job is armed on channel A, the person zaps to B
   or closes the player, the job fires.
 - A new way to stop, change channel or close that does not cancel the pending jobs.

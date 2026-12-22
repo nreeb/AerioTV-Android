@@ -17,8 +17,10 @@ Paths are under `app/src/main/java/com/aeriotv/android/`.
 2. **Skip or tune.** If the holder already plays that channel and is not idle, nothing is opened
    (`[TUNE] prime skipped`). With Keep Recent Channels Live, a kept buffer is adopted with no new
    request (`AerioExoPlayerHolder.playRetainedLive`).
-3. **`AerioExoPlayerHolder.playUrl`.** Bumps `primeGeneration` (every delayed job of the old tune
-   is now stale), resets the watchdog, picks the learned start buffer for the channel
+3. **`AerioExoPlayerHolder.playUrl`.** Starts a new playback session (`PlaybackSessionToken`, as
+   do `playRetainedLive`, `playCatchup`, `stop` and `destroy` from outside the holder; the holder's
+   own recoveries use the private `primeUrl`, `stopPipeline` and `releasePlayer` and stay in the
+   session), bumps `primeGeneration` (every delayed job of the old tune is now stale), resets the watchdog, picks the learned start buffer for the channel
    (`GateSwitchingLoadControl` swaps it on the running player, no rebuild), builds the source and
    prepares. `[TUNE] playUrl`.
 4. **The source.** A live raw-TS URL becomes a progressive source over the holder's own HTTP stack
@@ -62,11 +64,12 @@ listener. The holder acts; a pure, unit-tested class decides. Every action logs 
 |---|---|---|
 | Connected but no bytes at the start | `LiveStreamFailover` (silence, not elapsed time; 28 s on a first tune, 12 s per later step, longer on a channel learned to start slowly) | Dispatcharr admin account: walk the channel's streams with change_stream on the kept connection. Others: "Reconnecting" status, then the rows below |
 | Nothing decoded after a tune | `LiveNoProgressPolicy` | Bytes flowing: a local decoder fault, rebuild the player. True silence: walk, or one reload, then unavailable |
-| No video frame, sound playing | the watchdog's no-frame steps | reload, then recreate the player, then give up; a dead surface rebuilds player and surface |
+| No video frame, sound playing | the watchdog's no-frame steps, `NoFrameHealLadder` | reload, then recreate the player, then the decode failure card, which does not auto-retry (a retry would run the whole ladder again); a dead surface rebuilds player and surface |
 | Should "Reconnecting" show | `StallOverlayPolicy` | Status only; never by itself a reload |
 | Buffer ran dry mid-play | `ResumeGatePolicy`, with `FeedRatePolicy` telling bursty from starved | Hold until a cushion is back, or play on at once when the feed is below real time; the stall teaches the next tune's start buffer |
 | Playhead and ingest both stale | the watchdog's stale check | In-place reload, at most three in a row |
-| 503 | `Dispatcharr503` | "Channel is stopping": wait and retry the same URL within a budget. Anything else: walk or the standing retry |
+| Playhead frozen while ready with media buffered (raw TS live) | `FrozenPlayheadRule` | After 12 s: reload, then rebuild player and surface. Stands back during a channel switch. Thresholds unmeasured |
+| 503 | `Dispatcharr503`, `Live503WalkGate` | "Channel is stopping": wait and retry the same URL within a budget. Anything else: walk or the standing retry. While a walk step is pending the reload ladder stands down; every step that began on a 503 reports an outcome, and the ladder runs when it does or after a time bound |
 | Connection limit (the server's exact 429 or 503 text) | `DispatcharrConnectionLimit` | A notice with Retry. No automatic retry, no walk |
 | Rate limit, API key lockout, rejected key | `StreamGate`, `StreamAuth` | A countdown and one retry, or a notice |
 | Stream ended cleanly | `StreamEndVerifier` | Reconnect on a growing backoff; stop only when the account is proved to be at its limit |
@@ -83,8 +86,8 @@ stops the player and shows Channel Unavailable with a 5 s auto-retry owned by th
 runs in the background too) and a manual Retry. Words come from `PlaybackFailureCopy`.
 
 Invariants across the ladder:
-- A delayed action checks it still belongs to the same tune (`primeGeneration`, the channel id, a
-  retry generation) before acting. A zap or close must leave nothing that can fire later.
+- A delayed action checks it still belongs to the same tune (`PlaybackSessionToken`,
+  `primeGeneration`, the channel id, a retry generation) before acting. A zap or close must leave nothing that can fire later.
 - Budgets are counted (reloads, rebuilds, walk steps, 503 retries). Nothing retries without end
   except the visible unavailable retry.
 - Two recoveries do not overlap: reloads are suppressed inside a switch window, a notice blocks
