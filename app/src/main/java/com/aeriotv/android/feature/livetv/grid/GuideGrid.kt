@@ -936,6 +936,8 @@ private fun GridRow(
     val onSurface = colors.onSurface
     val tertiary = colors.tertiary
     val surface = colors.surface
+    // What is on screen under every tile: the shell's one background fill.
+    val screenBackground = colors.background
     val railNameStyle = TextStyle(color = onSurface, fontSize = 10.sp)
     // TV BAND number (Logan 2026-09-16, Apple TV parity): the number lives in
     // the rail's own top band, sized to fill it, so it reads from the couch.
@@ -1441,16 +1443,31 @@ private fun GridRow(
                 // the [seam] between cells.
                 val cellTop = if (broadcast) seam / 2f else 0f
                 val cellH = if (broadcast) size.height - seam else size.height - 1f
-                drawRoundRect(fill, topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius)
+                // One opaque color per tile instead of a tint blended over the
+                // screen background (GuideCellPaint): the same picture, with
+                // each pixel painted once.
+                val flat = GuideCellPaint.flatten(fill, screenBackground)
                 // Broadcast: the part of the airing program already gone is
                 // shaded up to the now line, so what is on and how far in it is
                 // reads at a glance without tinting the whole cell. Clipped to
                 // the elapsed span, so the tile keeps its rounded left corners
                 // and the shade ends square at the now line.
-                if (broadcast && airing && !focused && !cell.isPlaceholder) {
-                    val nowX = ((nowMs - vs) * pxPerMs).coerceIn(x0, x0 + w)
-                    if (nowX > x0) {
-                        clipRect(x0, cellTop, nowX, cellTop + cellH) {
+                val elapsedX = if (broadcast && airing && !focused && !cell.isPlaceholder) ((nowMs - vs) * pxPerMs).coerceIn(x0, x0 + w) else x0
+                if (elapsedX > x0 && GuideCellPaint.isOpaque(flat)) {
+                    // The shaded span and the rest are two halves of one tile,
+                    // split at the now line, so the shade is not a second layer.
+                    clipRect(x0, cellTop, elapsedX, cellTop + cellH) {
+                        drawRoundRect(GuideCellPaint.flatten(GUIDE_BROADCAST_ELAPSED, flat), topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius)
+                    }
+                    if (elapsedX < x0 + w) {
+                        clipRect(elapsedX, cellTop, x0 + w, cellTop + cellH) {
+                            drawRoundRect(flat, topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius)
+                        }
+                    }
+                } else {
+                    drawRoundRect(flat, topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius)
+                    if (elapsedX > x0) {
+                        clipRect(x0, cellTop, elapsedX, cellTop + cellH) {
                             drawRoundRect(GUIDE_BROADCAST_ELAPSED, topLeft = Offset(x0, cellTop), size = Size(w, cellH), cornerRadius = radius)
                         }
                     }
@@ -1701,10 +1718,10 @@ private fun GridRow(
                 val tileH = if (broadcast) size.height - seam else size.height - 1f
                 val tileRadius = if (broadcast) CornerRadius(GUIDE_BROADCAST_CORNER.toPx())
                     else if (roundedCells) CornerRadius(GUIDE_RAIL_CORNER.toPx()) else CornerRadius.Zero
-                // Opaque first: most focus fills are translucent, and the
-                // neighbors' titles would read through the tile.
-                drawRoundRect(colors.background.copy(alpha = 1f), topLeft = Offset(tileX, tileTop), size = Size(tileW, tileH), cornerRadius = tileRadius)
-                drawRoundRect(sliverFill, topLeft = Offset(tileX, tileTop), size = Size(tileW, tileH), cornerRadius = tileRadius)
+                // Opaque: most focus fills are translucent, and the neighbors'
+                // titles would read through the tile. The fill is mixed over
+                // the background here, so it is one draw, not two.
+                drawRoundRect(GuideCellPaint.flatten(sliverFill, colors.background.copy(alpha = 1f)), topLeft = Offset(tileX, tileTop), size = Size(tileW, tileH), cornerRadius = tileRadius)
                 val bw = 2.dp.toPx()
                 drawRoundRect(
                     Color.White,
