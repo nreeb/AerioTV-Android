@@ -43,9 +43,11 @@ env:
 permissions:
   contents: read
 
-# One emulator at a time on the one runner, shared with the smoke and end-to-end runs.
+# Its own queue. GitHub keeps one waiting run per group and cancels the rest, so sharing the smoke
+# test's group let a two-hour benchmark cancel smoke tests. The one runner still takes one job at a
+# time, so two emulators never run at once.
 concurrency:
-  group: emulator-runner
+  group: device-benchmarks
   cancel-in-progress: false
 
 jobs:
