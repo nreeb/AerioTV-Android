@@ -13,6 +13,8 @@ paths:
   client and can hit stream limits or a 503.
 - A Dispatcharr 503 has two meanings, "stopping, retry the same URL" and "no stream, move on". See
   `Dispatcharr503.kt`.
+- While a 503 failover walk step runs, the generic reload ladder stands down; the walk's outcome
+  or a time bound hands recovery back (`Live503WalkGate`). A reload behind the walk cancels it.
 - `playUrl`, `stop` and `destroy` are for callers outside the holder and start a new playback
   session. Inside the holder use `primeUrl`, `stopPipeline` and `releasePlayer`, which stay in it.
 - A recovery that waits before it re-tunes (a delay, a countdown, a network call) captures

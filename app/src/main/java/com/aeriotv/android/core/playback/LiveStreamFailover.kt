@@ -55,7 +55,8 @@ class LiveStreamFailover(
 
     /** How a walk step ended, for an owner that must act on it (a Multiview
      *  tile restarts its pipeline after a 503 step, Apple stepFailover
-     *  restartPipeline). The live holder leaves [onWalkOutcome] unset. */
+     *  restartPipeline; the live holder hands a 503 step's outcome to
+     *  [Live503WalkGate], which re-opens the url or runs the reload ladder). */
     enum class WalkOutcome {
         /** change_stream to the next member stream succeeded. */
         SWITCHED,
@@ -424,10 +425,12 @@ class LiveStreamFailover(
      * entry, re-arm the deadline.
      */
     private suspend fun step(h: Hooks, id: String, from503: Boolean = false) {
-        // Every early exit is logged; on the 503 entry point the holder's
-        // generic retry ladder keeps running behind the walk, so an exit here
-        // falls to that standing retry instead of leaving the tile on
-        // "Trying another stream..." with nothing scheduled.
+        // Every early exit is logged. On the 503 entry point the owner's
+        // generic retry stands down while this step runs (the live holder:
+        // Live503WalkGate), so every exit that reports an outcome hands
+        // recovery back, and an exit that reports none (the tune went away,
+        // bytes arrived) is bounded by the owner's own timer, instead of
+        // leaving "Trying another stream..." up with nothing scheduled.
         val retryPath = if (from503) "the standing retry" else "the retry path"
         val uuid = id.substringAfterLast(':')
         val cached = streamCache[id]

@@ -340,6 +340,10 @@ class AerioExoPlayerHolder @Inject constructor(
         // Every member stream answered and none delivered: hand over to the
         // standing Task #150 retry / unavailable ladder.
         liveFailover.onExhausted = { markStreamUnavailable() }
+        // A 503 walk step ended: Live503WalkGate decides who recovers next.
+        liveFailover.onWalkOutcome = { from503, outcome ->
+            if (from503) onLive503WalkOutcome(outcome)
+        }
         // A status read or change_stream is only ever sent while that channel
         // is the active tune and the player is not IDLE.
         liveFailover.isTuneActive = { id ->
@@ -1895,6 +1899,11 @@ class AerioExoPlayerHolder @Inject constructor(
     /** Whether that 503 left [handleLive503] owning recovery (a scheduled
      *  same-url retry). False means the generic ladder must still run. */
     private var live503OwnedRecovery = false
+    /** Holds the generic reload ladder off while a 503 failover walk step is
+     *  running, and says what to do when it ends ([Live503WalkGate]). */
+    private val live503Walk = Live503WalkGate()
+    /** Bounds a walk step that never reports. */
+    private var live503WalkTimeoutJob: Job? = null
     /** Job holding the pending Retry-After wait, so a channel flip or teardown
      *  can cancel a retry that is no longer wanted. */
     private var stoppingRetryJob: Job? = null
@@ -3105,7 +3114,12 @@ class AerioExoPlayerHolder @Inject constructor(
             // decided. Either way the generic reload ladder must stand down:
             // re-GETting the same url 15 ms later is what produced the instant
             // "Channel Unavailable ... Retrying in 4s" card.
-            if (handleLive503(error)) return
+            if (handleLive503(error)) {
+                // When a walk step owns this 503 the player now sits idle and
+                // only the walk's outcome (or its time bound) restarts it.
+                live503Walk.noteErrorStoodDown()
+                return
+            }
             if (lastPlayUrl != null) {
                 if (onTerminalErrorRebuildUrl != null) {
                     val session = playbackSession.current
@@ -4953,6 +4967,9 @@ class AerioExoPlayerHolder @Inject constructor(
         cancelUnavailableRetry("stop")
         // A stopped session has nothing left to keep paused.
         pausedBySession = false
+        // The walk step is cancelled below (liveFailover.halt) and reports
+        // nothing then, so its gate and time bound end here.
+        clearLive503Walk()
         val p = player ?: return
         resetForceHlsCushion("stop")
         _pipelineLabel.value = null
@@ -5064,6 +5081,7 @@ class AerioExoPlayerHolder @Inject constructor(
     private fun releasePlayer() {
         // Holder release (app exit, recreate heals): no retry outlives it.
         cancelUnavailableRetry("destroy")
+        clearLive503Walk()
         val p = player ?: return
         player = null
         _playerInstance.value = null
@@ -5653,7 +5671,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // times so the generic reload ladder stands down on the second arrival.
         val now = SystemClock.elapsedRealtime()
         if (live503HandledKey == url && now - live503HandledAtMs < LIVE_503_DEDUPE_MS) {
-            return live503OwnedRecovery
+            return live503OwnedRecovery || live503Walk.isPending(url, now)
         }
         live503HandledKey = url
         live503HandledAtMs = now
@@ -5736,11 +5754,99 @@ class AerioExoPlayerHolder @Inject constructor(
             return true
         }
         // "No available streams", "Channel resources unavailable", a specific
-        // upstream error_reason: start the walk now, and leave the generic
-        // ladder running behind it -- the walk can legitimately find nothing to
-        // switch to, and that case must still reach the unavailable card.
+        // upstream error_reason: start the walk now. The walk can legitimately
+        // find nothing to switch to, and that case must still reach the
+        // unavailable card, so the generic ladder used to be left running
+        // behind it. But the ladder re-opened the same url at once, the
+        // second 503 raised the card, and the card's stop cancelled the walk
+        // before its change_stream could land. So on a tune that CAN walk the
+        // ladder now stands down while the step runs, and Live503WalkGate
+        // hands recovery back when the step ends: switched (re-open the same
+        // url), nothing to switch to or no answer in time (the generic
+        // ladder, which still ends in the card), exhausted (the card). A tune
+        // that cannot walk keeps the old path exactly.
+        if (liveFailover.canWalk(currentChannelIdForRebuild ?: currentChannelId)) {
+            live503Walk.begin(url, now)
+            armLive503WalkTimeout()
+        }
         liveFailover.onServer503(info.reason, info.fromErrorField)
-        return false
+        // False when the walk already answered inside the call above (the
+        // channel's server session is gone): the generic ladder runs now.
+        return live503Walk.isPending(url, now)
+    }
+
+    /** Starts the time bound for the pending 503 walk step, once per step. */
+    private fun armLive503WalkTimeout() {
+        if (live503WalkTimeoutJob?.isActive == true) return
+        val session = playbackSession.current
+        live503WalkTimeoutJob = watchdogScope.launch {
+            delay(Live503WalkGate.WALK_TIMEOUT_MS)
+            live503WalkTimeoutJob = null
+            if (!playbackSession.isCurrent(session)) {
+                live503Walk.clear()
+                return@launch
+            }
+            if (live503Walk.onTimeout(lastPlayUrl) != Live503WalkGate.Next.GENERIC_LADDER) return@launch
+            Log.w(
+                TAG,
+                "[FAILOVER] 503 walk step timed out after ${Live503WalkGate.WALK_TIMEOUT_MS}ms " +
+                    "ch=$currentChannelId; the reload ladder takes over",
+            )
+            liveFailover.halt("503 walk step timed out")
+            runLadderAfterLive503Walk("503 walk timeout")
+        }
+    }
+
+    /** A walk step that began on a 503 reported how it ended. Main thread. */
+    private fun onLive503WalkOutcome(outcome: LiveStreamFailover.WalkOutcome) {
+        val url = lastPlayUrl
+        val next = live503Walk.onOutcome(outcome, url)
+        live503WalkTimeoutJob?.cancel()
+        live503WalkTimeoutJob = null
+        when (next) {
+            Live503WalkGate.Next.NOTHING -> Unit
+            Live503WalkGate.Next.REPRIME_SAME_URL -> {
+                if (url == null) return
+                Log.i(
+                    TAG,
+                    "[FAILOVER] 503 walk switched stream; re-opening the same url in " +
+                        "${Live503WalkGate.POST_SWITCH_REPRIME_MS}ms ch=$currentChannelId",
+                )
+                stoppingRetryJob?.cancel()
+                stoppingRetryJob = watchdogScope.launch {
+                    delay(Live503WalkGate.POST_SWITCH_REPRIME_MS)
+                    // A channel flip / teardown since the switch: not ours.
+                    if (lastPlayUrl != url) return@launch
+                    reprimeSameUrl("503 walk switched stream")
+                }
+            }
+            Live503WalkGate.Next.GENERIC_LADDER -> {
+                Log.i(
+                    TAG,
+                    "[FAILOVER] 503 walk found no stream to switch to ch=$currentChannelId; " +
+                        "the reload ladder takes over",
+                )
+                runLadderAfterLive503Walk("503 walk no switch")
+            }
+        }
+    }
+
+    /** The generic terminal-error ladder the 503 walk held off: one in-place
+     *  reload, else the unavailable card. No LAN/WAN re-probe first: a 503 is
+     *  an answer from a server that was reached. */
+    private fun runLadderAfterLive503Walk(reason: String) {
+        if (lastPlayUrl == null || _streamUnavailable.value || _connectionLimit.value != null) return
+        // The 503 left the player idle. Anything else means another path
+        // already re-opened the stream, and a reload would only cut it.
+        if (player?.playbackState != Player.STATE_IDLE) return
+        if (!forceReload("error:$reason")) markStreamUnavailable()
+    }
+
+    /** New tune, stop or teardown: the pending 503 walk step is not ours. */
+    private fun clearLive503Walk() {
+        live503Walk.clear()
+        live503WalkTimeoutJob?.cancel()
+        live503WalkTimeoutJob = null
     }
 
     // ---- repeated clean end (Dispatcharr "terminate on limit exceeded") ----
@@ -6277,6 +6383,7 @@ class AerioExoPlayerHolder @Inject constructor(
         live503HandledKey = null
         live503HandledAtMs = 0L
         live503OwnedRecovery = false
+        clearLive503Walk()
         stoppingRetryJob?.cancel()
         stoppingRetryJob = null
         serverReason = null
