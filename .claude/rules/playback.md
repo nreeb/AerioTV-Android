@@ -49,7 +49,8 @@ recovery.
   JSON `error` or `detail` field, shown as "Server: ..." by `PlaybackFailureCopy.serverCardText` and
   `PlaybackFailureCopy.statusLine`, and only when `PlaybackFailureCopy.safeServerReason` passes it
   (short, no URL, address, host name or HTML). A raw response body is never shown.
-- Every failure ends in a visible status line or card.
+- Every failure ends in a visible status line or card. A button on one takes
+  `Modifier.failureCardFocusRing()`, or a TV shows no focus on it.
 - A movie frozen at one byte that the server will not send: `VodSessionRenewal` asks for a new
   Dispatcharr session, then `VodSkipPolicy` jumps ahead. Dropping the session id does not work, the
   server hands back the idle session. Log lines: `[RECOVER]`, tag AerioTrace.

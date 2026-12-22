@@ -71,7 +71,8 @@ Every Live TV surface has all of these. The guide and the channel list share the
   draws the result (a flat 2 dp white border, no scale). Do not add focusable children inside it.
 - Everywhere else every action is reachable with D-pad and Back alone, and everything focusable
   shows it: `dpadFocusRing` (pass `onFilled = true` on an accent-filled button) and `tvFocusScale`.
-  A plain Material button has no ring a person can see from the couch.
+  A plain Material button has no ring a person can see from the couch. A button on a playback
+  failure or notice card takes `Modifier.failureCardFocusRing()` (`FailureCardFocus.kt`).
 - Stacked rows use `tvFocusRow` with a `TvFocusRow` each; an item that is not composed cannot take
   focus (`TvKeepEntryOnScreen`).
 - When the focused control goes away (a card replaces the picture, Retry works), wait a frame and
@@ -101,8 +102,6 @@ its neighbors use, and measure it at Display Scale 0.85.
 ## Known rough edges (2026-12-22)
 Each was checked against the code on that date unless it says "seen on a TV". Remove a line when
 it is fixed.
-- The Live TV failure cards in `PlayerScreen.kt` and `ConnectionLimitCard.kt` use a plain Material
-  button with no `dpadFocusRing`. The on-demand cards got one (`VodPrePlayFailure.kt`).
 - Focus looks differ between surfaces: the guide cell is a flat 2 dp white border; settings rows a
   2 dp accent ring; `dpadFocusRing` on a filled button a white ring and 1.04 scale; `tvFocusScale`
   defaults to 1.08; the Show All Channels button is accent fill, 14 dp corners, 1.04.
