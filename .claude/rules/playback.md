@@ -15,6 +15,9 @@ paths:
   `Dispatcharr503.kt`.
 - Failure text shown to users goes through `PlaybackFailureCopy`. No raw errors, URLs, hosts or
   server messages on screen: screenshots must not expose a user's server.
+- A movie frozen at one byte that the server will not send: `VodSessionRenewal` asks for a new
+  Dispatcharr session, then `VodSkipPolicy` jumps ahead. Dropping the session id does not work, the
+  server hands back the idle session. Log lines: `[RECOVER]`, tag AerioTrace.
 - Read the header comment of a class before changing it. Many record a measured failure and an
   approach that was already tried and rejected.
 - Keep timing and recovery decisions as pure classes (like `StallOverlayPolicy`) with unit tests.
