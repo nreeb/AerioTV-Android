@@ -32,6 +32,9 @@ paths:
 - Parsing is streaming, never whole-file.
 - The grid UI is under `feature/livetv/grid/`. `GuideGridState` is the only focus owner there. Check
   D-pad and touch behavior, in the Classic and Broadcast styles and with Channel Preview on.
+- A D-pad press must not recompose `GuideScreen.kt`, `MainScaffold.kt` or the grid. Read the focus
+  and viewport of `GuideGridState` in the draw pass, a snapshotFlow, a key handler, or the child that
+  shows them (`GuidePreviewBanner` takes them as lambdas), never in the screen's own composition.
 - Loading, empty and error states come from `feature/livetv/EmptyGroupNotice.kt`, the same in the
   guide and the channel list. An empty list keeps a focusable node.
 - Never block the cached launch paint on the network, and never show one profile's rows to another.

@@ -119,7 +119,9 @@ anything on that path.
 - **Reading**: `GuideCatalog` holds a `GuideIndex` per channel; the grid reads cells and holes from
   it and never sorts or groups on the main thread. `GuideLoadQueue` orders what is read next.
 - **Drawing and focus**: `GuideGridState` owns focus and the timeline; `GuideGrid.kt` draws visible
-  rows in one pass each; `GuideScreen.kt` decides loading, empty and error states.
+  rows in one pass each; `GuideScreen.kt` decides loading, empty and error states. A key press
+  recomposes only what shows focus (the Channel Preview banner) and redraws the rows it
+  touches; the screen and the app shell (`ScaffoldPlaylistState`) stay out of it.
 
 ## 6. Known gaps
 

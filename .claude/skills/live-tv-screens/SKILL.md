@@ -31,6 +31,11 @@ change a rule there first. This is how to apply them on Android.
 - The grid draws each visible row in one canvas pass (`GuideGrid.kt`); cells are not composables.
   Text is measured there, so a new line of text is a measure, a width rule and a draw, in each of
   the Broadcast, Preview and Basic branches.
+- What the draw pass needs is cached and bounded, never built per frame: cell text per row in
+  `GuideGrid.kt`, the time header's labels in `SlotLabelCache`, channel logos in `GuideLogoCache`
+  (one per process, so logos survive a trip to the player; `GuideLogoBudget` decides what it drops).
+- `MainScaffold.kt` reads the playlist state through `ScaffoldPlaylistState`: only channels, the
+  playlist row and the two loading flags reach its composition. A new field it needs goes there.
 - Row height, rail width and hour width scale with the person's Display Scale
   (`tvComfortScale` in `GuideScreen.kt`). Try 0.85 and 1.75.
 
