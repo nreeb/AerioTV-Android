@@ -1835,6 +1835,7 @@ class PlaylistViewModel @Inject constructor(
         val startedAt = android.os.SystemClock.elapsedRealtime()
         val storedStamp = appPreferences.epgIdentityHash(playlist.id).first()
         val selected = _state.value.selectedGroup
+        val sortMode = _state.value.sortMode
         // True when the cache is to be purged. entriesOfDistinct keeps what it built for this
         // list, so the judgement doLoadEpg makes afterwards (CachedEpgPrep) does not hash again.
         val purged = async(Dispatchers.Default) {
@@ -1845,13 +1846,13 @@ class PlaylistViewModel @Inject constructor(
             Log.i(TAG, "guide batch: identity ${android.os.SystemClock.elapsedRealtime() - identityStartedAt}ms for ${entries.size} entries (purge=$purge)")
             purge
         }
+        // The rows the guide draws first, from the function it sorts with (GuideFirstRows).
+        val firstRowSettings = guideFirstRowSettings(playlist.id, selected, sortMode)
         val ordered = withContext(Dispatchers.Default) {
-            // The guide's own order when it has published one, else the
-            // launch group first.
-            val byId = channels.associateBy { it.id }
-            val first = com.aeriotv.android.feature.player.LiveChannelOrder.ids.value.mapNotNull(byId::get)
-                .ifEmpty { channels.filter { it.groupTitle == selected } }
-            (first + channels).distinctBy { it.id }
+            com.aeriotv.android.feature.livetv.GuideFirstRows.order(
+                channels, selected, firstRowSettings,
+                published = com.aeriotv.android.feature.player.LiveChannelOrder.ids.value,
+            )
         }
         val rows = ArrayList<EPGProgramme>()
         var done = 0
@@ -1892,6 +1893,35 @@ class PlaylistViewModel @Inject constructor(
         }
         if (done == 0) return@coroutineScope null
         GuideBatches(rows, ordered.subList(0, done), ordered)
+    }
+
+    /**
+     * The settings the guide orders its rows by, read once for the launch batches. Only what the
+     * selection and sort use is read: favorites are a database query, the others are in the
+     * preferences already loaded. A failed read gives that setting's empty default, and the
+     * order then only differs from the guide's until the rest of the guide loads.
+     */
+    private suspend fun guideFirstRowSettings(
+        playlistId: String,
+        selected: String,
+        sortMode: SortMode,
+    ): com.aeriotv.android.feature.livetv.GuideFirstRows.Settings = withContext(Dispatchers.IO) {
+        val all = selected == ALL_GROUPS
+        com.aeriotv.android.feature.livetv.GuideFirstRows.Settings(
+            sortMode = sortMode,
+            hiddenGroups = if (all) runCatching { appPreferences.hiddenGroups.first() }.getOrDefault(emptySet()) else emptySet(),
+            // Only folds Recently Watched into the hidden set, which no provider group matches.
+            recentGroupVisible = true,
+            favoriteIds = if (selected == FAVORITES_GROUP || sortMode == SortMode.FavoritesFirst) {
+                runCatching { repository.favoriteChannelIds() }.getOrDefault(emptySet())
+            } else emptySet(),
+            collections = if (selected.startsWith(ChannelCollection.TOKEN_PREFIX)) {
+                runCatching { appPreferences.channelCollections.first() }.getOrDefault(emptyList())
+            } else emptyList(),
+            recentIds = if (selected == RECENT_GROUP) {
+                runCatching { appPreferences.recentChannelIds.first() }.getOrDefault(emptyList())
+            } else emptyList(),
+        )
     }
 
     /** Bridge plus identity judgement, built on Dispatchers.Default. */

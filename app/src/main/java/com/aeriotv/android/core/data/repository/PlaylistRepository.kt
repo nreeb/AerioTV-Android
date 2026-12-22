@@ -4252,6 +4252,10 @@ class PlaylistRepository @Inject constructor(
     suspend fun newestChannelFetch(playlistId: String): Long? =
         channelSnapshotDao.newestFetchedAt(playlistId)
 
+    /** The active profile's favorite channel ids, read once (the guide's launch order). */
+    suspend fun favoriteChannelIds(): Set<String> =
+        database.favoriteChannelDao().allOnce().mapTo(HashSet()) { it.channelId }
+
     suspend fun saveChannelsToCache(
         playlistId: String,
         rawChannels: List<M3UChannel>,
