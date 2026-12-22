@@ -3,24 +3,13 @@
 # phone emulator, compared with the baselines in perf/baselines/device of the commit under test.
 #
 # Fork only: this file lives on EnhancedMain, which never goes to the parent repo. The benchmark
-# code itself (benchmark/, perf/) does go to the parent. It runs on pushes to EnhancedMain that touch
-# the app, and by hand for any branch or commit ("ref"). "record" writes new
+# code itself (benchmark/, perf/) does go to the parent. It runs by hand only, for any branch or
+# commit ("ref"): it holds the one emulator runner for two hours. "record" writes new
 # baselines on this runner and uploads them; commit them yourself. It never runs for pull requests,
 # so code from other forks cannot reach the runner.
 name: Device benchmarks
 
 on:
-  push:
-    branches: [EnhancedMain]
-    paths:
-      - 'app/src/main/**'
-      - 'app/src/benchmark/**'
-      - 'app/build.gradle.kts'
-      - 'benchmark/**'
-      - 'perf/**'
-      - 'gradle/libs.versions.toml'
-      - '.github/scripts/device-bench.sh'
-      - '.github/workflows/device-benchmarks.yml'
   workflow_dispatch:
     inputs:
       ref:
@@ -37,7 +26,7 @@ on:
         default: '5'
 
 env:
-  BENCH_REF: ${{ inputs.ref || github.ref }}
+  BENCH_REF: ${{ inputs.ref || github.sha }}
   BENCH_RECORD: ${{ inputs.record || false }}
 
 permissions:
@@ -53,7 +42,8 @@ concurrency:
 jobs:
   build:
     if: github.repository == 'nreeb/AerioTV-Android'
-    runs-on: [self-hosted, Linux, X64, android-emulator]
+    # On GitHub's machines: the emulator runner is the one thing every emulator check waits for.
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
       has_bench: ${{ steps.check.outputs.has_bench }}
@@ -75,11 +65,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # The runner keeps ~/.gradle between runs, so GitHub's cache is not needed.
+      # Reads the cache Media server tests saves on EnhancedMain.
       - if: steps.check.outputs.has_bench == 'true'
         uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-disabled: true
       - if: steps.check.outputs.has_bench == 'true'
         name: Build the app's benchmark build and the benchmark APK
         run: ./gradlew --no-daemon :app:assembleGithubBenchmark :benchmark:assembleGithubBenchmark

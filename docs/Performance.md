@@ -15,7 +15,7 @@ refresh.
 | Budgets | More server requests or database queries for the same action | Every build | Yes |
 | Query plans | An index no longer used, a new full scan, a temporary sort | Every build | Yes |
 | Timing baselines (JVM) | Code that got slower or allocates more | `-Pbench`; CI on every push | Normalized |
-| Device benchmarks | Start-up, first content on a screen, scroll smoothness, press to first frame | Emulator runner on every push; any device by hand | Per device, within tolerance |
+| Device benchmarks | Start-up, first content on a screen, scroll smoothness, press to first frame | By hand, on the emulator runner or any device | Per device, within tolerance |
 | Guidance guard | Docs, rules, skills or agents that no longer match the code | Every build | Yes |
 
 The first two are the strongest: they give the same answer everywhere, so they can never be
@@ -138,8 +138,8 @@ more each, and look at the medians over all runs and the fastest run, not one ru
 away with it comes from work the app does just after a launch.
 
 Baselines are kept per device. The committed ones come from the fork's emulator runner (`tv_api34`,
-`phone_api34`). Its workflow lives on the fork's EnhancedMain only: it runs on pushes there and,
-by hand, on any branch, and can record new baselines for a maintainer to commit. On your own device,
+`phone_api34`). Its workflow lives on the fork's EnhancedMain only: it runs when a maintainer
+starts it, on any branch, and can record new baselines for a maintainer to commit. On your own device,
 record a local baseline before your change and compare after, or use `diff` for a before/after
 table:
 

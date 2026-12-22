@@ -39,28 +39,29 @@ on:
 permissions:
   contents: read
 
-# One emulator at a time on the one runner, shared with the smoke test.
+# A queue of its own. GitHub keeps one waiting run per group and cancels the rest, so workflows that
+# share a group cancel each other. The one runner takes one job at a time, so two emulators never
+# run at once.
 concurrency:
-  group: emulator-runner
+  group: media-server-e2e
   cancel-in-progress: false
 
 jobs:
   build:
     if: github.repository == 'nreeb/AerioTV-Android'
-    runs-on: [self-hosted, Linux, X64, android-emulator]
+    # On GitHub's machines: the emulator runner is the one thing every emulator check waits for.
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      # The runner keeps ~/.gradle between runs, so GitHub's cache is not needed.
+      # Reads the cache Media server tests saves on this branch.
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-disabled: true
       - name: Build debug APK and instrumented tests (plex.tv pointed at the fake)
         run: >
           ./gradlew --no-daemon -Pe2ePlexUrl=http://127.0.0.1:18091
