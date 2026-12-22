@@ -138,14 +138,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-/**
- * Longest the channel rows wait for any of the stored guide at launch. The hold only saves a
- * second row install when the stored guide is a moment away; past that the loading notice is
- * hiding channel names and logos that are already in memory. It was 8 s: on a Chromecast HD the
- * first rows with programs landed 1.2 to 1.5 s after the channels (2026-12-22), and on a slow
- * launch the day before the notice stayed up for the whole 8 s.
- */
-private const val GUIDE_PAINT_HOLD_MAX_MS = 1_500L
+/** Longest the channel rows wait for any of the stored guide at launch. */
+private const val GUIDE_PAINT_HOLD_MAX_MS = 8_000L
 
 /**
  * Host for the rebuilt guide (developer toggle "New guide renderer"). Same
