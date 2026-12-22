@@ -71,9 +71,9 @@ class MediaServerMigrationTest {
     fun `upgrading from 41 adds both tables in the shape Room expects and keeps the catalog`() = runTest {
         makeVersion41()
         // Through 42 to today's version: the steps after 41 run in turn.
-        val db = build(DatabaseModule.MIGRATION_41_42, DatabaseModule.MIGRATION_42_43, DatabaseModule.MIGRATION_43_44, DatabaseModule.MIGRATION_44_45)
+        val db = build(DatabaseModule.MIGRATION_41_42, DatabaseModule.MIGRATION_42_43, DatabaseModule.MIGRATION_43_44, DatabaseModule.MIGRATION_44_45, DatabaseModule.MIGRATION_45_46)
         // Opening runs the migration and Room's own check of the new tables against the entities.
-        assertEquals(45, db.openHelper.readableDatabase.version)
+        assertEquals(46, db.openHelper.readableDatabase.version)
         assertTrue(tables(db).containsAll(setOf("media_server_item", "media_server_link", "vod_title")))
         assertEquals("Heat", db.vodCatalogDao().byItemKey("p1", "m", "uuid-1")?.title)
 

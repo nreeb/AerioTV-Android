@@ -43,7 +43,7 @@ import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
         com.aeriotv.android.core.data.db.entity.MediaServerLinkEntity::class,
         com.aeriotv.android.core.data.db.entity.MediaServerAliasEntity::class,
     ],
-    version = 45,
+    version = 46,
     exportSchema = false,
 )
 abstract class AerioDatabase : RoomDatabase() {
