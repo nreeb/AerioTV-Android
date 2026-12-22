@@ -272,7 +272,10 @@ fun GuidePreviewBanner(
         modifier = modifier
             .fillMaxWidth()
             .height(GuidePreviewBanner.height)
-            .background(colors.background)
+            // No fill of its own: the shell under it is already the theme
+            // background, and nothing else is ever drawn beneath the banner
+            // (the hint strip and the mini are drawn over it), so a fill here
+            // repainted a third of the screen for no visible change.
             .padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
         // Top-aligned (2026-10-28): the art's top edge lines up with the
         // title. The banner grew for the 3-line description on 10/26 with
