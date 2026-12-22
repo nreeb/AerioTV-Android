@@ -16,6 +16,11 @@ short by design; the full log is `build/verify.log`. Search that log rather than
 The script does not run Android lint, R8 or anything on a device. For a change to `proguard-rules.pro`,
 serialization or reflection, also run `./gradlew :app:assembleGithubRelease`.
 
+## What not to run by habit
+CI runs the unit tests, coverage, timing comparison and lint on every pull request into EnhancedMain,
+and the emulator smoke test after a merge. The Device benchmarks workflow is optional: it holds the
+emulator runner for over two hours, so start it only when a person asks. See the performance skill.
+
 ## Setup failures
 - Gradle runs on JDK 21. Set `JAVA_HOME` to one.
 - SDK location not found: set `ANDROID_HOME`, or add `sdk.dir` to `local.properties`. New git
