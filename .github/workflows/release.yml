@@ -35,6 +35,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Gradle's plugin site refuses some of GitHub's machines for minutes. The one plugin from there
+      # downloads a JDK, which is installed above.
+      - name: Leave out the JDK downloader
+        run: sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+
       # Names the release only. It is not passed into the build.
       - name: Set release name
         run: |
