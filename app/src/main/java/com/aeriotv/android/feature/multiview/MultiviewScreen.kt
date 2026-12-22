@@ -2741,6 +2741,10 @@ private fun ExoTile(
             }
             failover.onWalkOutcome = { from503, outcome ->
                 when {
+                    // A step that ended before it could try (reported for the
+                    // live holder's gate). The tile did nothing here before
+                    // that outcome existed, and still does nothing.
+                    outcome == com.aeriotv.android.core.playback.LiveStreamFailover.WalkOutcome.ABORTED -> Unit
                     // The 503 had no connection to keep: start a fresh pipeline
                     // on the stream the server just switched to.
                     from503 && outcome == com.aeriotv.android.core.playback.LiveStreamFailover.WalkOutcome.SWITCHED ->
