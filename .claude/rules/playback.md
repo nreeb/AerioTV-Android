@@ -15,6 +15,8 @@ paths:
   `Dispatcharr503.kt`.
 - While a 503 failover walk step runs, the generic reload ladder stands down; the walk's outcome
   or a time bound hands recovery back (`Live503WalkGate`). A reload behind the walk cancels it.
+- A playhead frozen while READY with media buffered is healed by `FrozenPlayheadRule`, not the
+  stale reload (which needs an empty buffer). Its thresholds are unmeasured; tune from device logs.
 - `playUrl`, `stop` and `destroy` are for callers outside the holder and start a new playback
   session. Inside the holder use `primeUrl`, `stopPipeline` and `releasePlayer`, which stay in it.
 - A recovery that waits before it re-tunes (a delay, a countdown, a network call) captures

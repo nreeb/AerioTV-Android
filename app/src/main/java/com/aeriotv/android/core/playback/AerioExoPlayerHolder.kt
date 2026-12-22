@@ -1902,6 +1902,12 @@ class AerioExoPlayerHolder @Inject constructor(
     /** Holds the generic reload ladder off while a 503 failover walk step is
      *  running, and says what to do when it ends ([Live503WalkGate]). */
     private val live503Walk = Live503WalkGate()
+    /** Heals [FrozenPlayheadRule] ran since the playhead last moved for real,
+     *  and when the last one ran. Reset by a stop and by a tune from outside
+     *  the holder, NOT by the heals' own re-primes, so a freeze that survives
+     *  the re-prime reaches the rebuild instead of re-priming forever. */
+    private var frozenHealsSpent = 0
+    private var frozenHealAtMs = 0L
     /** Bounds a walk step that never reports. */
     private var live503WalkTimeoutJob: Job? = null
     /** Job holding the pending Retry-After wait, so a channel flip or teardown
@@ -4395,6 +4401,7 @@ class AerioExoPlayerHolder @Inject constructor(
         channelId: String? = null,
     ) {
         playbackSession.begin()
+        frozenHealsSpent = 0
         primeUrl(url, title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
     }
 
@@ -4970,6 +4977,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // The walk step is cancelled below (liveFailover.halt) and reports
         // nothing then, so its gate and time bound end here.
         clearLive503Walk()
+        frozenHealsSpent = 0
         val p = player ?: return
         resetForceHlsCushion("stop")
         _pipelineLabel.value = null
@@ -5252,6 +5260,14 @@ class AerioExoPlayerHolder @Inject constructor(
                 val playheadFrozen = StallOverlayPolicy.isPlayheadFrozen(
                     now, playheadAdvanced, stallProbeAdvanceAtMs, stallRunningSinceMs,
                 )
+                // The frozen-playhead heal worked once the playhead is moving
+                // well after it; the next freeze starts its ladder over.
+                if (frozenHealsSpent != 0 && FrozenPlayheadRule.healed(
+                        playheadAdvanced, stallRunningSinceMs != 0L, now, frozenHealAtMs,
+                    )
+                ) {
+                    frozenHealsSpent = 0
+                }
                 // An audio-only pause-to-fill hold freezes the playhead on
                 // purpose; Radio Mode shows Buffering for it, not Reconnecting.
                 // The start gate is not a stall. Z Fold 5 2026-12-09 (and the
@@ -5517,6 +5533,53 @@ class AerioExoPlayerHolder @Inject constructor(
                     lastPositionAdvanceAtMs = now
                     consecutiveReloads = 0
                     continue
+                }
+                // Frozen while READY with media buffered (FrozenPlayheadRule):
+                // the stale reload below can never fire for it on raw-TS live,
+                // because a full buffer is never "empty". One same-url
+                // re-prime, then the player and surface rebuild, whose budget
+                // ends in the unavailable card.
+                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
+                    lastPlayUrl?.let { isRawTsUrl(it) } == true
+                ) {
+                    val frozenStep = FrozenPlayheadRule.decide(
+                        nowMs = now,
+                        playbackState = p.playbackState,
+                        playWhenReady = p.playWhenReady,
+                        suppressed = p.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE,
+                        playheadAdvanced = playheadAdvanced,
+                        lastAdvanceAtMs = stallProbeAdvanceAtMs,
+                        runningSinceMs = stallRunningSinceMs,
+                        bufferAheadMs = bufferAheadNowMs,
+                        healsSpent = frozenHealsSpent,
+                    )
+                    if (frozenStep != FrozenPlayheadRule.Step.NONE) {
+                        val frozenMs = now - maxOf(stallProbeAdvanceAtMs, stallRunningSinceMs)
+                        if (frozenStep == FrozenPlayheadRule.Step.REPRIME) {
+                            // forceReload keeps its own cooldown and cap; a
+                            // refused reload is tried again on the next tick.
+                            if (forceReload("frozen-playhead=${frozenMs}ms buffered=${bufferAheadNowMs}ms")) {
+                                frozenHealsSpent = 1
+                                frozenHealAtMs = now
+                                Log.w(
+                                    TAG,
+                                    "[RECOVER] playhead frozen ${frozenMs}ms while READY with " +
+                                        "${bufferAheadNowMs}ms buffered ch=$currentChannelId; re-primed the same url",
+                                )
+                            }
+                        } else {
+                            frozenHealsSpent += 1
+                            frozenHealAtMs = now
+                            Log.w(
+                                TAG,
+                                "[RECOVER] playhead frozen ${frozenMs}ms while READY with " +
+                                    "${bufferAheadNowMs}ms buffered after the re-prime ch=$currentChannelId; " +
+                                    "rebuilding player and surface",
+                            )
+                            rebuildPlayerAndSurface("playhead frozen after re-prime")
+                        }
+                        continue
+                    }
                 }
                 // Byte-ingest discriminator: bufferedPosition advancing while
                 // render position is stuck = data IS arriving and the player
