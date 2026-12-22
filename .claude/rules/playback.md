@@ -51,6 +51,8 @@ recovery.
   (short, no URL, address, host name or HTML). A raw response body is never shown.
 - Every failure ends in a visible status line or card. A button on one takes
   `Modifier.failureCardFocusRing()`, or a TV shows no focus on it.
+- The player's chrome never names the engine or the container; that is the PLAYER line of the
+  Stream Info sheet.
 - A movie frozen at one byte that the server will not send: `VodSessionRenewal` asks for a new
   Dispatcharr session, then `VodSkipPolicy` jumps ahead. Dropping the session id does not work, the
   server hands back the idle session. Log lines: `[RECOVER]`, tag AerioTrace.

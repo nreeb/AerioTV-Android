@@ -44,6 +44,8 @@ Every Live TV surface has all of these. The guide and the channel list share the
   says why. Keep both.
 - **Error**: `LaunchErrorNotice` ("Connection Error", a reason, Try Again), only when nothing is
   loaded. With channels on screen a failed refresh is a line, not a replacement.
+- **Player chrome**: no engine or container names. The "ExoPlayer · TS" readout is the PLAYER
+  line of the Stream Info sheet, not a badge; the format badge (resolution, frame rate) stays.
 - **Player status**: `LiveFailoverStatusOverlay` (`LoadingDetailLine.kt`) for "Reconnecting",
   "Trying another stream" and the received-bytes line; multiview tiles use `TileLiveStatus`.
 - **Player failure**: the cards at the end of `PlayerScreen.kt` (Channel Unavailable, Catch-up
