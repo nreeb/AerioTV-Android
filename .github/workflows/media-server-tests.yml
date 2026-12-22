@@ -38,14 +38,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      # By commit, not by branch: GitHub deletes a pull request's refs/pull/N/merge as soon as it is
+      # merged, and jobs that had not checked out yet then failed. The commit stays available.
+      - &checkout
+        uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
-      - uses: actions/setup-java@v4
+          ref: ${{ inputs.ref || github.sha }}
+      - &java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      # By default only the default branch (main, which has no workflows) may save the cache, so it
+      # was always empty. A pull request reads the cache of the branch it goes into.
+      - &gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/EnhancedMain' && github.ref != 'refs/heads/feature/media-server' }}
+      # The build asks Gradle's plugin site for one plugin, which downloads a JDK where there is none, and
+      # that site refuses some of GitHub's machines for minutes. The JDK is installed above.
+      - &plugins
+        name: Leave out the JDK downloader
+        run: sed -i '/foojay-resolver-convention/d' settings.gradle.kts
       - name: Unit tests with coverage
         run: ./gradlew --no-daemon -Pcoverage :app:testGithubDebugUnitTest :app:createGithubDebugUnitTestCoverageReport
       - name: Media server coverage gate
@@ -71,13 +85,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - *java
+      - *gradle
+      - *plugins
       # Hosted machines differ by more than the tolerance, so time is compared with the base branch
       # on this same machine; memory and long-term drift with the stored baselines.
       - name: Benchmarks against the base branch
@@ -111,14 +123,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.ref || github.ref }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - *checkout
+      - *java
+      - *gradle
+      - *plugins
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testPlayDebugUnitTest
 
@@ -128,14 +136,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.ref || github.ref }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - *checkout
+      - *java
+      - *gradle
+      - *plugins
       - name: Lint
         run: ./gradlew --no-daemon :app:lintGithubDebug
       - uses: actions/upload-artifact@v4
