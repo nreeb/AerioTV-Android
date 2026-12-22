@@ -17,6 +17,8 @@ cleanup() { git worktree remove --force "$other" 2>/dev/null; git worktree prune
 trap cleanup EXIT
 cleanup
 git worktree add --quiet --detach "$other" "$base" || exit 2
+# CI has its JDK, and Gradle's plugin site sometimes refuses its machines.
+[ -z "${CI:-}" ] || sed -i '/foojay-resolver-convention/d' "$other/settings.gradle.kts"
 [ -f local.properties ] && grep '^sdk.dir' local.properties > "$other/local.properties"
 
 time_other() {
