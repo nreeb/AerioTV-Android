@@ -445,7 +445,7 @@ fun SeriesDetailScreen(
             seriesId.toString(),
             episodes.map {
                 com.aeriotv.android.core.media.MediaServerWatch.EpisodeRef(
-                    it.uuid, it.seasonNumber ?: 0, it.episodeNumber ?: 0,
+                    it.uuid, it.seasonNumber ?: 0, it.episodeNumber ?: 0, it.displayName, it.stillImageUrl,
                 )
             },
             serverTmdbId,
@@ -649,6 +649,12 @@ fun SeriesDetailScreen(
                         // TV keeps a button to stand on while the episodes load.
                         nextLabel = target?.label ?: if (isTv) "Play" else null,
                         resuming = target?.resuming == true,
+                        playlistNext = target?.let { t ->
+                            com.aeriotv.android.core.media.plex.ServerNextEpisode.PlaylistNext(
+                                t.episode.seasonNumber ?: 0, t.episode.episodeNumber ?: 0, t.resuming,
+                                seenMs = episodeProgress.maxOfOrNull { it.updatedAt } ?: 0L,
+                            )
+                        },
                         inWatchlist = "s:${series.id}" in watchlistKeys,
                         onPlayNext = { fromStart -> target?.let { playEpisode(it.episode, fromStart) } },
                         serverShowKey = serverShowKey,
