@@ -34,6 +34,7 @@ import com.aeriotv.android.core.debug.VodResetBus
 import com.aeriotv.android.core.preferences.AppPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.Flow
@@ -1818,24 +1819,33 @@ class PlaylistViewModel @Inject constructor(
      * Cold launch: publishes the cached guide for the first channels on screen,
      * then for more, ahead of the full read, so the guide can be used while the
      * rest builds. Nothing is shown from a cache the identity check will purge.
+     *
+     * The identity judgement (every channel hashed) and the first rows' programme read do not
+     * need each other, so they run side by side; the judgement used to finish first (570 to
+     * 908 ms on a Chromecast HD, 7,799 channels, 2026-12-22) before the read began. What was
+     * read is published only once the judgement says the cache is not purged.
      */
     private suspend fun publishGuideBatches(
         playlist: PlaylistEntity,
         channels: List<M3UChannel>,
         fromMillis: Long,
         toMillis: Long,
-    ): GuideBatches? {
-        if (channels.size <= GUIDE_BATCH_ENDS.first()) return null
+    ): GuideBatches? = kotlinx.coroutines.coroutineScope {
+        if (channels.size <= GUIDE_BATCH_ENDS.first()) return@coroutineScope null
         val startedAt = android.os.SystemClock.elapsedRealtime()
         val storedStamp = appPreferences.epgIdentityHash(playlist.id).first()
         val selected = _state.value.selectedGroup
-        val ordered = withContext(Dispatchers.Default) {
+        // True when the cache is to be purged. entriesOfDistinct keeps what it built for this
+        // list, so the judgement doLoadEpg makes afterwards (CachedEpgPrep) does not hash again.
+        val purged = async(Dispatchers.Default) {
             val identityStartedAt = android.os.SystemClock.elapsedRealtime()
             val server = com.aeriotv.android.core.guide.GuideIdentityHash.serverFingerprint(playlist.sourceType, playlist.urlString)
             val entries = com.aeriotv.android.core.guide.GuideIdentityHash.entriesOfDistinct(channels)
             val purge = com.aeriotv.android.core.guide.GuideIdentityHash.judge(storedStamp, server, entries).purge
-            Log.i(TAG, "guide batch: identity ${android.os.SystemClock.elapsedRealtime() - identityStartedAt}ms for ${entries.size} entries")
-            if (purge) return@withContext emptyList()
+            Log.i(TAG, "guide batch: identity ${android.os.SystemClock.elapsedRealtime() - identityStartedAt}ms for ${entries.size} entries (purge=$purge)")
+            purge
+        }
+        val ordered = withContext(Dispatchers.Default) {
             // The guide's own order when it has published one, else the
             // launch group first.
             val byId = channels.associateBy { it.id }
@@ -1855,7 +1865,10 @@ class PlaylistViewModel @Inject constructor(
             val readMs = android.os.SystemClock.elapsedRealtime() - readStartedAt
             done = upTo
             // No cache for these channels: leave it to the full read.
-            if (rows.isEmpty()) return null
+            if (rows.isEmpty()) {
+                purged.cancel()
+                return@coroutineScope null
+            }
             val shown = ordered.subList(0, done)
             val previous = _state.value.epgByChannel as? com.aeriotv.android.core.guide.GuideCatalog
             val buildStartedAt = android.os.SystemClock.elapsedRealtime()
@@ -1865,12 +1878,20 @@ class PlaylistViewModel @Inject constructor(
                 )
             }
             val buildMs = android.os.SystemClock.elapsedRealtime() - buildStartedAt
+            // A cache the identity check purges is never shown: what was read is dropped and
+            // doLoadEpg's own judgement purges and refetches, as it did when this ran first.
+            val judgedStartedAt = android.os.SystemClock.elapsedRealtime()
+            if (purged.await()) {
+                Log.i(TAG, "guide batch: dropped, the identity check purges this cache")
+                return@coroutineScope null
+            }
+            val identityWaitMs = android.os.SystemClock.elapsedRealtime() - judgedStartedAt
             com.aeriotv.android.core.app.LaunchWorkHold.awaitPinPad("guide batch install")
             _state.update { it.copy(epgByChannel = catalog, guideReadyIds = shown.mapTo(HashSet()) { c -> c.id }) }
-            Log.i(TAG, "guide batch: $done of ${ordered.size} channels at ${android.os.SystemClock.elapsedRealtime() - startedAt}ms (read ${readMs}ms, ${rows.size} programmes; build ${buildMs}ms)")
+            Log.i(TAG, "guide batch: $done of ${ordered.size} channels at ${android.os.SystemClock.elapsedRealtime() - startedAt}ms (read ${readMs}ms, ${rows.size} programmes; build ${buildMs}ms; identity wait ${identityWaitMs}ms)")
         }
-        if (done == 0) return null
-        return GuideBatches(rows, ordered.subList(0, done), ordered)
+        if (done == 0) return@coroutineScope null
+        GuideBatches(rows, ordered.subList(0, done), ordered)
     }
 
     /** Bridge plus identity judgement, built on Dispatchers.Default. */
