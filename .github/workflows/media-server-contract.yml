@@ -49,6 +49,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      # Gradle's plugin site refuses some of GitHub's machines for minutes. The one plugin from there
+      # downloads a JDK, which is installed above.
+      - name: Leave out the JDK downloader
+        run: sed -i '/foojay-resolver-convention/d' settings.gradle.kts
       - name: Build the test library
         run: |
           command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
@@ -117,6 +121,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      # Gradle's plugin site refuses some of GitHub's machines for minutes. The one plugin from there
+      # downloads a JDK, which is installed above.
+      - name: Leave out the JDK downloader
+        run: sed -i '/foojay-resolver-convention/d' settings.gradle.kts
       - name: Build the test library
         run: |
           command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
