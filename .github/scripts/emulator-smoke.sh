@@ -8,26 +8,42 @@ avd="$1"; category="$2"; apk="$3"; out="$4"
 pkg="com.aeriotv.android"
 mkdir -p "$out"
 
-bash "$(dirname "$0")/emulator-boot.sh" "$avd" "$out"
-focus() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
+# Clean data every time: an install left by an earlier run gave AerioTV two uids, and it crashed
+# before any of its own code ran.
+bash "$(dirname "$0")/emulator-boot.sh" "$avd" "$out" -wipe-data
 
-# Start from a fresh install every time, as on first run.
-adb uninstall "$pkg" >/dev/null 2>&1 || true
+# What Android has in front. Not mCurrentFocus: on this runner it can stay on the home screen, or
+# null, for minutes while AerioTV is on screen. awk reads to the end, so adb gets no broken pipe.
+resumed() { adb shell dumpsys activity activities 2>/dev/null | awk '/topResumedActivity=/ && !n++' | tr -d '\r'; }
+drawn() { adb logcat -d -s ActivityTaskManager:I 2>/dev/null | awk -v p="Displayed $pkg/" 'index($0, p) {f=1} END {exit !f}'; }
+
+# On a freshly wiped Play image, Play Protect checks every adb install and can time out.
+adb shell settings put global verifier_verify_adb_installs 0 || true
+adb shell settings put global package_verifier_enable 0 || true
 echo "Installing $(basename "$apk")"
-adb install -g "$apk"
+for attempt in 1 2 3; do
+  adb install -g "$apk" && break
+  [ "$attempt" = 3 ] && { echo "::error::Could not install the APK on $avd"; exit 1; }
+  sleep 10
+done
+# A debug build runs interpreted and a wiped image is busy for minutes: compile the app and let the
+# system quieten down, so a slow start is not taken for an app that stopped responding.
+adb shell cmd package compile -m speed -f "$pkg" || true
+for i in $(seq 1 18); do
+  busy=$(adb shell dumpsys cpuinfo 2>/dev/null | awk '/TOTAL/ && !n++ {print int($1)}' || true)
+  echo "System CPU ${busy:-?}% (check $i)"
+  [ -n "$busy" ] && [ "$busy" -lt 50 ] && break
+  sleep 10
+done
 adb logcat -c
 
 echo "Launching with $category"
 adb shell monkey -p "$pkg" -c "android.intent.category.$category" 1 >/dev/null
 
-# Up to 90 s for AerioTV to be the app in front; a system dialog in the way is closed.
+# Up to 2 minutes for AerioTV to be the app in front with its first screen drawn.
 front=""
-for _ in $(seq 1 30); do
-  f=$(focus)
-  case "$f" in
-    *"$pkg"*) front=1; break ;;
-    *"Not Responding"*|*"isn't responding"*) adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 ;;
-  esac
+for _ in $(seq 1 40); do
+  case "$(resumed)" in *"$pkg/"*) if drawn; then front=1; break; fi ;; esac
   sleep 3
 done
 sleep 10  # let the first screen finish drawing
@@ -36,8 +52,12 @@ adb exec-out screencap -p > "$out/launch.png"
 adb logcat -d > "$out/logcat.txt"
 
 status=0
-if [ -z "$front" ] || ! focus | grep -q "$pkg"; then
-  echo "::error::AerioTV is not the app in front on $avd ($(focus))"
+now=$(resumed || true)
+if [ -z "$front" ] || [[ "$now" != *"$pkg/"* ]]; then
+  echo "::error::AerioTV is not in front with its first screen drawn on $avd ($now)"
+  drawn && echo "Its first screen was drawn" || echo "Its first screen was never drawn"
+  adb shell dumpsys power 2>/dev/null | awk '/mWakefulness=/ && !n++' || true
+  adb shell dumpsys window displays > "$out/window-displays.txt" 2>/dev/null || true
   status=1
 fi
 if ! adb shell pidof "$pkg" >/dev/null 2>&1; then
