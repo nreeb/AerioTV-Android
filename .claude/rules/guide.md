@@ -3,8 +3,25 @@ paths:
   - "app/src/main/java/com/aeriotv/android/core/guide/**"
   - "app/src/main/java/com/aeriotv/android/core/parser/**"
   - "app/src/main/java/com/aeriotv/android/feature/livetv/**"
+  - "app/src/main/java/com/aeriotv/android/feature/channels/**"
+  - "app/src/main/java/com/aeriotv/android/feature/playlist/**"
+  - "app/src/main/java/com/aeriotv/android/feature/splash/**"
+  - "app/src/test/java/com/aeriotv/android/core/guide/**"
+  - "app/src/test/java/com/aeriotv/android/core/parser/**"
+  - "app/src/test/java/com/aeriotv/android/feature/livetv/**"
 ---
 # Live TV guide
+
+`docs/LiveTV.md` is the map: where channels and programs come from, and the launch path.
+
+| Doing | Use |
+|---|---|
+| Any change or fix, from request to PR | live-tv-change skill |
+| Finding the cause of a fault | live-tv-debugging skill |
+| Anything people see, TV focus | live-tv-screens skill |
+| Tests, fixtures, fakes | live-tv-mocks skill |
+| The launch of the Live TV tab, a refresh | playlist-loading skill |
+| Reviewing a diff | live-tv-reviewer agent, and live-tv-parity agent for the other apps |
 
 - `docs/guide-semantics.md` defines channel identity, EPG matching, merge order, staleness, parsing
   and TV focus behavior for both platforms. Read the relevant section before changing any of them,
@@ -13,4 +30,10 @@ paths:
 - Programs are attached to channels once, at ingest. Nothing downstream guesses or re-derives.
 - Do not group or sort program lists on the main thread; read `GuideIndex`.
 - Parsing is streaming, never whole-file.
-- The grid UI is under `feature/livetv/grid/`. Check D-pad and touch behavior.
+- The grid UI is under `feature/livetv/grid/`. `GuideGridState` is the only focus owner there. Check
+  D-pad and touch behavior, in the Classic and Broadcast styles and with Channel Preview on.
+- Loading, empty and error states come from `feature/livetv/EmptyGroupNotice.kt`, the same in the
+  guide and the channel list. An empty list keeps a focusable node.
+- Never block the cached launch paint on the network, and never show one profile's rows to another.
+- Errors on screen never carry an exception's message or a host. `LogSanitizer.redact` removes
+  credentials only.
