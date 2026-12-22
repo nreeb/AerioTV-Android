@@ -55,18 +55,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/EnhancedMain' && github.ref != 'refs/heads/feature/media-server' }}
-      # The plugin repositories sometimes answer "not found" for a plugin that is there. Gradle
-      # remembers that answer, so a retry has to ask it to look again.
+      # The build asks Gradle's plugin site for one plugin, which downloads a JDK where there is none, and
+      # that site refuses some of GitHub's machines for minutes. The JDK is installed above.
       - &plugins
-        name: Fetch Gradle plugins
-        run: |
-          ./gradlew --no-daemon -q help > /dev/null && exit 0
-          for wait in 15 60; do
-            echo "::warning::Gradle could not load its plugins; trying again in $wait s"
-            sleep "$wait"
-            ./gradlew --no-daemon -q --refresh-dependencies help > /dev/null && exit 0
-          done
-          exit 1
+        name: Leave out the JDK downloader
+        run: sed -i '/foojay-resolver-convention/d' settings.gradle.kts
       - name: Unit tests with coverage
         run: ./gradlew --no-daemon -Pcoverage :app:testGithubDebugUnitTest :app:createGithubDebugUnitTestCoverageReport
       - name: Media server coverage gate
