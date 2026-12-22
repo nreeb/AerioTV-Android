@@ -670,6 +670,9 @@ private fun TimeHeader(
     val hourStyle = labelStyle.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     val halfStyle = labelStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f), fontSize = 11.sp)
     val zone = remember { java.util.TimeZone.getDefault() }
+    // Slot labels are built once, not on every frame of a pan. Keyed on what
+    // decides a label's text and size; color is given at draw time.
+    val slotLabels = remember(textMeasurer, fmt, broadcast, zone) { SlotLabelCache<TextLayoutResult>() }
     Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
         // Clock / date cell: a plain tap (or Select on TV) opens Jump To Day,
         // and so does the long press that used to be the only way in (Roman
@@ -746,7 +749,6 @@ private fun TimeHeader(
                     if (broadcast) {
                         if (x >= 0f) drawLine(tickColor, Offset(x, size.height - (if (onHour) 8.dp else 5.dp).toPx()), Offset(x, size.height), strokeWidth = 1.5f)
                     } else if (isTv) drawLine(rule, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                    val label = fmt.format(Date(t)).lowercase(Locale.getDefault())
                     // The edge sits at now (Logan 2026-10-08), so the first slot is
                     // partial and its mark is left of the edge. It used to be culled
                     // (x >= -1f only), which dropped the label of the column holding
@@ -760,7 +762,7 @@ private fun TimeHeader(
                     // so the String overload kept painting a cached layout in
                     // the old accent after the accent changed (11:30pm stayed
                     // orange with Custom Accent off, Nothing Phone 2026-11-06).
-                    val layout = textMeasurer.measure(label, style = slotStyle, maxLines = 1)
+                    val layout = slotLabels[t] ?: textMeasurer.measure(fmt.format(Date(t)).lowercase(Locale.getDefault()), style = slotStyle, maxLines = 1).also { slotLabels[t] = it }
                     val y = if (broadcast) (size.height - layout.size.height) / 2f else (size.height - 16.sp.toPx()) / 2f
                     if (x >= -1f) {
                         drawText(layout, color = slotStyle.color, topLeft = Offset(x.coerceAtLeast(0f) + 6f, y))
@@ -915,7 +917,7 @@ private fun GridRow(
     // program-only match, same text as the list row. Phones and tablets only.
     val searchMatchText = if (isTv) null else com.aeriotv.android.feature.livetv.LocalGuideSearchMatches.current[channel.url]
         ?.let { com.aeriotv.android.feature.livetv.searchMatchLine(it, nowMs / 60_000L * 60_000L) }
-    val textCache = remember(state.rows, row, searchMatchText, showBadges, showSubtitles, clockMode, rail, LocalDensity.current.fontScale, subScale, textContrast, accent) { HashMap<Long, CellText>() }
+    val textCache = remember(state.rows, row, searchMatchText, showBadges, showSubtitles, clockMode, rail, LocalDensity.current.fontScale, subScale, textContrast, accent) { androidx.collection.MutableLongObjectMap<CellText>() }
     val rangeCache = remember(state.rows, row, clockMode) { HashMap<Long, String>() }
     val railWidthPx = with(LocalDensity.current) { railWidth.toPx() }
     val logos = LocalLogoCache.current
@@ -1341,7 +1343,7 @@ private fun GridRow(
             if (textCache.size > CELL_TEXT_CACHE_SOFT_CAP) {
                 val keepFrom = vs - CELL_TEXT_EVICT_MARGIN_MS
                 val keepTo = ve + CELL_TEXT_EVICT_MARGIN_MS
-                textCache.values.removeAll { it.startMs != Long.MIN_VALUE && (it.startMs < keepFrom || it.startMs >= keepTo) }
+                textCache.removeIf { _, it -> it.startMs != Long.MIN_VALUE && (it.startMs < keepFrom || it.startMs >= keepTo) }
             }
             val cells = state.rows.cells(row)
             var i = state.rows.cellIndexAt(row, vs).let { if (it < 0) 0 else it }
