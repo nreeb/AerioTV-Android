@@ -122,6 +122,8 @@ anything on that path.
   rows in one pass each; `GuideScreen.kt` decides loading, empty and error states. A key press
   recomposes only what shows focus (the Channel Preview banner) and redraws the rows it
   touches; the screen and the app shell (`ScaffoldPlaylistState`) stay out of it.
+- **Words for a failed load**: `PlaylistErrorCopy` turns a failed load, refresh, test or switch into
+  a fixed sentence. The thrown error's text goes to the log only; it names the person's server.
 
 ## 6. Known gaps
 

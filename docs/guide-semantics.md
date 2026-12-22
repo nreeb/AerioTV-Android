@@ -160,8 +160,20 @@ runs at background thread priority.
   clipped and its title aligns to the clipped edge; minimum drawn width keeps
   a hit target; below a text-width floor the text is omitted but the cell
   stays focusable.
+  ANDROID: the FOCUSED cell is the exception. Below the floor it is drawn as a
+  label tile wide enough for its title (to a cap), over its neighbors and
+  inside the strip, so the focused cell always says what it is. Drawing only:
+  focus, the anchor and the keys of section 6 do not change.
 - The now-line is a 2 pt live-red rule refreshed once a minute; cells do not
-  re-render on a clock tick.
+  re-render on a clock tick. It never strikes through text: ANDROID draws it
+  over the fill of the cell it crosses and under that cell's title.
+- Times read one way: a single time with its marker after a space
+  ("6:00 AM", or "18:00" on a 24-hour clock) in the header, the clock and the
+  player; a start and end as "6:00 - 7:00 AM", the marker once unless the two
+  ends differ. 12 or 24 hours follows the app's Time Format setting, which
+  defaults to the device's.
+- A program flag (LIVE, NEW and the rest) is one chip shape in every cell
+  style, the banner, the lists and the sheets.
 - No per-cell progress bar; the now-airing cell is tinted, not filled.
 - Focus visual: flat (no scale), a translucent white fill plus a 4 pt white
   border, white text. ANDROID draws the border at 2 dp: TV density is 2x, so

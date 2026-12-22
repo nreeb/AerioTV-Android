@@ -2902,8 +2902,9 @@ private fun LiveRewindChromeSection(
     // Keyed on the channel so a flip clears the badge instead of showing the
     // previous channel's numbers until the new format arrives.
     val formatBadge = rememberVideoFormatBadge(boundPlayerForBadge, currentChannel?.id)
-    // Bottom-left pipeline readout ("ExoPlayer · TS"), from the holder's
-    // actual media source (Apple "AVPlayer · Remux TS" parity).
+    // The engine and container readout ("ExoPlayer · TS"), from the holder's
+    // actual media source. It was a badge at the bottom left of the chrome;
+    // viewers should not read engine names, so it is a Stream Info line only.
     val pipelineLabel by exoHolder.pipelineLabel.collectAsStateWithLifecycle()
     // Every touch form factor and orientation (Logan 2026-11-04: the pills
     // were missing in phone portrait on both platforms). The band gives the
@@ -3117,7 +3118,6 @@ private fun LiveRewindChromeSection(
         // in landscape (fullscreen) show the same readout, as the iPad and
         // iPhone landscape chrome do; portrait phones stay as they were.
         formatBadge = if (isTvForm || showTouchFormatBadge) formatBadge else null,
-        pipelineLabel = if (isTvForm || showTouchFormatBadge) pipelineLabel else null,
         hintPairs = if (isTvForm && showRemoteHints) {
             com.aeriotv.android.core.remote.RemoteControlHints.livePlayerStripHints(
                 map = remoteMap,
@@ -3156,12 +3156,14 @@ private fun LiveRewindChromeSection(
         onAddToMultiview = { multiviewPickerOpen = true },
         onShowRecord = { target -> recordTarget = target },
         onShowStreamInfo = {
-            streamInfo = exoHolder.player?.captureStreamInfo() ?: StreamInfoSnapshot(
-                videoLines = listOf("(player not ready)"),
-                audioLines = emptyList(),
-                cacheLines = emptyList(),
-                syncLines = emptyList(),
-            )
+            streamInfo = (
+                exoHolder.player?.captureStreamInfo() ?: StreamInfoSnapshot(
+                    videoLines = listOf("(player not ready)"),
+                    audioLines = emptyList(),
+                    cacheLines = emptyList(),
+                    syncLines = emptyList(),
+                )
+                ).copy(playerLines = listOfNotNull(pipelineLabel))
         },
         onShowSwitchStream = {
             val ch = currentChannel ?: return@PlayerChromeOverlay
@@ -3312,7 +3314,7 @@ private fun CatchupUnavailableCard(
             color = Color.White.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onClose) {
+        Button(onClick = onClose, modifier = Modifier.failureCardFocusRing()) {
             Text("Go Back")
         }
     }
@@ -3381,11 +3383,14 @@ private fun StreamUnavailableCard(
         // Retry lives in the standard controls (focusable via the
         // remote) - the card stays informational there.
         if (!isTvForm) {
-            Button(onClick = {
-                reconnecting = true
-                unavailableRetrySerial += 1
-                exoHolder.retryUnavailable()
-            }) {
+            Button(
+                onClick = {
+                    reconnecting = true
+                    unavailableRetrySerial += 1
+                    exoHolder.retryUnavailable()
+                },
+                modifier = Modifier.failureCardFocusRing(),
+            ) {
                 Text("Retry Now")
             }
         }
@@ -3429,7 +3434,7 @@ private fun ChannelNotAvailableCard(onClose: () -> Unit) {
             color = Color.White.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onClose) {
+        Button(onClick = onClose, modifier = Modifier.failureCardFocusRing()) {
             Text("Go Back")
         }
     }
@@ -3459,7 +3464,7 @@ private fun NoStreamAssignedCard(onClose: () -> Unit) {
             color = Color.White.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onClose) {
+        Button(onClick = onClose, modifier = Modifier.failureCardFocusRing()) {
             Text("Go Back")
         }
     }

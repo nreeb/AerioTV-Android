@@ -98,7 +98,6 @@ import com.aeriotv.android.core.remote.GuideRemoteAction
 import com.aeriotv.android.core.remote.RemoteSlot
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /**
  * The rebuilt guide grid (design doc "Guide grid renderer"). One focus owner
@@ -673,7 +672,10 @@ private fun TimeHeader(
     val rule = if (isTv) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
     val cornerFill = if (isTv) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface
     val clockMode = rememberClockMode()
-    val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
+    // The header reads in the same style as the clock beside it and every
+    // other time in the app (ClockFormat.short): it used to have its own
+    // compact lower-cased pattern, "6:00a.m." next to a "6:10 a.m." clock.
+    val fmt = remember(clockMode) { ClockFormat.short(clockMode) }
     val broadcast = com.aeriotv.android.core.ui.LocalGuideStyle.current ==
         com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
     val tickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
@@ -774,7 +776,7 @@ private fun TimeHeader(
                     // so the String overload kept painting a cached layout in
                     // the old accent after the accent changed (11:30pm stayed
                     // orange with Custom Accent off, Nothing Phone 2026-11-06).
-                    val layout = slotLabels[t] ?: textMeasurer.measure(fmt.format(Date(t)).lowercase(Locale.getDefault()), style = slotStyle, maxLines = 1).also { slotLabels[t] = it }
+                    val layout = slotLabels[t] ?: textMeasurer.measure(fmt.format(Date(t)), style = slotStyle, maxLines = 1).also { slotLabels[t] = it }
                     val y = if (broadcast) (size.height - layout.size.height) / 2f else (size.height - 16.sp.toPx()) / 2f
                     if (x >= -1f) {
                         drawText(layout, color = slotStyle.color, topLeft = Offset(x.coerceAtLeast(0f) + 6f, y))
@@ -866,7 +868,7 @@ private fun GridRow(
     // Color Programs by Category (Apple CategoryColor.backgroundColor).
     val palette = com.aeriotv.android.core.category.LocalCategoryPalette.current
     val tintScale = com.aeriotv.android.core.category.categoryTintScale(com.aeriotv.android.ui.theme.LocalTrueBlack.current)
-    val badgeStyle = TextStyle(color = Color.White, fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+    val badgeStyle = TextStyle(color = Color.White, fontSize = com.aeriotv.android.core.ui.EpgBadgeStyle.GRID_FONT, fontWeight = FontWeight.Bold)
     val showBadges = com.aeriotv.android.core.ui.LocalShowEpgBadges.current
     val showSubtitles = com.aeriotv.android.core.ui.LocalShowProgramSubtitles.current
     val hiddenBadges = com.aeriotv.android.core.ui.LocalHiddenEpgBadges.current
@@ -899,7 +901,6 @@ private fun GridRow(
     ).let { on ->
         if (on) com.aeriotv.android.core.ui.guideStudioPalette(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary) else null
     }
-    val shortFmt = remember(clockMode) { ClockFormat.guideShort(clockMode) }
     val catchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
     val starPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Filled.Star)
     // Radio channel marker after the rail name (Logan 2026-11-05, Apple
@@ -912,7 +913,6 @@ private fun GridRow(
     // its 8 dp box, so only the top-right of the clock showed (Logan
     // 2026-10-02, Streamer). Each size gets its own painter.
     val stripCatchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
-    val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
     // tvOS: a 1 pt hairline gap between cells and rows, nothing wider.
     // Broadcast: an even gutter on every side of a tile, in dp so it looks the
     // same on a 2x TV and a 3x phone (3 px was 1 dp on a phone).
@@ -1342,6 +1342,12 @@ private fun GridRow(
         clipRect(railWidthPx, 0f, size.width, size.height) {
         translate(left = railWidthPx) {
             val stripW = size.width - railWidthPx
+            // Flag chips: one shape in every cell style, the same numbers
+            // EpgFlagBadge uses in the banner and the sheets (EpgBadgeStyle).
+            val chipPadH = com.aeriotv.android.core.ui.EpgBadgeStyle.COMPACT_PAD_H.toPx()
+            val chipPadV = com.aeriotv.android.core.ui.EpgBadgeStyle.PAD_V.toPx()
+            val chipGap = com.aeriotv.android.core.ui.EpgBadgeStyle.COMPACT_GAP.toPx()
+            val chipCorner = CornerRadius(com.aeriotv.android.core.ui.EpgBadgeStyle.CORNER.toPx())
             // Clamped: a draw start outside the rows window used to leave the
             // whole row blank (Logan 2026-09-19).
             val vs = state.drawStartMs
@@ -1370,6 +1376,21 @@ private fun GridRow(
             // of the 12:00 column (Nothing Phone 2026-11-06). Plain floats, no allocation.
             val airingMinPx = AIRING_MIN_VISIBLE.toPx()
             var drawnRight = 0f
+            // The now line is drawn over the fill of the cell it crosses and
+            // UNDER that cell's text, inside the loop below. Drawn last, as it
+            // was, it struck through the first letters of every airing title
+            // (Chromecast HD 2026-12-22). NaN when now is off the strip, so
+            // every comparison with it is false.
+            val nowX = if (nowMs in (vs + 1) until ve) (nowMs - vs) * pxPerMs else Float.NaN
+            var nowDrawn = false
+            // A focused cell below the text floor is remembered here and
+            // drawn again after the loop as a label tile (FocusedSliver).
+            val textFloorPx = GUIDE_CELL_TEXT_FLOOR.toPx()
+            var sliverCell: EPGProgramme? = null
+            var sliverX0 = 0f
+            var sliverW = 0f
+            var sliverFill = Color.Unspecified
+            var sliverInk = false
             while (i < cells.size) {
                 val cell = cells[i]
                 if (cell.startMillis >= ve) break
@@ -1446,9 +1467,20 @@ private fun GridRow(
                         style = Stroke(width = bw),
                     )
                 }
+                if (nowX >= x0 && nowX <= x0 + w) {
+                    drawLine(NOW_RED, Offset(nowX, 0f), Offset(nowX, size.height), strokeWidth = 2.dp.toPx())
+                    nowDrawn = true
+                }
+                if (FocusedSliver.needsLabel(focused, w, textFloorPx)) {
+                    sliverCell = cell
+                    sliverX0 = x0
+                    sliverW = w
+                    sliverFill = fill
+                    sliverInk = studio != null && catBase == null
+                }
                 val infoButton = showsInfoButton(cell, w, GUIDE_INFO_BUTTON_MIN_CELL.toPx())
                 val infoReserve = if (infoButton) GUIDE_INFO_BUTTON_SIZE.toPx() + GUIDE_INFO_BUTTON_INSET.toPx() else 0f
-                if (w >= 40.dp.toPx()) {
+                if (w >= textFloorPx) {
                     // Text stops short of the info button when it shows.
                     val textW = (w - 2 * padH - infoReserve).toInt().coerceAtLeast(1)
                     val tall = size.height >= 44.dp.toPx()
@@ -1505,7 +1537,7 @@ private fun GridRow(
                             // lives in the header and the program banner, not in every cell.
                             val flags = if (showBadges) cell.epgFlags().filter { it.label == "NEW" || it.label == "LIVE" }
                                 .map { measure(it.label, badgeStyle, 12.sp.toPx(), ellipsis = false) to it.color } else emptyList()
-                            val reserved = if (textW >= 110.dp.toPx()) flags.sumOf { (it.first.size.width + 12.dp.toPx() + 4.dp.toPx()).toInt() } else 0
+                            val reserved = if (textW >= 110.dp.toPx()) flags.sumOf { (com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(it.first.size.width.toFloat(), chipPadH) + chipGap).toInt() + 1 } else 0
                             val shown = cell.seasonEpisodeLabel()?.takeIf { showBadges }?.let { "${cell.title}   $it" } ?: cell.title
                             val oneTitle = measure(shown, titleStyle, 20.sp.toPx(), maxW = (textW - reserved).coerceAtLeast(1))
                             CellText(oneTitle, null, null, null, if (reserved > 0) flags else emptyList())
@@ -1533,7 +1565,7 @@ private fun GridRow(
                             val desc = cell.description.takeIf { it.isNotBlank() }
                                 ?.let { measure(it, descStyle, 15.sp.toPx() * subScale * descLines, lines = descLines) }
                             val range = rangeCache.getOrPut(cell.startMillis) {
-                                shortFmt.format(Date(cell.startMillis)) + " - " + shortFmt.format(Date(cell.endMillis))
+                                ClockFormat.range(cell.startMillis, cell.endMillis, clockMode)
                             }
                             val time = measure(range, timeStyle, 15.sp.toPx() * subScale, ellipsis = false)
                             val badges = if (showBadges) cell.epgFlags().filter { it.label !in hiddenBadges }
@@ -1579,12 +1611,12 @@ private fun GridRow(
                             // Broadcast: NEW / LIVE chips right-aligned and vertically centered.
                             var bx = x0 + w - padH
                             for ((badge, color) in text.badges.asReversed()) {
-                                val cw = badge.size.width + 12.dp.toPx()
-                                val ch = badge.size.height + 4.dp.toPx()
+                                val cw = com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(badge.size.width.toFloat(), chipPadH)
+                                val ch = com.aeriotv.android.core.ui.EpgBadgeStyle.chipHeight(badge.size.height.toFloat(), chipPadV)
                                 bx -= cw
-                                drawRoundRect(color, topLeft = Offset(bx, (size.height - ch) / 2f), size = Size(cw, ch), cornerRadius = CornerRadius(ch / 2f), alpha = if (past) GUIDE_BROADCAST_PAST_ALPHA else 1f)
-                                drawText(badge, topLeft = Offset(bx + 6.dp.toPx(), (size.height - badge.size.height) / 2f), alpha = textAlpha)
-                                bx -= 4.dp.toPx()
+                                drawRoundRect(color, topLeft = Offset(bx, (size.height - ch) / 2f), size = Size(cw, ch), cornerRadius = chipCorner, alpha = if (past) GUIDE_BROADCAST_PAST_ALPHA else 1f)
+                                drawText(badge, topLeft = Offset(bx + chipPadH, (size.height - badge.size.height) / 2f), alpha = textAlpha)
+                                bx -= chipGap
                             }
                         }
                         if (!broadcast && text.range == null && text.badges.isNotEmpty()) {
@@ -1593,11 +1625,11 @@ private fun GridRow(
                             val chipY = size.height - 3.dp.toPx() - chipH
                             var bx = x
                             for ((badge, color) in text.badges) {
-                                val cw = badge.size.width + 5.dp.toPx()
+                                val cw = com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(badge.size.width.toFloat(), chipPadH)
                                 if (bx + cw > x0 + w) break
-                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = CornerRadius(3.dp.toPx()))
-                                drawText(badge, topLeft = Offset(bx + 2.5.dp.toPx(), chipY + (chipH - badge.size.height) / 2f))
-                                bx += cw + 3.dp.toPx()
+                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = chipCorner)
+                                drawText(badge, topLeft = Offset(bx + chipPadH, chipY + (chipH - badge.size.height) / 2f))
+                                bx += cw + chipGap
                             }
                         }
                         text.range?.let { time ->
@@ -1622,11 +1654,11 @@ private fun GridRow(
                                 }
                             }
                             for ((badge, color) in text.badges) {
-                                val cw = badge.size.width + 5.dp.toPx()
+                                val cw = com.aeriotv.android.core.ui.EpgBadgeStyle.chipWidth(badge.size.width.toFloat(), chipPadH)
                                 if (bx + cw > x0 + w) break
-                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = CornerRadius(3.dp.toPx()))
-                                drawText(badge, topLeft = Offset(bx + 2.5.dp.toPx(), chipY + (chipH - badge.size.height) / 2f))
-                                bx += cw + 3.dp.toPx()
+                                drawRoundRect(color, topLeft = Offset(bx, chipY), size = Size(cw, chipH), cornerRadius = chipCorner)
+                                drawText(badge, topLeft = Offset(bx + chipPadH, chipY + (chipH - badge.size.height) / 2f))
+                                bx += cw + chipGap
                             }
                         }
                         if (recording) {
@@ -1642,9 +1674,61 @@ private fun GridRow(
                     }
                 }
             }
-            if (nowMs in (vs + 1) until ve) {
-                val x = (nowMs - vs) * pxPerMs
-                drawLine(NOW_RED, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+            // The focused cell was too narrow for its title: a blank white
+            // box that said nothing about what Select would play. Draw it
+            // again as a tile wide enough for the title, over its neighbors
+            // and inside the strip. Drawing only: focus, the anchor and the
+            // keys are as they were. The title is measured once and cached
+            // with the row's other layouts.
+            val sliver = sliverCell
+            if (sliver != null) {
+                val maxW = GUIDE_FOCUS_SLIVER_MAX.toPx()
+                val label = textCache.getOrPut(sliver.startMillis * 32 + FOCUS_SLIVER_KEY_OFFSET) {
+                    CellText(
+                        textMeasurer.measure(
+                            sliver.title,
+                            style = if (sliver.isPlaceholder) titleDimStyle else titleStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            constraints = Constraints(maxWidth = FocusedSliver.maxTitleWidth(padH, maxW, stripW).toInt().coerceAtLeast(1)),
+                        ),
+                        null,
+                    ).also { it.startMs = sliver.startMillis }
+                }.title
+                val tileW = FocusedSliver.width(label.size.width.toFloat(), padH, sliverW, textFloorPx, maxW, stripW)
+                val tileX = FocusedSliver.left(sliverX0, tileW, stripW)
+                val tileTop = if (broadcast) seam / 2f else 0f
+                val tileH = if (broadcast) size.height - seam else size.height - 1f
+                val tileRadius = if (broadcast) CornerRadius(GUIDE_BROADCAST_CORNER.toPx())
+                    else if (roundedCells) CornerRadius(GUIDE_RAIL_CORNER.toPx()) else CornerRadius.Zero
+                // Opaque first: most focus fills are translucent, and the
+                // neighbors' titles would read through the tile.
+                drawRoundRect(colors.background.copy(alpha = 1f), topLeft = Offset(tileX, tileTop), size = Size(tileW, tileH), cornerRadius = tileRadius)
+                drawRoundRect(sliverFill, topLeft = Offset(tileX, tileTop), size = Size(tileW, tileH), cornerRadius = tileRadius)
+                val bw = 2.dp.toPx()
+                drawRoundRect(
+                    Color.White,
+                    topLeft = Offset(tileX + bw / 2, tileTop + bw / 2),
+                    size = Size(tileW - bw, tileH - bw),
+                    cornerRadius = if (roundedCells) CornerRadius((tileRadius.x - bw / 2).coerceAtLeast(0f)) else tileRadius,
+                    style = Stroke(width = bw),
+                )
+                // The now line stays under the text here too.
+                if (nowX >= tileX && nowX <= tileX + tileW) {
+                    drawLine(NOW_RED, Offset(nowX, 0f), Offset(nowX, size.height), strokeWidth = 2.dp.toPx())
+                    nowDrawn = true
+                }
+                clipRect(tileX, 0f, tileX + tileW, size.height) {
+                    drawText(
+                        label,
+                        color = if (sliverInk) studio!!.ink else Color.Unspecified,
+                        topLeft = Offset(tileX + padH, if (broadcast) (size.height - label.size.height) / 2f else 3.dp.toPx()),
+                    )
+                }
+            }
+            // Now fell in a gutter, a hole or an undrawn sliver: no text there.
+            if (!nowDrawn && !nowX.isNaN()) {
+                drawLine(NOW_RED, Offset(nowX, 0f), Offset(nowX, size.height), strokeWidth = 2.dp.toPx())
             }
         }
         }
@@ -1767,6 +1851,15 @@ private const val CELL_TEXT_EVICT_MARGIN_MS = 12 * 3_600_000L
 private const val RAIL_NAME_KEY = Long.MIN_VALUE + 2
 private const val RAIL_UNDER_NUMBER_KEY = Long.MIN_VALUE + 3
 private const val RAIL_MATCH_KEY = Long.MIN_VALUE + 4
+/** A program cell narrower than this draws no text (the grid's text floor). */
+private val GUIDE_CELL_TEXT_FLOOR = 40.dp
+/** The widest the focused-sliver label tile grows for a long title (FocusedSliver). */
+private val GUIDE_FOCUS_SLIVER_MAX = 220.dp
+/**
+ * Text cache key for the sliver label: a program's other layouts key on
+ * start * 32 plus at most 23 (lines, compact, badges, style), so 31 is free.
+ */
+private const val FOCUS_SLIVER_KEY_OFFSET = 31L
 
 // Grown rail logo (number and/or name hidden): inset from the rail edges,
 // top clearance under the 12 dp corner icons (4 dp top + 12 dp + 2 dp), and
