@@ -1135,6 +1135,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         enableEdgeToEdge()
+        // TV: the root Surface in setContent fills every pixel of the window
+        // with the theme background, so the theme's black windowBackground
+        // under it is a full-screen fill nobody sees (Chromecast HD
+        // 2026-12-22, the guide is fill-rate bound). The launch window still
+        // gets its black from the theme. Phones and tablets keep it: their
+        // windows resize (fold, split screen, PiP) and it shows in the gap.
+        if (isTelevisionDevice()) window.setBackgroundDrawable(null)
         // Remote Control initiative: keep the button map hot for
         // dispatchKeyEvent (which cannot suspend).
         lifecycleScope.launch {

@@ -75,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -1291,10 +1292,19 @@ fun MainScaffold(
                     16.dp
                 else -> 0.dp
             }
+            val shellBackground = MaterialTheme.colorScheme.background
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    // The root Surface (MainActivity) already fills the window
+                    // with this color; painting it again here was a second
+                    // full-screen fill on every guide frame. Only a player
+                    // window under the NavHost needs covering (ShellBackdrop).
+                    // The mode is read in the draw pass, so a change repaints
+                    // without recomposing the scaffold.
+                    .drawBehind {
+                        if (ShellBackdrop.paintsOwnBackground(exoWindowMode)) drawRect(shellBackground)
+                    }
                     .onPreviewKeyEvent { ev ->
                         if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) {
                             lastUpKeyMs[0] = android.os.SystemClock.uptimeMillis()
