@@ -3,7 +3,7 @@
 # manager up, animations off, screen unlocked, home screen focused, system dialogs
 # closed. Shared by emulator-smoke.sh and media-e2e.sh.
 # Usage: emulator-boot.sh <avd> <out-dir> [extra emulator flags...]
-#   The emulator log goes to <out-dir>/emulator.log. media-e2e.sh passes -wipe-data: the
+#   The emulator log goes to <out-dir>/emulator.log. Every caller passes -wipe-data: the
 #   AVDs keep their data between runs, and a phone install left half-done by an earlier
 #   run (two uids for the app, its APK unreadable) made the app crash before it started.
 # The calling workflow shuts the emulator down afterwards (emulator-cleanup.sh), pass or fail.
@@ -48,6 +48,10 @@ adb shell settings put global hide_error_dialogs 1 || true
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb shell settings put global "$s" 0 || true
 done
+# The waits below can outlast the screen timeout; an app launched with the screen off is put to sleep.
+adb shell svc power stayon true || true
+adb shell settings put system screen_off_timeout 2147483647 || true
+adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell input keyevent 82 || true  # wakes and unlocks the screen
 
 # With software drawing the system is still busy for a while after boot_completed and can
