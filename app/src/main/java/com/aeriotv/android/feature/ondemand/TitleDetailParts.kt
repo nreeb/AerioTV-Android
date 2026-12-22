@@ -120,6 +120,8 @@ internal fun rememberSeriesDetailParts(
     onPlayNext: (fromStart: Boolean) -> Unit,
     callbacks: TitleDetailCallbacks,
     serverShowKey: String? = null,
+    /** The playlist's next episode, so the servers' buttons name the same one. */
+    playlistNext: com.aeriotv.android.core.media.plex.ServerNextEpisode.PlaylistNext? = null,
 ): TitleDetailParts {
     val open = LocalOpenServerRoute.current
     val serverOnly = serverShowKey != null
@@ -128,7 +130,7 @@ internal fun rememberSeriesDetailParts(
     val linked = rememberServerCopies("s", seriesId, tmdbId.takeUnless { serverOnly })
     val others = rememberOtherServerCopies("s", tmdbId.takeIf { serverOnly }, serverShowKey.orEmpty())
     val serverKeys = if (serverOnly) others else linked
-    val serverNext = rememberNextServerEpisodes(serverKeys)
+    val serverNext = rememberNextServerEpisodes(serverKeys, playlistNext)
     val offer = rememberRequestOffer("s", seriesId, tmdbId, title, year).takeUnless { serverOnly }
     val request = DetailRequestParts.of(offer?.action, System.currentTimeMillis()) {
         offer?.let { open(SeerrRoutes.title(it.tmdbId, false)) }
