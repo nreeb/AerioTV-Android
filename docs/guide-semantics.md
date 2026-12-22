@@ -102,8 +102,8 @@ it never alerts twice.
 ANDROID: `MovedReminders`, for every profile, after a full load, a background
 refresh and a completed sweep; never between two sweep days, when a program can
 be missing from both. A reminder stores the channel's name, so channels sharing
-a name must agree. Apple has the same rule in `MovedReminders.swift`, and Roku in
-`ReminderModel.brs`. A reminder whose program is gone for good does not alert on
+a name must agree. Apple has the same rule in its own MovedReminders, and Roku in
+its ReminderModel. A reminder whose program is gone for good does not alert on
 Roku; on Android and Apple it still alerts at the saved time.
 
 ## 5. Parsing
