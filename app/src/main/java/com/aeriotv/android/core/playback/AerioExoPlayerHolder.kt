@@ -1587,7 +1587,7 @@ class AerioExoPlayerHolder @Inject constructor(
     ) {
         lastForcedReloadAtMs = SystemClock.elapsedRealtime()
         tracer.recover(reason)
-        withContext(Dispatchers.Main) { playUrl(url, title, subtitle, artworkUri) }
+        withContext(Dispatchers.Main) { primeUrl(url, title, subtitle, artworkUri) }
     }
 
     /** The running post-switch watch; a newer switch replaces it. */
@@ -2062,6 +2062,22 @@ class AerioExoPlayerHolder @Inject constructor(
     /** Bumped by every cancel, so a retry whose URL rebuild is still on the
      *  network cannot re-tune after the user ended or changed the session. */
     private var unavailableRetryGeneration = 0
+
+    /** Which playback session this is. A tune, stop or destroy from outside
+     *  the holder starts a new one; the holder's own recoveries do not. Each
+     *  delayed recovery re-tune captures it before waiting and gives up when
+     *  it changed (see [PlaybackSessionToken] for the four that needed it). */
+    private val playbackSession = PlaybackSessionToken()
+
+    /** A stop or destroy from outside the holder ends the session, and with
+     *  it the rate-limit countdown: its retry used to fire after the player
+     *  was closed, because only a new tune cleared the notice it checks. */
+    private fun endSessionFromOutside() {
+        playbackSession.begin()
+        rateLimitJob?.cancel()
+        rateLimitJob = null
+        _connectionLimit.value = null
+    }
     /** Auto retries fired in the current outage, for the log only. */
     private var unavailableAutoRetryAttempts = 0
     private val _unavailableRetryCountdown = MutableStateFlow(0)
@@ -2309,7 +2325,7 @@ class AerioExoPlayerHolder @Inject constructor(
         retryAttemptInFlight = _foregroundHoldForRetry.value
         retryAttemptTuning = true
         try {
-            playUrl(url, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri, channelId = channelId)
+            primeUrl(url, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri, channelId = channelId)
         } finally {
             retryAttemptTuning = false
         }
@@ -2424,16 +2440,23 @@ class AerioExoPlayerHolder @Inject constructor(
         // Release the player (and with it the dead codec) BEFORE the window
         // drops the SurfaceView, so nothing is still bound to the old surface
         // when it is destroyed.
-        destroy()
+        releasePlayer()
         _surfaceRebuildRequest.value = _surfaceRebuildRequest.value + 1
+        val session = playbackSession.current
         watchdogScope.launch {
             // Let the composition swap in a brand-new SurfaceView and let the
             // platform finish tearing the old native window down.
             delay(settleMs)
             withContext(Dispatchers.Main) {
+                // A channel change or a close during the settle: this channel
+                // must not start under the new one, or after the close.
+                if (!playbackSession.isCurrent(session)) {
+                    Log.i(TAG, "[RECOVER] rebuild re-tune dropped: session changed during the settle")
+                    return@withContext
+                }
                 if (isTimeshifting || isCatchup) return@withContext
                 acquireOrCreate(ctx)
-                playUrl(url, title, subtitle, art, channelId = chan)
+                primeUrl(url, title, subtitle, art, channelId = chan)
                 currentChannelId = chan
             }
         }
@@ -2546,10 +2569,18 @@ class AerioExoPlayerHolder @Inject constructor(
         }
         val wall = if (isTimeshifting) timeshiftWallMs else null
         radioStartInFlight = true
+        val session = playbackSession.current
         watchdogScope.launch {
             val ms = stopAndAwaitDecoderRelease(p)
             Log.i(TAG, "[CODEC] Radio Mode start: decoders released +${ms}ms; re-preparing audio-only ch=$currentChannelId")
             try {
+                // A channel change or a close during the release wait: the
+                // new tune was built with the Radio policy already, and a
+                // second re-prime would open the channel twice.
+                if (!playbackSession.isCurrent(session)) {
+                    Log.i(TAG, "[CODEC] Radio Mode re-prepare dropped: session changed during the release wait")
+                    return@launch
+                }
                 if (player !== p || !radioVideoOff) return@launch
                 setVideoTrackEnabled(false)
                 if (isTimeshifting && wall != null) playTimeshift(wall) else reprimeSameUrl("Radio Mode start")
@@ -2593,11 +2624,19 @@ class AerioExoPlayerHolder @Inject constructor(
                 // A newer rebuild replaces this one; only the newest may drop
                 // the hold (a cancelled job's finally can run after it armed).
                 val holdToken = ++halRebuildHoldToken
+                val session = playbackSession.current
                 halRebuildJob = watchdogScope.launch {
                     try {
                         stopAndAwaitDecoderRelease(p)
                         Log.i(TAG, "[CODEC] hal settle ${d.settleMs}ms")
                         delay(d.settleMs)
+                        // A channel change during the settle already tuned
+                        // the new channel; re-priming it here would open it a
+                        // second time in the mode of the old one.
+                        if (!playbackSession.isCurrent(session)) {
+                            Log.i(TAG, "[CODEC] hal rebuild re-prime dropped: session changed during the settle")
+                            return@launch
+                        }
                         if (player !== p || lastPlayUrl == null) return@launch
                         if (d.mode == CodecHalRecovery.Mode.RADIO) radioVideoOff = true
                         setVideoTrackEnabled(d.mode == CodecHalRecovery.Mode.VIDEO)
@@ -2841,7 +2880,7 @@ class AerioExoPlayerHolder @Inject constructor(
                 ForceHls.markNotHls(failedUrl, "manifest malformed: ${error.cause?.message ?: error.errorCodeName}")
                 errorPending = false
                 clearFailureText()
-                playUrl(ForceHls.stripHls(failedUrl), lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri, channelId = currentChannelIdForRebuild)
+                primeUrl(ForceHls.stripHls(failedUrl), lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri, channelId = currentChannelIdForRebuild)
                 return
             }
             // GH #8: the forced-PCM sink produced no audio / failed to init on
@@ -2877,7 +2916,7 @@ class AerioExoPlayerHolder @Inject constructor(
                 setForceHlsSession(ForceHls.Session(redirect.playlistUrl, token))
                 forceHlsTuneAtMs = SystemClock.elapsedRealtime()
                 Log.i(ForceHls.TAG, "[FORCE-HLS] adopted the redirect's session token=${token?.take(8) ?: "none"}; playing token playlist")
-                playUrl(
+                primeUrl(
                     redirect.playlistUrl, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri,
                     lastPlayDrmType, lastPlayDrmKey, null,
                 )
@@ -2890,7 +2929,7 @@ class AerioExoPlayerHolder @Inject constructor(
                 lastForcedReloadAtMs = 0L
                 errorPending = false
                 upstreamHlsUrl = redirect.landedUrl
-                playUrl(
+                primeUrl(
                     redirect.landedUrl, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri,
                     lastPlayDrmType, lastPlayDrmKey, null,
                 )
@@ -3048,11 +3087,18 @@ class AerioExoPlayerHolder @Inject constructor(
                     decoderRetryUsed = true
                     Log.w(TAG, "[RECOVER] decoder ${error.errorCodeName} at +${sinceTune}ms after tune; retrying same url once")
                     tracer.recover("decoder ${error.errorCodeName} at +${sinceTune}ms after tune; retrying same url once")
+                    val session = playbackSession.current
                     watchdogScope.launch {
                         delay(600)
                         withContext(Dispatchers.Main) {
+                            // A channel change or a close during the wait ends
+                            // this retry: liveUrl is the OLD channel's url.
+                            if (!playbackSession.isCurrent(session)) {
+                                Log.i(TAG, "[RECOVER] decoder retry dropped: session changed during the wait")
+                                return@withContext
+                            }
                             if (!isTimeshifting && !isCatchup) {
-                                playUrl(
+                                primeUrl(
                                     liveUrl, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri,
                                     drmLicenseType = lastPlayDrmType, drmLicenseKey = lastPlayDrmKey,
                                 )
@@ -3078,13 +3124,23 @@ class AerioExoPlayerHolder @Inject constructor(
             if (handleLive503(error)) return
             if (lastPlayUrl != null) {
                 if (onTerminalErrorRebuildUrl != null) {
+                    val session = playbackSession.current
                     watchdogScope.launch {
                         val fresh = rebuildUrlForCurrentChannel()
+                        // The re-probe was on the network. A channel change, a
+                        // close, or a catch-up / rewind start meanwhile means
+                        // this error belongs to a stream nobody is watching:
+                        // neither re-tune it nor fail the new one for it.
+                        if (!playbackSession.isCurrent(session) || isTimeshifting || isCatchup) {
+                            Log.i(TAG, "[RETUNE] terminal error recovery dropped: session changed during the url re-probe")
+                            return@launch
+                        }
                         if (!fresh.isNullOrBlank() && fresh != lastPlayUrl) {
                             Log.w(TAG, "[RETUNE] terminal error; re-priming onto reprobed url ${com.aeriotv.android.core.debug.LogSanitizer.maskStreamUrl(fresh)}")
                             tracer.recover("terminal error; re-priming onto reprobed url")
                             withContext(Dispatchers.Main) {
-                                playUrl(fresh, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri)
+                                if (!playbackSession.isCurrent(session)) return@withContext
+                                primeUrl(fresh, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri)
                             }
                         } else {
                             // Task #150: a terminal error with no reload slot
@@ -3095,6 +3151,7 @@ class AerioExoPlayerHolder @Inject constructor(
                             // fires again). Surface the unavailable card so
                             // its escalating auto-retry owns recovery.
                             withContext(Dispatchers.Main) {
+                                if (!playbackSession.isCurrent(session)) return@withContext
                                 if (!forceReload("error:${error.errorCodeName}")) markStreamUnavailable()
                             }
                         }
@@ -3263,7 +3320,7 @@ class AerioExoPlayerHolder @Inject constructor(
                 return existing
             }
             Log.i(TAG, "Player build pref changed (passthrough/buffer); rebuilding player")
-            destroy()
+            releasePlayer()
         }
         Log.i(TAG, "Creating fresh ExoPlayer in holder")
 
@@ -4120,6 +4177,10 @@ class AerioExoPlayerHolder @Inject constructor(
     ): Boolean {
         if (writer.closed || writer.headWallMs <= writer.tailWallMs) return false
         val p = appContext?.let { acquireOrCreate(it) } ?: player ?: return false
+        // A tune from outside the holder, like playUrl: a recovery of the
+        // previous channel that is still waiting must not tune it under this
+        // one once the kept feed ends and goLive() primes this channel.
+        playbackSession.begin()
         val ts = timeshift.get()
         val from = (writer.headWallMs - ADOPT_LIVE_CUSHION_MS).coerceAtLeast(writer.tailWallMs)
         isCatchup = false
@@ -4204,7 +4265,7 @@ class AerioExoPlayerHolder @Inject constructor(
         timeshift.get().onGoLive()
         val url = lastPlayUrl ?: return
         Log.i(TAG, "[REWIND] go live -> re-tune direct stream")
-        playUrl(url, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri)
+        primeUrl(url, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri)
     }
 
     /** True when playback is at the live edge: on the direct stream, or (in timeshift
@@ -4273,6 +4334,11 @@ class AerioExoPlayerHolder @Inject constructor(
         artworkUri: android.net.Uri? = null,
     ): Boolean {
         val p = player ?: appContext?.let { acquireOrCreate(it) } ?: return false
+        // A catch-up tune ends the live session it replaces: a live recovery
+        // still waiting must not fire after the viewer leaves catch-up. The
+        // holder's own catch-up retries land here too, which is harmless: no
+        // delayed live recovery belongs to a catch-up session.
+        playbackSession.begin()
         if (isTimeshifting) {
             isTimeshifting = false
             timeshift.get().onGoLive()
@@ -4323,9 +4389,31 @@ class AerioExoPlayerHolder @Inject constructor(
      * mpv.command("loadfile", url). Pass [title] / [subtitle] /
      * [artworkUri] for the MediaSession notification + lock-screen
      * art.
+     *
+     * This is the entry for callers OUTSIDE the holder, and it starts a new
+     * playback session: any recovery of the previous session that is still
+     * waiting (decoder retry, URL re-probe, player rebuild, rate-limit
+     * countdown) gives up instead of tuning the old channel under this one.
+     * Inside the holder call [primeUrl], which stays in the session.
      */
-    @Suppress("NAME_SHADOWING")
     fun playUrl(
+        url: String,
+        title: String? = null,
+        subtitle: String? = null,
+        artworkUri: android.net.Uri? = null,
+        drmLicenseType: String? = null,
+        drmLicenseKey: String? = null,
+        channelId: String? = null,
+    ) {
+        playbackSession.begin()
+        primeUrl(url, title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
+    }
+
+    /** The tune itself. The holder's own recoveries and re-primes call this
+     *  directly so they stay in the session they belong to (a recovery that
+     *  started a new session would cancel its own follow-up). */
+    @Suppress("NAME_SHADOWING")
+    private fun primeUrl(
         url: String,
         title: String? = null,
         subtitle: String? = null,
@@ -4372,14 +4460,14 @@ class AerioExoPlayerHolder @Inject constructor(
                     if (session != null) {
                         setForceHlsSession(session)
                         Log.i(ForceHls.TAG, "[FORCE-HLS] resolved in ${ms}ms; playing token playlist")
-                        playUrl(session.playlistUrl, title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
+                        primeUrl(session.playlistUrl, title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
                     } else if (ForceHls.isNotHls(url)) {
                         // Entry 302'd to a non-HLS target: TS path now, no retry loop.
-                        playUrl(ForceHls.stripHls(url), title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
+                        primeUrl(ForceHls.stripHls(url), title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
                     } else {
                         Log.w(ForceHls.TAG, "[FORCE-HLS] could not resolve the entry redirect in ${ms}ms; opening the entry URL directly")
                         forceHlsResolveSkipUrl = url
-                        playUrl(url, title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
+                        primeUrl(url, title, subtitle, artworkUri, drmLicenseType, drmLicenseKey, channelId)
                     }
                 }
             }
@@ -4872,8 +4960,17 @@ class AerioExoPlayerHolder @Inject constructor(
 
     /** Stop playback without releasing the player. Used by the X-close
      *  and the mini's 3rd-Back dismiss. Equivalent of MPV's
-     *  command("stop"). */
+     *  command("stop"). From outside the holder this ends the playback
+     *  session; the holder's own stops call [stopPipeline]. */
     fun stop() {
+        endSessionFromOutside()
+        stopPipeline()
+    }
+
+    /** The stop itself, without ending the session: a failure that stops the
+     *  pipeline to show a card (Channel Unavailable, a limit notice) keeps
+     *  its notice and its pending retry. */
+    private fun stopPipeline() {
         // Every user close, cast takeover, TV leave, multiview launch and
         // playlist switch lands here: a pending Channel Unavailable retry must
         // never resurrect a session that was ended. Before the null-player
@@ -4980,8 +5077,16 @@ class AerioExoPlayerHolder @Inject constructor(
     var radioVideoOff = false
 
     /** Full teardown for the X-close button. Releases the codec,
-     *  audio renderer, and DataSource. Next acquire creates fresh. */
+     *  audio renderer, and DataSource. Next acquire creates fresh. From
+     *  outside the holder this ends the playback session; the holder's own
+     *  rebuilds call [releasePlayer] and re-tune the same session. */
     fun destroy() {
+        endSessionFromOutside()
+        releasePlayer()
+    }
+
+    /** The teardown itself, without ending the session. */
+    private fun releasePlayer() {
         // Holder release (app exit, recreate heals): no retry outlives it.
         cancelUnavailableRetry("destroy")
         val p = player ?: return
@@ -5377,13 +5482,29 @@ class AerioExoPlayerHolder @Inject constructor(
                         if (!rebuildPlayerAndSurface("surface dead")) noFrameHealAttempts = 3
                         continue
                     }
-                    when (noFrameHealAttempts) {
-                        0 -> if (forceReload("no-video-frame")) noFrameHealAttempts = 1
-                        1 -> { noFrameHealAttempts = 2; recreateForBlackScreen() }
-                        2 -> {
-                            noFrameHealAttempts = 3
-                            Log.w(TAG, "[BLACKSCREEN] still no frame after reload + recreate ch=$currentChannelId; giving up")
+                    when (NoFrameHealLadder.next(noFrameHealAttempts)) {
+                        NoFrameHealLadder.Step.RELOAD ->
+                            if (forceReload("no-video-frame")) noFrameHealAttempts = 1
+                        NoFrameHealLadder.Step.RECREATE -> { noFrameHealAttempts = 2; recreateForBlackScreen() }
+                        NoFrameHealLadder.Step.UNAVAILABLE -> {
+                            // This step used to log "giving up" and nothing
+                            // else: audio over a black picture, no message.
+                            // It now ends where the other ladders end, in the
+                            // unavailable card with the decoder sentence.
+                            noFrameHealAttempts = NoFrameHealLadder.SPENT
+                            Log.w(
+                                TAG,
+                                "[BLACKSCREEN] still no frame after reload + recreate " +
+                                    "ch=$currentChannelId; surfacing unavailable",
+                            )
+                            tracer.recover("no video frame after reload + recreate; surfacing unavailable")
+                            publishFailure(
+                                FailureCategory.DECODE_FAILED, null,
+                                "No video frame after reload and player recreate",
+                            )
+                            markStreamUnavailable(autoRetry = NoFrameHealLadder.CARD_AUTO_RETRIES)
                         }
+                        NoFrameHealLadder.Step.DONE -> Unit
                     }
                     continue
                 }
@@ -5771,7 +5892,7 @@ class AerioExoPlayerHolder @Inject constructor(
                 // Keep the follow-poller (and the stall watchdog) from opening a
                 // SECOND connection right behind this one.
                 lastForcedReloadAtMs = cleanEndReconnectAtMs
-                playUrl(
+                primeUrl(
                     target, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri,
                     drmLicenseType = lastPlayDrmType, drmLicenseKey = lastPlayDrmKey,
                 )
@@ -5798,7 +5919,7 @@ class AerioExoPlayerHolder @Inject constructor(
         liveFailover.publishServerStatus(null)
         ingestStallStatusShown = false
         _connectionLimit.value = DispatcharrConnectionLimit.STREAM_ENDED
-        stop()
+        stopPipeline()
     }
 
     /**
@@ -5826,7 +5947,7 @@ class AerioExoPlayerHolder @Inject constructor(
         connectionLimitWasCatchup = catchup
         liveFailover.publishServerStatus(null)
         _connectionLimit.value = notice
-        stop()
+        stopPipeline()
         return true
     }
 
@@ -5866,7 +5987,7 @@ class AerioExoPlayerHolder @Inject constructor(
         liveFailover.resetWalk()
         liveFailover.publishServerStatus(null)
         _connectionLimit.value = notice
-        stop()
+        stopPipeline()
         return true
     }
 
@@ -5913,12 +6034,13 @@ class AerioExoPlayerHolder @Inject constructor(
         rateLimitJob?.cancel()
         if (rateLimitRetries >= StreamGate.MAX_AUTO_RETRIES) {
             _connectionLimit.value = StreamGate.finalNotice(wait, rl.reason)
-            stop()
+            stopPipeline()
             return true
         }
         rateLimitRetries++
         _connectionLimit.value = StreamGate.countdownNotice(wait, rl.reason)
-        stop()
+        stopPipeline()
+        val session = playbackSession.current
         rateLimitJob = watchdogScope.launch {
             var left = wait
             while (true) {
@@ -5933,6 +6055,12 @@ class AerioExoPlayerHolder @Inject constructor(
                 if (left <= 0) break
             }
             if (_connectionLimit.value?.kind != DispatcharrConnectionLimit.Kind.RATE_LIMITED) return@launch
+            // A close also cancels this job; the check covers a destroy or a
+            // tune that leaves the notice standing.
+            if (!playbackSession.isCurrent(session)) {
+                Log.i(TAG, "[RATE] retry dropped: session changed during the pause")
+                return@launch
+            }
             Log.i(TAG, "[RATE] pause over; retrying once ch=${reconnectChannelId ?: currentChannelId}")
             retryAfterRateLimit()
         }
@@ -6043,7 +6171,7 @@ class AerioExoPlayerHolder @Inject constructor(
      *  produced no bytes even after a reconnect. Flag it so the player UI shows
      *  "Channel unavailable" (instead of an endless black screen) and stop the
      *  dead connection. A fresh [playUrl] (channel flip / re-tap) clears it. */
-    private fun markStreamUnavailable() {
+    private fun markStreamUnavailable(autoRetry: Boolean = true) {
         // Preserve the replay URL BEFORE stop() nulls lastPlayUrl, so the
         // overlay's countdown + Retry can actually re-tune (and recover when
         // the server returns). Prefer whatever fresh URL a rebuild hook would
@@ -6089,9 +6217,9 @@ class AerioExoPlayerHolder @Inject constructor(
         // stop() cancels any pending retry (it is also the user's close), so
         // the countdown is armed after it. A failed retry attempt that re-arms
         // keeps its hold across the stop, so the hold spans the whole outage.
-        retryHoldThroughStop = !wasCatchup && !sessionPaused && retryAttemptInFlight
+        retryHoldThroughStop = !wasCatchup && !sessionPaused && autoRetry && retryAttemptInFlight
         try {
-            stop()
+            stopPipeline()
         } finally {
             retryHoldThroughStop = false
         }
@@ -6099,6 +6227,11 @@ class AerioExoPlayerHolder @Inject constructor(
         if (sessionPaused) {
             // The card's Retry Now and a media session Play still retry.
             Log.i(TAG, "[UNAVAILABLE] auto-retry not armed: playback was paused from the media session")
+            return
+        }
+        if (!autoRetry) {
+            // The card's Retry Now and a media session Play still retry.
+            Log.i(TAG, "[UNAVAILABLE] auto-retry not armed: the failure repeats on every tune ($reason)")
             return
         }
         armUnavailableRetry(reason)
@@ -6118,14 +6251,14 @@ class AerioExoPlayerHolder @Inject constructor(
         val art = lastPlayArtworkUri
         val chan = currentChannelId
         val attempts = noFrameHealAttempts
-        destroy()
+        releasePlayer()
         // GH #107: a recreate that keeps the OLD SurfaceView re-binds the fresh
         // codec to the same (possibly dead) native window. Ask the persistent
         // window for a new one at the same time; the rebind happens through the
         // playerInstance flow either way, so this only ever adds a surface swap.
         _surfaceRebuildRequest.value = _surfaceRebuildRequest.value + 1
         acquireOrCreate(ctx)
-        playUrl(url, title, subtitle, art, channelId = chan)
+        primeUrl(url, title, subtitle, art, channelId = chan)
         // destroy()/playUrl() reset these; the heal must keep its place in the
         // escalation ladder and the screen's channel identity.
         currentChannelId = chan
@@ -6143,9 +6276,9 @@ class AerioExoPlayerHolder @Inject constructor(
         val subtitle = lastPlaySubtitle
         val art = lastPlayArtworkUri
         val chan = currentChannelId
-        destroy()
+        releasePlayer()
         acquireOrCreate(ctx)
-        playUrl(url, title, subtitle, art, channelId = chan)
+        primeUrl(url, title, subtitle, art, channelId = chan)
         currentChannelId = chan
         // destroy() cleared the flag's backing player but not the field; keep
         // it set so this session stays on the working sink.
