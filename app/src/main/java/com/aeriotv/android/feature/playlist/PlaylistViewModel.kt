@@ -1046,16 +1046,17 @@ class PlaylistViewModel @Inject constructor(
                             // the rejected-key prompt shows there once the launch
                             // gate passes, and its Sign In, Fix Login, or Edit
                             // Playlist reloads the channels (Apple parity).
-                            val reason = LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")
-                            Log.w(TAG, "[AUTH] channel refresh refused: the key is held, no cached channels; main screen with the error state")
+                            val reason = PlaylistErrorCopy.reason(t)
+                            Log.w(TAG, "[AUTH] channel refresh refused: the key is held, no cached channels; main screen with the error state: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
                             _state.update { it.copy(isLoading = false, error = reason, launchError = reason) }
                         }
                         HeldListCopy.LaunchFailed.AddPlaylist -> {
+                            Log.w(TAG, "[STARTUP] saved source refresh failed, nothing cached: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
                             _state.update {
                                 it.copy(
                                     phase = Phase.NeedsUrl,
                                     isLoading = false,
-                                    error = "Failed to refresh saved source: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
+                                    error = PlaylistErrorCopy.savedSourceFailed(t),
                                 )
                             }
                         }
@@ -2745,7 +2746,7 @@ class PlaylistViewModel @Inject constructor(
                 },
                 onFailure = { t ->
                     Log.w(TAG, "refreshPlaylist failed", t)
-                    val line = HeldListCopy.refreshFailed(heldHere(active), LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error"))
+                    val line = HeldListCopy.refreshFailed(heldHere(active), PlaylistErrorCopy.reason(t))
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -2795,9 +2796,7 @@ class PlaylistViewModel @Inject constructor(
                         outcome.isSuccess -> ActionStatus.Success(
                             "EPG updated (${outcome.getOrThrow()} programs)",
                         )
-                        else -> ActionStatus.Failure(
-                            "EPG refresh failed: ${LogSanitizer.redact(outcome.exceptionOrNull()?.message ?: "unknown error")}",
-                        )
+                        else -> ActionStatus.Failure(PlaylistErrorCopy.epgRefreshFailed(outcome.exceptionOrNull()))
                     },
                 )
             }
@@ -2864,7 +2863,7 @@ class PlaylistViewModel @Inject constructor(
                 },
                 onFailure = { t ->
                     Log.w(TAG, "refreshEverything failed", t)
-                    val line = HeldListCopy.refreshFailed(heldHere(active), LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error"))
+                    val line = HeldListCopy.refreshFailed(heldHere(active), PlaylistErrorCopy.reason(t))
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -3339,7 +3338,7 @@ class PlaylistViewModel @Inject constructor(
                             testStatus = ActionStatus.Failure(
                                 t.rateLimitSeconds()?.let { secs ->
                                     (t as? RateLimitRetry.RateLimitedFinal)?.message ?: rateLimitedMessage(secs, t.rateLimitReason())
-                                } ?: "Connection failed: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
+                                } ?: PlaylistErrorCopy.connectionFailed(t),
                             ),
                         )
                     }
@@ -3607,7 +3606,7 @@ class PlaylistViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = "Switch failed: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
+                            error = PlaylistErrorCopy.switchFailed(t),
                         )
                     }
                 },

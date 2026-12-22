@@ -120,6 +120,8 @@ anything on that path.
   it and never sorts or groups on the main thread. `GuideLoadQueue` orders what is read next.
 - **Drawing and focus**: `GuideGridState` owns focus and the timeline; `GuideGrid.kt` draws visible
   rows in one pass each; `GuideScreen.kt` decides loading, empty and error states.
+- **Words for a failed load**: `PlaylistErrorCopy` turns a failed load, refresh, test or switch into
+  a fixed sentence. The thrown error's text goes to the log only; it names the person's server.
 
 ## 6. Known gaps
 

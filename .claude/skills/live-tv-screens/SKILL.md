@@ -57,6 +57,7 @@ Every Live TV surface has all of these. The guide and the channel list share the
 | A sentence the server sent | `PlaybackFailureCopy.serverCardText` and `PlaybackFailureCopy.statusLine`: quoted as "Server: ..." only when `PlaybackFailureCopy.safeServerReason` passes it |
 | Connection limit, rejected key, rate limit | `DispatcharrConnectionLimit.Notice`, `StreamGate.countdownNotice` |
 | A failed manual refresh, a held list | `HeldListCopy` |
+| Why a playlist load, refresh, test or switch failed | `PlaylistErrorCopy`: a fixed sentence by kind of failure, never the error's own text |
 | Search results | `LiveSearchCopy` |
 | Clock and guide times | `ClockFormat` (one mode for the whole app) |
 | Program flags (LIVE, NEW, PREMIERE, FINALE, REPEAT) | `epgFlagsOf`, drawn by `EpgFlagBadge`; a person can hide each kind (`core/ui/EpgBadges.kt`) |
@@ -88,7 +89,7 @@ its neighbors use, and measure it at Display Scale 0.85.
 
 ## Prove it
 - Pure state and layout: `GuideGridStateTest`, `RailBandSlotsTest`, `PickerKeyActionTest`,
-  `ChromeCardPlacementTest`, `PlaybackFailureCopyTest`, `HeldListCopyTest`. Add to these, or a new
+  `ChromeCardPlacementTest`, `PlaybackFailureCopyTest`, `HeldListCopyTest`, `PlaylistErrorCopyTest`. Add to these, or a new
   pure class with its own test.
 - There are no Compose tests of the guide, the notices or the failure cards. `TvShowRowFocusTest`
   shows how a Robolectric remote-key test is written; add one when the change is about focus.
@@ -105,9 +106,9 @@ it is fixed.
 - Focus looks differ between surfaces: the guide cell is a flat 2 dp white border; settings rows a
   2 dp accent ring; `dpadFocusRing` on a filled button a white ring and 1.04 scale; `tvFocusScale`
   defaults to 1.08; the Show All Channels button is accent fill, 14 dp corners, 1.04.
-- Guide and list errors built in `PlaylistViewModel.kt` ("Refresh failed: ...", "Connection failed:
-  ...", "Switch failed: ...", the reason under "Connection Error") carry the exception's message
-  after `LogSanitizer.redact`, which leaves a host name in. The player's copy does not.
+- Two lines in `PlaylistViewModel.kt` still show an error's own message: the add and edit playlist
+  forms ("Could not connect: ...", "Save failed: ...", from `loadFailureMessage`) and Refresh
+  Session. The guide's and the list's lines go through `PlaylistErrorCopy`.
 - Seen on a TV: with Broadcast and Channel Preview at 1080p the remote hint strip is cut off.
 - The now-line is drawn after the cells in the row pass (`NOW_RED` in `GuideGrid.kt`), so it runs
   through program titles.

@@ -36,4 +36,4 @@ paths:
   guide and the channel list. An empty list keeps a focusable node.
 - Never block the cached launch paint on the network, and never show one profile's rows to another.
 - Errors on screen never carry an exception's message or a host. `LogSanitizer.redact` removes
-  credentials only.
+  credentials only. A failed load, refresh, test or switch is worded by `PlaylistErrorCopy`.
