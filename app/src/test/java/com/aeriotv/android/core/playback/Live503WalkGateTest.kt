@@ -54,6 +54,34 @@ class Live503WalkGateTest {
         assertFalse(gate.isPending(url, 1_010))
     }
 
+    /** A 503 in the middle of playback: the step ends at once ("bytes
+     *  arrived") and must not leave the viewer waiting out the time bound. */
+    @Test fun abortedAfterTheErrorStoodDownRunsTheGenericLadderAtOnce() {
+        val gate = Live503WalkGate()
+        gate.begin(url, 1_000)
+        gate.noteErrorStoodDown()
+        assertEquals(Next.GENERIC_LADDER, gate.onOutcome(WalkOutcome.ABORTED, url))
+        assertFalse(gate.isPending(url, 1_001))
+        // Nothing left for the time bound to do.
+        assertEquals(Next.NOTHING, gate.onTimeout(url))
+    }
+
+    /** The step aborted inside the 503 call, before the terminal error: the
+     *  error finds nothing pending and runs the ladder itself, once. */
+    @Test fun abortedBeforeTheErrorLeavesTheLadderToTheError() {
+        val gate = Live503WalkGate()
+        gate.begin(url, 1_000)
+        assertEquals(Next.NOTHING, gate.onOutcome(WalkOutcome.ABORTED, url))
+        assertFalse(gate.isPending(url, 1_000))
+    }
+
+    @Test fun abortedForAnotherUrlDoesNothing() {
+        val gate = Live503WalkGate()
+        gate.begin(url, 1_000)
+        gate.noteErrorStoodDown()
+        assertEquals(Next.NOTHING, gate.onOutcome(WalkOutcome.ABORTED, other))
+    }
+
     /** Exhausted raises the unavailable card through the walk's own hook. */
     @Test fun exhaustedLeavesTheCardToTheWalk() {
         val gate = Live503WalkGate()

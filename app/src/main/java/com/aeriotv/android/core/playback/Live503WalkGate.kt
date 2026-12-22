@@ -21,8 +21,10 @@ package com.aeriotv.android.core.playback
  *    url, the server now serves another stream behind it. No switch possible:
  *    the generic ladder runs after all, so the unavailable card is still
  *    reached. Exhausted: the walk already raised the card.
- *  - A walk that never reports (its requests hang, or it ended without an
- *    outcome) is bounded by [WALK_TIMEOUT_MS]; then the generic ladder runs.
+ *    A step that ended before it could try (bytes had already arrived on
+ *    this tune, the server session is gone) counts as no switch possible.
+ *  - A walk that never reports (its requests hang) is bounded by
+ *    [WALK_TIMEOUT_MS]; then the generic ladder runs.
  *
  * A tune that cannot walk (not a Dispatcharr admin account, one stream, a
  * pinned feed) never begins here, so its path is unchanged.
@@ -79,7 +81,11 @@ class Live503WalkGate(private val timeoutMs: Long = WALK_TIMEOUT_MS) {
             LiveStreamFailover.WalkOutcome.EXHAUSTED -> Next.NOTHING
             // The terminal error is still on its way when it has not stood
             // down yet: it finds nothing pending and runs the ladder itself.
-            LiveStreamFailover.WalkOutcome.NO_SWITCH ->
+            // Aborted is the same for the gate: the step will not switch
+            // (a 503 in the middle of playback, a session that is gone), so
+            // the ladder runs at once instead of after the time bound.
+            LiveStreamFailover.WalkOutcome.NO_SWITCH,
+            LiveStreamFailover.WalkOutcome.ABORTED ->
                 if (stoodDown) Next.GENERIC_LADDER else Next.NOTHING
         }
     }

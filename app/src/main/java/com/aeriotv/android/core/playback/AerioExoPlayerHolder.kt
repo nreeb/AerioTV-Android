@@ -5895,6 +5895,13 @@ class AerioExoPlayerHolder @Inject constructor(
             Live503WalkGate.Next.NOTHING -> Unit
             Live503WalkGate.Next.REPRIME_SAME_URL -> {
                 if (url == null) return
+                // The 503 left the player idle. Anything else means a
+                // connection is already open on the stream the server just
+                // switched to, and a second GET would only cut it.
+                if (player?.playbackState != Player.STATE_IDLE) {
+                    Log.i(TAG, "[FAILOVER] 503 walk switched stream; player already re-opened, no re-prime ch=$currentChannelId")
+                    return
+                }
                 Log.i(
                     TAG,
                     "[FAILOVER] 503 walk switched stream; re-opening the same url in " +
@@ -5905,6 +5912,7 @@ class AerioExoPlayerHolder @Inject constructor(
                     delay(Live503WalkGate.POST_SWITCH_REPRIME_MS)
                     // A channel flip / teardown since the switch: not ours.
                     if (lastPlayUrl != url) return@launch
+                    if (player?.playbackState != Player.STATE_IDLE) return@launch
                     reprimeSameUrl("503 walk switched stream")
                 }
             }

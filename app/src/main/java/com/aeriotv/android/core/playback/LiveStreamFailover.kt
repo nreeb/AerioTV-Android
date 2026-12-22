@@ -67,6 +67,14 @@ class LiveStreamFailover(
 
         /** Every member stream has been tried. */
         EXHAUSTED,
+
+        /** A step that began on a 503 ended before it could try to switch:
+         *  bytes had already arrived on this tune (a 503 in the middle of
+         *  playback), the channel's server session is gone, the tune went
+         *  away, or another step that will not report was already running.
+         *  Only the 503 entry point reports it, so its owner is never left
+         *  waiting for an answer that will not come. */
+        ABORTED,
     }
 
     /** Terminal outcome of a walk step. [from503] is true for the 503 entry
@@ -137,6 +145,8 @@ class LiveStreamFailover(
 
     private var deadlineJob: Job? = null
     private var stepJob: Job? = null
+    /** Whether [stepJob] began on a 503 (and so reports how it ends). */
+    private var stepFrom503 = false
     private var channelId: String? = null
     private var channelName: String = "?"
     private var firstByteSeen = false
@@ -247,7 +257,10 @@ class LiveStreamFailover(
      */
     fun onServer503(reason: String, fromErrorField: Boolean = true) {
         scope.launch {
-            val id = channelId ?: return@launch
+            val id = channelId ?: run {
+                onWalkOutcome?.invoke(true, WalkOutcome.ABORTED)
+                return@launch
+            }
             val h = hooks
             serverReason = reason
             serverReasonFromField = fromErrorField
@@ -270,9 +283,16 @@ class LiveStreamFailover(
             showStatus(serverStatusText(reason, "Trying another stream...", fromErrorField))
             if (stepJob?.isActive == true) {
                 Log.i(TAG, "[FAILOVER] channel=$channelName 503 during a walk step; the running step continues")
+                // A step that began on a 503 reports its own outcome. A
+                // silent-start step reports nothing on a switch, so this
+                // 503's owner is told now instead of waiting on it.
+                if (reportsWhen503MeetsRunningStep(stepFrom503)) {
+                    onWalkOutcome?.invoke(true, WalkOutcome.ABORTED)
+                }
                 return@launch
             }
             if (walkStartedAtMs == 0L) walkStartedAtMs = SystemClock.elapsedRealtime()
+            stepFrom503 = true
             stepJob = scope.launch { step(h, id, from503 = true) }
         }
     }
@@ -416,6 +436,7 @@ class LiveStreamFailover(
             "[FAILOVER] channel=$channelName no bytes for ${silentMs}ms " +
                 "(budget ${budgetMs}ms); walking to the next stream",
         )
+        stepFrom503 = false
         stepJob = scope.launch { step(h, id) }
     }
 
@@ -428,8 +449,8 @@ class LiveStreamFailover(
         // Every early exit is logged. On the 503 entry point the owner's
         // generic retry stands down while this step runs (the live holder:
         // Live503WalkGate), so every exit that reports an outcome hands
-        // recovery back, and an exit that reports none (the tune went away,
-        // bytes arrived) is bounded by the owner's own timer, instead of
+        // recovery back (an early exit reports ABORTED), and a step that is
+        // cancelled outright is bounded by the owner's own timer, instead of
         // leaving "Trying another stream..." up with nothing scheduled.
         val retryPath = if (from503) "the standing retry" else "the retry path"
         val uuid = id.substringAfterLast(':')
@@ -518,13 +539,15 @@ class LiveStreamFailover(
         _statusText.value = text
     }
 
-    /** The walk is still this tune's business. Every early exit is logged. */
+    /** The walk is still this tune's business. Every early exit is logged,
+     *  and on the 503 entry point reported as [WalkOutcome.ABORTED]: the
+     *  owner's generic retry stands down for a 503 step, and a 503 in the
+     *  middle of playback (bytes already arrived) ended here with no word,
+     *  leaving the owner to wait out its whole time bound. */
     private fun walkStillWanted(id: String, from503: Boolean, at: String): Boolean {
-        val why = when {
-            firstByteSeen -> "bytes arrived"
-            else -> blockReason(id, from503)
-        } ?: return true
+        val why = walkEndReason(firstByteSeen, blockReason(id, from503)) ?: return true
         Log.i(TAG, "[FAILOVER] channel=$channelName walk ended at $at: $why")
+        earlyExitOutcome(from503)?.let { onWalkOutcome?.invoke(true, it) }
         return false
     }
 
@@ -546,6 +569,25 @@ class LiveStreamFailover(
          *  sentence for a 503 with that reason, then [tail]. */
         fun serverStatusText(serverReason: String?, tail: String, fromErrorField: Boolean = true): String =
             PlaybackFailureCopy.statusLine(serverReason, fromErrorField, 503, tail)
+
+        /** Why a step ends early, or null when it may go on. Bytes on this
+         *  tune come first: a stream that delivered is never walked away
+         *  from, 503 or not. */
+        internal fun walkEndReason(firstByteSeen: Boolean, blockReason: String?): String? =
+            if (firstByteSeen) "bytes arrived" else blockReason
+
+        /** What a step that ended early reports. Only the 503 entry point
+         *  has an owner waiting on it; the silent-start entry keeps its
+         *  connection and its own retry path, and reports nothing. */
+        internal fun earlyExitOutcome(from503: Boolean): WalkOutcome? =
+            if (from503) WalkOutcome.ABORTED else null
+
+        /** A 503 arrived while a step was already running: is its owner
+         *  told now? Not when the running step began on a 503 itself, since
+         *  that step reports its own outcome and an early word would let the
+         *  owner's reload cancel it. */
+        internal fun reportsWhen503MeetsRunningStep(runningStepFrom503: Boolean): Boolean =
+            !runningStepFrom503
 
         /** Pure stop conditions for a walk step; null = the step may proceed. */
         internal fun walkBlockReason(
