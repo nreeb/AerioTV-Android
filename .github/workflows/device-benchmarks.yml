@@ -70,7 +70,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - if: steps.check.outputs.has_bench == 'true'
         name: Build the app's benchmark build and the benchmark APK
-        run: ./gradlew --no-daemon :app:assembleGithubBenchmark :benchmark:assembleGithubBenchmark
+        # The plugin line goes first: see media-server-tests.yml.
+        run: |
+          sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          ./gradlew --no-daemon :app:assembleGithubBenchmark :benchmark:assembleGithubBenchmark
       - if: steps.check.outputs.has_bench == 'true'
         uses: actions/upload-artifact@v4
         with:

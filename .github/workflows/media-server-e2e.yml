@@ -62,6 +62,10 @@ jobs:
           java-version: '21'
       # Reads the cache Media server tests saves on this branch.
       - uses: gradle/actions/setup-gradle@v4
+      # The build asks Gradle's plugin site for one plugin, which downloads a JDK where there is none, and
+      # that site refuses some of GitHub's machines for minutes. The JDK is installed above.
+      - name: Leave out the JDK downloader
+        run: sed -i '/foojay-resolver-convention/d' settings.gradle.kts
       - name: Build debug APK and instrumented tests (plex.tv pointed at the fake)
         run: >
           ./gradlew --no-daemon -Pe2ePlexUrl=http://127.0.0.1:18091
