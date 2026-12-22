@@ -27,6 +27,8 @@ class AgentGuidanceTest {
     private val guidance: List<File> = buildList {
         add(File(root, "docs/MediaServers.md"))
         add(File(root, "docs/Performance.md"))
+        add(File(root, "docs/LiveTV.md"))
+        add(File(root, "docs/guide-semantics.md"))
         File(root, ".claude/rules").listFiles { f -> f.extension == "md" }?.let { addAll(it) }
         File(root, ".claude/agents").listFiles { f -> f.extension == "md" }?.let { addAll(it) }
         File(root, ".claude/skills").listFiles()?.mapNotNull { File(it, "SKILL.md").takeIf(File::exists) }?.let { addAll(it) }

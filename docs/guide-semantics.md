@@ -2,7 +2,7 @@
 
 Status: adopted 2026-09-01 for the Android guide rebuild (feature/guide-rebuild).
 Source of truth for these rules is the Apple implementation in
-`Features/LiveTV/EPGGuideView.swift` (GuideStore + the tvOS guide); this note
+Features/LiveTV/EPGGuideView.swift of the Apple repo (GuideStore + the tvOS guide); this note
 restates them so a change is made to a rule first, then to two implementations.
 Where Android deliberately differs, the difference is marked ANDROID.
 
