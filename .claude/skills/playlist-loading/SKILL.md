@@ -131,7 +131,7 @@ Measured or confirmed in code:
   machine was too busy to record a baseline (two runs differed by 2 to 4 times, and unchanged
   cases read 22 to 76% slow), so they are not in the suite. Add and record them on a quiet machine.
   Unit tests pin both to the code they replaced.
-- Tried and held back, 2026-12-22 (branch `hold/livetv-snapshot-index` on the fork, no PR):
+- Tried and held back, 2026-12-22 (a holding branch on the fork named hold/livetv-snapshot-index, no PR):
   - An index on playlist + position for `channel_snapshot`, so the launch read does not sort (DB
     version bump and a migration). Not measured on a device: a TV with the newer database cannot go
     back to the released build without losing the viewer's data, so it needs a spare device or an
