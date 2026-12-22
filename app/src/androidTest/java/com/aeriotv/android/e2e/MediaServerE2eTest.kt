@@ -422,6 +422,69 @@ class MediaServerE2eTest {
         choose("Cancel")
     }
 
+    /**
+     * Every title opens the same page. A show in the playlist ("Harbour Patrol"), on Plex alone ("Rink
+     * Rats", 2 seasons) or on both ("Prairie Doctors") gets the season buttons and episode cards; a
+     * movie on Plex alone ("Paper Planets") gets the movie page with its Watchlist button.
+     */
+    @Test
+    fun t16_titlePage_sameForEverySource() {
+        E2e.seedAll()
+        E2e.launch()
+        openTab("TV Shows")
+        // One word of each name: the search field's own text is then not taken for the result.
+        search("Patrol")
+        openTitle("Harbour Patrol")
+        require("Season 2", timeoutMs = 30_000)
+        snap("playlist-show")
+        device.pressBack()
+        device.waitForIdle()
+
+        search("Rats")
+        openTitle("Rink Rats")
+        require("from Plex", contains = true, timeoutMs = 30_000)
+        require("Season 2", timeoutMs = 30_000)
+        require("On Plex")
+        snap("plex-only-show")
+        // Its next episode plays from Plex.
+        E2e.resetFakes()
+        val playLabel = require("from Plex", contains = true).text ?: "Play S1 E1 from Plex"
+        if (isTv) {
+            E2e.dpadFocus(playLabel)
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+        } else {
+            tap(playLabel)
+        }
+        val end = System.currentTimeMillis() + 30_000
+        var hit = false
+        while (!hit && System.currentTimeMillis() < end) {
+            hit = requestsMatching("pms", "GET", "/library/parts/").isNotEmpty() ||
+                requestsMatching("pms", "GET", "/video/:/transcode").isNotEmpty()
+            Thread.sleep(500)
+        }
+        snap("plex-only-show-playing")
+        assertTrue("Play on the show page did not reach the fake Plex server", hit)
+        device.pressBack()
+        device.waitForIdle()
+        require("Season 2", timeoutMs = 30_000)
+        device.pressBack()
+        device.waitForIdle()
+
+        search("Doctors")
+        openTitle("Prairie Doctors")
+        require("Season 2", timeoutMs = 30_000)
+        snap("both-sources-show")
+        device.pressBack()
+        device.waitForIdle()
+
+        openTab("Movies")
+        search("Planets")
+        openTitle("Paper Planets")
+        require("Play from Plex", contains = true, timeoutMs = 30_000)
+        require("Watchlist", contains = true)
+        snap("plex-only-movie")
+    }
+
     /** Long press on a season: a held finger on the phone, a held OK button on TV. */
     private fun holdSeason(label: String) {
         if (isTv) {
