@@ -63,7 +63,7 @@ Every Live TV surface has all of these. The guide and the channel list share the
 | A failed manual refresh, a held list | `HeldListCopy` |
 | Why a playlist load, refresh, test or switch failed | `PlaylistErrorCopy`: a fixed sentence by kind of failure, never the error's own text |
 | Search results | `LiveSearchCopy` |
-| Clock and guide times | `ClockFormat` (one mode for the whole app) |
+| Clock and guide times | `ClockFormat` (one mode for the whole app): `ClockFormat.short` for a time, `ClockFormat.range` for a start and end. No other pattern, in the header, a cell, the banner or the player |
 | Program flags (LIVE, NEW, PREMIERE, FINALE, REPEAT) | `epgFlagsOf`, drawn by `EpgFlagBadge`; a person can hide each kind (`core/ui/EpgBadges.kt`) |
 
 - Never show an exception's message, a URL, an address or a host: a screenshot must not expose a
@@ -95,7 +95,7 @@ its neighbors use, and measure it at Display Scale 0.85.
 ## Prove it
 - Pure state and layout: `GuideGridStateTest`, `RailBandSlotsTest`, `PickerKeyActionTest`,
   `ChromeCardPlacementTest`, `PlaybackFailureCopyTest`, `HeldListCopyTest`, `PlaylistErrorCopyTest`,
-  `GuideHintStripWidthTest`. Add to these, or a new
+  `ClockFormatTest`, `GuideHintStripWidthTest`. Add to these, or a new
   pure class with its own test.
 - There are no Compose tests of the guide, the notices or the failure cards. `TvShowRowFocusTest`
   shows how a Robolectric remote-key test is written; add one when the change is about focus.
@@ -115,7 +115,8 @@ it is fixed.
   Session. The guide's and the list's lines go through `PlaylistErrorCopy`.
 - The now-line is drawn after the cells in the row pass (`NOW_RED` in `GuideGrid.kt`), so it runs
   through program titles.
-- `ClockFormat.guideLabel` uses "h:mma" and `ClockFormat.short` "h:mm a": where the locale's marker
-  is "a.m." the header reads "6:00a.m." beside a clock reading "6:10 a.m.".
+- The DVR lists and the recording details still format times with the locale's own short style
+  instead of `ClockFormat` (`DvrMediaTabContent.kt`, `ProgramInfoTarget.kt`), so they can ignore
+  the Time Format setting.
 - Flags are drawn three ways: a full pill in Broadcast cells, a 3 dp chip in the other cells (both
   canvas code in `GuideGrid.kt`), and `EpgFlagBadge` in the banner and sheets.
