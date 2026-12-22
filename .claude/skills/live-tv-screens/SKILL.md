@@ -27,7 +27,9 @@ change a rule there first. This is how to apply them on Android.
 - Channel Preview: `GuidePreviewBanner` above the grid shows the focused program; cells keep title
   and tags. `GuideScreen.kt` lifts the banner by `GuidePreviewBanner.tvLift`, and `MainScaffold.kt`
   places `TvRemoteHintStrip` in the band above it from `GuidePreviewBanner.firstTextInset`. Move one
-  and you must check the other at 1080p.
+  and you must check the other at 1080p. The strip is one line that ends in an ellipsis when it
+  runs out of room; `GuideHintStripWidth` gives it the whole row unless the corner mini player
+  shares its band (with the banner on, the mini sits under the strip). Check it with the mini up.
 - The grid draws each visible row in one canvas pass (`GuideGrid.kt`); cells are not composables.
   Text is measured there, so a new line of text is a measure, a width rule and a draw, in each of
   the Broadcast, Preview and Basic branches.
@@ -92,7 +94,8 @@ its neighbors use, and measure it at Display Scale 0.85.
 
 ## Prove it
 - Pure state and layout: `GuideGridStateTest`, `RailBandSlotsTest`, `PickerKeyActionTest`,
-  `ChromeCardPlacementTest`, `PlaybackFailureCopyTest`, `HeldListCopyTest`, `PlaylistErrorCopyTest`. Add to these, or a new
+  `ChromeCardPlacementTest`, `PlaybackFailureCopyTest`, `HeldListCopyTest`, `PlaylistErrorCopyTest`,
+  `GuideHintStripWidthTest`. Add to these, or a new
   pure class with its own test.
 - There are no Compose tests of the guide, the notices or the failure cards. `TvShowRowFocusTest`
   shows how a Robolectric remote-key test is written; add one when the change is about focus.
@@ -110,7 +113,6 @@ it is fixed.
 - Two lines in `PlaylistViewModel.kt` still show an error's own message: the add and edit playlist
   forms ("Could not connect: ...", "Save failed: ...", from `loadFailureMessage`) and Refresh
   Session. The guide's and the list's lines go through `PlaylistErrorCopy`.
-- Seen on a TV: with Broadcast and Channel Preview at 1080p the remote hint strip is cut off.
 - The now-line is drawn after the cells in the row pass (`NOW_RED` in `GuideGrid.kt`), so it runs
   through program titles.
 - `ClockFormat.guideLabel` uses "h:mma" and `ClockFormat.short` "h:mm a": where the locale's marker
