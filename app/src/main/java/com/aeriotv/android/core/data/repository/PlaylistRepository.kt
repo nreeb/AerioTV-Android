@@ -4217,6 +4217,18 @@ class PlaylistRepository @Inject constructor(
     suspend fun loadCachedChannels(playlistId: String): List<M3UChannel> =
         stripCatchupIfDenied(playlistId, loadCachedChannelsRaw(playlistId))
 
+    /**
+     * [loadCachedChannels] plus the snapshot's newest fetch time ([newestChannelFetch]'s value)
+     * from the same rows, so the launch does not walk the snapshot twice before it paints.
+     */
+    suspend fun loadCachedChannelsStamped(playlistId: String): com.aeriotv.android.core.data.SnapshotChannels.Read {
+        val read = com.aeriotv.android.core.data.SnapshotChannels.read(channelSnapshotDao.forPlaylist(playlistId))
+        return com.aeriotv.android.core.data.SnapshotChannels.Read(
+            stripCatchupIfDenied(playlistId, read.channels),
+            read.newestFetchedAt,
+        )
+    }
+
     /** Profiles: a Dispatcharr user with catchup_enabled=false sees every
      *  channel as having no archive, even from a cache written by another
      *  user. Non-Dispatcharr playlists are untouched. */
@@ -4231,7 +4243,7 @@ class PlaylistRepository @Inject constructor(
         // the Live TV lists (keyed by url) can never see a duplicate key. Channels
         // that merely SHARE a tvg-id but have different URLs are kept (they are
         // distinct streams) -- the list key is url precisely so those don't collide.
-        channelSnapshotDao.forPlaylist(playlistId).map { it.toChannel() }.distinctBy { it.url }
+        com.aeriotv.android.core.data.SnapshotChannels.read(channelSnapshotDao.forPlaylist(playlistId)).channels
 
     /** GH #81: distinct provider group names in the cached snapshot. */
     suspend fun cachedGroupTitles(playlistId: String): List<String> =
@@ -4239,6 +4251,10 @@ class PlaylistRepository @Inject constructor(
 
     suspend fun newestChannelFetch(playlistId: String): Long? =
         channelSnapshotDao.newestFetchedAt(playlistId)
+
+    /** The active profile's favorite channel ids, read once (the guide's launch order). */
+    suspend fun favoriteChannelIds(): Set<String> =
+        database.favoriteChannelDao().allOnce().mapTo(HashSet()) { it.channelId }
 
     suspend fun saveChannelsToCache(
         playlistId: String,
@@ -5768,7 +5784,7 @@ private fun EPGProgramme.toCacheEntity(playlistId: String, fetchedAt: Long): Epg
 /** Channel snapshot cache row <-> M3UChannel mapping. We deliberately drop
  *  `rawAttributes` (write-only at parse time, never read after) so the cache
  *  stays a single tabular Room row instead of needing a TypeConverter. */
-private fun ChannelSnapshotEntity.toChannel(): M3UChannel = M3UChannel(
+internal fun ChannelSnapshotEntity.toChannel(): M3UChannel = M3UChannel(
     id = channelId,
     name = name,
     url = url,

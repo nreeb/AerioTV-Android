@@ -34,6 +34,7 @@ import com.aeriotv.android.core.debug.VodResetBus
 import com.aeriotv.android.core.preferences.AppPreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.Flow
@@ -845,13 +846,10 @@ class PlaylistViewModel @Inject constructor(
         // before withContext checked back, the body ran on inside the constructor and
         // trackPlaylistTask hit a null playlistTasks (seen on a slow emulator).
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-            // Reclaim download temps orphaned by a process death mid fetch,
-            // before anything else. Cheap (one cacheDir listing) and it is the
-            // only thing that recovers space a force-stopped download leaves
-            // behind -- the 4GB-cache report was exactly that, repeated.
+            // The sweep of download temps orphaned by a process death runs once per launch
+            // from AerioTVApplication, off this path: here it sat ahead of the cached paint
+            // (74 to 189 ms on a Chromecast HD, 2026-12-22) and ran a second time.
             val bootStartedAt = android.os.SystemClock.elapsedRealtime()
-            withContext(Dispatchers.IO) { repository.sweepOrphanedDownloads() }
-            val sweptAt = android.os.SystemClock.elapsedRealtime()
             val saved = repository.activePlaylist()
             val playlistAt = android.os.SystemClock.elapsedRealtime()
             if (saved == null) {
@@ -876,16 +874,7 @@ class PlaylistViewModel @Inject constructor(
             // non-Dispatcharr panels keep the fresh-cache skip (their full
             // M3U/XMLTV pass on top of the cache is what pushes small TV
             // boxes past their memory line), the same carve-out Apple keeps.
-            val cachedForGate = runCatching { repository.newestChannelFetch(saved.id) }.getOrNull()
-            val newestAt = android.os.SystemClock.elapsedRealtime()
-            val isDispatcharrSource = sourceType == SourceType.DispatcharrApiKey ||
-                sourceType == SourceType.DispatcharrUserPass
-            val channelCountForGate = maxOf(saved.channelCount, 0)
-            val largeNonDispatcharr = !isDispatcharrSource && channelCountForGate > LARGE_PLAYLIST_CHANNELS
-            val channelCacheFresh = cachedForGate != null &&
-                (System.currentTimeMillis() - cachedForGate) < CHANNEL_CACHE_TTL_MS
-            val startupRefresh = !(largeNonDispatcharr && channelCacheFresh)
-
+            //
             // Phase 130: paint the disk-cached channel list IMMEDIATELY so the
             // Live TV rail + cells are never blank on a cold launch (Archie's
             // observation: with caching working, loading times shouldn't be an
@@ -893,9 +882,22 @@ class PlaylistViewModel @Inject constructor(
             // swaps in fresh data when ready.
             com.aeriotv.android.core.app.LaunchWorkHold.awaitPinPad("cached channels")
             val readStartedAt = android.os.SystemClock.elapsedRealtime()
-            val cachedChannels = runCatching { repository.loadCachedChannels(saved.id) }
-                .getOrDefault(emptyList())
+            // The snapshot's newest fetch time comes with the rows read for the paint. It was
+            // a MAX(fetchedAt) query of its own ahead of this read: a second walk of the same
+            // rows that the paint waited on, though only the refresh decision uses it.
+            val cachedRead = runCatching { repository.loadCachedChannelsStamped(saved.id) }.getOrNull()
+            val cachedChannels = cachedRead?.channels.orEmpty()
             val readAt = android.os.SystemClock.elapsedRealtime()
+            // A failed read still gets the decision the query gave it.
+            val cachedForGate = if (cachedRead != null) cachedRead.newestFetchedAt
+            else runCatching { repository.newestChannelFetch(saved.id) }.getOrNull()
+            val isDispatcharrSource = sourceType == SourceType.DispatcharrApiKey ||
+                sourceType == SourceType.DispatcharrUserPass
+            val channelCountForGate = maxOf(saved.channelCount, 0)
+            val largeNonDispatcharr = !isDispatcharrSource && channelCountForGate > LARGE_PLAYLIST_CHANNELS
+            val channelCacheFresh = cachedForGate != null &&
+                (System.currentTimeMillis() - cachedForGate) < CHANNEL_CACHE_TTL_MS
+            val startupRefresh = !(largeNonDispatcharr && channelCacheFresh)
             // The guide sorts this list while it draws: have the costly part ready.
             withContext(Dispatchers.Default) { com.aeriotv.android.feature.livetv.ChannelSortKeys.of(cachedChannels) }
             val sortedAt = android.os.SystemClock.elapsedRealtime()
@@ -940,8 +942,8 @@ class PlaylistViewModel @Inject constructor(
                 Log.i(
                     TAG,
                     "bootstrap: painted ${cachedChannels.size} cached channels in " +
-                        "${android.os.SystemClock.elapsedRealtime() - bootStartedAt}ms (sweep ${sweptAt - bootStartedAt}, " +
-                        "playlist ${playlistAt - sweptAt}, newest ${newestAt - playlistAt}, pin wait ${readStartedAt - newestAt}, " +
+                        "${android.os.SystemClock.elapsedRealtime() - bootStartedAt}ms (" +
+                        "playlist ${playlistAt - bootStartedAt}, pin wait ${readStartedAt - playlistAt}, " +
                         "read ${readAt - readStartedAt}, sort keys ${sortedAt - readAt}, landing+publish ${android.os.SystemClock.elapsedRealtime() - sortedAt})",
                 )
                 AppLaunchTrace.noteChannels()
@@ -1001,7 +1003,7 @@ class PlaylistViewModel @Inject constructor(
                         Log.i(TAG, "[STARTUP] channel refresh landed after a profile change; dropped")
                         return@fold
                     }
-                    val kept = sameChannelsForGuide(_state.value.channels, channels)
+                    val kept = sameChannelsForGuide(channels)
                     Log.i(TAG, "bootstrap: refreshed ${channels.size} channels (unchanged=$kept)")
                     _state.update {
                         it.copy(
@@ -1817,30 +1819,40 @@ class PlaylistViewModel @Inject constructor(
      * Cold launch: publishes the cached guide for the first channels on screen,
      * then for more, ahead of the full read, so the guide can be used while the
      * rest builds. Nothing is shown from a cache the identity check will purge.
+     *
+     * The identity judgement (every channel hashed) and the first rows' programme read do not
+     * need each other, so they run side by side; the judgement used to finish first (570 to
+     * 908 ms on a Chromecast HD, 7,799 channels, 2026-12-22) before the read began. What was
+     * read is published only once the judgement says the cache is not purged.
      */
     private suspend fun publishGuideBatches(
         playlist: PlaylistEntity,
         channels: List<M3UChannel>,
         fromMillis: Long,
         toMillis: Long,
-    ): GuideBatches? {
-        if (channels.size <= GUIDE_BATCH_ENDS.first()) return null
+    ): GuideBatches? = kotlinx.coroutines.coroutineScope {
+        if (channels.size <= GUIDE_BATCH_ENDS.first()) return@coroutineScope null
         val startedAt = android.os.SystemClock.elapsedRealtime()
         val storedStamp = appPreferences.epgIdentityHash(playlist.id).first()
         val selected = _state.value.selectedGroup
-        val ordered = withContext(Dispatchers.Default) {
+        val sortMode = _state.value.sortMode
+        // True when the cache is to be purged. entriesOfDistinct keeps what it built for this
+        // list, so the judgement doLoadEpg makes afterwards (CachedEpgPrep) does not hash again.
+        val purged = async(Dispatchers.Default) {
             val identityStartedAt = android.os.SystemClock.elapsedRealtime()
             val server = com.aeriotv.android.core.guide.GuideIdentityHash.serverFingerprint(playlist.sourceType, playlist.urlString)
             val entries = com.aeriotv.android.core.guide.GuideIdentityHash.entriesOfDistinct(channels)
             val purge = com.aeriotv.android.core.guide.GuideIdentityHash.judge(storedStamp, server, entries).purge
-            Log.i(TAG, "guide batch: identity ${android.os.SystemClock.elapsedRealtime() - identityStartedAt}ms for ${entries.size} entries")
-            if (purge) return@withContext emptyList()
-            // The guide's own order when it has published one, else the
-            // launch group first.
-            val byId = channels.associateBy { it.id }
-            val first = com.aeriotv.android.feature.player.LiveChannelOrder.ids.value.mapNotNull(byId::get)
-                .ifEmpty { channels.filter { it.groupTitle == selected } }
-            (first + channels).distinctBy { it.id }
+            Log.i(TAG, "guide batch: identity ${android.os.SystemClock.elapsedRealtime() - identityStartedAt}ms for ${entries.size} entries (purge=$purge)")
+            purge
+        }
+        // The rows the guide draws first, from the function it sorts with (GuideFirstRows).
+        val firstRowSettings = guideFirstRowSettings(playlist.id, selected, sortMode)
+        val ordered = withContext(Dispatchers.Default) {
+            com.aeriotv.android.feature.livetv.GuideFirstRows.order(
+                channels, selected, firstRowSettings,
+                published = com.aeriotv.android.feature.player.LiveChannelOrder.ids.value,
+            )
         }
         val rows = ArrayList<EPGProgramme>()
         var done = 0
@@ -1854,7 +1866,10 @@ class PlaylistViewModel @Inject constructor(
             val readMs = android.os.SystemClock.elapsedRealtime() - readStartedAt
             done = upTo
             // No cache for these channels: leave it to the full read.
-            if (rows.isEmpty()) return null
+            if (rows.isEmpty()) {
+                purged.cancel()
+                return@coroutineScope null
+            }
             val shown = ordered.subList(0, done)
             val previous = _state.value.epgByChannel as? com.aeriotv.android.core.guide.GuideCatalog
             val buildStartedAt = android.os.SystemClock.elapsedRealtime()
@@ -1864,12 +1879,49 @@ class PlaylistViewModel @Inject constructor(
                 )
             }
             val buildMs = android.os.SystemClock.elapsedRealtime() - buildStartedAt
+            // A cache the identity check purges is never shown: what was read is dropped and
+            // doLoadEpg's own judgement purges and refetches, as it did when this ran first.
+            val judgedStartedAt = android.os.SystemClock.elapsedRealtime()
+            if (purged.await()) {
+                Log.i(TAG, "guide batch: dropped, the identity check purges this cache")
+                return@coroutineScope null
+            }
+            val identityWaitMs = android.os.SystemClock.elapsedRealtime() - judgedStartedAt
             com.aeriotv.android.core.app.LaunchWorkHold.awaitPinPad("guide batch install")
             _state.update { it.copy(epgByChannel = catalog, guideReadyIds = shown.mapTo(HashSet()) { c -> c.id }) }
-            Log.i(TAG, "guide batch: $done of ${ordered.size} channels at ${android.os.SystemClock.elapsedRealtime() - startedAt}ms (read ${readMs}ms, ${rows.size} programmes; build ${buildMs}ms)")
+            Log.i(TAG, "guide batch: $done of ${ordered.size} channels at ${android.os.SystemClock.elapsedRealtime() - startedAt}ms (read ${readMs}ms, ${rows.size} programmes; build ${buildMs}ms; identity wait ${identityWaitMs}ms)")
         }
-        if (done == 0) return null
-        return GuideBatches(rows, ordered.subList(0, done), ordered)
+        if (done == 0) return@coroutineScope null
+        GuideBatches(rows, ordered.subList(0, done), ordered)
+    }
+
+    /**
+     * The settings the guide orders its rows by, read once for the launch batches. Only what the
+     * selection and sort use is read: favorites are a database query, the others are in the
+     * preferences already loaded. A failed read gives that setting's empty default, and the
+     * order then only differs from the guide's until the rest of the guide loads.
+     */
+    private suspend fun guideFirstRowSettings(
+        playlistId: String,
+        selected: String,
+        sortMode: SortMode,
+    ): com.aeriotv.android.feature.livetv.GuideFirstRows.Settings = withContext(Dispatchers.IO) {
+        val all = selected == ALL_GROUPS
+        com.aeriotv.android.feature.livetv.GuideFirstRows.Settings(
+            sortMode = sortMode,
+            hiddenGroups = if (all) runCatching { appPreferences.hiddenGroups.first() }.getOrDefault(emptySet()) else emptySet(),
+            // Only folds Recently Watched into the hidden set, which no provider group matches.
+            recentGroupVisible = true,
+            favoriteIds = if (selected == FAVORITES_GROUP || sortMode == SortMode.FavoritesFirst) {
+                runCatching { repository.favoriteChannelIds() }.getOrDefault(emptySet())
+            } else emptySet(),
+            collections = if (selected.startsWith(ChannelCollection.TOKEN_PREFIX)) {
+                runCatching { appPreferences.channelCollections.first() }.getOrDefault(emptyList())
+            } else emptyList(),
+            recentIds = if (selected == RECENT_GROUP) {
+                runCatching { appPreferences.recentChannelIds.first() }.getOrDefault(emptyList())
+            } else emptyList(),
+        )
     }
 
     /** Bridge plus identity judgement, built on Dispatchers.Default. */
@@ -2667,6 +2719,11 @@ class PlaylistViewModel @Inject constructor(
                     // Re-read the persisted row so the detail card's Channels /
                     // Last Connected values go live (the repo just stamped them).
                     val updated = repository.activePlaylist()
+                    // An unchanged list keeps the instance on screen, as the launch refresh
+                    // does: a new instance, equal or not, re-sorts the list and reinstalls
+                    // every guide row.
+                    val kept = sameChannelsForGuide(channels)
+                    Log.i(TAG, "refreshPlaylist: channels unchanged=$kept")
                     _state.update {
                         // A launch still on Setting Up finishes here (a recovery's refresh).
                         val next = HeldListCopy.phaseAfterChannelsLanded(it.phase, channels.isNotEmpty())
@@ -2675,7 +2732,7 @@ class PlaylistViewModel @Inject constructor(
                             bootstrapLine = if (next != it.phase) null else it.bootstrapLine,
                             // The refresh got through: the key-held error state is over.
                             launchError = null,
-                            channels = channels,
+                            channels = if (kept) it.channels else channels,
                             isLoading = false,
                             playlist = updated ?: it.playlist,
                             playlistRefreshStatus = ActionStatus.Success(
@@ -3582,7 +3639,7 @@ class PlaylistViewModel @Inject constructor(
             Log.w(TAG, "[REFRESH] $reason returned no channels; painted list kept")
             return
         }
-        val kept = sameChannelsForGuide(_state.value.channels, channels)
+        val kept = sameChannelsForGuide(channels)
         // A launch still on Setting Up (a held profile whose hold has now
         // lifted) finishes with these channels instead of staying up.
         val finish: (UiState) -> UiState = {
@@ -3650,15 +3707,17 @@ class PlaylistViewModel @Inject constructor(
      * (rows-reuse miss channelsSame=false, Streamer 2026-10-27). Keeping the
      * held instance on true lets the guide reuse its rows.
      */
-    private fun sameChannelsForGuide(old: List<M3UChannel>, new: List<M3UChannel>): Boolean {
-        if (old === new) return true
-        if (old.size != new.size || old.isEmpty()) return false
-        for (i in old.indices) {
-            val a = old[i]
-            val b = new[i]
-            if (a != b && a != b.copy(rawAttributes = a.rawAttributes)) return false
+    private suspend fun sameChannelsForGuide(new: List<M3UChannel>): Boolean {
+        // Compared on Default ([GuideChannelsSame]): it walks and copies every channel, and ran
+        // on the main thread after each launch refresh. The answer is only used when the held
+        // list is still the one compared, so a list published meanwhile is compared again; the
+        // caller is back on its own dispatcher before it reads the answer.
+        repeat(3) {
+            val held = _state.value.channels
+            val same = withContext(Dispatchers.Default) { GuideChannelsSame.same(held, new) }
+            if (_state.value.channels === held) return same
         }
-        return true
+        return false
     }
 
     /**

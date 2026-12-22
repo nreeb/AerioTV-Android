@@ -263,8 +263,10 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
                 // orphaned sessions waiting on a 1 h age gate), then the cap.
                 timeshiftStore.sweepOrphans("launch")
                 timeshiftStore.enforceCap()
-                playlistRepository.sweepOrphanedDownloads()
             }
+            // Download temps orphaned by a process death mid fetch (a 4 GB cache was exactly
+            // that, repeated). The only run per launch, so a failure above must not skip it.
+            runCatching { playlistRepository.sweepOrphanedDownloads() }
         }
         // libmpv is gone (task #67). Media3's ExoPlayer + MediaCodec
         // path doesn't need a process-wide warmup pre-pay -- the first
