@@ -76,6 +76,9 @@ slower again. Memory is held to the stored baseline as always. Time may also nev
 over the stored baseline, so many small slowdowns cannot add up unseen. A new case is held to those
 two only, until the other branch has it.
 
+The Benchmarks workflow does the same on a GitHub machine. It is optional: start it from the Actions
+tab, here or in your own fork. It never runs by itself.
+
 Suites: `MediaServerBenchmarkTest` (`media-server`: title matching, key parsing, library refresh),
 `RefreshBenchmarkTest` (`refresh`: reading an M3U, decoding Dispatcharr's lists, channel order, guide
 times), `GuideBenchmarkTest` (`guide`: reading an XMLTV guide, writing it and the channels to the
