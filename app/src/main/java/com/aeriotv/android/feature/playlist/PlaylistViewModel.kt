@@ -1003,7 +1003,7 @@ class PlaylistViewModel @Inject constructor(
                         Log.i(TAG, "[STARTUP] channel refresh landed after a profile change; dropped")
                         return@fold
                     }
-                    val kept = sameChannelsForGuide(_state.value.channels, channels)
+                    val kept = sameChannelsForGuide(channels)
                     Log.i(TAG, "bootstrap: refreshed ${channels.size} channels (unchanged=$kept)")
                     _state.update {
                         it.copy(
@@ -2719,6 +2719,11 @@ class PlaylistViewModel @Inject constructor(
                     // Re-read the persisted row so the detail card's Channels /
                     // Last Connected values go live (the repo just stamped them).
                     val updated = repository.activePlaylist()
+                    // An unchanged list keeps the instance on screen, as the launch refresh
+                    // does: a new instance, equal or not, re-sorts the list and reinstalls
+                    // every guide row.
+                    val kept = sameChannelsForGuide(channels)
+                    Log.i(TAG, "refreshPlaylist: channels unchanged=$kept")
                     _state.update {
                         // A launch still on Setting Up finishes here (a recovery's refresh).
                         val next = HeldListCopy.phaseAfterChannelsLanded(it.phase, channels.isNotEmpty())
@@ -2727,7 +2732,7 @@ class PlaylistViewModel @Inject constructor(
                             bootstrapLine = if (next != it.phase) null else it.bootstrapLine,
                             // The refresh got through: the key-held error state is over.
                             launchError = null,
-                            channels = channels,
+                            channels = if (kept) it.channels else channels,
                             isLoading = false,
                             playlist = updated ?: it.playlist,
                             playlistRefreshStatus = ActionStatus.Success(
@@ -3634,7 +3639,7 @@ class PlaylistViewModel @Inject constructor(
             Log.w(TAG, "[REFRESH] $reason returned no channels; painted list kept")
             return
         }
-        val kept = sameChannelsForGuide(_state.value.channels, channels)
+        val kept = sameChannelsForGuide(channels)
         // A launch still on Setting Up (a held profile whose hold has now
         // lifted) finishes with these channels instead of staying up.
         val finish: (UiState) -> UiState = {
@@ -3702,15 +3707,17 @@ class PlaylistViewModel @Inject constructor(
      * (rows-reuse miss channelsSame=false, Streamer 2026-10-27). Keeping the
      * held instance on true lets the guide reuse its rows.
      */
-    private fun sameChannelsForGuide(old: List<M3UChannel>, new: List<M3UChannel>): Boolean {
-        if (old === new) return true
-        if (old.size != new.size || old.isEmpty()) return false
-        for (i in old.indices) {
-            val a = old[i]
-            val b = new[i]
-            if (a != b && a != b.copy(rawAttributes = a.rawAttributes)) return false
+    private suspend fun sameChannelsForGuide(new: List<M3UChannel>): Boolean {
+        // Compared on Default ([GuideChannelsSame]): it walks and copies every channel, and ran
+        // on the main thread after each launch refresh. The answer is only used when the held
+        // list is still the one compared, so a list published meanwhile is compared again; the
+        // caller is back on its own dispatcher before it reads the answer.
+        repeat(3) {
+            val held = _state.value.channels
+            val same = withContext(Dispatchers.Default) { GuideChannelsSame.same(held, new) }
+            if (_state.value.channels === held) return same
         }
-        return true
+        return false
     }
 
     /**
