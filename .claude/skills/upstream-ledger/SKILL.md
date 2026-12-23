@@ -22,7 +22,7 @@ one each time, because it can change.
    discussion, answers the parent's template and says what the plan is for the other app.
 
 ## A branch that waits for an answer
-- `ready/<item>`, cut from the parent's main (`upstream/main`; Roku: `upstream/dev`) and never from
+- `ready/<item>`, cut from the parent's main branch (Roku: its dev branch) and never from
   EnhancedMain. One fix, with its test. Keep it local.
 - Read the diff for things only the fork has: commit numbers, other fork features, guidance or CI files.
 - Test the branch itself, not only the same change on EnhancedMain.
