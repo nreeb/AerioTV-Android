@@ -44,6 +44,8 @@
          DVR setting (default ON, iOS parity). Normal-protection, granted at
          install. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Reminders are set again after a restart (ReminderBootReceiver). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Detail screens offer "Play in YouTube" for trailers on TV. API 30+
          package-visibility filtering hides other apps from resolveActivity
@@ -285,6 +287,16 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- A restart drops every alarm too: set the reminders again.
+             BOOT_COMPLETED is a protected broadcast, so exported=false is safe. -->
+        <receiver
+            android:name=".feature.reminders.ReminderBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
