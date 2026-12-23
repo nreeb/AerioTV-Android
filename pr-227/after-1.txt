@@ -1,0 +1,28 @@
+Server requests (local time, from_s = second of the movie)
+{'t': '12:44:38', 'from_s': 0.0, 'sent': 15145723, 'silent': True, 'hung_up_after_s': 23.0, 'end': '12:45:02'}
+{'t': '12:45:02', 'from_s': 60.0, 'sent': 5817, 'silent': True, 'hung_up_after_s': 15.0, 'end': '12:45:17'}
+{'t': '12:45:18', 'from_s': 60.0, 'sent': 5817, 'silent': True, 'hung_up_after_s': 15.0, 'end': '12:45:33'}
+{'t': '12:45:35', 'from_s': 60.0, 'sent': 5817, 'silent': True, 'hung_up_after_s': 30.0, 'end': '12:46:05'}
+{'t': '12:46:05', 'from_s': 118.1, 'sent': 29753344, 'silent': False}
+
+App log (AerioTrace, UTC)
+17:44:33.504  4672  4800 I AerioTrace: [VOD-HTTP] req #1 @0 len=open GET range=none ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=first url=http://<host>/movie/<user>/<pass>/<id>.mp4
+17:44:33.507  4672  4800 I AerioTrace: [VOD-HTTP] resp #1 200 h1 cl=150278953 cr=none ar=bytes ct=video/mp4 redirects=0 socket=new headers=10ms
+17:44:33.841  4672  4672 I AerioTrace: [TUNE] press->firstFrame 479ms ch=Silent Stretch | playUrl=114 open=201 firstByte=205 ready=484 frame=479
+17:44:57.300  4672  4799 I AerioTrace: [VOD-HTTP] end #1 @0 read=15145723 expected=150278953 dur=23808ms how=error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeoutException: timeout
+17:44:57.306  4672  4800 I AerioTrace: [VOD-HTTP] req #2 @15139906 len=open GET range=bytes=15139906- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error url=http://<host>/movie/<user>/<pass>/<id>.mp4
+17:44:57.308  4672  4800 I AerioTrace: [VOD-HTTP] resp #2 206 h1 cl=135139047 cr=bytes 15139906-150278952/150278953 ar=bytes ct=video/mp4 redirects=0 socket=new headers=5ms
+17:45:12.315  4672  4799 I AerioTrace: [VOD-HTTP] end #2 @15139906 read=5817 expected=135139047 dur=15013ms how=error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeoutException: timeout
+17:45:13.322  4672  4800 I AerioTrace: [VOD-HTTP] req #3 @15139906 len=open GET range=bytes=15139906- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error url=http://<host>/movie/<user>/<pass>/<id>.mp4
+17:45:13.326  4672  4800 I AerioTrace: [VOD-HTTP] resp #3 206 h1 cl=135139047 cr=bytes 15139906-150278952/150278953 ar=bytes ct=video/mp4 redirects=0 socket=new headers=9ms
+17:45:28.329  4672  4799 I AerioTrace: [VOD-HTTP] end #3 @15139906 read=5817 expected=135139047 dur=15013ms how=error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeoutException: timeout
+17:45:30.337  4672  4800 I AerioTrace: [VOD-HTTP] req #4 @15139906 len=open GET range=bytes=15139906- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error url=http://<host>/movie/<user>/<pass>/<id>.mp4
+17:45:30.339  4672  4800 I AerioTrace: [VOD-HTTP] resp #4 206 h1 cl=135139047 cr=bytes 15139906-150278952/150278953 ar=bytes ct=video/mp4 redirects=0 socket=new headers=6ms
+17:45:33.768  4672  4672 W AerioTrace: [STALL] at +59932ms pos=59963ms buffered=70ms liveOffset=-1ms ch=Silent Stretch
+17:45:39.143  4672  4672 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69965ms
+17:45:49.173  4672  4672 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89965ms
+17:45:59.200  4672  4672 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 119965ms
+17:46:00.343  4672  4799 I AerioTrace: [VOD-HTTP] end #4 @15139906 read=5817 expected=135139047 dur=30011ms how=error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeoutException: timeout
+17:46:00.349  4672  4800 I AerioTrace: [VOD-HTTP] req #5 @29659093 len=open GET range=bytes=29659093- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error url=http://<host>/movie/<user>/<pass>/<id>.mp4
+17:46:00.352  4672  4800 I AerioTrace: [VOD-HTTP] resp #5 206 h1 cl=120619860 cr=bytes 29659093-150278952/150278953 ar=bytes ct=video/mp4 redirects=0 socket=new headers=7ms
+17:46:00.563  4672  4672 I AerioTrace: [STALL] recovered after 26795ms
