@@ -23,7 +23,7 @@ Ours, on top of that:
 
 - Nothing is opened on a parent (issue or pull request) unless the owner of this fork names the item.
 - Evidence: every device check leaves screenshots (and the log line that proves it) on the fork's `ledger-evidence` branch, one folder per item, with a line in that branch's README saying device, date and branch. Link the folder from the item's row here. Use those links in the issue or pull request; never commit images to a branch offered to a parent.
-- One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered.)
+- One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered. Two bug reports are also open, issues 239 and 240. The 503 and frozen-picture rules were not logged: neither fault has been seen on a device.)
 - Nothing is sent that has not been built and run on a device, on each app it touches.
 - Whoever moves an item updates its row here in the same change.
 
@@ -56,7 +56,7 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Guide Style: Classic or Broadcast | A209 declined | P144 declined | R30 open | overlaps their unreleased work. The first version merged earlier (A188, P128) |
 | Recommended Settings and Search Settings | A210 ask first | P145 ask first | R31 open | |
 | Blackout check | A208 ask first | P143 ask first | not done | a stream address the app does not use; a text recognition library |
-| Large Movies and TV Shows libraries | A225 declined | P162 declined | not needed | performance; A225 also changed the updater |
+| Large Movies and TV Shows libraries | A225 closed; logged as bug A239 (2026-12-23), waiting | P162 declined | not needed | performance; A225 also changed the updater |
 | Media servers | A216 closed; asked in issue A238 (2026-12-23), waiting | P150 closed; covered by A238 | R32 open | not discussed first; sign-ins in sync; guidance files |
 | Agent guidance | A224 declined | P157 declined | R34 open | not accepted from outside |
 | CI on pull requests | A233 declined | P165 declined | | not accepted from outside |
@@ -75,7 +75,7 @@ Nothing has been asked yet. The order is the fork owner's to set; this is a sugg
 
 | # | Item | Before asking |
 |---|---|---|
-| 1 | Large Movies and TV Shows libraries | Drop the updater change. Lead with the 77 to 89 s measurement on the Chromecast HD |
+| 1 | Large Movies and TV Shows libraries | Logged as a bug report: jonzey231/AerioTV-Android issue 239, 2026-12-23. If wanted: one index only, no updater change |
 | 2 | Reminders follow a moved program | The maintainer invited it; smallest ask. Asked first: jonzey231/AerioTV-Android issue 237, 2026-12-23. Waiting. Clean local branch `ready/reminders-follow-moved` (parent main plus the one commit): 14 rule tests pass; tried on a phone emulator 2026-12-23 with an M3U guide: a 30 minute move was followed and the alarm moved with it, a further 2 hour move was left alone. Not tried on a TV. Screenshots: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-follow-moved |
 | 3 | Recommended Settings and Search Settings | |
 | 4 | Stored guide size, Catch-up History limit | Wait for the answer on A226 |
@@ -90,7 +90,7 @@ in this queue.
 
 | Item | Where | Waiting for |
 |---|---|---|
-| Bursty-feed rate fix | fork PRs 29 to 31; Apple `e565b56b` | A few stable days on the Chromecast |
+| Bursty-feed rate fix | fork PRs 29 to 31; Apple `e565b56b` | Logged as a bug report by the fork owner: jonzey231/AerioTV-Android issue 240, 2026-12-23. No pull request until he asks for one |
 | Live playback recovery rules (503 walk hold, frozen playhead) | fork PR 92; Apple fork PR 57 | A few days on the TV |
 | Channel snapshot index | branch `hold/livetv-snapshot-index` | A measurement on a spare device |
 
