@@ -69,6 +69,24 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Recommended for You list | | | R38 open | |
 | Guide: Back jumps to the first channel | | | R39 open | |
 
+## Fixes that only went up inside a larger pull request
+
+Found 2026-12-23 by going through every change merged into EnhancedMain. Each of these is its own
+bug or small behavior fix in code the parent already has, but it was never offered alone, so the
+closure of the large pull request took it down too. None has an issue. Candidates for single bug
+reports, one at a time.
+
+| Item | On the fork | Went up inside | Kind |
+|---|---|---|---|
+| Search stays open when you back out of a title page | fork PRs 33, 34, 35 (39 lines) | A216, closed | bug |
+| Android TV: Back closes a title page while a channel plays in the corner | fork PR 73 | A216, closed | bug |
+| TV show page: Up and Down go one row at a time, and land on the episode to watch next | fork PRs 58, 61, 64 | A216, closed | bug and behavior |
+| Launch: avoidable work off the main thread | fork PR 62 | A225, closed | performance, launch time never measured |
+| Updates carry the install profile | fork PR 54 | A225, closed | performance; changes the updater, do not offer |
+| Stop asking for channel status an account cannot read | fork PR 22 | A229, open | bug (wasted requests, log noise) |
+| Stop allocating on every rendered video frame; small artwork Bitmap; timeshift buffers reused | fork PRs 11, 46, 47 | A229, open | performance |
+| Hold automatic refresh while playing on low-memory TVs | fork PR 15 | A229, open | behavior |
+
 ## Queue for feature requests (jonzey231)
 
 Nothing has been asked yet. The order is the fork owner's to set; this is a suggestion.
