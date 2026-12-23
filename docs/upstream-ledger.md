@@ -1,0 +1,108 @@
+# Upstream ledger
+
+What has been offered to the parent projects, what they said, and what goes next. This file is for
+the fork only: never put it in a branch offered to a parent.
+
+Parents: Android `jonzey231/AerioTV-Android`, Apple `jonzey231/AerioTV`, Roku
+`EndofLineTech/AerioTV-Roku`. "A", "P" and "R" before a number mean a pull request on the Android,
+Apple or Roku parent.
+
+Last full check: 2026-12-22 (evening, US Eastern).
+
+## The rules
+
+The jonzey231 maintainer set these on 2026-12-23 (comment on P134):
+
+- Ask first: open a feature request and wait for a go-ahead before writing code.
+- A pull request fixes one specific, reproducible bug. One fix per pull request.
+- No agent guidance files, no `CLAUDE.md`, no CI workflows from outside the project.
+- Media server sign-ins must not travel through sync.
+- Every change is kept level on both apps and tested on a real device.
+
+Ours, on top of that:
+
+- Nothing is opened on a parent (issue or pull request) unless the owner of this fork names the item.
+- One open ask per parent at a time. The next one waits for an answer, or two weeks of silence.
+- Nothing is sent that has not been built and run on a device, on each app it touches.
+- Whoever moves an item updates its row here in the same change.
+
+## States
+
+`open` waiting on the parent · `ask first` the parent wants a feature request · `declined` the
+parent said no · `held` waiting on the fork owner · `fork only` not meant for a parent ·
+`merged` · `not sent`.
+
+## Every item that has gone to a parent
+
+Leave the open ones alone, answer review quickly, and split only when asked.
+
+| Item | Android | Apple | Roku | Note |
+|---|---|---|---|---|
+| Playlist screen start-up crash | A217 open | | | 5 lines |
+| Movies freeze: silent connection, part the server will not send | A227 open | P159 declined | R35 open | Apple: not reported on that platform, opens new server sessions |
+| Group order: moving groups on TV, All Channels order | A230 open | P160 open | R33 open | |
+| Live playback session guards | A234 open | P166 open | | several fixes in one |
+| Look and wording fixes (time style, now line, focus rings, error sentences) | A235 open | P170 open | R40 open (now line only) | likely to be sent back: part taste, part fix |
+| Audio Sync per channel, TV remote fix, wider range | A218 open | not started | | one fix plus two feature changes |
+| Series stays in Continue Watching / Top Shelf | A207 open | P142 open | | |
+| Live TV opens faster, loading state | A190 open | P155 declined, P167 declined | | Apple reason: no defect shown. Expect the same on Android |
+| Stored guide: smaller, Catch-up History limit, size estimates | A226 open | P163 ask first | | A226 also keeps Guide Days per device, which was declined on Apple (P169) |
+| Playback on low-memory TVs | A229 open | P168 declined | | Apple reason: no defect shown |
+| Guide data: artwork kept on merge, ids without case | | P158 open | R36 open | |
+| XMLTV and M3U parsing speed | | P134 declined | R28 open | |
+| Reminders follow a moved program | A232 ask first | P164 ask first | R37 open | "A good idea: please open a feature request" |
+| Recording hints | A204 declined | P139 ask first | R29 open | Android: shows Record where the app hides it on purpose |
+| Guide Style: Classic or Broadcast | A209 declined | P144 declined | R30 open | overlaps their unreleased work. The first version merged earlier (A188, P128) |
+| Recommended Settings and Search Settings | A210 ask first | P145 ask first | R31 open | |
+| Blackout check | A208 ask first | P143 ask first | not done | a stream address the app does not use; a text recognition library |
+| Large Movies and TV Shows libraries | A225 declined | P162 declined | not needed | performance; A225 also changed the updater |
+| Media servers | A216 declined | P150 declined | R32 open | not discussed first; sign-ins in sync; guidance files |
+| Agent guidance | A224 declined | P157 declined | R34 open | not accepted from outside |
+| CI on pull requests | A233 declined | P165 declined | | not accepted from outside |
+| Guide and library loading speed | A189 declined | | | performance, 3,300 lines, no defect shown |
+| Snappier screens | A231 declined | | | look and feel, no defect shown |
+| Guide D-pad work | A236 declined | | | performance; no gain was measured |
+| Artwork lookups pause and stop | A228 declined | P161 declined | | the cache limit it works around is gone in their unreleased code |
+| Refresh savings | | P168 declined | | performance, no defect shown |
+| Guide Days per device | (inside A226) | P169 declined | | that sync rule was decided on purpose |
+| Recommended for You list | | | R38 open | |
+| Guide: Back jumps to the first channel | | | R39 open | |
+
+## Queue for feature requests (jonzey231)
+
+Nothing has been asked yet. The order is the fork owner's to set; this is a suggestion.
+
+| # | Item | Before asking |
+|---|---|---|
+| 1 | Large Movies and TV Shows libraries | Drop the updater change. Lead with the 77 to 89 s measurement on the Chromecast HD |
+| 2 | Reminders follow a moved program | The maintainer invited it; smallest ask |
+| 3 | Recommended Settings and Search Settings | |
+| 4 | Stored guide size, Catch-up History limit | Wait for the answer on A226 |
+| 5 | Recording hints | Find out which playlist types hide Record, and why |
+| 6 | Blackout check | |
+| 7 | Media servers | Last. Decide first whether sign-ins leave sync |
+
+Do not send again unless the maintainer raises it: everything marked `declined` above that is not
+in this queue.
+
+## Held by the fork owner
+
+| Item | Where | Waiting for |
+|---|---|---|
+| Bursty-feed rate fix | fork PRs 29 to 31; Apple `e565b56b` | A few stable days on the Chromecast |
+| Live playback recovery rules (503 walk hold, frozen playhead) | fork PR 92; Apple fork PR 57 | A few days on the TV |
+| Channel snapshot index | branch `hold/livetv-snapshot-index` | A measurement on a spare device |
+
+## Fork only
+
+Release and self-update, show build number, emulator and device benchmark CI, media server
+end-to-end and contract checks, agent guidance and its checks, this ledger. The Android launch
+first-rows change (fork PR 93) stays here too: it conflicted with A190 and showed no gain on the TV.
+
+## Not sent
+
+| Item | Why |
+|---|---|
+| Extra tests for A227 and the reminders work | Need a test library the parent does not have |
+| Broadcast halves of the look fixes | Their base (A209) was declined |
+| Roku season marking, EnhancedMain version | Two versions exist (R32 has the other); the fork owner has not chosen |
