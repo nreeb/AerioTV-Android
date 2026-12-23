@@ -9,11 +9,17 @@ description: Prepare, log or track anything that goes to a parent project (issue
 the item's row in the same change that moves the item. Skills and agents have their master copy on
 each fork's EnhancedMain too. None of these files ever goes in a branch offered to a parent.
 
+**No work starts, and nothing is sent, without a row in the ledger.** A new bug, idea or parity gap gets
+its row first, then the work. The parent's `CONTRIBUTING.md` is part of the process: read the current
+one each time, because it can change.
+
 ## Before anything is sent
 1. The fork owner names the item. Nothing is opened, edited or commented on a parent without that.
    A push to a fork branch behind an open parent pull request changes that pull request.
 2. The fork owner logs issues. Draft the text from the parent's own issue form.
 3. Reproduce the fault on the parent's unmodified code, and count the runs.
+4. A pull request, even for a bug, waits for a go-ahead in an issue or on Discord. It links that
+   discussion, answers the parent's template and says what the plan is for the other app.
 
 ## A branch that waits for an answer
 - `ready/<item>`, cut from the parent's main (`upstream/main`; Roku: `upstream/dev`) and never from

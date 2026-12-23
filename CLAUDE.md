@@ -30,7 +30,8 @@ existing large file as a side effect of another change.
 failures. Run it before saying a change is done. For behavior on a device, see the `device-logs`
 skill. Say what you did not test.
 
-Anything meant for a parent project starts with the `upstream-ledger` skill.
+Every bug, feature and parity gap starts with a row in `docs/upstream-ledger.md` and follows the
+`upstream-ledger` skill. No work starts, and nothing goes to a parent project, without it.
 
 ## Rules
 1. No em dashes (U+2014) in code, comments, copy, docs or commit messages.
