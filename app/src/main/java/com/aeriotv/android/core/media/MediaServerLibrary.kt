@@ -27,6 +27,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,7 +79,12 @@ class MediaServerLibrary internal constructor(
     private val playlist = MutableStateFlow<String?>(null)
     private val _revision = MutableStateFlow(0)
     private var watcher: Job? = null
+    /** When the libraries were last read in full, and when the cheap look in between was last made. */
     @Volatile private var lastAttemptMs = 0L
+    @Volatile private var lastPeekMs = 0L
+    private var staleCheck: Job? = null
+    /** What each server's account was part way through at the last look; only [staleCheck] touches it. */
+    private val deckPrints = HashMap<String, Int>()
     /** The servers whose rows are stored, by tag, as they were set up when read. */
     private var known: Map<String, ServerSetup> = emptyMap()
     /** Each server's library fingerprint at its last read. */
@@ -180,16 +188,59 @@ class MediaServerLibrary internal constructor(
         Unit
     }
 
-    /** Ask the server again if the last answer is old, so watching elsewhere shows up. */
+    /**
+     * The tabs ask this every minute while one is on screen. Reading every library again each time
+     * was hundreds of requests a minute for a large one, so a minute-old answer only gets a look at
+     * what the account is part way through (one request per server); the libraries are read again
+     * when that moved, or after [FULL_EVERY_MS]. One check at a time: asked again while one waits
+     * for playback to stop, nothing more is queued behind it.
+     */
     fun refreshIfStale() {
         val key = playlist.value ?: return
-        if (!connected || lastAttemptMs == 0L || clock() - lastAttemptMs < STALE_MS) return
-        scope.launch { refresh(key) }
+        if (!connected || lastAttemptMs == 0L || !stale()) return
+        synchronized(deckPrints) {
+            if (staleCheck?.isActive == true) return
+            staleCheck = scope.launch { refreshStale(key) }
+        }
+    }
+
+    private fun stale() = clock() - maxOf(lastAttemptMs, lastPeekMs) >= STALE_MS
+
+    private suspend fun refreshStale(playlistKey: String) {
+        awaitNoPlayback()
+        // Another read may have finished while this one waited for the show to end.
+        if (!stale()) return
+        runCatchingUnlessCancelled {
+            if (clock() - lastAttemptMs >= FULL_EVERY_MS || watchedElsewhere()) refreshLocked(playlistKey)
+        }
+    }
+
+    /**
+     * Whether what the account is watching on any server differs from the last look. The first look
+     * at a server only remembers its answer, and a server that does not answer says nothing.
+     */
+    private suspend fun watchedElsewhere(): Boolean {
+        lastPeekMs = clock()
+        val setUp = repository.setups.first().map { it.tag }.toHashSet()
+        val sessions = repository.sessions().filter { it.tag in setUp }
+        val decks = coroutineScope { sessions.map { s -> async { s.tag to s.onDeck() } }.awaitAll() }
+        var moved = false
+        deckPrints.keys.retainAll(setUp)
+        for ((tag, deck) in decks) {
+            val print = deck?.map { listOf(it.ratingKey, it.viewOffsetMs, it.viewCount, it.lastViewedAt) }?.hashCode() ?: continue
+            val was = deckPrints.put(tag, print)
+            if (was != null && was != print) moved = true
+        }
+        return moved
     }
 
     /** Something should have arrived: read the libraries again, unless that was just done. */
-    suspend fun refreshNow(playlistKey: String) {
-        if (clock() - lastAttemptMs >= RECHECK_MS) refresh(playlistKey)
+    suspend fun refreshNow() {
+        if (clock() - lastAttemptMs < RECHECK_MS) return
+        awaitNoPlayback()
+        // No tab has opened yet (the background check): the titles are read and stored, and matched
+        // with the playlist once one attaches.
+        refreshLocked(playlist.value)
     }
 
     /** A refresh would wait for playback to stop, so nobody should wait for one now. */
@@ -213,7 +264,7 @@ class MediaServerLibrary internal constructor(
 
     suspend fun refresh(playlistKey: String) = awaitNoPlayback().let { refreshLocked(playlistKey) }
 
-    private suspend fun refreshLocked(playlistKey: String) = lock.withLock {
+    private suspend fun refreshLocked(playlistKey: String?) = lock.withLock {
         runCatching {
             lastAttemptMs = clock()
             val setUp = repository.setups.first().map { it.tag }.toHashSet()
@@ -252,7 +303,7 @@ class MediaServerLibrary internal constructor(
             } else {
                 null
             }
-            if (identity == matchedIdentity && playlistKey == matchedPlaylist) return@runCatching
+            if (playlistKey == null || (identity == matchedIdentity && playlistKey == matchedPlaylist)) return@runCatching
             write(playlistKey, stored?.filterKeys { it in setUp }?.values?.flatten())
             matchedIdentity = identity
             matchedPlaylist = playlistKey
@@ -632,6 +683,8 @@ class MediaServerLibrary internal constructor(
         const val SEARCH_LIMIT = 100
         const val START_DELAY_MS = 8_000L
         const val STALE_MS = RECHECK_EVERY_MS
+        /** The libraries are read in full at least this often while a tab is on screen. */
+        const val FULL_EVERY_MS = 15 * 60_000L
         const val RECHECK_MS = 2 * 60_000L
         const val PLAYBACK_POLL_MS = 3_000L
         /** A TMDB id no title has, for a lookup that can only go by name. */
