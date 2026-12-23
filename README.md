@@ -47,3 +47,13 @@ Same emulator and date. Made-up 20,000 channel M3U (3.0 MB) with an ETag, never 
 | Sent | 11.8 MB | 3.0 MB |
 
 Opening the app right after downloaded nothing on either.
+
+## large-library (parent issue 239): not reproduced on the emulator
+Same emulator and date. Made-up Xtream library of 133,000 movies with shuffled titles, already loaded once. Seconds from process start to the full Movies list, three cold starts each.
+
+| | Start 1 | Start 2 | Start 3 |
+|---|---|---|---|
+| Parent main 75b8ca52 | 5.5 | 5.6 | 5.6 |
+| Branch `ready/library-last-order` | 5.2 | 5.1 | 5.1 |
+
+The app itself takes about 4.7 s to get going on both, so the library is well under a second either way on this PC. The 77 s and 89 s in the issue were measured on a Chromecast HD with a fork build that also had media server code. Parent main has not been timed on that TV.
