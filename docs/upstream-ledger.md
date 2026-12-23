@@ -23,7 +23,7 @@ Ours, on top of that:
 
 - Nothing is opened on a parent (issue or pull request) unless the owner of this fork names the item.
 - Evidence: every device check leaves screenshots (and the log line that proves it) on the fork's `ledger-evidence` branch, one folder per item, with a line in that branch's README saying device, date and branch. Link the folder from the item's row here. Use those links in the issue or pull request; never commit images to a branch offered to a parent.
-- One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered. Two bug reports are also open, issues 239 and 240. The 503 and frozen-picture rules were not logged: neither fault has been seen on a device.)
+- One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered. Four bug reports are also open, issues 239 to 242. The fork owner said to stop there until the maintainer answers. The 503 and frozen-picture rules were not logged: neither fault has been seen on a device.)
 - Nothing is sent that has not been built and run on a device, on each app it touches.
 - Whoever moves an item updates its row here in the same change.
 
@@ -60,7 +60,7 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Media servers | A216 closed; asked in issue A238 (2026-12-23), waiting | P150 closed; covered by A238 | R32 open | not discussed first; sign-ins in sync; guidance files |
 | Agent guidance | A224 declined | P157 declined | R34 open | not accepted from outside |
 | CI on pull requests | A233 declined | P165 declined | | not accepted from outside |
-| Guide and library loading speed | A189 declined | | | performance, 3,300 lines, no defect shown |
+| Guide and library loading speed | A189 declined | | | performance, 3,300 lines, no defect shown. Two of its commits logged as bug reports 2026-12-23: A241 (guide save 15.2 s to 1.1 s, commit 37389db6) and A242 (unchanged M3U downloaded again, commit 8cf35038). Both measured on a PC only |
 | Snappier screens | A231 declined | | | look and feel, no defect shown |
 | Guide D-pad work | A236 declined | | | performance; no gain was measured |
 | Artwork lookups pause and stop | A228 declined | P161 declined | | the cache limit it works around is gone in their unreleased code |
@@ -93,7 +93,7 @@ Nothing has been asked yet. The order is the fork owner's to set; this is a sugg
 
 | # | Item | Before asking |
 |---|---|---|
-| 1 | Large Movies and TV Shows libraries | Logged as a bug report: jonzey231/AerioTV-Android issue 239, 2026-12-23. If wanted: one index only, no updater change |
+| 1 | Large Movies and TV Shows libraries | Logged as a bug report: jonzey231/AerioTV-Android issue 239, 2026-12-23. The fix timed on the TV is "show the last order at once, scans on their own connection" (local branch `ready/library-last-order`, about 470 lines, adds a test library); the index (`ready/library-list-index`, 52 lines) was measured on a PC only. The issue text first named the index as the cause; the fork owner was told to correct it |
 | 2 | Reminders follow a moved program | The maintainer invited it; smallest ask. Asked first: jonzey231/AerioTV-Android issue 237, 2026-12-23. Waiting. Clean local branch `ready/reminders-follow-moved` (parent main plus the one commit): 14 rule tests pass; tried on a phone emulator 2026-12-23 with an M3U guide: a 30 minute move was followed and the alarm moved with it, a further 2 hour move was left alone. Not tried on a TV. Screenshots: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-follow-moved |
 | 3 | Recommended Settings and Search Settings | |
 | 4 | Stored guide size, Catch-up History limit | Wait for the answer on A226 |
@@ -108,7 +108,7 @@ in this queue.
 
 | Item | Where | Waiting for |
 |---|---|---|
-| Bursty-feed rate fix | fork PRs 29 to 31; Apple `e565b56b` | Logged as a bug report by the fork owner: jonzey231/AerioTV-Android issue 240, 2026-12-23. No pull request until he asks for one |
+| Bursty-feed rate fix | fork PRs 29 to 31; Apple `e565b56b` | Logged as a bug report by the fork owner: jonzey231/AerioTV-Android issue 240, 2026-12-23. No pull request until he asks for one. Local branch `ready/bursty-feed-rate` (parent main plus one commit): compiles, 34 playback rule tests pass, not run on a device from this branch |
 | Live playback recovery rules (503 walk hold, frozen playhead) | fork PR 92; Apple fork PR 57 | A few days on the TV |
 | Channel snapshot index | branch `hold/livetv-snapshot-index` | A measurement on a spare device |
 
