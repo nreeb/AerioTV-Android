@@ -300,6 +300,10 @@ without this feature). An app without the feature must ignore everything here an
   version does not know is sealed whole at rest, and a request server signed in to with one waits
   for an update: Plex is never tried on it. A device that receives a setup without a sign-in shows "Sign in to
   finish", and taking a sign-in makes no server call.
+- Sign-ins go through Dispatcharr Sync only while the Media Server Sign-Ins row of Sync Categories
+  is on (the default; `SyncItemCatalog.MEDIA_SERVER_SIGN_INS`). Off, `MediaServerShare` neither
+  sends nor takes `plexAccount`, the sync manager skips `mediaServerAccounts`, and what another
+  device put on the server stays. The setup parts sync either way.
 - Never put server-only titles, tokens or new setting names into existing shared categories or Drive
   files. Watchlist and hidden-title lists pass through `SyncableMarks` both ways;
   `SyncableMarksGuardTest` fails the build if sync code reads them another way.
