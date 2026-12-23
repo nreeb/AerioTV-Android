@@ -13,7 +13,7 @@ import javax.inject.Singleton
  * Tells the media server connections when the device moves to another network (Wi-Fi to mobile
  * data, a VPN going up or down). A server keeps the address that last answered, and without this a
  * phone that left home kept asking the home address, each poster, page and report waiting out its
- * own timeout. It makes no request itself and needs no permission.
+ * own timeout. It makes no request itself.
  */
 @Singleton
 class ServerNetworkWatch @Inject constructor(
