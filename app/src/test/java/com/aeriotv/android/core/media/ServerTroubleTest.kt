@@ -64,7 +64,7 @@ class ServerTroubleTest {
             every { setups } returns MutableStateFlow(listOf(ServerSetup(tag, ServerKind.EMBY, tag, null, "u")))
             coEvery { sessionFor(any(), any()) } returns s
         }
-        val lib = mockk<MediaServerLibrary> { every { connected } returns true; every { serverCount } returns 1 }
+        val lib = mockk<MediaServerLibrary> { every { connected } returns true; every { watchedHere() } returns Unit; every { serverCount } returns 1 }
         val clock = MediaTesting.Clock()
         val owner = object : LifecycleOwner { val r = LifecycleRegistry.createUnsafe(this); override val lifecycle: Lifecycle get() = r }
         return Watching(t, s, MediaServerWatch(repo, lib, mockk<MediaServerDao>(relaxed = true), foreground(), clock) { owner.lifecycle }, clock)

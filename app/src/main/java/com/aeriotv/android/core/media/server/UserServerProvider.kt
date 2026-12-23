@@ -26,6 +26,8 @@ abstract class UserServerProvider(final override val kind: ServerKind, private v
 
     /** The server id and address that last answered, so a session is not probed every time. */
     @Volatile private var reached: Pair<String, String>? = null
+    /** Rises with every [forget], so an answer from before one is not kept after it. */
+    private val forgets = java.util.concurrent.atomic.AtomicInteger()
 
     /** Play sessions outlive each session object: the app asks for a session per report. */
     private val plays = ServerPlays()
@@ -45,17 +47,18 @@ abstract class UserServerProvider(final override val kind: ServerKind, private v
         val server = setup.server
         val account = "${server.id}|${server.address}|${setup.token.hashCode()}"
         if (!reconnect && away.isAway(account)) return null
+        val asked = forgets.get()
         val link = link()
         val known = reached?.takeIf { !reconnect && it == (server.id to server.address) }
         if (known == null) {
             // The same address can come to hold another server: only the one signed in to counts.
             val info = link.serverInfo(server.address)
             if (info == null || !info.id.equals(server.id, ignoreCase = true)) {
-                away.away(account)
+                if (asked == forgets.get()) away.away(account)
                 return null
             }
             away.back()
-            reached = server.id to server.address
+            if (asked == forgets.get()) reached = server.id to server.address
         }
         // A new server or account starts with no open play sessions.
         val owner = "${server.id}:${setup.userId}"
@@ -67,6 +70,7 @@ abstract class UserServerProvider(final override val kind: ServerKind, private v
     }
 
     final override fun forget() {
+        forgets.incrementAndGet()
         reached = null
         away.back()
     }

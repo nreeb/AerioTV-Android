@@ -9,6 +9,7 @@ import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import com.aeriotv.android.core.media.server.ServerItemType
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -124,6 +125,16 @@ class EmbyClientCallsTest {
             "/Shows/NextUp" to emby("nextup.json"),
         )
         assertEquals(listOf("213"), client(t).onDeck(base, "tok", "user-1")!!.map { it.ratingKey })
+    }
+
+    @Test fun `the look between library reads is one request that brings movies too`() = runBlocking {
+        val t = RecordingEmbyTransport.routes("/Users/user-1/Items/Resume" to emby("movies-page-1.json"))
+        val started = client(t).inProgress(base, "tok", "user-1")!!
+        assertEquals("101", started.first().ratingKey)
+        assertEquals(ServerItemType.MOVIE, started.first().type)
+        assertEquals(1_200_000L, started.first().viewOffsetMs)
+        assertTrue(t.sent.single().url, "IncludeItemTypes=Movie,Episode" in t.sent.single().url)
+        assertNull(client(RecordingEmbyTransport { null }).inProgress(base, "tok", "user-1"))
     }
 
     @Test fun `up next is nothing only when neither list answered`() = runBlocking {

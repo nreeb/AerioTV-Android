@@ -29,6 +29,12 @@ interface MediaServerSession {
     /** What the account is part way through or due to watch next. */
     suspend fun onDeck(): List<ServerItem>?
 
+    /**
+     * The movies and episodes the account is part way through, in one request where the server
+     * can: the cheap look the library takes between full reads. Plex's deck already holds both.
+     */
+    suspend fun inProgress(): List<ServerItem>? = onDeck()
+
     /** The latest additions to a library: movies, or for a show library its episodes. */
     suspend fun recentlyAdded(libraryKey: String, movies: Boolean): List<ServerItem>?
 
