@@ -39,5 +39,8 @@ one each time, because it can change.
   device check.
 
 ## Keeping it true
+Every merge into EnhancedMain, on any fork, adds its number to the backlog's last table, and a line in the
+bug or feature list if the parent has the same fault or would want the feature.
+
 When a parent closes or merges something, update its row, then look through the other open
 descriptions for links to it and list those that are out of date.

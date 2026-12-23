@@ -42,6 +42,93 @@ Ours, on top of that:
 parent said no · `held` waiting on the fork owner · `fork only` not meant for a parent ·
 `merged` · `not sent`.
 
+## Backlog: what on EnhancedMain still needs an issue
+
+Made 2026-12-23 from every change merged into EnhancedMain on the three forks. **Needs** says what has
+to be opened before a pull request can be: a bug report, a feature request, or nothing because it is
+already with the parent. Roku's parent has not asked for issues first; its open pull requests stand.
+
+Nothing here is logged without the fork owner naming it, and the pause in the rules above still holds.
+
+### Bug reports still to log
+
+In suggested order. "Read" means found by reading the parent's code, not yet made to happen there.
+
+| # | Bug | Apps | On the fork | Before logging |
+|---|---|---|---|---|
+| 1 | Background refresh stays postponed after you stop watching. Closing the player keeps it loaded, and the refresh takes "loaded" for "playing", so it waits until the app is closed | Android. Apple and Roku not checked | `0b72b422`, never offered | Read. Reproduce on parent code: watch, close, wait for the refresh, look for "Playback active; deferring background refresh" |
+| 2 | One movie group the server is slow to answer keeps the library refresh going: three tries of 60 s each, again on the next refreshes | Android. Apple and Roku not checked | `b14e764f`, never offered. It also holds the refresh while playing: leave that part out | Seen on the Chromecast on a fork build, 2026-12-18. Reproduce on parent code with a slow test server |
+| 3 | Leaving Movies or TV Shows does not stop its library scan, and later reads wait behind it | Android, Apple | Android `f96d9c4c`, went up only inside A225 (closed). Apple `fd5a138b`, never offered | Read. Needs a very large library, on a TV |
+| 4 | Guide filler is stored for channels with no guide: 862 MB on one TV | Android, Apple | Fork PR 17, inside A226 (open); Apple inside P163 (closed) | Wait for the answer on A226. Then log it alone, without the limits and estimates |
+| 5 | TV show page: Up and Down land on the wrong row or episode | Android, Apple, Roku | Fork PRs 58, 60, 61, 64; Apple 18; Roku 12. Inside A216 and P150 (closed), R32 (open) | Reproduce on parent code first |
+| 6 | The app keeps asking for channel status the account cannot read | Android | Fork PR 22, inside A229 (open) | Wait for the answer on A229 |
+| 7 | A frozen picture with a full buffer never recovers, and a 503 during recovery is dropped | Android, Apple, Roku | Fork PR 92; Apple 57; first half of Roku 40 | Held. Neither fault has been seen happen |
+
+### Feature requests still to make
+
+| # | Feature | Apps | On the fork | Before asking |
+|---|---|---|---|---|
+| 1 | Recommended Settings and Search Settings | Android, Apple, Roku | A210, P145 (ask first); R31 open | |
+| 2 | Catch-up History limit, and what Guide Days costs | Android, Apple | Fork PRs 20, 21; A226 open, P163 ask first | Wait for the answer on A226 |
+| 3 | Audio Sync kept per channel, up to 3000 ms | Apple | Not built. Android is A218 (open) | Wait for the answer on A218 |
+| 4 | Recording hints and a Record button in the player | Android, Apple, Roku | A204 declined, P139 ask first, R29 open | Find out which playlists hide Record, and why |
+| 5 | Mark a whole season as watched | Android, Apple, Roku | Fork PR 67; Apple 20; Roku 11. Inside A216 and P150 (closed), R32 (open) | Can stand without media servers. The Roku version is still to be chosen |
+| 6 | Blackout check | Android, Apple | Fork PRs 32, 50; A208, P143 ask first | Drop the text recognition library and the stream address the app does not use |
+| 7 | Recommended for You and collections | Android, Apple, Roku | Inside A216 and P150 (closed); R38 open | Partly answered by issue 238. Ask only after that |
+
+### Logged, waiting for an answer
+
+| Item | Issue | Android branch | Apple | Roku |
+|---|---|---|---|---|
+| Reminders follow a moved program (feature) | 237 | ready | branch cut, build queued | R37 open |
+| Media servers (feature) | 238 | on EnhancedMain | on EnhancedMain | R32 open |
+| Large movie library is slow | 239 | ready | declined (P162) | not needed |
+| Bursty streams stall | 240 | ready | branch cut, build queued | not needed |
+| Slow guide save | 241 | ready | not needed | not needed |
+| Unchanged playlist downloaded again | 242 | ready | branch cut, build queued | possible gap, small |
+| Reminders lost on restart | 243 | ready | not needed | not needed |
+| Movie search lost on Back | 244 | ready | not found there | not found there |
+
+### Needs nothing now
+
+- **Open pull requests.** They were opened before the rule. If one is closed for not being discussed,
+  its row moves up to one of the lists above: A207, A217, A218, A226, A227, A229, A230, A234, A235
+  (bugs, or mostly), A190 (speed); P142, P158, P160, P166, P170.
+- **Do not log: speed or look with no fault shown.** Snappier screens, guide D-pad work, launch work
+  off the main thread, install profile, artwork lookups, refresh savings, parsing speed, Guide Style.
+- **Fork only.** Release, updater, CI, tests, guidance, this ledger.
+
+### Where every merged fork pull request belongs
+
+A new merge into EnhancedMain adds its number here.
+
+| Belongs to | Android | Apple | Roku |
+|---|---|---|---|
+| Media servers (238) | 38, 45, 55, 57, 63, 67, 71, 73, 76, 77, 90, 95, 107 | 14, 16, 25, 28, 31, 35, 45, 48, 52 | 4, 8, 9, 10, 14, 17, 22, 23, 36, 39 |
+| Reminders (237, 243) | 97, 116 | 47 | 37 |
+| Large library (239) | 53, 65 | 15, 17 | |
+| Bursty streams (240) | 29, 30, 31 | | |
+| Unchanged playlist (242) | 116 | | |
+| Search kept on Back (244) | 33, 34, 35 | | |
+| Movies freeze (A227, R35) | 52, 86, 119 | 46 | 33 |
+| Live playback guards (A234, P166); recovery rules held | 91; 92 | 56; 57 | 40 (first half) |
+| Look and wording (A235, P170, R40) | 101, 105 | 58 | 40 (second half) |
+| Group order (A230, P160, R33) | 68, 70, 74 | 21, 23 | 15 |
+| Audio Sync (A218) | 49, 51 | | |
+| Continue Watching (A207, P142) | 27, 28 | | |
+| Live TV opens faster (A190) | 7, 8, 13, 16, 72 | 22 | |
+| Stored guide (A226) | 17, 18, 19, 20, 21 | | |
+| Low-memory TVs (A229) | 11, 15, 22, 46, 47 | | |
+| Guide data (P158, R36) | | 43 | 34 |
+| TV show page rows; whole season | 58, 60, 61, 64 | 18; 20 | 12; 11 |
+| Recording hints | 25 | | |
+| Blackout check | 32, 50 | | |
+| Speed or look, do not log | 6, 24, 26, 42, 43, 54, 62, 98 | 11, 12, 41 | 30 |
+| Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
+
+About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
+Style, the releases, or a pull request above, except the three commits named in the bug list.
+
 ## Every item that has gone to a parent
 
 Leave the open ones alone, answer review quickly, and split only when asked.
@@ -105,7 +192,7 @@ closure of the large pull request took it down too. Candidates for single bug re
 
 ## Queue for feature requests (jonzey231)
 
-Nothing has been asked yet. The order is the fork owner's to set; this is a suggestion.
+What is still to ask, and in what order, is in the backlog above. These rows keep the evidence.
 
 | # | Item | Before asking |
 |---|---|---|
