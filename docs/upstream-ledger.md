@@ -60,7 +60,7 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Media servers | A216 closed; asked in issue A238 (2026-12-23), waiting | P150 closed; covered by A238 | R32 open | not discussed first; sign-ins in sync; guidance files |
 | Agent guidance | A224 declined | P157 declined | R34 open | not accepted from outside |
 | CI on pull requests | A233 declined | P165 declined | | not accepted from outside |
-| Guide and library loading speed | A189 declined | | | performance, 3,300 lines, no defect shown. Two of its commits logged as bug reports 2026-12-23: A241 (guide save 15.2 s to 1.1 s, commit 37389db6) and A242 (unchanged M3U downloaded again, commit 8cf35038). Both measured on a PC only |
+| Guide and library loading speed | A189 declined | | | performance, 3,300 lines, no defect shown. Two of its commits logged as bug reports 2026-12-23: A241 (guide save 15.2 s to 1.1 s, commit 37389db6) and A242 (unchanged M3U downloaded again, commit 8cf35038). Confirmed on parent code on a phone emulator 2026-12-23 (https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence): A241 refresh save 14.5 and 15.3 s, with the fix 3.2 and 3.3 s (local branch `ready/guide-save-plan`, no unit test, the parent has no test library for it); A242 four full downloads in four background refreshes, with the fix one (local branch `ready/m3u-unchanged-skip`, 3 tests pass). Neither tried on a TV |
 | Snappier screens | A231 declined | | | look and feel, no defect shown |
 | Guide D-pad work | A236 declined | | | performance; no gain was measured |
 | Artwork lookups pause and stop | A228 declined | P161 declined | | the cache limit it works around is gone in their unreleased code |
@@ -77,7 +77,7 @@ closure of the large pull request took it down too. Candidates for single bug re
 
 | Item | On the fork | Went up inside | Kind |
 |---|---|---|---|
-| Search stays open when you back out of a title page | fork PRs 33, 34, 35 (39 lines) | A216, closed | bug. Logged by the fork owner: jonzey231/AerioTV-Android issue 244, 2026-12-23. Reproduced on parent code on a phone emulator, Movies only: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/search-lost-on-back. Local branch `ready/search-kept-on-back` (parent main plus one commit), not built or run yet |
+| Search stays open when you back out of a title page | fork PRs 33, 34, 35 (39 lines) | A216, closed | bug. Logged by the fork owner: jonzey231/AerioTV-Android issue 244, 2026-12-23. Reproduced on parent code on a phone emulator, Movies only: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/search-lost-on-back. Local branch `ready/search-kept-on-back` (parent main plus one commit): works on the emulator; playing a title and backing out also keeps the search; not tried on a TV |
 | Android TV: Back closes a title page while a channel plays in the corner | fork PR 73 | A216, closed | bug, but the known case is on media server pages the parent does not have: do not log |
 | TV show page: Up and Down go one row at a time, and land on the episode to watch next | fork PRs 58, 61, 64 | A216, closed | bug and behavior. The code is in the parent; reproduce it there before logging |
 | Launch: avoidable work off the main thread | fork PR 62 | A225, closed | performance, launch time never measured |
@@ -90,7 +90,7 @@ closure of the large pull request took it down too. Candidates for single bug re
 
 | Item | Issue | Fix |
 |---|---|---|
-| Reminders are lost when the device restarts | jonzey231/AerioTV-Android issue 243, 2026-12-23. Seen on a phone emulator: two alarms before the restart, none after, both back once the app was opened. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-lost-on-restart | Local branch `ready/reminders-after-restart` (parent main plus one commit), not built or run yet. EnhancedMain has the bug too and needs the same fix |
+| Reminders are lost when the device restarts | jonzey231/AerioTV-Android issue 243, 2026-12-23. Seen on a phone emulator: two alarms before the restart, none after, both back once the app was opened. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-lost-on-restart | Local branch `ready/reminders-after-restart` (parent main plus one commit): works on the emulator, not tried on a TV. In EnhancedMain since fork PR 116 |
 
 ## Queue for feature requests (jonzey231)
 
@@ -98,7 +98,7 @@ Nothing has been asked yet. The order is the fork owner's to set; this is a sugg
 
 | # | Item | Before asking |
 |---|---|---|
-| 1 | Large Movies and TV Shows libraries | Logged as a bug report: jonzey231/AerioTV-Android issue 239, 2026-12-23. The fix timed on the TV is "show the last order at once, scans on their own connection" (local branch `ready/library-last-order`, about 470 lines, adds a test library); the index (`ready/library-list-index`, 52 lines) was measured on a PC only. The issue text first named the index as the cause; the fork owner was told to correct it |
+| 1 | Large Movies and TV Shows libraries | **Not reproduced on parent code:** on a phone emulator 2026-12-23 it shows 133,000 titles 5.5 s after launch, 5.1 s with the fix (https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence). The 77 and 89 s came from a fork build with media server code. Needs a run of the unmodified parent app on the Chromecast; do not offer a pull request before that. Logged as a bug report: jonzey231/AerioTV-Android issue 239, 2026-12-23. The fix timed on the TV is "show the last order at once, scans on their own connection" (local branch `ready/library-last-order`, about 470 lines, adds a test library); the index (`ready/library-list-index`, 52 lines) was measured on a PC only. The issue text first named the index as the cause; the fork owner was told to correct it |
 | 2 | Reminders follow a moved program | The maintainer invited it; smallest ask. Asked first: jonzey231/AerioTV-Android issue 237, 2026-12-23. Waiting. Clean local branch `ready/reminders-follow-moved` (parent main plus the one commit): 14 rule tests pass; tried on a phone emulator 2026-12-23 with an M3U guide: a 30 minute move was followed and the alarm moved with it, a further 2 hour move was left alone. Not tried on a TV. Screenshots: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-follow-moved |
 | 3 | Recommended Settings and Search Settings | |
 | 4 | Stored guide size, Catch-up History limit | Wait for the answer on A226 |
