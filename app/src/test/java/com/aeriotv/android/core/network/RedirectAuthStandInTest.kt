@@ -250,6 +250,8 @@ class RedirectAuthStandInTest {
         .header("Authorization", "ApiKey $KEY")
         .header("Cookie", COOKIE)
         .header("X-Emby-Authorization", EMBY)
+        .header("X-Emby-Token", KEY)
+        .header("X-Plex-Token", KEY)
 
     /** GET with all four sign-in headers; the final status. */
     private fun OkHttpClient.get(url: String): Int =
@@ -275,6 +277,8 @@ class RedirectAuthStandInTest {
         header("Authorization", "ApiKey $KEY")
         header("Cookie", COOKIE)
         header("X-Emby-Authorization", EMBY)
+        header("X-Emby-Token", KEY)
+        header("X-Plex-Token", KEY)
     }
 
     private fun HttpClient.getStatus(url: String): Int = runBlocking {

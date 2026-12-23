@@ -46,7 +46,9 @@ class MediaServerShareTest {
     private lateinit var seerr: SeerrRepository
     private val library = mockk<MediaServerLibrary>(relaxed = true)
     private val master = MutableStateFlow(false)
-    private val preferences = mockk<AppPreferences> { every { syncMasterEnabled } returns master }
+    /** The Media Server Sign-Ins row of Sync Categories. */
+    private var signInsSync = true
+    private val preferences = mockk<AppPreferences> { every { syncMasterEnabled } returns master; io.mockk.coEvery { syncItemOnOnce(any()) } answers { signInsSync } }
     private var pushes = 0
     private lateinit var share: MediaServerShare
 
@@ -170,6 +172,34 @@ class MediaServerShareTest {
         assertEquals("srv1", SharedSetup.plexOf(out)!!.serverId)
         assertEquals("acct", PlexAccountPart.account(PlexAccountPart.of(out)!!)!!.token)
         assertEquals("the server's unknown parts are kept", base["future"], out["future"])
+    }
+
+    @Test fun withSignInsOffTheSetupIsSentAndTheSignInIsNot() = runBlocking {
+        signedInOn()
+        share.plexChanged()
+        signInsSync = false
+        val out = share.outgoing(null, isBase = true)!!
+        assertEquals("srv1", SharedSetup.plexOf(out)!!.serverId)
+        assertNull(PlexAccountPart.of(out))
+        assertFalse(out.toString().contains("acct"))
+        // A sign-in another device put there is left exactly as it is.
+        val theirs = PlexAccountPart.encode(PlexAccountPart.Account("theirs", "T", false, null, null), 5)
+        val kept = share.outgoing(SharedSetup.with(JsonObject(emptyMap()), PlexAccountPart.PART, theirs), isBase = true)!!
+        assertEquals(theirs, PlexAccountPart.of(kept))
+    }
+
+    @Test fun withSignInsOffAnArrivingSignInIsNotTaken() = runBlocking {
+        signInsSync = false
+        val remote = SharedSetup.with(
+            doc("""{"plex":{"serverId":"srv1","serverName":"Home","changedAt":9000000}}"""), PlexAccountPart.PART,
+            PlexAccountPart.encode(PlexAccountPart.Account("acct", "Nick", false, "srv1", null), 9_000_000),
+        )
+        val got = share.receiveSync(remote, isBase = true)
+        assertFalse(got.tryAgain)
+        assertNull(store.plex.first())
+        // The setup still arrives, and waits for a sign-in on this device.
+        assertEquals("srv1", SharedSetup.plexOf(share.current())!!.serverId)
+        assertTrue(plexTransport.calls.isEmpty())
     }
 
     @Test fun anotherProfileSendsOnlyItsOwnSignIn() = runBlocking {

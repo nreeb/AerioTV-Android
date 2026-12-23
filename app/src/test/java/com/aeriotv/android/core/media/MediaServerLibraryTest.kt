@@ -213,11 +213,117 @@ class MediaServerLibraryTest {
 
     @Test fun refreshNowWaitsTwoMinutesBetweenReads() = runTest {
         val lib = attached()
-        lib.refreshNow(key)
+        lib.refreshNow()
         assertEquals(1, sessionCalls)
         clock.advance(2 * 60_000)
-        lib.refreshNow(key)
+        lib.refreshNow()
         assertEquals(2, sessionCalls)
+    }
+
+    @Test fun refreshNowBeforeATabOpenedStoresTitlesAndMatchesNothing() = runTest {
+        val lib = library()
+        clock.advance(2 * 60_000)
+        lib.refreshNow()
+        assertEquals(4, dao.items.size)
+        assertTrue(dao.links.isEmpty())
+        assertTrue(dao.serverRows(key, M).isEmpty())
+        // The tab opens: the titles read in the background are matched under its key.
+        lib.attach(key)
+        settle()
+        assertEquals(listOf("plex:102"), dao.serverRows(key, M).map { it.itemKey })
+    }
+
+    @Test fun aMinuteOldAnswerOnlyLooksAtWhatIsBeingWatched() = runTest {
+        val lib = attached()
+        val pages = session!!.pageCalls
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        assertEquals(pages, session!!.pageCalls)
+        // One request per server per look, and never the two-request deck.
+        assertEquals(2, session!!.calls["inProgress"])
+        assertNull(session!!.calls["onDeck"])
+    }
+
+    @Test fun aTitleStartedElsewhereReadsTheLibrariesAgain() = runTest {
+        val lib = attached()
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        val pages = session!!.pageCalls
+        session!!.started = listOf(FakeSession.movie("101", "Arrival", 2016, offsetMs = 60_000, seenSec = 5))
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        assertTrue(session!!.pageCalls > pages)
+    }
+
+    /** Someone watching on another device moves the position every minute: that must not read every library each time. */
+    @Test fun aMovieStillPlayingElsewhereMovesItsRowWithoutReadingTheLibraries() = runTest {
+        val lib = attached()
+        val stored = dao.items.keys.first { it.endsWith("100") }
+        session!!.started = listOf(FakeSession.movie("100", "Dune", 2021, offsetMs = 60_000, seenSec = 5))
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        val pages = session!!.pageCalls
+        repeat(5) { minute ->
+            session!!.started = listOf(FakeSession.movie("100", "Dune", 2021, offsetMs = 120_000L + minute * 60_000, seenSec = 6L + minute))
+            clock.advance(RECHECK_EVERY_MS)
+            lib.refreshIfStale(); settle()
+        }
+        assertEquals(pages, session!!.pageCalls)
+        assertEquals(360_000L, dao.items[stored]!!.viewOffsetMs)
+    }
+
+    @Test fun aFirstLookLongAfterTheLastReadReadsInFull() = runTest {
+        val lib = attached()
+        val pages = session!!.pageCalls
+        // Ten minutes on another tab: there is no earlier look to compare with.
+        clock.advance(10 * RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        assertTrue(session!!.pageCalls > pages)
+        val after = session!!.pageCalls
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        assertEquals(after, session!!.pageCalls)
+    }
+
+    @Test fun somethingPlayedHereReadsTheLibrariesAtTheNextCheck() = runTest {
+        val lib = attached()
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        val pages = session!!.pageCalls
+        lib.watchedHere()
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        assertTrue(session!!.pageCalls > pages)
+        val after = session!!.pageCalls
+        clock.advance(RECHECK_EVERY_MS)
+        lib.refreshIfStale(); settle()
+        assertEquals("once, not at every check after", after, session!!.pageCalls)
+    }
+
+    @Test fun theLibrariesAreReadInFullEveryQuarterHour() = runTest {
+        val lib = attached()
+        val pages = session!!.pageCalls
+        clock.advance(15 * 60_000L)
+        lib.refreshIfStale(); settle()
+        assertTrue(session!!.pageCalls > pages)
+    }
+
+    @Test fun checksAskedForDuringAShowDoNotPileUp() = runTest {
+        val lib = attached()
+        val before = sessionCalls
+        playing = true
+        repeat(30) {
+            clock.advance(RECHECK_EVERY_MS)
+            lib.refreshIfStale()
+            advanceTimeBy(3_000); runCurrent()
+        }
+        assertEquals(before, sessionCalls)
+        playing = false
+        advanceTimeBy(3_000); settle()
+        // One read for the half hour, not thirty.
+        assertEquals(before + 1, sessionCalls)
     }
 
     @Test fun refreshIfStaleAsksAgainOnlyWhenOld() = runTest {

@@ -51,7 +51,9 @@ class EmbyShareTest {
     private lateinit var seerr: SeerrRepository
     private lateinit var embySync: UserAccountSync
     private val library = mockk<MediaServerLibrary>(relaxed = true)
-    private val preferences = mockk<AppPreferences> { every { syncMasterEnabled } returns MutableStateFlow(false) }
+    /** The Media Server Sign-Ins row of Sync Categories. */
+    private var signInsSync = true
+    private val preferences = mockk<AppPreferences> { every { syncMasterEnabled } returns MutableStateFlow(false); io.mockk.coEvery { syncItemOnOnce(any()) } answers { signInsSync } }
     private lateinit var share: MediaServerShare
 
     private val home = EmbyServer("8d3c2f6a9b1e4c7d", "Home Emby", "http://192.168.1.20:8096")
@@ -113,6 +115,17 @@ class EmbyShareTest {
         assertEquals(home.id, SharedSetup.serverOf(setup, ServerKind.EMBY)!!.serverId)
         assertNull(setup[UserAccountPart.part(ServerKind.EMBY)])
         assertFalse(setup.toString().contains("emby-token"))
+    }
+
+    @Test fun withSignInsOffNothingIsSentAndNothingIsTaken() = runBlocking {
+        signInsSync = false
+        assertFalse(share.receiveAccounts(accounts(account, 9_000_000), isBase = true))
+        assertNull(store.account(ServerKind.EMBY).first())
+        store.signInTo(ServerKind.EMBY, home, signIn)
+        // What another device put there is handed back untouched, never with this device's token.
+        val base = accounts(account.copy(token = "theirs"), 5)
+        assertEquals(base, share.accountsOutgoing(base, isBase = true))
+        assertNull(share.accountsOutgoing(null, isBase = true))
     }
 
     @Test fun signingOutSendsTheSignOut() = runBlocking {

@@ -84,6 +84,14 @@ class EmbyClient(
             ?.filter { it.type == ServerItemType.EPISODE }
             ?.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
 
+    /** The movies and episodes the account is part way through, in one request. */
+    suspend fun inProgress(base: String, token: String, userId: String): List<ServerItem>? =
+        ok(
+            "GET",
+            "$base/Users/${enc(userId)}/Items/Resume?IncludeItemTypes=Movie,Episode&Fields=$LIST_FIELDS&Limit=$DECK&EnableUserData=true",
+            token,
+        ).parsed(EmbyParser::page)?.items
+
     /**
      * Episodes the account is part way through, then the ones up next: Emby keeps these as two
      * lists where Plex has one. Null only when neither answered.

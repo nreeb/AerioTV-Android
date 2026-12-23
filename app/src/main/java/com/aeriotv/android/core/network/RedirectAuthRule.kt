@@ -57,7 +57,7 @@ object RedirectAuthRule {
     const val TAG = "AerioRedirectAuth"
 
     /** The headers that sign in to a server and never follow a redirect off it. */
-    val HEADERS: List<String> = listOf("X-API-Key", "Authorization", "Cookie", "X-Emby-Authorization")
+    val HEADERS: List<String> = listOf("X-API-Key", "Authorization", "Cookie", "X-Emby-Authorization", "X-Emby-Token", "X-Plex-Token")
 
     /** Log sink (tests replace it; android.util.Log is not available on the JVM). */
     @Volatile var log: (String) -> Unit = { android.util.Log.i(TAG, it) }

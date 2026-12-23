@@ -60,8 +60,11 @@ class MediaServerWatchTest {
     }
     private var connected = true
     private val links = HashMap<Pair<String, String>, String>()
+    /** Times the library was told a server title was stopped or marked here. */
+    private var toldLibrary = 0
     private val library = mockk<MediaServerLibrary> {
         every { connected } answers { this@MediaServerWatchTest.connected }
+        every { watchedHere() } answers { toldLibrary++ }
         every { serverCount } returns 1
         every { playlistKey } returns MutableStateFlow("pl")
         coEvery { playlistItemKey(any(), any()) } answers {
@@ -124,6 +127,7 @@ class MediaServerWatchTest {
         w.stopped(id, 0, 6_000_000)
         w.stopped(id, 60_000, 6_000_000); advanceUntilIdle()
         assertEquals(listOf(Timeline("42", "stopped", 60_000, 6_000_000)), session!!.timelines)
+        assertEquals("the tabs show this title as of the last library read", 1, toldLibrary)
         w.stopped(id, 70_000, 6_000_000); advanceUntilIdle()
         assertEquals("a second stop has no title to report", 1, session!!.timelines.size)
     }
