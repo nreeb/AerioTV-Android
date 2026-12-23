@@ -79,9 +79,18 @@ class MediaServerShare internal constructor(
     suspend fun outgoing(base: JsonObject?, isBase: Boolean): JsonObject? {
         var doc = base ?: JsonObject(emptyMap())
         if (isBase) doc = SharedSetup.merge(doc, current())
-        account.outgoing(isBase)?.let { doc = SharedSetup.with(doc, PlexAccountPart.PART, it) }
+        // Row off: this device's sign-in is not sent, and the one already there is left as it is.
+        if (signInsSync()) account.outgoing(isBase)?.let { doc = SharedSetup.with(doc, PlexAccountPart.PART, it) }
         return doc.takeIf { it.isNotEmpty() }
     }
+
+    /**
+     * The Media Server Sign-Ins row of Sync Categories: off, a sign-in is neither sent through
+     * Dispatcharr Sync nor taken from it, and the setup still is ("Sign in to finish" on a device
+     * without one). Google Drive has its own gate, the Credentials row.
+     */
+    private suspend fun signInsSync() =
+        preferences.syncItemOnOnce(com.aeriotv.android.core.sync.SyncItemCatalog.MEDIA_SERVER_SIGN_INS)
 
     /** Changes when a sign-in the `mediaServerAccounts` category carries changes. */
     val accountsSource: Flow<String> get() = plex.store.userAccountStamps
@@ -91,6 +100,7 @@ class MediaServerShare internal constructor(
      * servers other than Plex. Null when there is nothing.
      */
     suspend fun accountsOutgoing(base: JsonObject?, isBase: Boolean): JsonObject? {
+        if (!signInsSync()) return base
         var doc = base ?: JsonObject(emptyMap())
         for ((kind, part) in others.outgoing(isBase)) doc = SharedSetup.with(doc, UserAccountPart.part(kind), part)
         return doc.takeIf { it.isNotEmpty() }
@@ -98,6 +108,7 @@ class MediaServerShare internal constructor(
 
     /** Takes in a profile's `mediaServerAccounts` data. True when this device should send its own back. */
     suspend fun receiveAccounts(remote: JsonObject, isBase: Boolean): Boolean {
+        if (!signInsSync()) return false
         val separateOff = SharedSetup.flagOf(stored(), SharedSetup.PER_PROFILE) == false
         val (sent, missing) = ServerKind.USER_KINDS.partition { UserAccountPart.of(remote, it) != null }
         // A kind signed in to or out of here that the other side has never heard of is sent back.
@@ -124,6 +135,7 @@ class MediaServerShare internal constructor(
     /** Takes in a profile's data from Dispatcharr Sync. */
     suspend fun receiveSync(remote: JsonObject, isBase: Boolean): Received {
         val newer = isBase && receive(remote)
+        if (!signInsSync()) return Received(newer, tryAgain = false)
         val part = PlexAccountPart.of(remote)
             ?: return Received(newer || (isBase && account.outgoing(true) != null), tryAgain = false)
         val result = account.receive(part, isBase, SharedSetup.flagOf(stored(), SharedSetup.PER_PROFILE) == false)

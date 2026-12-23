@@ -1020,7 +1020,12 @@ class DispatcharrSyncManager @Inject constructor(
         // Per-item choices (Sync Categories): data keys follow their item's
         // on/off; `settings` is gated per name by scope (lanes), so it is
         // always considered and an all-Off device simply writes nothing.
-        if (key == DsyncKey.Settings || key == DsyncKey.MediaServers || key == DsyncKey.MediaServerAccounts) return true
+        if (key == DsyncKey.Settings || key == DsyncKey.MediaServers) return true
+        // Sign-ins follow their own Sync Categories row. The Plex one rides inside mediaServers,
+        // where MediaServerShare asks for the same row.
+        if (key == DsyncKey.MediaServerAccounts) {
+            return prefs.syncItemOnOnce(com.aeriotv.android.core.sync.SyncItemCatalog.MEDIA_SERVER_SIGN_INS)
+        }
         val item = com.aeriotv.android.core.sync.SyncItemCatalog.itemForDsync(key.suffix)
         val on = item == null || prefs.syncScopesOnce()[item.id] != com.aeriotv.android.core.sync.SyncScope.Off
         if (!on) return false

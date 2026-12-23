@@ -2,7 +2,6 @@ package com.aeriotv.android.core.media.requests
 
 import com.aeriotv.android.core.media.MediaScope
 import com.aeriotv.android.core.data.db.dao.MediaServerDao
-import com.aeriotv.android.core.data.db.dao.PlaylistDao
 import com.aeriotv.android.core.data.vod.VodCatalogStore
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.seerr.SeerrRepository
@@ -23,7 +22,6 @@ class RequestRepository @Inject constructor(
     private val store: RequestStore,
     private val library: MediaServerLibrary,
     private val dao: MediaServerDao,
-    private val playlistDao: PlaylistDao,
 ) {
     private val lock = Mutex()
     private val names = ConcurrentHashMap<String, RequestedTitle>()
@@ -70,7 +68,8 @@ class RequestRepository @Inject constructor(
         }.mapTo(HashSet()) { it.key }
         // While something plays the read would wait for it to end, and with it every request screen.
         if (!library.busyPlaying && rechecks.shouldRead(missing)) {
-            playlistDao.firstActive()?.id?.let { library.refreshNow(it) }
+            // Under the catalog the library is matched with: the playlist's bare id is not that key.
+            library.refreshNow()
             viewed = viewedAt(items)
         }
         val waited = store.board.first().waiting

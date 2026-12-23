@@ -184,11 +184,18 @@ object SyncItemCatalog {
             // The per-playlist group choices ride `settings` but follow this toggle (Apple parity).
             SyncItem("groupOrder", "Group Order", listOf("defaultGroup", "lastGroup", "recentGroupVisible"), isData = true, dsyncSuffix = "groupOrder"),
             SyncItem("profiles", "Profiles", isData = true, dsyncSuffix = "profiles", dsyncOnly = true),
+            // Plex, Emby and Jellyfin sign-ins through Dispatcharr Sync (Google Drive carries them
+            // under Credentials). No key suffix: the Plex one rides inside `mediaServers`, whose
+            // setup parts sync either way, so MediaServerShare and the sync manager ask for this row.
+            SyncItem(MEDIA_SERVER_SIGN_INS, "Media Server Sign-Ins", isData = true, dsyncOnly = true),
             SyncItem("radioDefault", "Radio Mode by Default", isData = true, dsyncSuffix = "radioDefault"),
         )),
     )
 
     val allItems: List<SyncItem> get() = groups.flatMap { it.items }
+
+    /** The row for media server sign-ins. On unless the person turns it off. */
+    const val MEDIA_SERVER_SIGN_INS = "mediaServerSignIns"
 
     fun item(id: String): SyncItem? = allItems.firstOrNull { it.id == id }
 

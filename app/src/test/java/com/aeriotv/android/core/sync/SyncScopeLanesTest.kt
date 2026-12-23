@@ -56,6 +56,16 @@ class SyncScopeLanesTest {
         assertEquals(true, SetupSourceChoice.nameOff(mapOf("appearanceMode" to SyncScope.Off), "appearanceMode"))
     }
 
+    @Test fun mediaServerSignInsIsADispatcharrOnlyDataRow() {
+        val item = SyncItemCatalog.item(SyncItemCatalog.MEDIA_SERVER_SIGN_INS)!!
+        assertEquals("Media Server Sign-Ins", item.label)
+        assertTrue(item.isData && item.dsyncOnly && !item.driveOnly)
+        // No key of its own: the Plex sign-in rides inside mediaServers, which syncs either way.
+        assertEquals(null, item.dsyncSuffix)
+        assertEquals(null, SyncItemCatalog.itemForDsync("mediaServers"))
+        assertEquals(null, SyncItemCatalog.itemForDsync("mediaServerAccounts"))
+    }
+
     @Test fun catalogIdsAreUniqueAndNamesBelongToOneItem() {
         val ids = SyncItemCatalog.allItems.map { it.id }
         assertEquals(ids.size, ids.toSet().size)

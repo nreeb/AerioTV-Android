@@ -52,8 +52,15 @@ class MediaServerRepository internal constructor(
     /** Every server kind, Plex first. */
     val providers: List<MediaServerProvider> = listOf(plex) + others
 
-    private companion object {
-        suspend fun embyClient(store: MediaServerStore, transport: ServerTransport) =
+    init {
+        built = true
+    }
+
+    companion object {
+        /** Whether anything has asked for the connections yet; before that there are none to forget. */
+        @Volatile internal var built = false
+
+        private suspend fun embyClient(store: MediaServerStore, transport: ServerTransport) =
             EmbyClient(transport, store.clientId(), BuildConfig.VERSION_NAME)
     }
 
@@ -119,6 +126,12 @@ class MediaServerRepository internal constructor(
     fun answered(kind: ServerKind) = providers.filter { it.kind == kind }.forEach { it.answered() }
 
     private fun forget(kind: ServerKind) = providers.filter { it.kind == kind }.forEach { it.forget() }
+
+    /**
+     * The device is on another network: an address that answered on the last one (the server's home
+     * address, away from home) is not asked again. The next [sessions] finds each server afresh.
+     */
+    fun networkChanged() = providers.forEach { it.forget() }
 
     /** Signs out of Plex on this profile. [at] as in [MediaServerStore.CHANGED_HERE]. */
     suspend fun signOut(at: Long? = MediaServerStore.CHANGED_HERE) {
