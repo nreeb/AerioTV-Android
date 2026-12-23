@@ -50,6 +50,11 @@ already with the parent. Roku's parent has not asked for issues first; its open 
 
 Nothing here is logged without the fork owner naming it, and the pause in the rules above still holds.
 
+**How the list is worked (fork owner, 2026-12-23):** one item at a time, all of it kept on the fork. Each
+gets a ready pack: the fault made to happen on the parent's own code, a fix on a local `ready/` branch,
+the same steps on the fix, numbers and screenshots from both, and a draft of the issue. The issue is
+logged later, when the fork owner says so, and offers the fix instead of sending it.
+
 ### Bug reports still to log
 
 In suggested order. "Read" means found by reading the parent's code, not yet made to happen there.
@@ -62,7 +67,9 @@ In suggested order. "Read" means found by reading the parent's code, not yet mad
 | 4 | Guide filler is stored for channels with no guide: 862 MB on one TV | Android, Apple | Fork PR 17, inside A226 (open); Apple inside P163 (closed) | Wait for the answer on A226. Then log it alone, without the limits and estimates |
 | 5 | TV show page: Up and Down land on the wrong row or episode | Android, Apple, Roku | Fork PRs 58, 60, 61, 64; Apple 18; Roku 12. Inside A216 and P150 (closed), R32 (open) | Reproduce on parent code first |
 | 6 | The app keeps asking for channel status the account cannot read | Android | Fork PR 22, inside A229 (open) | Wait for the answer on A229 |
-| 7 | A frozen picture with a full buffer never recovers, and a 503 during recovery is dropped | Android, Apple, Roku | Fork PR 92; Apple 57; first half of Roku 40 | Held. Neither fault has been seen happen |
+| 7 | Launch is slower than it needs to be: work on the main thread | Android | Fork PR 62, inside A225 (closed) | A bug only if it shows. Time a cold start on the Chromecast, parent code against the fix |
+| 8 | Remote focus is slow to reach the player controls: 107 ms, 16 ms with the fix | Android | Fork PR 24, inside A231 (declined) | Measured on fork builds. Measure on parent code, and offer it alone |
+| 9 | A frozen picture with a full buffer never recovers, and a 503 during recovery is dropped | Android, Apple, Roku | Fork PR 92; Apple 57; first half of Roku 40 | Held. Neither fault has been seen happen |
 
 ### Feature requests still to make
 
@@ -94,8 +101,13 @@ In suggested order. "Read" means found by reading the parent's code, not yet mad
 - **Open pull requests.** They were opened before the rule. If one is closed for not being discussed,
   its row moves up to one of the lists above: A207, A217, A218, A226, A227, A229, A230, A234, A235
   (bugs, or mostly), A190 (speed); P142, P158, P160, P166, P170.
-- **Do not log: speed or look with no fault shown.** Snappier screens, guide D-pad work, launch work
-  off the main thread, install profile, artwork lookups, refresh savings, parsing speed, Guide Style.
+- **Kept on the fork for now.** Worth having, but not something to send as it stands. Any of them becomes
+  a bug report once a person can be shown waiting, stuttering or losing something on the parent's code,
+  with a number.
+  - Already declined: shorter fades, artwork lookups, refresh savings, playlist parsing speed on Apple,
+    Guide Style (it overlaps the maintainer's unreleased work).
+  - No gain could be measured: guide D-pad work.
+  - Too risky to offer: the install profile, which changes the updater.
 - **Fork only.** Release, updater, CI, tests, guidance, this ledger.
 
 ### Where every merged fork pull request belongs
@@ -123,7 +135,7 @@ A new merge into EnhancedMain adds its number here.
 | TV show page rows; whole season | 58, 60, 61, 64 | 18; 20 | 12; 11 |
 | Recording hints | 25 | | |
 | Blackout check | 32, 50 | | |
-| Speed or look, do not log | 6, 24, 26, 42, 43, 54, 62, 98 | 11, 12, 41 | 30 |
+| Speed or look, kept on the fork (62 and 24 are bugs 7 and 8) | 6, 24, 26, 42, 43, 54, 62, 98 | 11, 12, 41 | 30 |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
