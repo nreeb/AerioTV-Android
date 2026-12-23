@@ -68,3 +68,12 @@ The app itself takes about 4.7 s to get going on both, so the library is well un
 | `ready/library-last-order`: fresh list | 38.8 | 18.7 | 32.3 | 34.3 |
 
 The app stayed on Live TV; times are from its log, not from watching the Movies tab. The very first save of the library took about 11 minutes on the parent build; the fixed build was not timed for that.
+
+## Open parent pull requests, 2026-12-23
+TV emulator, Android 16, 1080p. Debug builds of each pull request's exact head commit; "before" is parent main 75b8ca52. Made-up M3U list, guide and video stream on loopback (the stream has no sound). Pictures are in `pr-235`, `pr-234` and `pr-218`.
+
+- **235, head a82e18cd.** Seen: one time style in header, clock, cells and player; a focused five minute program shows a ringed tile with its title (blank before); the now line is behind the letters (`now-line-zoom.png`); a failed Test Connection reads "Failed to load: The server reported a problem. (Error 503) Try again in a moment." with no address. Not seen: the failure card focus rings, the hint strip with the mini player up, 24 hour time.
+- **234, head 51d242a4.** Press Refresh (server answers after 28 s), open channel 3, change to channel 2, wait for the list. Parent main: tuned 3, 2, then 3 again by itself the second the list arrived (1 run). Branch: tuned 3, 2 and stayed (2 runs). The other two faults in that pull request were not tried.
+- **218, head 9af30718.** Right on the remote moves the slider 50 ms a press and stops at +3000. Channel 2 kept +3000 after the app was stopped and opened again; channel 1 stayed at 0. Not heard, since the stream has no sound.
+- **190, head c1705a07.** Its unit tests do not compile: `EpgPaintIndexTest` needs Robolectric, which the parent does not have. With that one file removed: 1453 run, 0 failed, 24 skipped.
+- **Apple 170.** iPhone and Apple TV guide pictures from simulator run 51253939433 show the one time style. Nothing else in it was on screen.

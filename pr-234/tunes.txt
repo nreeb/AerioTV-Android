@@ -1,0 +1,20 @@
+Tunes seen by the test server, local time
+
+Parent main 75b8ca52
+12:06:43 list asked for
+12:06:48 channel 3
+12:06:57 channel 2
+12:07:11 list sent
+12:07:11 channel 3  <- by itself
+
+Branch 51d242a4, run 1
+12:07:43 list asked for
+12:07:48 channel 3
+12:07:57 channel 2
+12:08:11 list sent, no new tune
+
+Branch 51d242a4, run 2
+12:08:36 list asked for
+12:08:41 channel 3
+12:08:49 channel 2
+12:09:04 list sent, no new tune
