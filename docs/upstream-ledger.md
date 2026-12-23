@@ -23,7 +23,7 @@ Ours, on top of that:
 
 - Nothing is opened on a parent (issue or pull request) unless the owner of this fork names the item.
 - Evidence: every device check leaves screenshots (and the log line that proves it) on the fork's `ledger-evidence` branch, one folder per item, with a line in that branch's README saying device, date and branch. Link the folder from the item's row here. Use those links in the issue or pull request; never commit images to a branch offered to a parent.
-- One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered. Four bug reports are also open, issues 239 to 242. The fork owner said to stop there until the maintainer answers. The 503 and frozen-picture rules were not logged: neither fault has been seen on a device.)
+- One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered. Six bug reports are also open, issues 239 to 244. No more until the maintainer answers. The 503 and frozen-picture rules were not logged: neither fault has been seen on a device.)
 - Nothing is sent that has not been built and run on a device, on each app it touches.
 - Whoever moves an item updates its row here in the same change.
 
@@ -73,19 +73,24 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 
 Found 2026-12-23 by going through every change merged into EnhancedMain. Each of these is its own
 bug or small behavior fix in code the parent already has, but it was never offered alone, so the
-closure of the large pull request took it down too. None has an issue. Candidates for single bug
-reports, one at a time.
+closure of the large pull request took it down too. Candidates for single bug reports, one at a time.
 
 | Item | On the fork | Went up inside | Kind |
 |---|---|---|---|
-| Search stays open when you back out of a title page | fork PRs 33, 34, 35 (39 lines) | A216, closed | bug |
-| Android TV: Back closes a title page while a channel plays in the corner | fork PR 73 | A216, closed | bug |
-| TV show page: Up and Down go one row at a time, and land on the episode to watch next | fork PRs 58, 61, 64 | A216, closed | bug and behavior |
+| Search stays open when you back out of a title page | fork PRs 33, 34, 35 (39 lines) | A216, closed | bug. Logged by the fork owner: jonzey231/AerioTV-Android issue 244, 2026-12-23. Reproduced on parent code on a phone emulator, Movies only: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/search-lost-on-back. Local branch `ready/search-kept-on-back` (parent main plus one commit), not built or run yet |
+| Android TV: Back closes a title page while a channel plays in the corner | fork PR 73 | A216, closed | bug, but the known case is on media server pages the parent does not have: do not log |
+| TV show page: Up and Down go one row at a time, and land on the episode to watch next | fork PRs 58, 61, 64 | A216, closed | bug and behavior. The code is in the parent; reproduce it there before logging |
 | Launch: avoidable work off the main thread | fork PR 62 | A225, closed | performance, launch time never measured |
 | Updates carry the install profile | fork PR 54 | A225, closed | performance; changes the updater, do not offer |
 | Stop asking for channel status an account cannot read | fork PR 22 | A229, open | bug (wasted requests, log noise) |
 | Stop allocating on every rendered video frame; small artwork Bitmap; timeshift buffers reused | fork PRs 11, 46, 47 | A229, open | performance |
 | Hold automatic refresh while playing on low-memory TVs | fork PR 15 | A229, open | behavior |
+
+## Bugs found in the parent's code, not from a fork change
+
+| Item | Issue | Fix |
+|---|---|---|
+| Reminders are lost when the device restarts | jonzey231/AerioTV-Android issue 243, 2026-12-23. Seen on a phone emulator: two alarms before the restart, none after, both back once the app was opened. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-lost-on-restart | Local branch `ready/reminders-after-restart` (parent main plus one commit), not built or run yet. EnhancedMain has the bug too and needs the same fix |
 
 ## Queue for feature requests (jonzey231)
 
