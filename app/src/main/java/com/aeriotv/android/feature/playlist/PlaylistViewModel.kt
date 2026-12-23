@@ -996,7 +996,7 @@ class PlaylistViewModel @Inject constructor(
                         // don't bounce the user to NeedsUrl - they had a
                         // working playlist yesterday, the server is just
                         // unreachable right now.
-                        Log.w(TAG, "channel refresh failed; cached rail still visible", t)
+                        Log.w(TAG, "channel refresh failed; cached rail still visible: ${com.aeriotv.android.core.debug.LogSanitizer.forLogFile(t.toString())}")
                         _state.update { it.copy(isLoading = false) }
                     } else when (HeldListCopy.launchFailed(heldHere(saved), keyHeldAtLaunch(saved.id, t))) {
                         HeldListCopy.LaunchFailed.StayWithLine -> {
@@ -1010,16 +1010,17 @@ class PlaylistViewModel @Inject constructor(
                             // the rejected-key prompt shows there once the launch
                             // gate passes, and its Sign In, Fix Login, or Edit
                             // Playlist reloads the channels (Apple parity).
-                            val reason = LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")
-                            Log.w(TAG, "[AUTH] channel refresh refused: the key is held, no cached channels; main screen with the error state")
+                            val reason = PlaylistErrorCopy.reason(t)
+                            Log.w(TAG, "[AUTH] channel refresh refused: the key is held, no cached channels; main screen with the error state: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
                             _state.update { it.copy(isLoading = false, error = reason, launchError = reason) }
                         }
                         HeldListCopy.LaunchFailed.AddPlaylist -> {
+                            Log.w(TAG, "[STARTUP] saved source refresh failed, nothing cached: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
                             _state.update {
                                 it.copy(
                                     phase = Phase.NeedsUrl,
                                     isLoading = false,
-                                    error = "Failed to refresh saved source: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
+                                    error = PlaylistErrorCopy.savedSourceFailed(t),
                                 )
                             }
                         }
@@ -1388,7 +1389,9 @@ class PlaylistViewModel @Inject constructor(
             "$prefix: playlist is too large for this device's memory. If this is an " +
                 "Xtream Codes get.php link, add it with the Xtream Codes source type instead."
         } else {
-            "$prefix: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}"
+            // A fixed sentence, never the thrown text: it can name the person's server.
+            Log.w(TAG, "$prefix: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
+            PlaylistErrorCopy.prefixed(prefix, t)
         }
 
     private var epgLoadJob: kotlinx.coroutines.Job? = null
@@ -2207,7 +2210,7 @@ class PlaylistViewModel @Inject constructor(
                 Result.success(programmes.size)
             },
             onFailure = { t ->
-                Log.w(TAG, "EPG load failed", t)
+                Log.w(TAG, "EPG load failed: ${com.aeriotv.android.core.debug.LogSanitizer.forLogFile(t.toString())}")
                 // Keep whatever cache we already painted on screen.
                 _state.update { it.copy(isEpgLoading = false) }
                 widenQuickCatalog(playlist)
@@ -2492,8 +2495,8 @@ class PlaylistViewModel @Inject constructor(
                     loadEpgIfConfigured(active, forceRefresh = true)
                 },
                 onFailure = { t ->
-                    Log.w(TAG, "refreshPlaylist failed", t)
-                    val line = HeldListCopy.refreshFailed(heldHere(active), LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error"))
+                    Log.w(TAG, "refreshPlaylist failed: ${com.aeriotv.android.core.debug.LogSanitizer.forLogFile(t.toString())}")
+                    val line = HeldListCopy.refreshFailed(heldHere(active), PlaylistErrorCopy.reason(t))
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -2543,9 +2546,7 @@ class PlaylistViewModel @Inject constructor(
                         outcome.isSuccess -> ActionStatus.Success(
                             "EPG updated (${outcome.getOrThrow()} programs)",
                         )
-                        else -> ActionStatus.Failure(
-                            "EPG refresh failed: ${LogSanitizer.redact(outcome.exceptionOrNull()?.message ?: "unknown error")}",
-                        )
+                        else -> ActionStatus.Failure(PlaylistErrorCopy.epgRefreshFailed(outcome.exceptionOrNull()))
                     },
                 )
             }
@@ -2611,8 +2612,8 @@ class PlaylistViewModel @Inject constructor(
                     loadEpgIfConfigured(active, forceRefresh = true)
                 },
                 onFailure = { t ->
-                    Log.w(TAG, "refreshEverything failed", t)
-                    val line = HeldListCopy.refreshFailed(heldHere(active), LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error"))
+                    Log.w(TAG, "refreshEverything failed: ${com.aeriotv.android.core.debug.LogSanitizer.forLogFile(t.toString())}")
+                    val line = HeldListCopy.refreshFailed(heldHere(active), PlaylistErrorCopy.reason(t))
                     _state.update {
                         it.copy(
                             isLoading = false,
@@ -2975,7 +2976,7 @@ class PlaylistViewModel @Inject constructor(
                     // typed values still in the fields.
                     _saveStage.value = null
                     _saveHasProgress.value = false
-                    Log.w(TAG, "saveEdits failed", t)
+                    Log.w(TAG, "saveEdits failed: ${com.aeriotv.android.core.debug.LogSanitizer.forLogFile(t.toString())}")
                     val message = loadFailureMessage("Save failed", t)
                     _state.update {
                         it.copy(
@@ -3048,8 +3049,8 @@ class PlaylistViewModel @Inject constructor(
                 else "Session refreshed. API key unchanged."
             },
             onFailure = { t ->
-                Log.w(TAG, "refreshDispatcharrSession failed", t)
-                false to (t.message ?: "Refresh failed.")
+                Log.w(TAG, "refreshDispatcharrSession failed: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
+                false to PlaylistErrorCopy.refreshFailed(t)
             },
         )
     }
@@ -3081,13 +3082,13 @@ class PlaylistViewModel @Inject constructor(
                     }
                 },
                 onFailure = { t ->
-                    Log.w(TAG, "testConnection failed", t)
+                    Log.w(TAG, "testConnection failed: ${com.aeriotv.android.core.debug.LogSanitizer.forLogFile(t.toString())}")
                     _state.update {
                         it.copy(
                             testStatus = ActionStatus.Failure(
                                 t.rateLimitSeconds()?.let { secs ->
                                     (t as? RateLimitRetry.RateLimitedFinal)?.message ?: rateLimitedMessage(secs, t.rateLimitReason())
-                                } ?: "Connection failed: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
+                                } ?: PlaylistErrorCopy.connectionFailed(t),
                             ),
                         )
                     }
@@ -3351,11 +3352,11 @@ class PlaylistViewModel @Inject constructor(
                         Log.w(TAG, "[SWITCH] background fetch failed; cached list kept: ${LogSanitizer.redact(t.message ?: "")}")
                         return@fold
                     }
-                    Log.w(TAG, "switchToPlaylist failed", t)
+                    Log.w(TAG, "switchToPlaylist failed: ${com.aeriotv.android.core.debug.LogSanitizer.forLogFile(t.toString())}")
                     _state.update {
                         it.copy(
                             isLoading = false,
-                            error = "Switch failed: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
+                            error = PlaylistErrorCopy.switchFailed(t),
                         )
                     }
                 },
