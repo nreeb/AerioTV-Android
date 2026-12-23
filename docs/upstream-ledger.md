@@ -7,7 +7,7 @@ Parents: Android `jonzey231/AerioTV-Android`, Apple `jonzey231/AerioTV`, Roku
 `EndofLineTech/AerioTV-Roku`. "A", "P" and "R" before a number mean a pull request on the Android,
 Apple or Roku parent.
 
-Last full check: 2026-12-22 (evening, US Eastern).
+Last full check: 2026-12-23 (afternoon, US Eastern). Every open pull request's description was gone through that day: test results from its own code, what was not checked, and links to closed pull requests corrected.
 
 ## The rules
 
@@ -40,13 +40,13 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Item | Android | Apple | Roku | Note |
 |---|---|---|---|---|
 | Playlist screen start-up crash | A217 open | | | 5 lines |
-| Movies freeze: silent connection, part the server will not send | A227 open | P159 declined | R35 open | Apple: not reported on that platform, opens new server sessions |
+| Movies freeze: silent connection, part the server will not send | A227 open | P159 declined | R35 open | Apple: not reported on that platform, opens new server sessions. A227 on a TV emulator 2026-12-23: frozen over 2 min on the parent, 15.5 s with the branch, which gained a third commit (ends the silent request on each jump). Apple stops the player before each jump, so it does not need that; Roku cannot do it. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-227 |
 | Group order: moving groups on TV, All Channels order | A230 open | P160 open | R33 open | |
-| Live playback session guards | A234 open | P166 open | | several fixes in one |
-| Look and wording fixes (time style, now line, focus rings, error sentences) | A235 open | P170 open | R40 open (now line only) | likely to be sent back: part taste, part fix |
-| Audio Sync per channel, TV remote fix, wider range | A218 open | not started | | one fix plus two feature changes |
-| Series stays in Continue Watching / Top Shelf | A207 open | P142 open | | |
-| Live TV opens faster, loading state | A190 open | P155 declined, P167 declined | | Apple reason: no defect shown. Expect the same on Android |
+| Live playback session guards | A234 open | P166 open | | several fixes in one. A234: the jump back to the old channel was reproduced on the parent and gone on the branch; its other two faults not tried on a device. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-234 |
+| Look and wording fixes (time style, now line, focus rings, error sentences) | A235 open | P170 open | R40 open (now line only) | likely to be sent back: part taste, part fix. A235 and P170 seen on emulator and simulators, with gaps listed in each. On Apple the now line still crosses titles. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-235 |
+| Audio Sync per channel, TV remote fix, wider range | A218 open | not started | | one fix plus two feature changes. A218 tried on a TV emulator: saved per channel, kept after a restart. Apple still limits it to 1000 ms and forgets it. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-218 |
+| Series stays in Continue Watching / Top Shelf | A207 open | P142 open | | A207 unit tests run on its own code: 0 failed |
+| Live TV opens faster, loading state | A190 open | P155 declined, P167 declined | | Apple reason: no defect shown. Expect the same on Android. A190's unit tests did not compile on the parent until 2026-12-23, when the one test that needs Robolectric was removed |
 | Stored guide: smaller, Catch-up History limit, size estimates | A226 open | P163 ask first | | A226 also keeps Guide Days per device, which was declined on Apple (P169) |
 | Playback on low-memory TVs | A229 open | P168 declined | | Apple reason: no defect shown |
 | Guide data: artwork kept on merge, ids without case | | P158 open | R36 open | |
@@ -68,6 +68,8 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Guide Days per device | (inside A226) | P169 declined | | that sync rule was decided on purpose |
 | Recommended for You list | | | R38 open | |
 | Guide: Back jumps to the first channel | | | R39 open | |
+
+Roku, all 13 open pull requests: every step of `npm run verify` passed on each branch on GitHub's Linux machines, 2026-12-23 (https://github.com/nreeb/AerioTV-Roku/actions/runs/51393382281). None has run on a Roku device.
 
 ## Fixes that only went up inside a larger pull request
 
