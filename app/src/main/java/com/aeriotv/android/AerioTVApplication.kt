@@ -63,6 +63,7 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
     @Inject lateinit var memoryPressureBus: MemoryPressureBus
     @Inject lateinit var activeCredentials: ActivePlaylistCredentials
     @Inject lateinit var mediaServerRepository: dagger.Lazy<com.aeriotv.android.core.media.MediaServerRepository>
+    @Inject lateinit var serverNetworkWatch: com.aeriotv.android.core.media.server.ServerNetworkWatch
     /** Built at launch so a held Dispatcharr key re-checks itself while the app is in the foreground. */
     @Inject lateinit var keyRecheck: com.aeriotv.android.core.network.DispatcharrKeyRecheck
     @Inject lateinit var castReceiver: com.aeriotv.android.core.cast.AerioCastReceiverController
@@ -167,6 +168,8 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
         super.onCreate()
         // Drive sync change times and tombstones (device-local).
         com.aeriotv.android.core.sync.SyncStamps.init(this)
+        // A media server's remembered address is dropped when the device changes network.
+        serverNetworkWatch.start()
         // Profiles: restore the active Dispatcharr profile's scope before any
         // scoped read (favorites, recents, view prefs) can run, then start the
         // one-time default-profile migration and active-playlist tracking.
