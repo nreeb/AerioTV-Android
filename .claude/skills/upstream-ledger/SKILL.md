@@ -1,0 +1,37 @@
+---
+name: upstream-ledger
+description: Prepare, log or track anything that goes to a parent project (issue, pull request, evidence, parity between the apps). Use before saying whether something went upstream, before cutting a branch for a parent, and after any answer from a maintainer.
+---
+# Upstream ledger
+
+`docs/upstream-ledger.md` on this fork's EnhancedMain is the one master copy for all three apps
+(Android, Apple, Roku). Its rules section says what the maintainers accept. Read it first, and update
+the item's row in the same change that moves the item. Skills and agents have their master copy on
+each fork's EnhancedMain too. None of these files ever goes in a branch offered to a parent.
+
+## Before anything is sent
+1. The fork owner names the item. Nothing is opened, edited or commented on a parent without that.
+   A push to a fork branch behind an open parent pull request changes that pull request.
+2. The fork owner logs issues. Draft the text from the parent's own issue form.
+3. Reproduce the fault on the parent's unmodified code, and count the runs.
+
+## A branch that waits for an answer
+- `ready/<item>`, cut from the parent's main (`upstream/main`; Roku: `upstream/dev`) and never from
+  EnhancedMain. One fix, with its test. Keep it local.
+- Read the diff for things only the fork has: commit numbers, other fork features, guidance or CI files.
+- Test the branch itself, not only the same change on EnhancedMain.
+- Parity: look for the same fault in the other two apps by reading their code, then write "ready",
+  "not needed" with the reason, or "missing" in the row. An Apple branch builds only on a Mac: copy it
+  to a `sim/ready-<item>` branch on the Apple fork, and delete that once it passes.
+- If reviewing it turns up a bug, fix EnhancedMain as well.
+
+## Evidence
+- Screenshots, logs and test servers go on the fork's `ledger-evidence` branch, one folder per item,
+  with a README line giving device, date and branch. Link the folder from the row.
+- Never include sign-ins, server addresses or playlist links.
+- Say what was seen, on what, how many times, and what was not tried. A build or a unit test is not a
+  device check.
+
+## Keeping it true
+When a parent closes or merges something, update its row, then look through the other open
+descriptions for links to it and list those that are out of date.
