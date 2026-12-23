@@ -86,6 +86,10 @@ interface NavEntryPoint {
 }
 
 object Routes {
+    /** Whether opening [route] closes an open search. Title pages are not players: Back returns to the search. */
+    fun closesSearch(route: String?): Boolean =
+        route != null && route != MAIN && route != MOVIE_DETAIL && route != SERIES_DETAIL
+
     const val PLAYLIST_GRAPH = "playlist_graph"
     const val BOOTSTRAP = "bootstrap"
     const val WELCOME = "welcome"
@@ -307,7 +311,7 @@ fun AerioTVNavHost(
     // route (live, catch-up, recording, on demand) and every tab.
     val dlRoute = dlCurrentEntry?.destination?.route
     LaunchedEffect(dlRoute) {
-        if (dlRoute != null && dlRoute != Routes.MAIN) {
+        if (Routes.closesSearch(dlRoute)) {
             com.aeriotv.android.ui.search.SearchDismissSignal.dismissAll()
         }
     }
