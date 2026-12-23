@@ -50,7 +50,7 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Playback on low-memory TVs | A229 open | P168 declined | | Apple reason: no defect shown |
 | Guide data: artwork kept on merge, ids without case | | P158 open | R36 open | |
 | XMLTV and M3U parsing speed | | P134 declined | R28 open | |
-| Reminders follow a moved program | A232 ask first | P164 ask first | R37 open | "A good idea: please open a feature request" |
+| Reminders follow a moved program | A232 closed; asked in issue A237 (2026-12-23), waiting | P164 closed; covered by A237 | R37 open | "A good idea: please open a feature request" |
 | Recording hints | A204 declined | P139 ask first | R29 open | Android: shows Record where the app hides it on purpose |
 | Guide Style: Classic or Broadcast | A209 declined | P144 declined | R30 open | overlaps their unreleased work. The first version merged earlier (A188, P128) |
 | Recommended Settings and Search Settings | A210 ask first | P145 ask first | R31 open | |
@@ -75,7 +75,7 @@ Nothing has been asked yet. The order is the fork owner's to set; this is a sugg
 | # | Item | Before asking |
 |---|---|---|
 | 1 | Large Movies and TV Shows libraries | Drop the updater change. Lead with the 77 to 89 s measurement on the Chromecast HD |
-| 2 | Reminders follow a moved program | The maintainer invited it; smallest ask |
+| 2 | Reminders follow a moved program | The maintainer invited it; smallest ask. Asked first: jonzey231/AerioTV-Android issue 237, 2026-12-23. This is the one open ask; nothing else until it is answered or two weeks pass (2027-01-06) |
 | 3 | Recommended Settings and Search Settings | |
 | 4 | Stored guide size, Catch-up History limit | Wait for the answer on A226 |
 | 5 | Recording hints | Find out which playlist types hide Record, and why |
