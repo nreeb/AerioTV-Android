@@ -21,6 +21,10 @@ interface ChannelSnapshotDao {
     @Query("SELECT MAX(fetchedAt) FROM channel_snapshot WHERE playlistId = :playlistId")
     suspend fun newestFetchedAtKey(playlistId: String): Long?
 
+    /** The server said the list is unchanged: it is as fresh as a new fetch. One row is enough for [newestFetchedAtKey]. */
+    @Query("UPDATE channel_snapshot SET fetchedAt = :now WHERE id = (SELECT MIN(id) FROM channel_snapshot WHERE playlistId = :playlistId)")
+    suspend fun markFetchedKey(playlistId: String, now: Long)
+
     /**
      * Largest catch-up window any channel of this playlist exposes, in days
      * (null when nothing is cached, 0 when no channel has an archive). The
