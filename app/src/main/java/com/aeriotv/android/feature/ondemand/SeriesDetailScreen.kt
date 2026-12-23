@@ -672,7 +672,9 @@ fun SeriesDetailScreen(
                                 } else null
                             } else if (episodeProgress.any { !it.isFinished }) {
                                 {
-                                    episodeProgress.forEach { row ->
+                                    // Only what puts the show on the row: episodes part way through
+                                    // and the one queued next. Finished episodes keep their marks.
+                                    episodeProgress.filter { !it.isFinished }.forEach { row ->
                                         watchVm.delete(row.videoId)
                                         plexContinue.hide(row.videoId)
                                     }
