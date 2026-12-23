@@ -753,6 +753,13 @@ private fun TimeHeader(
             val slot = 30 * 60_000L
             var t = (vs / slot) * slot
             val ve = vs + (size.width / pxPerMs).toLong()
+            // Broadcast: a dot on the now line at the foot of the header marks "now". Drawn
+            // before the labels so a label it meets ("3:00 p.m." just past the hour) stays
+            // whole, as the now line passes under a tile's title.
+            if (broadcast && nowMs > vs) {
+                val nowX = (nowMs - vs) * pxPerMs
+                if (nowX < size.width) drawCircle(NOW_RED, radius = 4.dp.toPx(), center = Offset(nowX, size.height - 4.dp.toPx()))
+            }
             clipRect {
                 while (t < ve) {
                     val x = (t - vs) * pxPerMs
@@ -790,11 +797,6 @@ private fun TimeHeader(
                 }
             }
             drawLine(rule, Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), strokeWidth = 1f)
-            // Broadcast: a dot on the now line at the foot of the header marks "now".
-            if (broadcast && nowMs > vs) {
-                val nowX = (nowMs - vs) * pxPerMs
-                if (nowX < size.width) drawCircle(NOW_RED, radius = 4.dp.toPx(), center = Offset(nowX, size.height - 4.dp.toPx()))
-            }
         }
     }
 }
