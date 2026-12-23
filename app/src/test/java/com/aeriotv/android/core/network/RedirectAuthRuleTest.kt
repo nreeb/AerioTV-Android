@@ -110,8 +110,15 @@ class RedirectAuthRuleTest {
         assertFalse(keeps("http://dispatcharr.test/x", "ftp://dispatcharr.test/x"))
     }
 
-    @Test fun theFourHeadersAndOnlyThoseAreSignInHeaders() {
-        assertEquals(listOf("X-API-Key", "Authorization", "Cookie", "X-Emby-Authorization"), RedirectAuthRule.HEADERS)
+    @Test fun theSignInHeadersAndOnlyThoseAreSignInHeaders() {
+        assertEquals(
+            listOf("X-API-Key", "Authorization", "Cookie", "X-Emby-Authorization", "X-Emby-Token", "X-Plex-Token"),
+            RedirectAuthRule.HEADERS,
+        )
+        // The media servers' tokens: a poster or a stream redirected to another host must not carry them.
+        assertTrue(RedirectAuthRule.isSignInHeader("x-emby-token"))
+        assertTrue(RedirectAuthRule.isSignInHeader("X-PLEX-TOKEN"))
+        assertFalse(RedirectAuthRule.isSignInHeader("X-Plex-Client-Identifier"))
         assertTrue(RedirectAuthRule.isSignInHeader("x-api-key"))
         assertTrue(RedirectAuthRule.isSignInHeader("AUTHORIZATION"))
         assertTrue(RedirectAuthRule.isSignInHeader("cookie"))
@@ -127,6 +134,8 @@ class RedirectAuthRuleTest {
                 "authorization" to "ApiKey k",
                 "COOKIE" to "c",
                 "X-Emby-Authorization" to "e",
+                "x-emby-token" to "t",
+                "X-Plex-Token" to "p",
                 "User-Agent" to "ua",
                 "Accept" to "*/*",
             ),
