@@ -1,0 +1,17 @@
+FATAL EXCEPTION: main
+Process: com.aeriotv.android, PID: 7131
+java.lang.NullPointerException: Attempt to invoke interface method 'java.lang.Object java.util.concurrent.ConcurrentMap.get(java.lang.Object)' on a null object reference
+  at com.aeriotv.android.feature.playlist.PlaylistViewModel.trackPlaylistTask(PlaylistViewModel.kt:3896)
+  at com.aeriotv.android.feature.playlist.PlaylistViewModel.access$trackPlaylistTask(PlaylistViewModel.kt:65)
+  at com.aeriotv.android.feature.playlist.PlaylistViewModel$bootstrap$1.invokeSuspend(PlaylistViewModel.kt:841)
+  at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+  at kotlinx.coroutines.internal.DispatchedContinuationKt.resumeCancellableWithInternal(DispatchedContinuation.kt:384)
+  at kotlinx.coroutines.intrinsics.CancellableKt.startCoroutineCancellable(Cancellable.kt:26)
+  at kotlinx.coroutines.CoroutineStart.invoke(CoroutineStart.kt:358)
+  at kotlinx.coroutines.AbstractCoroutine.start(AbstractCoroutine.kt:134)
+  at kotlinx.coroutines.BuildersKt__Builders_commonKt.launch(Builders.common.kt:209)
+  at kotlinx.coroutines.BuildersKt.launch(Unknown Source:1)
+  at kotlinx.coroutines.BuildersKt__Builders_commonKt.launch$default(Builders.common.kt:200)
+  at kotlinx.coroutines.BuildersKt.launch$default(Unknown Source:1)
+  at com.aeriotv.android.feature.playlist.PlaylistViewModel.bootstrap(PlaylistViewModel.kt:828)
+  at com.aeriotv.android.feature.playlist.PlaylistViewModel.<init>(PlaylistViewModel.kt:513)

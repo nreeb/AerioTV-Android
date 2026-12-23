@@ -23,3 +23,27 @@ Same build and emulator, made-up library of 200 movies.
 - reminders-lost-on-restart, branch `ready/reminders-after-restart`: after a restart, app not opened, both alarms (14:55 and 16:25) are set. Log: `ReminderBoot: [REMINDER] 2 reminder alarm(s) set again after a restart`.
 - search-lost-on-back, branch `ready/search-kept-on-back`, picture 03: after opening a title and pressing Back, the search for 000150 and its result are still there and the keyboard is down. Playing the title and backing out keeps it too. Leaving the tab clears it.
 - Not tried on a TV or a physical phone.
+
+## startup-crash (parent pull request 217)
+- crash.txt: the crash as logged on the Android 14 (API 34) phone emulator, 2026-12-20, from a build of this fork.
+- Parent main 75b8ca52 has the same order: `bootstrap()` runs at PlaylistViewModel.kt line 513, `playlistTasks` is set at line 791.
+- Not reproduced on parent main: 9 finished cold starts on a loaded Android 16 emulator, 2026-12-23, no crash.
+
+## guide-save (parent issue 241)
+Phone emulator (Pixel 8, API 36), 2026-12-23. Made-up M3U and XMLTV: 7,894 channels, 63,152 programs. Times from the app's own `[EPG] cache save` log line.
+
+| Save | Parent main 75b8ca52 | Branch `ready/guide-save-plan` |
+|---|---|---|
+| First | 9,538 ms | 3,235 ms |
+| Refresh 1 | 14,460 ms | 3,238 ms |
+| Refresh 2 | 15,259 ms | 3,316 ms |
+
+## unchanged-playlist (parent issue 242)
+Same emulator and date. Made-up 20,000 channel M3U (3.0 MB) with an ETag, never changed. The clock was moved forward 6 hours four times and the app's own background job was run each time, with the app closed.
+
+| | Parent main 75b8ca52 | Branch `ready/m3u-unchanged-skip` |
+|---|---|---|
+| Server answers | 200, 200, 200, 200 | 200, 304, 304, 304 |
+| Sent | 11.8 MB | 3.0 MB |
+
+Opening the app right after downloaded nothing on either.
