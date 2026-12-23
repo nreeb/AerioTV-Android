@@ -22,6 +22,7 @@ The jonzey231 maintainer set these on 2026-12-23 (comment on P134):
 Ours, on top of that:
 
 - Nothing is opened on a parent (issue or pull request) unless the owner of this fork names the item.
+- Evidence: every device check leaves screenshots (and the log line that proves it) on the fork's `ledger-evidence` branch, one folder per item, with a line in that branch's README saying device, date and branch. Link the folder from the item's row here. Use those links in the issue or pull request; never commit images to a branch offered to a parent.
 - One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered.)
 - Nothing is sent that has not been built and run on a device, on each app it touches.
 - Whoever moves an item updates its row here in the same change.
@@ -75,7 +76,7 @@ Nothing has been asked yet. The order is the fork owner's to set; this is a sugg
 | # | Item | Before asking |
 |---|---|---|
 | 1 | Large Movies and TV Shows libraries | Drop the updater change. Lead with the 77 to 89 s measurement on the Chromecast HD |
-| 2 | Reminders follow a moved program | The maintainer invited it; smallest ask. Asked first: jonzey231/AerioTV-Android issue 237, 2026-12-23. Waiting. Clean local branch `ready/reminders-follow-moved` (parent main plus the one commit): 14 rule tests pass; tried on a phone emulator 2026-12-23 with an M3U guide: a 30 minute move was followed and the alarm moved with it, a further 2 hour move was left alone. Not tried on a TV |
+| 2 | Reminders follow a moved program | The maintainer invited it; smallest ask. Asked first: jonzey231/AerioTV-Android issue 237, 2026-12-23. Waiting. Clean local branch `ready/reminders-follow-moved` (parent main plus the one commit): 14 rule tests pass; tried on a phone emulator 2026-12-23 with an M3U guide: a 30 minute move was followed and the alarm moved with it, a further 2 hour move was left alone. Not tried on a TV. Screenshots: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-follow-moved |
 | 3 | Recommended Settings and Search Settings | |
 | 4 | Stored guide size, Catch-up History limit | Wait for the answer on A226 |
 | 5 | Recording hints | Find out which playlist types hide Record, and why |
