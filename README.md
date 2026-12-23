@@ -18,3 +18,8 @@ Phone emulator (Pixel 8, API 36), 2026-12-23, parent main 75b8ca52 plus the unre
 Same build and emulator, made-up library of 200 movies.
 - 01: Movies searched for 000150, one result.
 - 02: after opening that title and pressing Back: search closed, full list shown.
+
+## Fixes for the two items above, tried 2026-12-23 on the same emulator
+- reminders-lost-on-restart, branch `ready/reminders-after-restart`: after a restart, app not opened, both alarms (14:55 and 16:25) are set. Log: `ReminderBoot: [REMINDER] 2 reminder alarm(s) set again after a restart`.
+- search-lost-on-back, branch `ready/search-kept-on-back`, picture 03: after opening a title and pressing Back, the search for 000150 and its result are still there and the keyboard is down. Playing the title and backing out keeps it too. Leaving the tab clears it.
+- Not tried on a TV or a physical phone.
