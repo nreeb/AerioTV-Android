@@ -138,7 +138,13 @@ Rules:
   (nothing set up at all keeps them: sign-out clears them itself).
 - Marking a season (`seasonMarked`) reads each server's episodes of the show once and sends only the
   episodes the playlist lists that the server has differently, never the server's whole season.
-- The library is read again 8 seconds after every launch and once it is stale. The first read
+- The library is read 8 seconds after every launch. While a Movies or TV tab is on screen it is
+  checked every minute (`refreshIfStale`), but a check only reads what each account is part way
+  through (`onDeck`, one request per server): the libraries are read in full again when that moved,
+  or every 15 minutes (`FULL_EVERY_MS`). Never go back to a full read per minute: a 20k-title
+  library is 100 requests. One check waits at a time, so a long show does not queue a read per
+  minute behind it. `refreshNow` (a request that arrived) reads in full, under the attached catalog
+  key; with no tab opened yet (the background check) it stores the titles and matches nothing. The first read
   compares with the stored rows and writes only what differs (`MediaServerLibrary.store`), so an
   unchanged library writes nothing while someone starts browsing.
 - `ServerStartedShows` and new arrivals read every server, all at once (never one after another); a playlist show on two servers is one
@@ -183,6 +189,10 @@ and sign-in for another server are added (do not add new ones):
   provider probes one at a time and remembers a server that did not answer for `AwayMemory.RETRY_MS`,
   so nobody queues behind someone else's timeout. Only `reconnect = true` (a person pressing
   Reconnect) asks sooner. Posters already on the device are drawn from the image cache meanwhile.
+- A provider keeps the address that last answered. `ServerNetworkWatch` drops it when the device
+  changes network (`MediaServerRepository.networkChanged`), so a phone that leaves home does not
+  keep asking the home address. A server that goes off on the same network is still only found
+  out by a person pressing Retry or Reconnect.
 - Whatever is kept in memory for an account (watchlists, started shows, request lists, new arrivals,
   poster sessions) is kept under `MediaScope.ownerNow()` and dropped when it changes: a profile
   switch, a sign-in or out, or another server. Collect `MediaScope.owner` to re-read a screen. Check it again
@@ -384,6 +394,8 @@ Checked on real 10.11 and 12 servers
   out of logs.
 - `core/debug/LogSanitizer.kt` masks known token headers and query names. A new token shape
   (header, query name or JSON field) is added there with a test, like `LogSanitizerPlexTest`.
+- The image and playback clients follow redirects. `RedirectAuthRule.HEADERS` lists the headers
+  that never follow one to another host; a new token header is added there too.
 - Server-supplied text and images are untrusted. Posters load through the interceptor, which keeps
   the address and token out of the cache key.
 
