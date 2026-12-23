@@ -2122,7 +2122,9 @@ class PlaylistRepository @Inject constructor(
         // the rail INSTANTLY from disk (Phase 130 channel snapshot cache).
         // Best-effort: a cache-write failure must NOT fail the refresh.
         if (unchanged) {
-            // Nothing to write: the snapshot on disk already IS this list.
+            // The snapshot on disk already IS this list. Only its age moves, or the
+            // app would call it stale and download the whole playlist on next open.
+            runCatching { channelSnapshotDao.markFetchedKey(binding.cacheKey, System.currentTimeMillis()) }
             com.aeriotv.android.core.debug.RefreshPerf.emit("refresh.unchanged 304, download/parse/snapshot write skipped")
         } else try {
             saveChannelsToCache(playlist.id, channels, binding)
@@ -2130,7 +2132,7 @@ class PlaylistRepository @Inject constructor(
             // saved, so a failed write retries next time instead of trusting a 304.
             m3uConditional?.validators?.let { v ->
                 if (v.etag != null || v.lastModified != null) {
-                    runCatching { appPreferences.setFeedValidators(base, v.etag, v.lastModified) }
+                    runCatching { appPreferences.setFeedValidators(m3uValidatorKey(playlist.id, base), v.etag, v.lastModified) }
                 }
             }
         } catch (t: com.aeriotv.android.core.profiles.ScopeMovedException) {
@@ -5194,6 +5196,9 @@ class PlaylistRepository @Inject constructor(
     private fun deriveName(url: String): String =
         url.substringAfterLast('/').substringBeforeLast('.').ifBlank { "Source" }
 
+    /** Per playlist: two playlists on one URL have snapshots of different ages. */
+    private fun m3uValidatorKey(playlistId: String, url: String) = "$playlistId $url"
+
     /** Result of a conditional M3U fetch: [channels] null = server says unchanged. */
     private class ConditionalM3u(
         val channels: List<M3UChannel>?,
@@ -5212,7 +5217,7 @@ class PlaylistRepository @Inject constructor(
     private suspend fun fetchM3uIfChanged(playlistId: String, url: String): ConditionalM3u? {
         if (url.startsWith("file:", ignoreCase = true) || url.contains("get.php", ignoreCase = true)) return null
         if (newestChannelFetch(playlistId) == null) return null
-        val stored = runCatching { appPreferences.feedValidators(url).first() }.getOrNull()
+        val stored = runCatching { appPreferences.feedValidators(m3uValidatorKey(playlistId, url)).first() }.getOrNull()
         val sent = stored?.let { (etag, lastModified) ->
             if (etag == null && lastModified == null) null
             else com.aeriotv.android.core.network.FeedValidators(etag, lastModified)

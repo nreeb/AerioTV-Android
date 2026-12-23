@@ -7,6 +7,11 @@
 ## ChannelSnapshotDao.newestFetchedAtKey
   SEARCH channel_snapshot USING INDEX index_channel_snapshot_playlistId (playlistId=?)
 
+## ChannelSnapshotDao.markFetchedKey
+  SEARCH channel_snapshot USING INTEGER PRIMARY KEY (rowid=?)
+  SCALAR SUBQUERY 1
+  SEARCH channel_snapshot USING COVERING INDEX index_channel_snapshot_playlistId (playlistId=?)
+
 ## ChannelSnapshotDao.maxCatchupDaysKey
   SEARCH channel_snapshot USING INDEX index_channel_snapshot_playlistId (playlistId=?)
 
