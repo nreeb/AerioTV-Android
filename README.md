@@ -56,4 +56,15 @@ Same emulator and date. Made-up Xtream library of 133,000 movies with shuffled t
 | Parent main 75b8ca52 | 5.5 | 5.6 | 5.6 |
 | Branch `ready/library-last-order` | 5.2 | 5.1 | 5.1 |
 
-The app itself takes about 4.7 s to get going on both, so the library is well under a second either way on this PC. The 77 s and 89 s in the issue were measured on a Chromecast HD with a fork build that also had media server code. Parent main has not been timed on that TV.
+The app itself takes about 4.7 s to get going on both, so the library is well under a second either way on this PC. The 77 s and 89 s in the issue were measured on a Chromecast HD with a fork build that also had media server code. See the next section for parent main on that TV.
+
+## large-library (parent issue 239): reproduced on a Chromecast HD
+2026-12-23, Android 14. Release builds installed as a separate app (only the application ID and signing key changed). Same made-up library of 133,000 movies, saved once by the parent build, then the fixed build installed over it. Seconds from process start.
+
+| | Start 1 | Start 2 | Start 3 | Start 4 |
+|---|---|---|---|---|
+| Parent main 75b8ca52: full list | not there after about 190 | 169.4 | 134.5 | not run |
+| `ready/library-last-order`: saved list shown | none saved yet | 5.4 | 5.1 | 5.4 |
+| `ready/library-last-order`: fresh list | 38.8 | 18.7 | 32.3 | 34.3 |
+
+The app stayed on Live TV; times are from its log, not from watching the Movies tab. The very first save of the library took about 11 minutes on the parent build; the fixed build was not timed for that.
