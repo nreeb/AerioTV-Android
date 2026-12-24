@@ -11,6 +11,5 @@ server=$!; trap 'kill $server 2>/dev/null || true' EXIT
 bash "$here/../scripts/emulator-boot.sh" "$avd" "$out" -wipe-data
 adb shell settings put global verifier_verify_adb_installs 0 || true
 adb shell settings put global package_verifier_enable 0 || true
-status=0
-for label in before after; do python3 "$here/drive.py" "$item" "$label" "$apks/$label-$item.apk" "$out" || status=1; done
-exit $status
+# A failed "before" has nothing to compare with, so the "after" is not run.
+for label in before after; do python3 "$here/drive.py" "$item" "$label" "$apks/$label-$item.apk" "$out"; done

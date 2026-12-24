@@ -38,7 +38,7 @@ def nodes():
     out = []
     for m in re.finditer(r'<node ([^>]*)>', x):
         a = dict(re.findall(r'([\w-]+)="([^"]*)"', m[1])); b = [int(v) for v in re.findall(r'-?\d+', a.get('bounds', ''))]
-        if len(b) == 4: out.append({'text': unescape(a.get('text', '')), 'desc': unescape(a.get('content-desc', '')), 'cls': a.get('class', ''), 'x': (b[0]+b[2])//2, 'y': (b[1]+b[3])//2})
+        if len(b) == 4: out.append({'text': unescape(a.get('text', '')), 'desc': unescape(a.get('content-desc', '')), 'cls': a.get('class', ''), 'focused': a.get('focused') == 'true', 'x': (b[0]+b[2])//2, 'y': (b[1]+b[3])//2})
     return out
 
 def stop(why):
@@ -72,8 +72,15 @@ def field(label, value):
         ns = nodes(); lab = [n for n in ns if n['text'] == label]
         ed = [n for n in ns if 'EditText' in n['cls'] and lab and n['y'] > lab[0]['y']]
         if ed:
-            e = min(ed, key=lambda n: n['y']); sh(f'input tap {e["x"]} {e["y"]}'); time.sleep(1)
-            sh(f"input text '{value}'"); time.sleep(.5); sh('input keyevent 4'); time.sleep(1); return
+            e = min(ed, key=lambda n: n['y']); sh(f'input tap {e["x"]} {e["y"]}'); time.sleep(2)
+            for _ in range(5):   # a busy emulator drops typed characters, so read the field back
+                for i in range(0, len(value), 4): sh(f"input text '{value[i:i+4]}'"); time.sleep(.4)
+                time.sleep(1.5); got = next((n['text'] for n in nodes() if 'EditText' in n['cls'] and n['focused']), None)
+                if got == value or (got and len(got) == len(value) and not got.strip('\u2022*')):
+                    sh('input keyevent 4'); time.sleep(1.5); return
+                say(f'  {label}: typed {value!r}, the field has {got!r}; again')
+                sh('input keyevent 123 ' + '67 ' * 60); time.sleep(1.5)
+            stop(f'could not type into {label}')
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*45//100} 400'); time.sleep(1)
     stop(f'no field under {label}')
 
@@ -107,6 +114,13 @@ def install():
     adb('logcat', '-G', '16M'); adb('logcat', '-c'); launch()
     say(f'{LABEL}: {sh("getprop ro.product.model").strip()}, Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), {W}x{H}, root: {"yes" if "uid=0" in sh("id") else "no"}')
     tap('Skip for now', wait=60); tap('Settings', last=True); tap('Add Playlist')
+
+def asked_for(port, path):
+    """Waits until the app has asked the made-up server for [path], which says the form was sent."""
+    for _ in range(30):
+        if any(e['path'] == path for e in json.loads(ctl(port, 'log'))): return
+        time.sleep(2)
+    stop(f'the app never asked for {path}')
 
 def app_log(tag, since=''): return [l for l in adb('logcat', '-d', '-s', tag).splitlines() if tag in l and since in l]
 def short(l): return re.sub(r'^(\S+ \S+)\s+\d+\s+\d+ (\w) ', r'\1 \2 ', l)[:230]
@@ -168,7 +182,7 @@ def refresh():
     for _ in range(4):
         if tap('Test Connection', wait=1, need=False): break
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
-    if not find('M3U Playlist · 40 channels', 'M3U Playlist • 40 channels', wait=40): say('  (playlist row not recognized; going on)'); shot('playlist-added')
+    asked_for(8092, '/list.m3u'); time.sleep(20); shot('playlist-added')
     four_refreshes('opened'); four_refreshes('watched'); reopen(); four_refreshes('killed')
     if LABEL != 'before': four_refreshes('playing')
 
@@ -202,6 +216,7 @@ def library():
     for _ in range(5):
         if tap('Test Connection', wait=1, need=False): break
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
+    asked_for(8094, '/api/accounts/users/me/')
     for _ in range(12):   # the questions after a first Dispatcharr sign-in, all declined
         time.sleep(3)
         if find('Movies', wait=1): break
