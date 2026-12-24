@@ -2038,7 +2038,9 @@ class OnDemandViewModel @Inject constructor(
         val laneNames = cats.ifEmpty { listOf(UNFILTERED_LANE) }
         val plan = catalogStore.beginSweep(identity, kind, laneNames) { dispatcharrClient.vodCategoryQuery(isMovie, it) }
         val base = playlistRepository.effectiveBaseUrl(playlist)
-        val active = ArrayDeque(plan.lanes.filter { it.nextQuery != null })
+        // A lane already given up in this generation (a timed-out page, or repeated failures) is
+        // not walked again when an interrupted refresh resumes; the next refresh tries it afresh.
+        val active = ArrayDeque(plan.lanes.filter { it.nextQuery != null && it.failures < LANE_MAX_FAILURES })
         Log.i(
             TAG,
             "[VOD] $label sweep: generation ${plan.generation} (${if (plan.resumed) "resumed" else "new"}), " +
@@ -2109,12 +2111,24 @@ class OnDemandViewModel @Inject constructor(
                         } catch (r: DispatcharrError.RateLimited) {
                             failure = r
                             null
+                        } catch (t: LanePageTimedOut) {
+                            failure = t
+                            null
                         }
                         Triple(lane, fetched, failure)
                     }
                 }.awaitAll()
             }
             for ((lane, page, failure) in results) {
+                if (failure is LanePageTimedOut) {
+                    // Set aside for this refresh, position and stored titles kept, so the
+                    // refresh can finish; the next one tries the lane once more.
+                    catalogStore.saveLane(
+                        lane.copy(failures = SweepTimeouts.failuresAfter(lane.failures, timedOut = true, giveUpAt = LANE_MAX_FAILURES)),
+                    )
+                    Log.i(TAG, "[VOD-CAT] lane='${lane.lane}' timed out; set aside for this refresh (titles kept)")
+                    continue
+                }
                 if (failure != null) {
                     // The broker already tried to recover the key (or the
                     // server is parked after a 429); every other lane would
@@ -2225,7 +2239,8 @@ class OnDemandViewModel @Inject constructor(
         }
         // Nothing stored and the walk did not finish: say so instead of an
         // empty "No Movies" grid (the old first-page failure path did too).
-        val failure = if (!complete && catalogStore.count(identity, kind) == 0) {
+        // A walk that finished only because its groups were given up counts too.
+        val failure = if ((!complete || givenUp.isNotEmpty()) && catalogStore.count(identity, kind) == 0) {
             if (aborted) "Dispatcharr rejected the API key." else "Couldn't load $label from Dispatcharr."
         } else null
         _state.update {
@@ -2288,6 +2303,11 @@ class OnDemandViewModel @Inject constructor(
                 // positions kept; the next sweep resumes after the pause.
                 throw r
             } catch (t: Throwable) {
+                // A page that took the whole timeout is not retried: see SweepTimeouts.
+                if (SweepTimeouts.isTimeout(t)) {
+                    warnUnlessCancelled("$label page timed out; set aside for this refresh", t)
+                    throw LanePageTimedOut(t)
+                }
                 warnUnlessCancelled("$label page failed (attempt $attempt of $PAGE_RETRY_ATTEMPTS)", t)
                 if (attempt < PAGE_RETRY_ATTEMPTS) {
                     kotlinx.coroutines.delay(backoff)
