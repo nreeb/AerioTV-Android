@@ -1,11 +1,12 @@
-"""Made-up live source, loopback only: live.py <port> <clip.h264>
+"""Made-up live source, loopback only: live.py <port> <clip.h264> [numbers]
+With "numbers" channels 11 and 12 are numbered 1241 and 12417.
 /list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log
 /ctl/feeds turns some channels uneven, from their start each time: 2, 3 and 5 to 8 go silent now and then and catch up at
 once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects."""
 import json,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; begun={}
+NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; begun={}
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
 nals=[n for n in re.split(b'\x00\x00\x00\x01|\x00\x00\x01',raw) if n]
@@ -47,7 +48,7 @@ def ready(n,t):
 def ts(s): return time.strftime('%Y%m%d%H%M%S +0000',time.gmtime(s))
 def m3u():
     o=[f'#EXTM3U url-tvg="http://127.0.0.1:{PORT}/guide.xml"']
-    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{i}" group-title="Test",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/live/{i}.ts']
+    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="Test",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/live/{i}.ts']
     return '\n'.join(o).encode()
 def guide():
     b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]

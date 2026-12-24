@@ -20,17 +20,25 @@ concurrency:
 
 env:
   PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
-  # The item to check: its name in run.sh, its folder in docs/ready, its unit test if it has one, its emulator.
-  ITEM: rows
-  READY: show-page-rows
-  TEST: ''
-  AVD: tv_api34
 
 jobs:
   build:
     if: github.repository == 'nreeb/AerioTV-Android'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
+        include:
+          - { item: rows, ready: show-page-rows, test: '', avd: tv_api34 }
+          - { item: digits, ready: channel-number-digits, test: ChannelNumberEntryTest, avd: tv_api34 }
+          - { item: bursty, ready: bursty-streams, test: FeedRatePolicyTest, avd: phone_api34 }
+    env:
+      ITEM: ${{ matrix.item }}
+      READY: ${{ matrix.ready }}
+      TEST: ${{ matrix.test }}
+      AVD: ${{ matrix.avd }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,7 +47,7 @@ jobs:
         id: apks
         with:
           path: apks
-          key: ledger-apks-${{ env.PARENT }}-${{ env.ITEM }}-${{ hashFiles(format('fork/docs/ready/{0}/*.patch', env.READY)) }}-1
+          key: ledger-apks-${{ env.PARENT }}-${{ matrix.item }}-${{ hashFiles(format('fork/docs/ready/{0}/*.patch', matrix.ready)) }}-1
       - uses: actions/checkout@v4
         if: steps.apks.outputs.cache-hit != 'true'
         with:
@@ -82,30 +90,44 @@ jobs:
             -x264-params slices=1:scenecut=0 -b:v 300k -bsf:v h264_mp4toannexb -f h264 apks/clip.h264
       - uses: actions/upload-artifact@v4
         with:
-          name: apks
+          name: apks-${{ matrix.item }}
           path: apks
           retention-days: 3
 
   evidence:
     needs: build
     runs-on: [self-hosted, Linux, X64, android-emulator]
-    timeout-minutes: 90
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
+        include:
+          - { item: rows, ready: show-page-rows, test: '', avd: tv_api34 }
+          - { item: digits, ready: channel-number-digits, test: ChannelNumberEntryTest, avd: tv_api34 }
+          - { item: bursty, ready: bursty-streams, test: FeedRatePolicyTest, avd: phone_api34 }
+    env:
+      ITEM: ${{ matrix.item }}
+      READY: ${{ matrix.ready }}
+      TEST: ${{ matrix.test }}
+      AVD: ${{ matrix.avd }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github
       - uses: actions/download-artifact@v4
         with:
-          name: apks
+          name: apks-${{ matrix.item }}
           path: apk
       - name: Same steps on the parent's build and on the fix
-        run: bash .github/ledger/run.sh $ITEM $AVD apk out/${{ env.ITEM }}
+        run: bash .github/ledger/run.sh $ITEM $AVD apk out/${{ matrix.item }}
       - name: Shut down emulator and clean up
         if: always()
         run: bash .github/scripts/emulator-cleanup.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: evidence-${{ env.ITEM }}
-          path: out/${{ env.ITEM }}
+          name: evidence-${{ matrix.item }}
+          path: out/${{ matrix.item }}
           retention-days: 14

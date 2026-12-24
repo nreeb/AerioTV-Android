@@ -4,6 +4,7 @@ drive.py refresh <label> <apk> <out>   background refresh, with the made-up chan
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
 drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
+drive.py digits <label> <apk> <out>     a five digit channel number typed on the TV remote (port 8092)
 drive.py scan all <apk-dir> <out>       changing group in a movie library of 130,000 titles (port 8094)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
@@ -403,5 +404,25 @@ def rows():
             say(f'{LABEL} / round {rnd}: Up from {a!r} at {ab} goes to {b!r} at {bb}')
     say(f'{LABEL}: Down from a button reached a season {sum("Season" in b for a, b in down)} of {len(down)} times; Up from an episode reached a season {sum("Season" in b for a, b in up)} of {len(up)} times')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows}[ITEM]()
+# ---------------------------------------------------------------- channel numbers typed on the remote
+
+def typed(number): sh('; '.join(f'input keyevent KEYCODE_{d}' for d in number))
+
+def played():
+    """The channel the app asked the made-up server for last."""
+    p = [e['path'] for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/live/')]
+    return {'/live/11.ts': 'Channel 11 (number 1241)', '/live/12.ts': 'Channel 12 (number 12417)'}.get(p[-1], p[-1]) if p else 'nothing'
+
+def digits():
+    install(); add_playlist(); open_app('Live TV'); time.sleep(8); shot('digits-guide')
+    for r in range(1, 4):
+        for number in ('1241', '12417'):
+            open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(number); time.sleep(.7)
+            if r == 1: shot(f'digits-typed-{number}')
+            key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(12); a = played()
+            typed('5'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(8); b = played(); typed(number); time.sleep(.7)
+            if r == 1: shot(f'digits-player-{number}')
+            key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
+
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'digits': digits}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

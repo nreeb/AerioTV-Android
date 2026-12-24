@@ -7,6 +7,7 @@ item="$1"; avd="$2"; apks="$3"; out="$4"
 here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"
 if [ "$item" = scan ]; then python3 "$here/disp.py" 8094 12 0 300 > "$out/server.log" 2>&1 &
 elif [ "$item" = rows ]; then python3 "$here/disp.py" 8094 2 0 20 shows > "$out/server.log" 2>&1 &
+elif [ "$item" = digits ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" numbers > "$out/server.log" 2>&1 &
 elif [ "$item" != library ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &
 else python3 "$here/disp.py" 8094 12 2 300 > "$out/server.log" 2>&1 & fi
 server=$!; trap 'kill $server 2>/dev/null || true' EXIT

@@ -1,0 +1,90 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 21:21:14 +0000
+Subject: [PATCH] Channel number entry: take numbers above 9999
+
+Typing stopped at four digits without a word, so 12417 became 1241 and went to
+that channel, or said there was none. Large Dispatcharr lineups use five digit
+numbers.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HgNcmvoZqkhJYaDVN8rjJG
+---
+ .../feature/livetv/ChannelNumberEntry.kt      |  9 ++++--
+ .../feature/livetv/ChannelNumberEntryTest.kt  | 30 +++++++++++++++++++
+ 2 files changed, 37 insertions(+), 2 deletions(-)
+ create mode 100644 app/src/test/java/com/aeriotv/android/feature/livetv/ChannelNumberEntryTest.kt
+
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/ChannelNumberEntry.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/ChannelNumberEntry.kt
+index 43db9140..4eb28cb2 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/ChannelNumberEntry.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/ChannelNumberEntry.kt
+@@ -114,7 +114,7 @@ class ChannelNumberEntryState(
+         if (digits.length >= MAX_DIGITS) return
+         messageJob?.cancel()
+         message = null
+-        digits += digit
++        digits = withDigit(digits, digit)
+         commitJob?.cancel()
+         commitJob = scope.launch {
+             delay(IDLE_CLEAR_MS)
+@@ -147,7 +147,8 @@ class ChannelNumberEntryState(
+     }
+ 
+     companion object {
+-        const val MAX_DIGITS = 4
++        /** Dispatcharr lineups go past 9999, and a number cut short finds a wrong channel. */
++        const val MAX_DIGITS = 6
+         const val IDLE_CLEAR_MS = 6_000L
+         const val MESSAGE_MS = 1_500L
+ 
+@@ -161,6 +162,10 @@ class ChannelNumberEntryState(
+     }
+ }
+ 
++/** [typed] with one more [digit], or as it was once it is as long as a number may be. */
++internal fun withDigit(typed: String, digit: Char): String =
++    if (typed.length >= ChannelNumberEntryState.MAX_DIGITS) typed else typed + digit
++
+ /** Leading zeros dropped ("007" -> "7"); a run of zeros stays "0". */
+ fun normalizeChannelNumber(raw: String): String = raw.trim().trimStart('0').ifEmpty { "0" }
+ 
+diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/ChannelNumberEntryTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/ChannelNumberEntryTest.kt
+new file mode 100644
+index 00000000..a38e956e
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/livetv/ChannelNumberEntryTest.kt
+@@ -0,0 +1,30 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.core.data.M3UChannel
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class ChannelNumberEntryTest {
++
++    private val channels = listOf("7", "1241", "12417").map {
++        M3UChannel(id = it, name = "Channel $it", url = "", channelNumber = it)
++    }
++
++    private fun type(number: String) = number.fold("", ::withDigit)
++
++    @Test
++    fun `a five digit number finds its own channel`() {
++        assertEquals("12417", resolveChannelNumber(type("12417"), channels)?.id)
++    }
++
++    @Test
++    fun `shorter numbers and leading zeros still work`() {
++        assertEquals("1241", resolveChannelNumber(type("1241"), channels)?.id)
++        assertEquals("7", resolveChannelNumber(type("007"), channels)?.id)
++    }
++
++    @Test
++    fun `digits past the limit are dropped`() {
++        assertEquals("123456", type("12345678"))
++    }
++}
+-- 
+2.43.0
+
