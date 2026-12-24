@@ -58,7 +58,7 @@ adb shell input keyevent 82 || true  # wakes and unlocks the screen
 # With software drawing the system is still busy for a while after boot_completed and can
 # show "System UI isn't responding". Wait for the home screen to take focus, then clear
 # any system dialog, so what runs next sees the app under test, not the system catching up.
-focus() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'; }
+focus() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r' || true; }
 for _ in $(seq 1 60); do
   f=$(focus)
   case "$f" in *null*|"") sleep 3 ;; *"Not Responding"*|*"isn't responding"*) adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 3 ;; *) break ;; esac
