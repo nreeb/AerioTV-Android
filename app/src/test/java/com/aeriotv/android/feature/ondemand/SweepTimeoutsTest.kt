@@ -8,10 +8,17 @@ import org.junit.Test
 class SweepTimeoutsTest {
 
     @Test
-    fun `request, socket and connect timeouts count, wrapped or not`() {
+    fun `request and socket timeouts count, wrapped or not`() {
         assertTrue(SweepTimeouts.isTimeout(io.ktor.client.plugins.HttpRequestTimeoutException("http://x/api/vod/movies/", 60_000L)))
         assertTrue(SweepTimeouts.isTimeout(java.net.SocketTimeoutException("read timed out")))
         assertTrue(SweepTimeouts.isTimeout(RuntimeException("wrapped", java.net.SocketTimeoutException())))
+    }
+
+    @Test
+    fun `a server out of reach does not count`() {
+        val refused = io.ktor.client.network.sockets.ConnectTimeoutException("connect", java.net.SocketTimeoutException())
+        assertFalse(SweepTimeouts.isTimeout(refused))
+        assertFalse(SweepTimeouts.isTimeout(RuntimeException("wrapped", refused)))
     }
 
     @Test
