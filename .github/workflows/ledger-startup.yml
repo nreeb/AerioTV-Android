@@ -1,0 +1,105 @@
+# How often the app crashes while starting: the parent project's own commit against the same commit with its
+# open pull request 217 (docs/ready/startup-crash/fix.patch), on the self-hosted emulator runner.
+#
+# Fork only. Runs by hand, and on pushes to the work branch below (only the fork's owner can push). It never
+# runs for pull requests, so code from other forks cannot reach the runner.
+name: Ledger start-up crash
+
+on:
+  push:
+    branches: [claude/practical-carson-lkcpeg]
+    paths: ['.github/workflows/ledger-startup.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledger-startup
+  cancel-in-progress: true
+
+env:
+  PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
+
+jobs:
+  build:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fork
+      - uses: actions/cache@v4
+        id: apks
+        with:
+          path: apks
+          key: startup-apks-${{ env.PARENT }}-${{ hashFiles('fork/docs/ready/startup-crash/fix.patch') }}-1
+      - uses: actions/checkout@v4
+        if: steps.apks.outputs.cache-hit != 'true'
+        with:
+          repository: jonzey231/AerioTV-Android
+          ref: ${{ env.PARENT }}
+          path: parent
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: steps.apks.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.apks.outputs.cache-hit != 'true'
+      - name: Build the parent's commit, then the same with pull request 217
+        if: steps.apks.outputs.cache-hit != 'true'
+        working-directory: parent
+        run: |
+          mkdir -p ../apks
+          # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
+          sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          apk=app/build/outputs/apk/github/debug/app-github-debug.apk
+          ./gradlew --no-daemon :app:assembleGithubDebug
+          git status --short | tee ../apks/parent-changes.txt
+          cp $apk ../apks/before-startup.apk
+          git apply --index ../fork/docs/ready/startup-crash/fix.patch
+          ./gradlew --no-daemon :app:assembleGithubDebug
+          cp $apk ../apks/after-startup.apk
+      - name: Made-up video for the live channels
+        if: steps.apks.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 2 -c:v libx264 -profile:v baseline -bf 0 -g 60 \
+            -x264-params slices=1:scenecut=0 -b:v 300k -bsf:v h264_mp4toannexb -f h264 apks/clip.h264
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: apks
+          retention-days: 3
+
+  evidence:
+    needs: build
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        item: [startup]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apk
+      - name: Same steps on the parent's build and on the fix
+        run: bash .github/ledger/run.sh ${{ matrix.item }} phone_api34 apk out/${{ matrix.item }}
+      - name: Shut down emulator and clean up
+        if: always()
+        run: bash .github/scripts/emulator-cleanup.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.item }}
+          path: out/${{ matrix.item }}
+          retention-days: 14
