@@ -31,3 +31,5 @@ Middle value, then lowest and highest.
 - EnhancedMain has the weaker check between rows (from `f96d9c4c`). This fix should replace it there.
 - Apple: same kind of wait by reading the code, since all reads share one queue. `fd5a138b` fixes it on the fork and
   was never offered. Roku: none, it loads a page at a time.
+- Merges clean with the other ready branches tried, except `ready/library-last-order` (239): both change the same query
+  lines in `buildLibrary`. Whichever goes second needs a small rebase.
