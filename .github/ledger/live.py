@@ -1,6 +1,6 @@
 """Made-up live source, loopback only: live.py <port> <clip.h264>
 /list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log
-/ctl/feeds turns three channels uneven, from their start each time: 2 and 3 go silent now and then and catch up at
+/ctl/feeds turns some channels uneven, from their start each time: 2, 3 and 5 to 8 go silent now and then and catch up at
 once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects."""
 import json,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -80,7 +80,7 @@ class H(BaseHTTPRequestHandler):
         if mode!='ok': return s.r(int(mode))
         s.send_response(200); s.send_header('Content-Type','video/mp2t'); s.send_header('Connection','close'); s.end_headers()
         if s.command=='HEAD': return
-        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); uneven=feeds and n in (2,3,4)
+        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); uneven=feeds and 2<=n<=8
         if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-90)//60*60; e['from']=i
         try:
             while uneven:

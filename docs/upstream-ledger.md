@@ -227,7 +227,7 @@ in this queue.
 
 | Item | Where | Waiting for |
 |---|---|---|
-| Bursty-feed rate fix | fork PRs 29 to 31; Apple `e565b56b` | Logged as a bug report by the fork owner: jonzey231/AerioTV-Android issue 240, 2026-12-23. No pull request until he asks for one. Local branch `ready/bursty-feed-rate` (parent main plus one commit): compiles, 34 playback rule tests pass, not run on a device from this branch. Apple: local branch `ready/bursty-feed-rate` on the Apple repository clone, cut from the Apple parent's main 2026-12-23; test build queued |
+| Bursty-feed rate fix | fork PRs 29 to 31; Apple `e565b56b` | Logged as a bug report by the fork owner: jonzey231/AerioTV-Android issue 240, 2026-12-23. No pull request until he asks for one. Local branch `ready/bursty-feed-rate` (parent main plus one commit): compiles, 34 playback rule tests pass, full unit tests 0 failures. On the Chromecast 2026-12-24, one play each: the fault is confirmed on parent code (hold skipped 4 of 4 times on one channel), and the fix gives fewer freezes but not less frozen time; a fairer repeat on the emulator is next (`docs/ready/bursty-streams`). Apple: local branch `ready/bursty-feed-rate` on the Apple repository clone, cut from the Apple parent's main 2026-12-23; test build queued |
 | Live playback recovery rules (503 walk hold, frozen playhead) | fork PR 92; Apple fork PR 57 | A few days on the TV |
 | Channel snapshot index | branch `hold/livetv-snapshot-index` | A measurement on a spare device |
 

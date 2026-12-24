@@ -2,7 +2,7 @@
 
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
-drive.py bursty <label> <apk> <out>     live channels that go silent and catch up, and one too slow (port 8092)
+drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
 drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
 drive.py scan all <apk-dir> <out>       changing group in a movie library of 130,000 titles (port 8094)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
@@ -339,15 +339,22 @@ def uneven(name, channel, seconds):
     open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(log) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8092, 'log'))
     frozen = stood_still(log)
     n = lambda q: sum(q in l for l in log)
+    first = re.search(r'press->firstFrame (\d+)ms', '\n'.join(log))
     asks = sum(e['path'] == f'/live/{channel}.ts' for e in json.loads(ctl(8092, 'log')))
     if not n('press->firstFrame') and not n('[PERF]'): stop(f'{name}: no picture in the log')
-    say(f'{LABEL} / {name}: {seconds} s watched, stalls {n("[STALL] at")}, picture standing still {frozen:.0f} s in all, holds {n("resume gate armed")}, holds skipped as too slow {n("resume gate skipped")}, stalls ignored as too slow {n("feed below real time")}, stream requests {asks}')
+    say(f'{LABEL} / {name}: {seconds} s watched, stalls {n("[STALL] at")}, picture standing still {frozen:.0f} s in all, holds {n("resume gate armed")}, holds skipped as too slow {n("resume gate skipped")}, stalls ignored as too slow {n("feed below real time")}, stream requests {asks}, first picture after {first[1] if first else "?"} ms')
     for l in log:
         if re.search(r'\[STALL\] (at|recovered)|\[HOLDBACK\]', l): say('   ', re.sub(r'^\s*([\d.]+)\s+\d+\s+\d+ (\w) ', lambda m: f'{float(m[1]) - float(log[0].split()[0]):6.1f} {m[2]} ', l)[:260])
 
 def bursty():
-    install(); add_playlist()
-    uneven('bursty-1', 2, 600); uneven('bursty-2', 3, 600); uneven('too-slow', 4, 180)
+    """The app keeps what it learned about a feed per channel, so every pair of plays has a channel of its own. Each
+    channel is played twice: first with nothing learned, then again with whatever that build learned from the first."""
+    global APK, LABEL
+    apks = APK; APK = f'{apks}/before-bursty.apk'; install(); add_playlist()
+    for run, (build, channel) in enumerate((('before', 2), ('after', 3), ('after', 5), ('before', 6), ('before', 7), ('after', 8))):
+        if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-bursty.apk', timeout=400): stop(f'{build} did not install')
+        sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
+        for play in ('first', 'second'): uneven(f'run{run // 2 + 1}-{build}-{play}', channel, 310)
 
 # ---------------------------------------------------------------- rows of a TV show page
 
