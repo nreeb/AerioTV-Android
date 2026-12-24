@@ -85,7 +85,9 @@ def field(label, value):
                 for i in range(0, len(value), 4): sh(f"input text '{value[i:i+4]}'"); time.sleep(.4)
                 time.sleep(1.5); got = next((n['text'] for n in nodes() if 'EditText' in n['cls'] and n['focused']), None)
                 if got == value or (got and len(got) == len(value) and not got.strip('\u2022*')):
-                    sh('input keyevent 4'); time.sleep(1.5); return
+                    # Back hides the keyboard, but where none is up (the TV) it leaves the form.
+                    if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4')
+                    time.sleep(1.5); return
                 say(f'  {label}: typed {value!r}, the field has {got!r}; again')
                 sh('input keyevent 123 ' + '67 ' * 60); time.sleep(1.5)
             stop(f'could not type into {label}')
@@ -274,7 +276,7 @@ def add_dispatcharr(until='movies sweep: generation'):
     for _ in range(5):
         if tap('Test Connection', wait=1, need=False): break
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
-    asked_for(8094, '/api/accounts/users/me/')
+    asked_for(8094, '/api/accounts/users/me/'); time.sleep(5); shot('signed-in')
     t0 = time.time()
     for _ in range(20):   # the questions after a first Dispatcharr sign-in, all declined, until the library loads
         if any(until in l for l in app_log('OnDemandViewModel')): break
