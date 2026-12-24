@@ -1,0 +1,88 @@
+# Builds for a test on a real TV: the parent project's own commit and each ready fix on top of it, under their
+# own package name (com.aeriotv.android.ledger, shown as "AerioTV Test"), so the installed app is never touched.
+# The Play version, because it has no updater that could offer to install the real app, and the parent's own perf
+# build type, because debug builds are too slow to time.
+# One throwaway key signs them all, so one test build can go over another and keep its playlist.
+#
+# Fork only, by hand or on a change to this file on the work branch. Uses no secrets and no self-hosted machine.
+name: Ledger TV builds
+
+on:
+  push:
+    branches: [claude/practical-carson-lkcpeg]
+    paths: ['.github/workflows/ledger-tv-builds.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
+
+jobs:
+  key:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Throwaway key and made-up video
+        run: |
+          mkdir out
+          keytool -genkeypair -keystore out/debug.keystore -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 60 -dname "CN=Android Debug,O=Android,C=US"
+          sudo apt-get install -y ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 2 -c:v libx264 -profile:v baseline -bf 0 -g 60 \
+            -x264-params slices=1:scenecut=0 -b:v 300k -bsf:v h264_mp4toannexb -f h264 out/clip.h264
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-key-and-video
+          path: out
+          retention-days: 7
+
+  build:
+    needs: key
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        item: [parent-main, bursty-streams, slow-movie-group, guide-save, library-scan]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fork
+      - uses: actions/checkout@v4
+        with:
+          repository: jonzey231/AerioTV-Android
+          ref: ${{ env.PARENT }}
+          path: parent
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tv-key-and-video
+          path: key
+      - name: Build
+        working-directory: parent
+        run: |
+          mkdir -p ~/.android ../out; cp ../key/debug.keystore ~/.android/debug.keystore
+          p=../fork/docs/ready/${{ matrix.item }}/fix.patch
+          if [ ${{ matrix.item }} != parent-main ]; then git apply --index "$p"; fi
+          # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
+          sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          sed -i 's/^\( *\)applicationId = "com.aeriotv.android"/\1applicationId = "com.aeriotv.android.ledger"/' app/build.gradle.kts
+          sed -i 's|<string name="app_name">AerioTV</string>|<string name="app_name">AerioTV Test</string>|' app/src/main/res/values/strings.xml
+          git diff | tee ../out/${{ matrix.item }}-changes.txt
+          ./gradlew --no-daemon :app:assemblePlayPerf
+          cp app/build/outputs/apk/play/perf/*.apk ../out/${{ matrix.item }}.apk
+          a=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1); "$a" dump packagename ../out/${{ matrix.item }}.apk | tee ../out/${{ matrix.item }}-package.txt
+          grep -qx com.aeriotv.android.ledger ../out/${{ matrix.item }}-package.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-${{ matrix.item }}
+          path: out
+          retention-days: 7

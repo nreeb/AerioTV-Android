@@ -11,6 +11,8 @@ is moved forward to reach the 6 hour refresh. Results go to <out>/<label>-*.{txt
 import json, re, subprocess, sys, time, urllib.request
 from html import unescape
 
+from feeds import stood_still
+
 ITEM, LABEL, APK, OUT = sys.argv[1:5]
 PKG = 'com.aeriotv.android'
 lines = []
@@ -334,18 +336,7 @@ def uneven(name, channel, seconds):
     raw = adb('logcat', '-d', '-v', 'epoch').splitlines()
     log = [l for l in raw if re.search(r'\[(STALL|HOLDBACK|FEED|TUNE|RECOVER|FAILOVER|PERF)\]|econnect', l)]
     open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(log) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8092, 'log'))
-    still = []; stall = hold = last = None
-    for l in log:
-        m = re.match(r'\s*([\d.]+)', l)
-        if not m: continue
-        last = float(m[1])
-        if '[STALL] at' in l: stall = stall or last
-        elif '[STALL] recovered' in l and stall: still.append((stall, last)); stall = None
-        elif 'resume gate armed' in l: hold = hold or last
-        elif 'resume gate released' in l and hold: still.append((hold, last)); hold = None
-    still += [(x, last) for x in (stall, hold) if x]
-    frozen = end = 0
-    for a, b in sorted(still): frozen += max(0, b - max(a, end)); end = max(end, b)
+    frozen = stood_still(log)
     n = lambda q: sum(q in l for l in log)
     asks = sum(e['path'] == f'/live/{channel}.ts' for e in json.loads(ctl(8092, 'log')))
     if not n('press->firstFrame') and not n('[PERF]'): stop(f'{name}: no picture in the log')
