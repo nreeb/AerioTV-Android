@@ -1,0 +1,28 @@
+<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+**Title:** [Bug]: A channel number above 9999 cannot be typed on the TV remote
+
+**App Version:** 0.5.15 (main at 75b8ca52)
+
+**Device / Environment:** Android TV emulator, Android 14 (API 34), M3U playlist.
+
+**Detailed Description**
+
+Typing a channel number stops at 4 digits and drops the rest, so a five digit channel cannot be reached. If a
+channel has the first four digits as its number, that one plays instead.
+
+**Steps to reproduce:**
+1. Use a playlist with a channel 1241 and a channel 12417.
+2. In the guide or in the player, type 12417 on the remote.
+3. Press OK.
+
+**Expected behavior:** Channel 12417 plays.
+
+**Actual behavior:** The screen shows 1241 and channel 1241 plays, 5 of 5 times (3 in the guide, 2 in the player).
+
+**Logs / screenshots:** screenshot `before-typed-12417.png`, taken after all five digits.
+
+**A possible fix:** raise `MAX_DIGITS` in `ChannelNumberEntry.kt` from 4 to 6. With that channel 12417 played 5 of 5
+times, and 1241 still worked.
+
+I have it ready with a test if you want it. Not tried on a real TV. From reading the code, the Apple app has the same
+limit.

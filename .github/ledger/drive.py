@@ -274,8 +274,12 @@ def add_dispatcharr(until='movies sweep: generation'):
     field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); tap('API Key', wait=5, need=False)
     field('Admin API Key', 'testkey')
     for _ in range(5):
-        if tap('Test Connection', wait=1, need=False): break
-        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
+        n = find('Test Connection', wait=1)
+        # Half off the bottom of the screen it does not take the tap, so scroll until it is well inside.
+        if n and n['y'] < H * 9 // 10:
+            sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(4)
+            if not find('Test Connection', wait=0): break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(2)
     asked_for(8094, '/api/accounts/users/me/'); time.sleep(5); shot('signed-in')
     t0 = time.time()
     for _ in range(20):   # the questions after a first Dispatcharr sign-in, all declined, until the library loads
@@ -402,7 +406,7 @@ def rows():
     def page():
         """Opens the show afresh, with the focus on Play as the app puts it there."""
         if not find('Show 1', wait=2): key('BACK'); time.sleep(2)
-        tap('Show 1'); time.sleep(6)
+        tap('Show 1'); time.sleep(7)
         for _ in range(3):
             w, _b = focused()
             if w.startswith('Play'): return
@@ -412,7 +416,7 @@ def rows():
     page(); shot('rows-page'); say(f'{LABEL}: buttons, seasons and episodes on the page:', ', '.join(n['text'] for n in nodes() if n['text'])[:400])
     down = []; up = []
     for rnd in (1, 2, 3):
-        for i in range(4):
+        for i in range(3):
             page(); key('DPAD_RIGHT', i); a, ab = focused(); key('DPAD_DOWN'); b, bb = focused(); down.append((a, b))
             if rnd == 1: shot(f'rows-down-from-{i + 1}')
             say(f'{LABEL} / round {rnd}: Down from {a!r} at {ab} goes to {b!r} at {bb}')
@@ -420,7 +424,7 @@ def rows():
             page(); key('DPAD_DOWN', 2); key('DPAD_RIGHT', i); a, ab = focused(); key('DPAD_UP'); b, bb = focused(); up.append((a, b))
             if rnd == 1: shot(f'rows-up-from-{i + 1}')
             say(f'{LABEL} / round {rnd}: Up from {a!r} at {ab} goes to {b!r} at {bb}')
-    say(f'{LABEL}: Down from a button reached a season {sum("Season" in b for a, b in down)} of {len(down)} times; Up from an episode reached a season {sum("Season" in b for a, b in up)} of {len(up)} times')
+    say(f'{LABEL}: the season being shown is Season 1. Down from a button reached it {sum(b == "Season 1" for a, b in down)} of {len(down)} times; Up from an episode reached it {sum(b == "Season 1" for a, b in up)} of {len(up)} times')
 
 # ---------------------------------------------------------------- channel numbers typed on the remote
 
@@ -438,8 +442,10 @@ def digits():
             open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(number); time.sleep(.7)
             if r == 1: shot(f'digits-typed-{number}')
             key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(12); a = played()
-            typed('5'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(8); b = played(); typed(number); time.sleep(.7)
-            if r == 1: shot(f'digits-player-{number}')
+            typed('5'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(8); b = played()
+            # A typed number clears itself after a few seconds, so the screenshot gets an entry of its own.
+            if r == 1: typed(number); time.sleep(.7); shot(f'digits-player-{number}'); time.sleep(7)
+            typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
 {'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'digits': digits}[ITEM]()

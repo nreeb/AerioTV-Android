@@ -1,0 +1,8 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / round 1: typed 1241 in the guide, then OK: plays Channel 11 (number 1241); typed 5 in the player: plays /live/5.ts; typed 1241 there: plays /live/5.ts
+before / round 1: typed 12417 in the guide, then OK: plays Channel 11 (number 1241); typed 5 in the player: plays /live/5.ts; typed 12417 there: plays /live/5.ts
+before / round 2: typed 1241 in the guide, then OK: plays Channel 11 (number 1241); typed 5 in the player: plays /live/5.ts; typed 1241 there: plays Channel 11 (number 1241)
+before / round 2: typed 12417 in the guide, then OK: plays Channel 11 (number 1241); typed 5 in the player: plays /live/5.ts; typed 12417 there: plays Channel 11 (number 1241)
+before / round 3: typed 1241 in the guide, then OK: plays Channel 11 (number 1241); typed 5 in the player: plays /live/5.ts; typed 1241 there: plays Channel 11 (number 1241)
+before / round 3: typed 12417 in the guide, then OK: plays Channel 11 (number 1241); typed 5 in the player: plays /live/5.ts; typed 12417 there: plays Channel 11 (number 1241)
+finished; crashes while starting: 0
