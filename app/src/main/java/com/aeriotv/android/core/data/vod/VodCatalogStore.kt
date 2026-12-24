@@ -1,6 +1,7 @@
 package com.aeriotv.android.core.data.vod
 
 import android.database.Cursor
+import android.os.CancellationSignal
 import android.util.Log
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
@@ -524,7 +525,9 @@ class VodCatalogStore @Inject constructor(
         var ids = LongArray(4096)
         var buckets = CharArray(4096)
         var n = 0
-        db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray())).use { c ->
+        // A changed sort or group cancels this, but the next query waits until it returns.
+        val signal = CancellationSignal()
+        stoppable(onStop = signal::cancel) { db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray()), signal).use { c ->
             while (c.moveToNext()) {
                 if (hiddenSet != null) {
                     val hidden = c.getString(2) in hiddenSet
@@ -535,7 +538,7 @@ class VodCatalogStore @Inject constructor(
                 buckets[n] = if (c.isNull(1)) '#' else c.getInt(1).toChar()
                 n++
             }
-        }
+        } }
         val list = VodWindowList(this@VodCatalogStore, q.playlistKey, q.kind, ids.copyOf(n), buckets.copyOf(n))
         // Warm the first screens so the first frame never reads on main.
         loadWindow(list.ids, 0)
