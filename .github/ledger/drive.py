@@ -163,10 +163,11 @@ def four_refreshes(how):
         if not c: stop('no Channel 2 to play')
         sh(f'input tap {c["x"]} {c["y"]}'); time.sleep(12); shot(f'{how}-1-playing')
     if how == 'watched':
-        for _ in range(4):
+        # The controls hide before a screen dump finds Close, so its place at the top left is tapped blind.
+        for i in range(8):
             if 'state=PLAYING' not in sh('dumpsys media_session'): break
-            if not find('Close', wait=1): sh(f'input tap {W//2} {H*62//100}'); time.sleep(.6)
-            tap('Close', wait=2, need=False)
+            if i < 5: sh(f'input tap {W//2} {H*62//100}; sleep 0.5; input tap {W//12} {H*95//1000}'); time.sleep(3 + i)
+            else: sh('input keyevent 4'); time.sleep(3); tap('Close', wait=4, need=False)
         time.sleep(2); shot(f'{how}-2-stopped')
         if 'state=PLAYING' in sh('dumpsys media_session'): stop('playback did not stop')
     if how != 'playing': sh('input keyevent 3')

@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: ledger-evidence
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
@@ -88,7 +88,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        item: [refresh, library]
+        item: [refresh]
     steps:
       - uses: actions/checkout@v4
         with:
