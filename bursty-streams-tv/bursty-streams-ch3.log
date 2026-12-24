@@ -1,0 +1,695 @@
+--------- beginning of main
+         1798145664.886 21212 21221 I .android.ledger: Background concurrent mark compact GC freed 387229(17MB) AllocSpace objects, 17(408KB) LOS objects, 49% free, 10105KB/19MB, paused 1.078ms,6.673ms total 401.805ms
+         1798145672.839 21212 21212 I AerioFocus: [FOCUS] tab:LiveTV -> grid:r0
+         1798145672.840 21212 21212 I AerioFocus: [GUIDE] grid focus gained cell=r0 Channel 1 @1795553100000 focusEnabled=true gates[tabActive=true gridHasFocus=false sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=0 topNavHasFocus=false guideHasFocus=false]
+         1798145672.840 21212 21212 I AerioFocus: [GUIDE] tab-exit down target=true took=true
+         1798145672.918 21212 21212 I AerioFocus: [GUIDE] gates gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=0 topNavHasFocus=false guideHasFocus=true]
+         1798145674.035 21212 21212 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r0 Channel 1 @1795553100000 -> r1 Channel 2 @1795553100000 target=r1 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798145356348 drawStart=1798145356348 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=1 topNavHasFocus=false guideHasFocus=true]
+         1798145674.057 21212 21220 I .android.ledger: Method exceeds compiler instruction limit: 20422 in void com.aeriotv.android.feature.livetv.grid.GuideScreenKt.GuideScreen(kotlin.jvm.functions.Function1, com.aeriotv.android.feature.livetv.LiveTVViewMode, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function7, androidx.compose.ui.Modifier, boolean, com.aeriotv.android.feature.playlist.PlaylistViewModel, androidx.compose.runtime.Composer, int, int)
+         1798145675.085 21212 21246 I AppSettleGate: settled (+20007 ms)
+         1798145675.085 21212 21246 I AerioTrace: [LAUNCH] channels +4066ms, guide programs n/a, dvr n/a, movies/tv n/a, settle +23333ms
+         1798145675.187 21212 21212 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r1 Channel 2 @1795553100000 -> r2 Channel 3 @1795553100000 target=r2 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798145356348 drawStart=1798145356348 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=2 topNavHasFocus=false guideHasFocus=true]
+         1798145676.495 21212 21212 I AerioFocus: [PLAYER] activity key Center view=AndroidComposeView windowFocus=true
+         1798145676.497 21212 21212 I AerioFocus: [KEY] Center consumed=true by=grid-ok repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r2 Channel 3 @1795553100000 -> r2 Channel 3 @1795553100000 viewportStart=1798145356348 drawStart=1798145356348 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=2 topNavHasFocus=false guideHasFocus=true]
+         1798145676.499 21212 21212 D GuideGrid: remote action PLAY
+         1798145676.501 21212 21212 I AerioCast: CastPlayWhere: channel tap Channel 3 session=false companion=false
+         1798145676.841 21212 21212 I PlayerScreen: Channel switch on Exo persistent player -> http://<host>/live/<id>.ts
+         1798145676.842 21212 21212 I AerioTrace: [TUNE] press ch=Channel 3
+         1798145676.844 21212 21212 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 1200 ms (learned 0 ms)
+         1798145676.845 21212 21212 I AerioTrace: [TUNE] playUrl ch=Channel 3 +4ms url-kind=live
+         1798145676.849 21212 21212 I AerioLiveSource: live factory headers=[] auth=none uaCustom=false
+         1798145676.886 21212 21212 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798145676.887 21212 21212 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 28000ms (learned 489ms, first attempt)
+         1798145676.889 21212 21212 D PlayerChrome: PlayerChrome: visible=false reason=tap
+         1798145676.900 21212 21346 I AerioLiveSource: live source open host=<host> url=http://<host>/live/3.ts dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+         1798145676.916 21212 21308 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+         1798145677.065 21212 21238 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798145677.075 21212 21212 I MediaSessionImpl: Init 4d53976 [AndroidXMedia3/1.4.1] [boreal, Chromecast HD, Google, 34]
+         1798145677.083 21212 21346 I AerioLiveSource: live source response finalUrl=http://<host>/live/3.ts type=null len=-1
+         1798145677.104 21212 21212 W MediaSessionCompat: Couldn't find a unique registered media button receiver in the given context.
+         1798145677.120 21212 21288 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798145677.160 21212 21288 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 62
+         1798145677.188 21212 21288 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798145677.212 21212 21212 I AerioTrace: [TUNE] open +371ms
+         1798145677.216 21212 21288 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 63
+         1798145677.229 21212 21212 I AerioFocus: [GUIDE] grid focus lost cell=r2 Channel 3 @1795553100000 focusEnabled=true hasFocus=false gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=2 topNavHasFocus=false guideHasFocus=true]
+         1798145677.231 21212 21212 I AerioFocus: [FOCUS] grid:r0 -> player:surface
+         1798145677.265 21212 21220 I .android.ledger: Method exceeds compiler instruction limit: 20422 in void com.aeriotv.android.feature.livetv.grid.GuideScreenKt.GuideScreen(kotlin.jvm.functions.Function1, com.aeriotv.android.feature.livetv.LiveTVViewMode, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function7, androidx.compose.ui.Modifier, boolean, com.aeriotv.android.feature.playlist.PlaylistViewModel, androidx.compose.runtime.Composer, int, int)
+         1798145677.361 21212 21212 I AerioExoPlayer: [SURFACE] visible surface 1920x1080 with no first frame yet; first-frame clock starts now ch=m3u:c3
+         1798145677.364 21212 21212 I AerioFocus: [GUIDE] gates gates[tabActive=true gridHasFocus=false sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=2 topNavHasFocus=false guideHasFocus=false]
+         1798145677.409 21212 21365 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798145677.474 21212 21287 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798145677.486 21212 21212 I AerioSync: [DSYNC] offer host #1: leave (offer pending=false)
+         1798145677.489 21212 21287 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 64
+         1798145677.539 21212 21287 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798145677.559 21212 21287 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 65
+         1798145677.641 21212 21220 I .android.ledger: Compiler allocated 8860KB to compile kotlin.Unit com.aeriotv.android.feature.livetv.grid.GuideGridKt.GridRow_aSJYj_0$lambda$13$0(long, float, boolean, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, com.aeriotv.android.core.ui.GuideRailPrefs, java.util.HashMap, com.aeriotv.android.core.data.M3UChannel, androidx.compose.ui.text.TextStyle, com.aeriotv.android.feature.livetv.grid.GuideLogoCache, boolean, androidx.compose.ui.text.TextLayoutResult, long, java.lang.String, androidx.compose.ui.text.TextMeasurer, boolean, androidx.compose.ui.graphics.vector.VectorPainter, long, boolean, androidx.compose.ui.graphics.vector.VectorPainter, androidx.compose.material3.ColorScheme, androidx.compose.ui.graphics.vector.VectorPainter, com.aeriotv.android.feature.livetv.grid.GuideGridState, float, boolean, int, long, float, com.aeriotv.android.core.category.CategoryPaletteState, float, boolean, float, float, float, boolean, boolean, java.util.List, androidx.compose.runtime.State, kotlin.jvm.functions.Function2, java.lang.String, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, java.util.HashMap, androidx.compose.ui.text.TextStyle, float, boolean, androidx.compose.ui.text.TextStyle, java.util.Set, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, java.text.DateFormat, androidx.compose.ui.text.TextStyle, androidx.compose.ui.graphics.vector.VectorPainter, long, androidx.compose.ui.graphics.vector.VectorPainter, androidx.compose.ui.graphics.drawscope.DrawScope)
+         1798145677.650 21212 21272 I AppPreferences: [SYNC] setting changed here: v:recents.v1 (change time stamped)
+         1798145678.124 21212 21346 I AerioLiveSource: live source first bytes +1226ms n=8 sync0x47=true hex=474000100000b00d
+         1798145678.125 21212 21346 I AerioTrace: [TUNE] firstByte +1283ms
+         1798145678.126 21212 21212 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 1239ms; learning
+         1798145678.167 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145678.221 21212 21294 W VideoCapabilities: Unrecognized profile/level 0/4 for video/mpeg2
+         1798145678.221 21212 21294 I VideoCapabilities: Unsupported profile 3 for video/mpeg2
+         1798145678.221 21212 21294 I VideoCapabilities: Unsupported profile 4 for video/mpeg2
+         1798145678.221 21212 21294 I VideoCapabilities: Unsupported profile 5 for video/mpeg2
+         1798145678.222 21212 21294 I VideoCapabilities: Unsupported profile 2 for video/mp4v-es
+         1798145678.222 21212 21294 I VideoCapabilities: Unsupported profile 8 for video/mp4v-es
+         1798145678.222 21212 21294 I VideoCapabilities: Unsupported profile 16 for video/mp4v-es
+         1798145678.222 21212 21294 I VideoCapabilities: Unsupported profile 1024 for video/mp4v-es
+         1798145678.254 21212 21294 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+         1798145678.291 21212 21374 D CCodec  : allocate(c2.amlogic.avc.decoder)
+         1798145678.304 21212 21374 I Codec2Client: Available Codec2 services: "default" "software"
+         1798145678.336 21212 21374 I CCodec  : setting up 'default' as default (vendor) store
+         1798145678.395 21212 21374 I CCodec  : Created component [c2.amlogic.avc.decoder]
+         1798145678.395 21212 21374 W Codec2Client: query -- param skipped: index = 2684356613.
+         1798145678.398 21212 21374 D CCodecConfig: Query domain & kind failed => BAD_INDEX
+         1798145678.399 21212 21374 D CCodecConfig: read media type: video/avc
+         1798145678.404 21212 21374 D CCodecConfig: read media type: video/avc
+         1798145678.410 21212 21374 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+         1798145678.410 21212 21374 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+         1798145678.411 21212 21374 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+         1798145678.423 21212 21374 D ReflectedParamUpdater: extent() != 1 for single value type: output.tunneled-render.sync-id
+         1798145678.423 21212 21374 D ReflectedParamUpdater: extent() != 1 for single value type: output.tunnel-handle.values
+         1798145678.425 21212 21374 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+         1798145678.426 21212 21374 D CCodecConfig: ignoring local param default.color (0x5200180b) as it is already supported
+         1798145678.426 21212 21374 D CCodecConfig: ignoring local param raw.hdr-static-info (0xd200180a) as it is already supported
+         1798145678.437 21212 21374 I CCodecConfig: query failed after returning 17 values (BAD_INDEX)
+         1798145678.438 21212 21374 D CCodecConfig: c2 config diff is Dict {
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 algo.delay.value = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 algo.low-latency.value = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::float coded.frame-rate.value = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 coded.pl.level = 20493
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 coded.pl.profile = 20482
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 default.color.matrix = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 default.color.primaries = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 default.color.range = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 default.color.transfer = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 1310720
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 input.delay.value = 4
+         1798145678.438 21212 21374 D CCodecConfig:   Buffer input.hdr-dynamic-info.data = {
+         1798145678.438 21212 21374 D CCodecConfig:   }
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 input.hdr-dynamic-info.type = 0
+         1798145678.438 21212 21374 D CCodecConfig:   string input.media-type.value = "video/avc"
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 output.delay.value = 3
+         1798145678.438 21212 21374 D CCodecConfig:   Buffer output.hdr-dynamic-info.data = {
+         1798145678.438 21212 21374 D CCodecConfig:   }
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 output.hdr-dynamic-info.type = 0
+         1798145678.438 21212 21374 D CCodecConfig:   string output.media-type.value = "video/raw"
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 output.tunnel-start-render.value = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+         1798145678.438 21212 21374 D CCodecConfig:   c2::u32 raw.color.range = 0
+         1798145678.438 21212 21374 D CCodecConfig:   
+         1798145678.440 21212 21374 W ColorUtils: expected specified color aspects (0:0:0:0)
+         1798145678.455 21212 21373 I MediaCodec: MediaCodec will operate in async mode
+         1798145678.456 21212 21373 D MediaCodec: flushMediametrics
+         1798145678.456 21212 21373 D SurfaceUtils: connecting to surface 0xedc1f808, reason connectToSurface
+         1798145678.456 21212 21373 I MediaCodec: [c2.amlogic.avc.decoder] setting surface generation to 21721089
+         1798145678.456 21212 21373 D SurfaceUtils: disconnecting from surface 0xedc1f808, reason connectToSurface(reconnect)
+         1798145678.456 21212 21373 D SurfaceUtils: connecting to surface 0xedc1f808, reason connectToSurface(reconnect)
+         1798145678.457 21212 21374 D CCodec  : [c2.amlogic.avc.decoder] buffers are bound to CCodec for this session
+         1798145678.458 21212 21374 D CCodecConfig: no c2 equivalents for csd-1
+         1798145678.458 21212 21374 D CCodecConfig: no c2 equivalents for log-session-id
+         1798145678.458 21212 21374 D CCodecConfig: no c2 equivalents for native-window
+         1798145678.458 21212 21374 D CCodecConfig: no c2 equivalents for flags
+         1798145678.460 21212 21374 D CCodecConfig: c2 config diff is   c2::u32 input.buffers.max-size.value = 700928
+         1798145678.460 21212 21374 D CCodecConfig:   c2::u32 raw.size.height = 360
+         1798145678.460 21212 21374 D CCodecConfig:   c2::u32 raw.size.width = 640
+         1798145678.462 21212 21374 W Codec2Client: query -- param skipped: index = 1107298332.
+         1798145678.462 21212 21374 D CCodec  : client requested max input size 176640, which is smaller than what component recommended (700928); overriding with component recommendation.
+         1798145678.462 21212 21374 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+         1798145678.462 21212 21374 D CCodec  : encoding statistics level = 0
+         1798145678.462 21212 21374 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+         1798145678.462 21212 21374 D CCodec  :   int32_t frame-rate = 0
+         1798145678.462 21212 21374 D CCodec  :   int32_t height = 360
+         1798145678.462 21212 21374 D CCodec  :   int32_t level = 8192
+         1798145678.462 21212 21374 D CCodec  :   int32_t max-input-size = 700928
+         1798145678.462 21212 21374 D CCodec  :   string mime = "video/avc"
+         1798145678.462 21212 21374 D CCodec  :   int32_t profile = 2
+         1798145678.462 21212 21374 D CCodec  :   int32_t width = 640
+         1798145678.462 21212 21374 D CCodec  :   Rect crop(0, 0, 639, 359)
+         1798145678.462 21212 21374 D CCodec  : }
+         1798145678.463 21212 21374 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+         1798145678.463 21212 21374 D CCodec  :   int32_t android._video-scaling = 1
+         1798145678.463 21212 21374 D CCodec  :   int32_t android._dataspace = 259
+         1798145678.463 21212 21374 D CCodec  :   int32_t color-standard = 4
+         1798145678.463 21212 21374 D CCodec  :   int32_t color-range = 2
+         1798145678.463 21212 21374 D CCodec  :   int32_t color-transfer = 3
+         1798145678.463 21212 21374 D CCodec  :   int32_t sar-height = 1
+         1798145678.463 21212 21374 D CCodec  :   int32_t rotation-degrees = 0
+         1798145678.463 21212 21374 D CCodec  :   Buffer hdr-static-info = {
+         1798145678.463 21212 21374 D CCodec  :     00000000:  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
+         1798145678.463 21212 21374 D CCodec  :     00000010:  00 00 00 00 00 00 00 00  00                       .........
+         1798145678.463 21212 21374 D CCodec  :   }
+         1798145678.463 21212 21374 D CCodec  :   int32_t sar-width = 1
+         1798145678.463 21212 21374 D CCodec  :   Rect crop(0, 0, 639, 359)
+         1798145678.463 21212 21374 D CCodec  :   int32_t width = 640
+         1798145678.463 21212 21374 D CCodec  :   int32_t frame-rate = 0
+         1798145678.463 21212 21374 D CCodec  :   int32_t height = 360
+         1798145678.463 21212 21374 D CCodec  :   string mime = "video/raw"
+         1798145678.463 21212 21374 D CCodec  :   Buffer output.hdr-dynamic-info.data = {
+         1798145678.463 21212 21374 D CCodec  :   }
+         1798145678.463 21212 21374 D CCodec  :   int32_t output.hdr-dynamic-info.type = 0
+         1798145678.463 21212 21374 D CCodec  :   int32_t color-format = 2130708361
+         1798145678.463 21212 21374 D CCodec  : }
+         1798145678.463 21212 21374 I CCodecConfig: query failed after returning 17 values (BAD_INDEX)
+         1798145678.467 21212 21294 D MediaCodec: keep callback message for reclaim
+         1798145678.502 21212 21374 W Codec2Client: query -- param skipped: index = 1342179345.
+         1798145678.502 21212 21374 W Codec2Client: query -- param skipped: index = 2415921170.
+         1798145678.503 21212 21374 D C2Store : debug.c2.use_dmabufheaps set, forcing DMABUF Heaps
+         1798145678.503 21212 21374 D C2Store : Using DMABUF Heaps
+         1798145678.505 21212 21374 I DMABUFHEAPS: Using : Non-legacy ION heaps
+         1798145678.507 21212 21374 D CCodecBufferChannel: [c2.amlogic.avc.decoder#403] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+         1798145678.510 21212 21374 I CCodecBufferChannel: [c2.amlogic.avc.decoder#403] Created output block pool with allocatorID 18 => poolID 377 - OK
+         1798145678.510 21212 21374 D CCodecBufferChannel: [c2.amlogic.avc.decoder#403] Configured output block pool ids 377 => OK
+         1798145678.511 21212 21374 D Codec2-OutputBufferQueue: C2SurfaceSyncMemory created 20(20)
+         1798145678.511 21212 21374 D Codec2-OutputBufferQueue: remote graphic buffer migration 0/0
+         1798145678.511 21212 21374 D Codec2Client: setOutputSurface -- generation=21721089 consumer usage=0x900 sync
+         1798145678.519 21212 21374 D Codec2Client: Surface configure completed
+         1798145678.521 21212 21374 I DMABUFHEAPS: Using DMA-BUF heap named: system
+         1798145678.537 21212 21212 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798145678.540 21212 21378 D CCodecBufferChannel: [c2.amlogic.avc.decoder#403] Ignoring stale input buffer done callback: last flush index = 0, frameIndex = 0
+         1798145678.566 21212 21374 D CCodecConfig: c2 config diff is   c2::u32 output.delay.value = 2
+         1798145678.576 21212 21374 D Codec2-OutputBufferQueue: set max dequeue count 10 from update
+         1798145678.644 21212 21374 D Codec2-OutputBufferQueue: set max dequeue count 10 from update
+         1798145678.647 21212 21374 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 360
+         1798145678.647 21212 21374 D CCodecConfig:   c2::u32 raw.crop.left = 0
+         1798145678.647 21212 21374 D CCodecConfig:   c2::u32 raw.crop.top = 0
+         1798145678.647 21212 21374 D CCodecConfig:   c2::u32 raw.crop.width = 640
+         1798145678.665 21212 21294 I AerioFpsMatch: [AerioFpsMatch] new tune (new media item)
+         1798145678.706 21212 21212 I AerioExoPlayer: first video frame rendered ch=m3u:c3 (+1861ms)
+         1798145678.728 21212 21212 I AerioTrace: [TUNE] ready +1887ms
+         1798145678.729 21212 21212 I AerioTrace: [TUNE] press->firstFrame 1865ms ch=Channel 3 | playUrl=4 open=371 firstByte=1283 ready=1887 frame=1865
+         1798145678.729 21212 21212 I AerioExoPlayer: ExoPlayer state -> READY
+         1798145678.746 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145678.753 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145679.675 21212 21294 I AerioFpsMatch: [AerioFpsMatch] measured 30.000 (n=30, source=pts) -> class 60.00
+         1798145679.677 21212 21294 I AerioFpsMatch: [AerioFpsMatch] vote 60.00 (measured 30.00, source=pts, first of tune)
+         1798145679.681 21212 21294 I AerioFpsMatch: setFrameRate(60.00) for content 30.00fps strategy=ALWAYS
+         1798145679.703 21212 21212 I PersistentExoWindow: display changed, same size: 1920x1080@59.94006 (mode 507); no surface action
+         1798145680.533 21212 21265 D HomeChannels: published 4 channel cards
+         1798145680.553 21212 21265 D HomeChannels: watch next: 0 rows (removed 0)
+         1798145681.747 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145683.622 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 158/167 (recycle/alloc) - 9/166 (fetch/transfer)
+         1798145683.730 21212 21234 I CompanionHost: watchdog: NSD unconfirmed (attempt 2) -> re-registering
+         1798145684.750 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145685.235 21212 21265 I CompanionHost: NSD retry under renamed instance "LivingRoom Chromecast (2)" (attempt 2)
+         1798145686.148 21212 21290 I CompanionHost: NSD registered LivingRoom Chromecast (2)
+         1798145687.753 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145688.723 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 311/320 (recycle/alloc) - 9/320 (fetch/transfer)
+         1798145690.759 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145692.389 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=0 dropped=+0(0) buffered=4611ms liveOffset=-1ms bw=4300kbps pos=13655ms render=30.8fps maxGap=67ms procOffset=0us
+         1798145692.389 21212 21212 I AerioTrace: [FEED] 179kbps avg over 30s, worst gap 4ms without bytes
+         1798145693.763 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145693.852 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 465/474 (recycle/alloc) - 9/473 (fetch/transfer)
+         1798145696.707 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1064796 bytes.
+         1798145696.762 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145698.989 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 619/628 (recycle/alloc) - 9/627 (fetch/transfer)
+         1798145699.765 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145702.766 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145704.109 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 773/782 (recycle/alloc) - 9/781 (fetch/transfer)
+         1798145705.414 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (812); ignored
+         1798145705.769 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145707.414 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=0 dropped=+0(0) buffered=4320ms liveOffset=-1ms bw=4300kbps pos=28680ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145707.415 21212 21212 I AerioTrace: [FEED] 322kbps avg over 30s, worst gap 140ms without bytes
+         1798145708.770 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145709.196 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 925/934 (recycle/alloc) - 9/934 (fetch/transfer)
+         1798145711.780 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145714.318 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1079/1088 (recycle/alloc) - 9/1087 (fetch/transfer)
+         1798145714.781 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145717.782 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145717.923 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1187); ignored
+         1798145719.040 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1221); ignored
+         1798145719.415 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1232/1241 (recycle/alloc) - 9/1240 (fetch/transfer)
+         1798145720.785 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145722.436 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=0 dropped=+0(0) buffered=4461ms liveOffset=-1ms bw=4300kbps pos=43705ms render=30.8fps maxGap=42ms procOffset=0us
+         1798145722.436 21212 21212 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 196ms without bytes
+         1798145723.786 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145724.493 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1384/1393 (recycle/alloc) - 9/1393 (fetch/transfer)
+         1798145725.546 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1416); ignored
+         1798145726.788 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145729.328 21212 21221 I .android.ledger: Background concurrent mark compact GC freed 209873(9470KB) AllocSpace objects, 8(324KB) LOS objects, 49% free, 10MB/20MB, paused 1.883ms,6.970ms total 387.357ms
+         1798145729.584 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1537/1546 (recycle/alloc) - 9/1545 (fetch/transfer)
+         1798145729.793 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145732.794 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145734.655 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1689/1698 (recycle/alloc) - 9/1697 (fetch/transfer)
+         1798145735.798 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145736.988 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798145737.462 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=0 dropped=+0(0) buffered=4200ms liveOffset=-1ms bw=4300kbps pos=58733ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145737.462 21212 21212 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 450ms without bytes
+         1798145738.800 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145739.755 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1842/1851 (recycle/alloc) - 9/1851 (fetch/transfer)
+         1798145740.467 21212 21212 I AerioExoPlayer: [STALL] starving: buffered ahead 1199ms, ingest quiet 3006ms ch=m3u:c3
+         1798145741.469 21212 21212 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 192ms, ingest quiet 4007ms ch=m3u:c3; showing Reconnecting
+         1798145741.611 21212 21212 W AerioTrace: [STALL] at +62904ms pos=62878ms buffered=55ms liveOffset=-1ms ch=Channel 3
+         1798145741.613 21212 21212 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 bursty feed (media ratio 0.99, worst gap 4600 ms): start buffer 0 -> 5600 ms for the NEXT tune (learned at 1798145741612)
+         1798145741.614 21212 21212 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798145741.615 21212 21212 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c3 reason=rebuffer: hold until 8904ms buffered ahead (have 55ms, worst gap 4603ms, upstream rate 0.99, timeout 25000ms)
+         1798145741.631 21212 21265 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798145741.633 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145741.641 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145741.650 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145741.680 21212 21287 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798145741.695 21212 21287 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 66
+         1798145741.708 21212 21287 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798145741.723 21212 21287 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 67
+         1798145741.738 21212 21287 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798145741.754 21212 21287 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 68
+         1798145742.472 21212 21212 I AerioExoPlayer: [STALL] fed: buffered ahead 53ms ch=m3u:c3
+         1798145742.472 21212 21212 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 53ms ch=m3u:c3; hiding Reconnecting
+         1798145742.474 21212 21212 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8904ms -> 10193ms ch=m3u:c3 (worst gap 5462ms)
+         1798145743.477 21212 21212 I AerioExoPlayer: [HOLDBACK] resume gate target raised 10193ms -> 11699ms ch=m3u:c3 (worst gap 6466ms)
+         1798145743.488 21212 21346 W AerioTrace: [FEED] gap 6476ms without bytes
+         1798145743.570 21212 21212 I AerioTrace: [STALL] recovered after 1959ms
+         1798145743.570 21212 21212 I AerioExoPlayer: ExoPlayer state -> READY
+         1798145743.576 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145744.479 21212 21212 I AerioExoPlayer: [HOLDBACK] resume gate target raised 11699ms -> 11714ms ch=m3u:c3 (worst gap 6476ms)
+         1798145744.626 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145744.734 21212 21542 D HomeChannels: published 4 channel cards
+         1798145744.742 21212 21542 D HomeChannels: watch next: 0 rows (removed 0)
+         1798145747.632 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145748.519 21212 21377 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1900/1909 (recycle/alloc) - 10/1909 (fetch/transfer)
+         1798145748.519 21212 21377 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+         1798145750.496 21212 21212 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c3: buffered 12186ms >= target 11714ms after 8881ms
+         1798145750.513 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145750.516 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145750.530 21212 21212 W AerioTrace: [JUDDER] max frame gap 8924ms (1 gaps > 83ms) fps=24/s pos=62913ms
+         1798145752.506 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13485ms liveOffset=-1ms bw=4300kbps pos=64881ms render=29.3fps maxGap=8924ms procOffset=44797us
+         1798145752.506 21212 21212 I AerioTrace: [FEED] 291kbps avg over 30s, worst gap 6476ms without bytes
+         1798145753.513 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145753.647 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1991/2001 (recycle/alloc) - 11/2001 (fetch/transfer)
+         1798145756.513 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145758.798 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 2146/2156 (recycle/alloc) - 11/2155 (fetch/transfer)
+         1798145759.515 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145762.517 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145763.870 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2298/2308 (recycle/alloc) - 11/2307 (fetch/transfer)
+         1798145765.524 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145767.534 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12988ms liveOffset=-1ms bw=4300kbps pos=79912ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145767.534 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 6476ms without bytes
+         1798145768.529 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145768.974 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 2451/2461 (recycle/alloc) - 11/2460 (fetch/transfer)
+         1798145771.053 21212 21346 W AerioTrace: [FEED] gap 3513ms without bytes
+         1798145771.532 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145774.063 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2603/2613 (recycle/alloc) - 11/2613 (fetch/transfer)
+         1798145774.535 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145777.210 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798145777.540 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145779.146 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2756/2766 (recycle/alloc) - 11/2766 (fetch/transfer)
+         1798145780.545 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145782.552 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12738ms liveOffset=-1ms bw=4300kbps pos=94928ms render=30.6fps maxGap=42ms procOffset=0us
+         1798145782.552 21212 21212 I AerioTrace: [FEED] 282kbps avg over 30s, worst gap 3513ms without bytes
+         1798145783.546 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145784.248 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2909/2919 (recycle/alloc) - 11/2919 (fetch/transfer)
+         1798145786.551 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145789.378 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3063/3073 (recycle/alloc) - 11/3072 (fetch/transfer)
+         1798145789.554 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145790.144 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (3087); ignored
+         1798145792.558 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145794.433 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3215/3225 (recycle/alloc) - 11/3224 (fetch/transfer)
+         1798145795.558 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145797.568 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12987ms liveOffset=-1ms bw=4300kbps pos=109946ms render=30.5fps maxGap=43ms procOffset=0us
+         1798145797.568 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 3513ms without bytes
+         1798145798.561 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145799.569 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 3369/3379 (recycle/alloc) - 11/3378 (fetch/transfer)
+         1798145801.041 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (3414); ignored
+         1798145801.568 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145804.567 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145804.713 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 3523/3533 (recycle/alloc) - 11/3532 (fetch/transfer)
+         1798145806.005 21212 21346 W AerioTrace: [FEED] gap 8482ms without bytes
+         1798145807.569 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145809.840 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3677/3687 (recycle/alloc) - 11/3687 (fetch/transfer)
+         1798145810.576 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145812.587 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13332ms liveOffset=-1ms bw=4300kbps pos=124968ms render=30.4fps maxGap=42ms procOffset=0us
+         1798145812.587 21212 21212 I AerioTrace: [FEED] 299kbps avg over 30s, worst gap 8482ms without bytes
+         1798145813.579 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145814.940 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3830/3840 (recycle/alloc) - 11/3839 (fetch/transfer)
+         1798145816.582 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145817.420 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798145819.585 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145820.045 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 3983/3993 (recycle/alloc) - 11/3992 (fetch/transfer)
+         1798145822.593 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145825.173 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 4137/4147 (recycle/alloc) - 11/4147 (fetch/transfer)
+         1798145825.597 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145827.606 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12947ms liveOffset=-1ms bw=4300kbps pos=139986ms render=30.5fps maxGap=43ms procOffset=0us
+         1798145827.606 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 8482ms without bytes
+         1798145828.268 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (4231); ignored
+         1798145828.597 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145830.272 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 4290/4300 (recycle/alloc) - 11/4299 (fetch/transfer)
+         1798145831.598 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145831.805 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (4337); ignored
+         1798145832.558 21212 21346 W AerioTrace: [FEED] gap 5544ms without bytes
+         1798145834.600 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145835.399 21212 21221 I .android.ledger: Background concurrent mark compact GC freed 203090(10MB) AllocSpace objects, 0(0B) LOS objects, 49% free, 10MB/20MB, paused 1.690ms,7.930ms total 382.491ms
+         1798145835.411 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 4444/4454 (recycle/alloc) - 11/4454 (fetch/transfer)
+         1798145837.602 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145840.547 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 4598/4608 (recycle/alloc) - 11/4607 (fetch/transfer)
+         1798145840.606 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145842.624 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12903ms liveOffset=-1ms bw=4300kbps pos=154997ms render=30.6fps maxGap=42ms procOffset=0us
+         1798145842.624 21212 21212 I AerioTrace: [FEED] 285kbps avg over 30s, worst gap 5544ms without bytes
+         1798145843.608 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145845.639 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 4751/4761 (recycle/alloc) - 11/4760 (fetch/transfer)
+         1798145846.609 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145847.034 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (4794); ignored
+         1798145848.437 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (4836); ignored
+         1798145849.612 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145850.774 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 4905/4915 (recycle/alloc) - 11/4914 (fetch/transfer)
+         1798145851.839 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (4938); ignored
+         1798145852.612 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145855.615 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145855.851 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 5057/5067 (recycle/alloc) - 11/5067 (fetch/transfer)
+         1798145857.643 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12914ms liveOffset=-1ms bw=4300kbps pos=170019ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145857.643 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 5544ms without bytes
+         1798145857.645 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798145858.617 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145860.933 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 5210/5220 (recycle/alloc) - 11/5219 (fetch/transfer)
+         1798145861.619 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145864.624 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145865.983 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 5361/5371 (recycle/alloc) - 11/5371 (fetch/transfer)
+         1798145867.072 21212 21346 W AerioTrace: [FEED] gap 9873ms without bytes
+         1798145867.628 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145870.629 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145871.077 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 5514/5524 (recycle/alloc) - 11/5523 (fetch/transfer)
+         1798145872.660 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12060ms liveOffset=-1ms bw=4300kbps pos=185040ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145872.660 21212 21212 I AerioTrace: [FEED] 276kbps avg over 30s, worst gap 9873ms without bytes
+         1798145873.632 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145876.231 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 5669/5679 (recycle/alloc) - 11/5678 (fetch/transfer)
+         1798145876.635 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145879.637 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145881.342 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 5822/5832 (recycle/alloc) - 11/5832 (fetch/transfer)
+         1798145882.643 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145883.343 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (5883); ignored
+         1798145885.644 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145886.410 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 5974/5984 (recycle/alloc) - 11/5983 (fetch/transfer)
+         1798145887.679 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12878ms liveOffset=-1ms bw=4300kbps pos=200055ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145887.679 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 9873ms without bytes
+         1798145888.648 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145891.533 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 6128/6138 (recycle/alloc) - 11/6137 (fetch/transfer)
+         1798145891.649 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145894.142 21212 21346 W AerioTrace: [FEED] gap 7138ms without bytes
+         1798145894.655 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145896.192 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798145896.604 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 6280/6290 (recycle/alloc) - 11/6289 (fetch/transfer)
+         1798145897.658 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145897.869 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (6319); ignored
+         1798145898.104 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (6326); ignored
+         1798145900.659 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145901.707 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 6433/6443 (recycle/alloc) - 11/6442 (fetch/transfer)
+         1798145902.696 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12962ms liveOffset=-1ms bw=4300kbps pos=215071ms render=30.4fps maxGap=42ms procOffset=0us
+         1798145902.696 21212 21212 I AerioTrace: [FEED] 286kbps avg over 30s, worst gap 7138ms without bytes
+         1798145903.664 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145904.513 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (6518); ignored
+         1798145906.666 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145906.780 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 6585/6595 (recycle/alloc) - 11/6594 (fetch/transfer)
+         1798145909.670 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145911.837 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 6737/6747 (recycle/alloc) - 11/6746 (fetch/transfer)
+         1798145912.671 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145915.678 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145916.939 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 6890/6900 (recycle/alloc) - 11/6899 (fetch/transfer)
+         1798145917.710 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12844ms liveOffset=-1ms bw=4300kbps pos=230089ms render=30.6fps maxGap=42ms procOffset=0us
+         1798145917.710 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 7138ms without bytes
+         1798145918.144 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (6927); ignored
+         1798145918.680 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145921.683 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145921.689 21212 21346 W AerioTrace: [FEED] gap 4666ms without bytes
+         1798145922.021 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 7042/7052 (recycle/alloc) - 11/7052 (fetch/transfer)
+         1798145924.688 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145927.108 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 7195/7205 (recycle/alloc) - 11/7205 (fetch/transfer)
+         1798145927.693 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145930.698 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145932.207 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 7348/7358 (recycle/alloc) - 11/7357 (fetch/transfer)
+         1798145932.725 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13492ms liveOffset=-1ms bw=4300kbps pos=245108ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145932.725 21212 21212 I AerioTrace: [FEED] 291kbps avg over 30s, worst gap 4666ms without bytes
+         1798145933.701 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145936.705 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145937.337 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798145937.350 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 7502/7512 (recycle/alloc) - 11/7512 (fetch/transfer)
+         1798145939.712 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145942.433 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 7655/7665 (recycle/alloc) - 11/7665 (fetch/transfer)
+         1798145942.713 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145945.718 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145947.536 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 7808/7818 (recycle/alloc) - 11/7817 (fetch/transfer)
+         1798145947.736 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12818ms liveOffset=-1ms bw=4300kbps pos=260115ms render=30.4fps maxGap=42ms procOffset=0us
+         1798145947.736 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 4666ms without bytes
+         1798145948.724 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145951.728 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145952.607 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 7960/7970 (recycle/alloc) - 11/7969 (fetch/transfer)
+         1798145953.041 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (7974); ignored
+         1798145954.729 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145956.680 21212 21346 W AerioTrace: [FEED] gap 9067ms without bytes
+         1798145957.713 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 8113/8123 (recycle/alloc) - 11/8122 (fetch/transfer)
+         1798145957.734 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145960.736 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145962.752 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13474ms liveOffset=-1ms bw=4300kbps pos=275126ms render=30.6fps maxGap=42ms procOffset=0us
+         1798145962.752 21212 21212 I AerioTrace: [FEED] 291kbps avg over 30s, worst gap 9067ms without bytes
+         1798145962.805 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 8266/8276 (recycle/alloc) - 11/8276 (fetch/transfer)
+         1798145963.743 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145966.746 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145967.879 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 8418/8428 (recycle/alloc) - 11/8428 (fetch/transfer)
+         1798145969.749 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145972.753 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145972.958 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 8570/8580 (recycle/alloc) - 11/8580 (fetch/transfer)
+         1798145973.366 21212 21221 I .android.ledger: Background concurrent mark compact GC freed 256322(10MB) AllocSpace objects, 0(0B) LOS objects, 49% free, 10MB/20MB, paused 1.340ms,8.072ms total 378.333ms
+         1798145975.754 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145977.772 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12478ms liveOffset=-1ms bw=4300kbps pos=290155ms render=30.3fps maxGap=42ms procOffset=0us
+         1798145977.772 21212 21212 I AerioTrace: [FEED] 289kbps avg over 30s, worst gap 9067ms without bytes
+         1798145978.009 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 8722/8732 (recycle/alloc) - 11/8732 (fetch/transfer)
+         1798145978.759 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145981.761 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145983.080 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 8874/8884 (recycle/alloc) - 11/8884 (fetch/transfer)
+         1798145983.085 21212 21346 W AerioTrace: [FEED] gap 5016ms without bytes
+         1798145983.463 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798145984.764 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145987.770 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145988.187 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 9027/9037 (recycle/alloc) - 11/9037 (fetch/transfer)
+         1798145990.774 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145992.786 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13265ms liveOffset=-1ms bw=4300kbps pos=305168ms render=30.5fps maxGap=42ms procOffset=0us
+         1798145992.786 21212 21212 I AerioTrace: [FEED] 289kbps avg over 30s, worst gap 5016ms without bytes
+         1798145993.299 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 9181/9191 (recycle/alloc) - 11/9190 (fetch/transfer)
+         1798145993.778 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145996.781 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798145998.379 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 9333/9343 (recycle/alloc) - 11/9343 (fetch/transfer)
+         1798145999.782 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146002.782 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146003.442 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 9485/9495 (recycle/alloc) - 11/9494 (fetch/transfer)
+         1798146005.787 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146007.800 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12753ms liveOffset=-1ms bw=4300kbps pos=320180ms render=30.5fps maxGap=42ms procOffset=0us
+         1798146007.801 21212 21212 I AerioTrace: [FEED] 294kbps avg over 30s, worst gap 5016ms without bytes
+         1798146008.531 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 9638/9648 (recycle/alloc) - 11/9647 (fetch/transfer)
+         1798146008.789 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146011.790 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146013.611 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 9790/9800 (recycle/alloc) - 11/9800 (fetch/transfer)
+         1798146014.794 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146017.129 21212 21346 W AerioTrace: [FEED] gap 9483ms without bytes
+         1798146017.800 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146018.709 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 9943/9953 (recycle/alloc) - 11/9953 (fetch/transfer)
+         1798146020.548 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (9999); ignored
+         1798146020.799 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146022.818 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13532ms liveOffset=-1ms bw=4300kbps pos=335201ms render=30.6fps maxGap=42ms procOffset=0us
+         1798146022.818 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 9483ms without bytes
+         1798146023.802 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146023.812 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 10096/10106 (recycle/alloc) - 11/10105 (fetch/transfer)
+         1798146024.666 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798146026.810 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146028.934 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 10250/10260 (recycle/alloc) - 11/10259 (fetch/transfer)
+         1798146029.810 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146032.816 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146034.073 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 10404/10414 (recycle/alloc) - 11/10413 (fetch/transfer)
+         1798146035.818 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146037.829 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12731ms liveOffset=-1ms bw=4300kbps pos=350202ms render=30.4fps maxGap=42ms procOffset=0us
+         1798146037.829 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 9483ms without bytes
+         1798146038.821 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146039.117 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 10555/10565 (recycle/alloc) - 11/10565 (fetch/transfer)
+         1798146041.826 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146043.096 21212 21346 W AerioTrace: [FEED] gap 6093ms without bytes
+         1798146044.272 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 10710/10720 (recycle/alloc) - 11/10720 (fetch/transfer)
+         1798146044.825 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146047.834 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146049.404 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 10864/10874 (recycle/alloc) - 11/10873 (fetch/transfer)
+         1798146050.832 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146052.378 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (10954); ignored
+         1798146052.846 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13275ms liveOffset=-1ms bw=4300kbps pos=365225ms render=30.5fps maxGap=42ms procOffset=0us
+         1798146052.847 21212 21212 I AerioTrace: [FEED] 289kbps avg over 30s, worst gap 6093ms without bytes
+         1798146053.645 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (10992); ignored
+         1798146053.832 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146054.508 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 11017/11027 (recycle/alloc) - 11/11026 (fetch/transfer)
+         1798146056.834 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146059.574 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 11169/11179 (recycle/alloc) - 11/11179 (fetch/transfer)
+         1798146059.836 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146062.841 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146063.405 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (11285); ignored
+         1798146064.674 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 11322/11332 (recycle/alloc) - 11/11332 (fetch/transfer)
+         1798146065.843 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146065.873 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798146067.863 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12695ms liveOffset=-1ms bw=4300kbps pos=380238ms render=30.4fps maxGap=42ms procOffset=0us
+         1798146067.863 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 6093ms without bytes
+         1798146068.845 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146069.776 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 11475/11485 (recycle/alloc) - 11/11484 (fetch/transfer)
+         1798146071.851 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146074.818 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 11626/11636 (recycle/alloc) - 11/11635 (fetch/transfer)
+         1798146074.856 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146076.174 21212 21346 W AerioTrace: [FEED] gap 9170ms without bytes
+         1798146077.860 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146079.934 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 11780/11790 (recycle/alloc) - 11/11789 (fetch/transfer)
+         1798146080.862 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146082.874 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12348ms liveOffset=-1ms bw=4300kbps pos=395252ms render=30.6fps maxGap=42ms procOffset=0us
+         1798146082.874 21212 21212 I AerioTrace: [FEED] 271kbps avg over 30s, worst gap 9170ms without bytes
+         1798146083.861 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146085.005 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 11932/11942 (recycle/alloc) - 11/11941 (fetch/transfer)
+         1798146086.872 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146089.868 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146090.112 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 12085/12095 (recycle/alloc) - 11/12094 (fetch/transfer)
+         1798146092.872 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146095.213 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 12238/12248 (recycle/alloc) - 11/12248 (fetch/transfer)
+         1798146095.877 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146097.890 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12661ms liveOffset=-1ms bw=4300kbps pos=410272ms render=30.5fps maxGap=42ms procOffset=0us
+         1798146097.891 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 9170ms without bytes
+         1798146098.877 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146100.342 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 12392/12402 (recycle/alloc) - 11/12401 (fetch/transfer)
+         1798146101.881 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146103.040 21212 21346 W AerioTrace: [FEED] gap 5685ms without bytes
+         1798146104.881 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146105.510 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 12547/12557 (recycle/alloc) - 11/12556 (fetch/transfer)
+         1798146107.884 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146110.381 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798146110.565 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 12699/12709 (recycle/alloc) - 11/12708 (fetch/transfer)
+         1798146110.889 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146112.904 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13547ms liveOffset=-1ms bw=4300kbps pos=425286ms render=30.4fps maxGap=42ms procOffset=0us
+         1798146112.904 21212 21212 I AerioTrace: [FEED] 284kbps avg over 30s, worst gap 5685ms without bytes
+         1798146113.892 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146115.636 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 12851/12861 (recycle/alloc) - 11/12860 (fetch/transfer)
+         1798146116.894 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146117.178 21212 21221 I .android.ledger: Background concurrent mark compact GC freed 258147(10MB) AllocSpace objects, 0(0B) LOS objects, 49% free, 10MB/20MB, paused 1.370ms,7.796ms total 382.370ms
+         1798146119.896 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146120.742 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 13004/13014 (recycle/alloc) - 11/13013 (fetch/transfer)
+         1798146122.900 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146125.831 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 13157/13167 (recycle/alloc) - 11/13167 (fetch/transfer)
+         1798146125.901 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146127.920 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12639ms liveOffset=-1ms bw=4300kbps pos=440294ms render=30.4fps maxGap=42ms procOffset=0us
+         1798146127.921 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 5685ms without bytes
+         1798146128.907 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146130.873 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 13308/13318 (recycle/alloc) - 11/13318 (fetch/transfer)
+         1798146131.448 21212 21346 W AerioTrace: [FEED] gap 4300ms without bytes
+         1798146131.908 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146134.908 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146135.944 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 13460/13470 (recycle/alloc) - 11/13469 (fetch/transfer)
+         1798146136.078 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (13465); ignored
+         1798146136.879 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (13489); ignored
+         1798146137.915 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146140.917 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146141.085 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 13614/13624 (recycle/alloc) - 11/13623 (fetch/transfer)
+         1798146142.931 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12619ms liveOffset=-1ms bw=4300kbps pos=455314ms render=30.5fps maxGap=42ms procOffset=0us
+         1798146142.932 21212 21212 I AerioTrace: [FEED] 280kbps avg over 30s, worst gap 4300ms without bytes
+         1798146143.922 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146144.304 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (13712); ignored
+         1798146146.113 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 13765/13775 (recycle/alloc) - 11/13775 (fetch/transfer)
+         1798146146.927 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146149.927 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146150.375 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (13894); ignored
+         1798146150.410 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (13895); ignored
+         1798146151.207 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 13918/13928 (recycle/alloc) - 11/13927 (fetch/transfer)
+         1798146152.256 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798146152.931 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146155.934 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146156.321 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 14071/14081 (recycle/alloc) - 11/14081 (fetch/transfer)
+         1798146157.946 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12610ms liveOffset=-1ms bw=4300kbps pos=470323ms render=30.8fps maxGap=44ms procOffset=0us
+         1798146157.946 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 4300ms without bytes
+         1798146158.935 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146161.439 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 14225/14235 (recycle/alloc) - 11/14234 (fetch/transfer)
+         1798146161.942 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146164.942 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146165.028 21212 21346 W AerioTrace: [FEED] gap 7996ms without bytes
+         1798146166.370 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (14374); ignored
+         1798146166.572 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 14379/14389 (recycle/alloc) - 11/14388 (fetch/transfer)
+         1798146167.946 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146170.950 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146171.648 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 14531/14541 (recycle/alloc) - 11/14541 (fetch/transfer)
+         1798146172.958 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13361ms liveOffset=-1ms bw=4300kbps pos=485339ms render=30.3fps maxGap=42ms procOffset=0us
+         1798146172.958 21212 21212 I AerioTrace: [FEED] 285kbps avg over 30s, worst gap 7996ms without bytes
+         1798146173.954 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146176.767 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 14685/14695 (recycle/alloc) - 11/14694 (fetch/transfer)
+         1798146176.959 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146179.959 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146181.879 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 14838/14848 (recycle/alloc) - 11/14848 (fetch/transfer)
+         1798146182.961 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146185.967 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146187.012 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 14992/15002 (recycle/alloc) - 11/15002 (fetch/transfer)
+         1798146187.975 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12583ms liveOffset=-1ms bw=4300kbps pos=500350ms render=30.5fps maxGap=42ms procOffset=0us
+         1798146187.975 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 7996ms without bytes
+         1798146188.972 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146191.973 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146192.078 21212 21346 W AerioTrace: [FEED] gap 4676ms without bytes
+         1798146192.097 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 15145/15155 (recycle/alloc) - 11/15154 (fetch/transfer)
+         1798146193.005 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798146194.974 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146197.204 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 15298/15308 (recycle/alloc) - 11/15307 (fetch/transfer)
+         1798146197.976 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146200.979 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146202.339 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 15452/15462 (recycle/alloc) - 11/15461 (fetch/transfer)
+         1798146202.990 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13530ms liveOffset=-1ms bw=4300kbps pos=515370ms render=30.5fps maxGap=42ms procOffset=0us
+         1798146202.990 21212 21212 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 4676ms without bytes
+         1798146203.980 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146206.984 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146207.424 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 15604/15614 (recycle/alloc) - 11/15614 (fetch/transfer)
+         1798146209.987 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146210.770 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (15706); ignored
+         1798146212.503 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 15757/15767 (recycle/alloc) - 11/15767 (fetch/transfer)
+         1798146212.994 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146214.907 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (15830); ignored
+         1798146215.993 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146217.644 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 15911/15921 (recycle/alloc) - 11/15920 (fetch/transfer)
+         1798146218.003 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12549ms liveOffset=-1ms bw=4300kbps pos=530384ms render=30.5fps maxGap=45ms procOffset=0us
+         1798146218.003 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 4676ms without bytes
+         1798146218.994 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146222.000 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146222.786 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 16065/16075 (recycle/alloc) - 11/16075 (fetch/transfer)
+         1798146225.002 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146225.934 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (16161); ignored
+         1798146227.113 21212 21346 W AerioTrace: [FEED] gap 10116ms without bytes
+         1798146227.906 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 16219/16229 (recycle/alloc) - 11/16229 (fetch/transfer)
+         1798146228.005 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146231.006 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146233.016 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 16372/16382 (recycle/alloc) - 11/16382 (fetch/transfer)
+         1798146233.019 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=13401ms liveOffset=-1ms bw=4300kbps pos=545399ms render=30.6fps maxGap=42ms procOffset=0us
+         1798146233.019 21212 21212 I AerioTrace: [FEED] 284kbps avg over 30s, worst gap 10116ms without bytes
+         1798146234.006 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146237.009 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146237.416 21212 21231 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1066782 bytes.
+         1798146238.143 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 16526/16536 (recycle/alloc) - 11/16536 (fetch/transfer)
+         1798146240.011 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146243.014 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146243.231 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 16679/16689 (recycle/alloc) - 11/16688 (fetch/transfer)
+         1798146246.016 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146247.101 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (16796); ignored
+         1798146248.035 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12518ms liveOffset=-1ms bw=4300kbps pos=560415ms render=30.5fps maxGap=42ms procOffset=0us
+         1798146248.035 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 10116ms without bytes
+         1798146248.303 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 16831/16841 (recycle/alloc) - 11/16840 (fetch/transfer)
+         1798146249.016 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146249.542 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (16869); ignored
+         1798146251.874 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (16939); ignored
+         1798146252.021 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146253.389 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 16983/16993 (recycle/alloc) - 11/16993 (fetch/transfer)
+         1798146254.542 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (17019); ignored
+         1798146254.549 21212 21346 W AerioTrace: [FEED] gap 7249ms without bytes
+         1798146254.709 21212 21378 D PipelineWatcher: onInputBufferReleased: frameIndex not found (17024); ignored
+         1798146255.022 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146258.025 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146258.500 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 17137/17147 (recycle/alloc) - 11/17146 (fetch/transfer)
+         1798146259.007 21212 21221 I .android.ledger: Background concurrent mark compact GC freed 260423(10MB) AllocSpace objects, 0(0B) LOS objects, 49% free, 10MB/20MB, paused 1.632ms,7.803ms total 392.505ms
+         1798146261.031 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146263.048 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12704ms liveOffset=-1ms bw=4300kbps pos=575429ms render=30.6fps maxGap=42ms procOffset=0us
+         1798146263.048 21212 21212 I AerioTrace: [FEED] 280kbps avg over 30s, worst gap 7249ms without bytes
+         1798146263.573 21212 21374 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 17289/17299 (recycle/alloc) - 11/17298 (fetch/transfer)
+         1798146264.039 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146267.040 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146268.647 21212 21373 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 17441/17451 (recycle/alloc) - 11/17451 (fetch/transfer)
+         1798146270.047 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146273.052 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146273.744 21212 21378 D BufferPoolAccessor2.0: bufferpool2 0xedfc5718 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 17594/17604 (recycle/alloc) - 11/17603 (fetch/transfer)
+         1798146276.054 21212 21212 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798146278.062 21212 21212 I AerioTrace: [PERF] ch=Channel 3 stalls=1 dropped=+0(0) buffered=12494ms liveOffset=-1ms bw=4300kbps pos=590439ms render=30.6fps maxGap=42ms procOffset=0us
+         1798146278.062 21212 21212 I AerioTrace: [FEED] 292kbps avg over 30s, worst gap 7249ms without bytes

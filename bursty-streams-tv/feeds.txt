@@ -1,0 +1,7 @@
+parent-main-ch2.log: stalls 1, picture standing still 9 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, first frames 1
+parent-main-ch3.log: stalls 4, picture standing still 11 s in all, holds 0, holds skipped as too slow 4, stalls ignored as too slow 4, first frames 1
+parent-main-ch4.log: stalls 22, picture standing still 50 s in all, holds 1, holds skipped as too slow 21, stalls ignored as too slow 21, first frames 1
+parent-main-ch9.log: stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, first frames 1
+bursty-streams-ch2.log: stalls 3, picture standing still 16 s in all, holds 3, holds skipped as too slow 0, stalls ignored as too slow 0, first frames 1
+bursty-streams-ch3.log: stalls 1, picture standing still 9 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, first frames 1
+bursty-streams-ch4.log: stalls 21, picture standing still 53 s in all, holds 1, holds skipped as too slow 20, stalls ignored as too slow 20, first frames 1

@@ -1,0 +1,636 @@
+--------- beginning of main
+         1798144771.655 18692 18801 D ProfileInstaller: Skipping profile installation for com.aeriotv.android.ledger
+         1798144786.129 18692 18692 I AerioFocus: [FOCUS] tab:LiveTV -> grid:r0
+         1798144786.130 18692 18692 I AerioFocus: [GUIDE] grid focus gained cell=r0 Channel 1 @1795552200000 focusEnabled=true gates[tabActive=true gridHasFocus=false sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=0 topNavHasFocus=false guideHasFocus=false]
+         1798144786.131 18692 18692 I AerioFocus: [GUIDE] tab-exit down target=true took=true
+         1798144786.206 18692 18692 I AerioFocus: [GUIDE] gates gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=0 topNavHasFocus=false guideHasFocus=true]
+         1798144786.526 18692 18703 I .android.ledger: Background concurrent mark compact GC freed 392978(18MB) AllocSpace objects, 17(408KB) LOS objects, 49% free, 10MB/20MB, paused 7.205ms,6.968ms total 422.482ms
+         1798144787.374 18692 18715 I AppSettleGate: settled (+20001 ms)
+         1798144787.374 18692 18715 I AerioTrace: [LAUNCH] channels +4187ms, guide programs n/a, dvr n/a, movies/tv n/a, settle +23577ms
+         1798144787.475 18692 18692 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r0 Channel 1 @1795552200000 -> r1 Channel 2 @1795552200000 target=r1 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798144468476 drawStart=1798144468476 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=1 topNavHasFocus=false guideHasFocus=true]
+         1798144788.774 18692 18692 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r1 Channel 2 @1795552200000 -> r2 Channel 3 @1795552200000 target=r2 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798144468476 drawStart=1798144468476 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=2 topNavHasFocus=false guideHasFocus=true]
+         1798144788.802 18692 18702 I .android.ledger: Method exceeds compiler instruction limit: 20422 in void com.aeriotv.android.feature.livetv.grid.GuideScreenKt.GuideScreen(kotlin.jvm.functions.Function1, com.aeriotv.android.feature.livetv.LiveTVViewMode, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function7, androidx.compose.ui.Modifier, boolean, com.aeriotv.android.feature.playlist.PlaylistViewModel, androidx.compose.runtime.Composer, int, int)
+         1798144790.006 18692 18692 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r2 Channel 3 @1795552200000 -> r3 Channel 4 @1795552200000 target=r3 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798144468476 drawStart=1798144468476 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=3 topNavHasFocus=false guideHasFocus=true]
+         1798144790.512 18692 18722 D HomeChannels: published 3 channel cards
+         1798144790.536 18692 18722 D HomeChannels: watch next: 0 rows (removed 0)
+         1798144790.895 18692 18692 I AerioFocus: [PLAYER] activity key Center view=AndroidComposeView windowFocus=true
+         1798144790.897 18692 18692 I AerioFocus: [KEY] Center consumed=true by=grid-ok repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r3 Channel 4 @1795552200000 -> r3 Channel 4 @1795552200000 viewportStart=1798144468476 drawStart=1798144468476 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=3 topNavHasFocus=false guideHasFocus=true]
+         1798144790.899 18692 18692 D GuideGrid: remote action PLAY
+         1798144790.901 18692 18692 I AerioCast: CastPlayWhere: channel tap Channel 4 session=false companion=false
+         1798144791.237 18692 18692 I PlayerScreen: Channel switch on Exo persistent player -> http://<host>/live/<id>.ts
+         1798144791.237 18692 18692 I AerioTrace: [TUNE] press ch=Channel 4
+         1798144791.239 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 1200 ms (learned 0 ms)
+         1798144791.240 18692 18692 I AerioTrace: [TUNE] playUrl ch=Channel 4 +2ms url-kind=live
+         1798144791.245 18692 18692 I AerioLiveSource: live factory headers=[] auth=none uaCustom=false
+         1798144791.271 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144791.272 18692 18692 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned none, first attempt)
+         1798144791.273 18692 18692 D PlayerChrome: PlayerChrome: visible=false reason=tap
+         1798144791.302 18692 18845 I AerioLiveSource: live source open host=<host> url=http://<host>/live/4.ts dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+         1798144791.342 18692 18798 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+         1798144791.440 18692 18742 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798144791.444 18692 18692 I MediaSessionImpl: Init 46960fa [AndroidXMedia3/1.4.1] [boreal, Chromecast HD, Google, 34]
+         1798144791.455 18692 18845 I AerioLiveSource: live source response finalUrl=http://<host>/live/4.ts type=null len=-1
+         1798144791.457 18692 18692 W MediaSessionCompat: Couldn't find a unique registered media button receiver in the given context.
+         1798144791.513 18692 18778 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798144791.554 18692 18778 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 35
+         1798144791.588 18692 18692 I AerioTrace: [TUNE] open +351ms
+         1798144791.595 18692 18778 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798144791.607 18692 18692 I AerioFocus: [GUIDE] grid focus lost cell=r3 Channel 4 @1795552200000 focusEnabled=true hasFocus=false gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=3 topNavHasFocus=false guideHasFocus=true]
+         1798144791.609 18692 18692 I AerioFocus: [FOCUS] grid:r0 -> player:surface
+         1798144791.641 18692 18702 I .android.ledger: Method exceeds compiler instruction limit: 20422 in void com.aeriotv.android.feature.livetv.grid.GuideScreenKt.GuideScreen(kotlin.jvm.functions.Function1, com.aeriotv.android.feature.livetv.LiveTVViewMode, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function7, androidx.compose.ui.Modifier, boolean, com.aeriotv.android.feature.playlist.PlaylistViewModel, androidx.compose.runtime.Composer, int, int)
+         1798144791.686 18692 18778 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 36
+         1798144791.701 18692 18692 I AerioExoPlayer: [SURFACE] visible surface 1920x1080 with no first frame yet; first-frame clock starts now ch=m3u:c4
+         1798144791.794 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339671
+         1798144791.816 18692 18692 I AerioFocus: [GUIDE] gates gates[tabActive=true gridHasFocus=false sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=3 topNavHasFocus=false guideHasFocus=false]
+         1798144791.822 18692 18756 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798144791.838 18692 18778 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798144791.859 18692 18778 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 37
+         1798144791.882 18692 18778 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798144791.901 18692 18778 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 38
+         1798144791.928 18692 18736 I AppPreferences: [SYNC] setting changed here: v:recents.v1 (change time stamped)
+         1798144792.006 18692 18692 I AerioSync: [DSYNC] offer host #1: leave (offer pending=false)
+         1798144792.064 18692 18702 I .android.ledger: Compiler allocated 8860KB to compile kotlin.Unit com.aeriotv.android.feature.livetv.grid.GuideGridKt.GridRow_aSJYj_0$lambda$13$0(long, float, boolean, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, com.aeriotv.android.core.ui.GuideRailPrefs, java.util.HashMap, com.aeriotv.android.core.data.M3UChannel, androidx.compose.ui.text.TextStyle, com.aeriotv.android.feature.livetv.grid.GuideLogoCache, boolean, androidx.compose.ui.text.TextLayoutResult, long, java.lang.String, androidx.compose.ui.text.TextMeasurer, boolean, androidx.compose.ui.graphics.vector.VectorPainter, long, boolean, androidx.compose.ui.graphics.vector.VectorPainter, androidx.compose.material3.ColorScheme, androidx.compose.ui.graphics.vector.VectorPainter, com.aeriotv.android.feature.livetv.grid.GuideGridState, float, boolean, int, long, float, com.aeriotv.android.core.category.CategoryPaletteState, float, boolean, float, float, float, boolean, boolean, java.util.List, androidx.compose.runtime.State, kotlin.jvm.functions.Function2, java.lang.String, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, java.util.HashMap, androidx.compose.ui.text.TextStyle, float, boolean, androidx.compose.ui.text.TextStyle, java.util.Set, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, java.text.DateFormat, androidx.compose.ui.text.TextStyle, androidx.compose.ui.graphics.vector.VectorPainter, long, androidx.compose.ui.graphics.vector.VectorPainter, androidx.compose.ui.graphics.drawscope.DrawScope)
+         1798144792.586 18692 18845 I AerioLiveSource: live source first bytes +1285ms n=8 sync0x47=true hex=474000100000b00d
+         1798144792.586 18692 18845 I AerioTrace: [TUNE] firstByte +1349ms
+         1798144792.588 18692 18692 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 1316ms; learning
+         1798144792.625 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144792.687 18692 18784 W VideoCapabilities: Unrecognized profile/level 0/4 for video/mpeg2
+         1798144792.687 18692 18784 I VideoCapabilities: Unsupported profile 3 for video/mpeg2
+         1798144792.687 18692 18784 I VideoCapabilities: Unsupported profile 4 for video/mpeg2
+         1798144792.687 18692 18784 I VideoCapabilities: Unsupported profile 5 for video/mpeg2
+         1798144792.687 18692 18784 I VideoCapabilities: Unsupported profile 2 for video/mp4v-es
+         1798144792.688 18692 18784 I VideoCapabilities: Unsupported profile 8 for video/mp4v-es
+         1798144792.688 18692 18784 I VideoCapabilities: Unsupported profile 16 for video/mp4v-es
+         1798144792.688 18692 18784 I VideoCapabilities: Unsupported profile 1024 for video/mp4v-es
+         1798144792.721 18692 18784 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+         1798144792.758 18692 18853 D CCodec  : allocate(c2.amlogic.avc.decoder)
+         1798144792.775 18692 18853 I Codec2Client: Available Codec2 services: "default" "software"
+         1798144792.808 18692 18853 I CCodec  : setting up 'default' as default (vendor) store
+         1798144792.861 18692 18853 I CCodec  : Created component [c2.amlogic.avc.decoder]
+         1798144792.862 18692 18853 W Codec2Client: query -- param skipped: index = 2684356613.
+         1798144792.865 18692 18853 D CCodecConfig: Query domain & kind failed => BAD_INDEX
+         1798144792.866 18692 18853 D CCodecConfig: read media type: video/avc
+         1798144792.866 18692 18853 D CCodecConfig: read media type: video/avc
+         1798144792.874 18692 18853 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+         1798144792.874 18692 18853 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+         1798144792.875 18692 18853 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+         1798144792.886 18692 18853 D ReflectedParamUpdater: extent() != 1 for single value type: output.tunneled-render.sync-id
+         1798144792.886 18692 18853 D ReflectedParamUpdater: extent() != 1 for single value type: output.tunnel-handle.values
+         1798144792.888 18692 18853 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+         1798144792.888 18692 18853 D CCodecConfig: ignoring local param default.color (0x5200180b) as it is already supported
+         1798144792.888 18692 18853 D CCodecConfig: ignoring local param raw.hdr-static-info (0xd200180a) as it is already supported
+         1798144792.897 18692 18853 I CCodecConfig: query failed after returning 17 values (BAD_INDEX)
+         1798144792.898 18692 18853 D CCodecConfig: c2 config diff is Dict {
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 algo.delay.value = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 algo.low-latency.value = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::float coded.frame-rate.value = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 coded.pl.level = 20493
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 coded.pl.profile = 20482
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 default.color.matrix = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 default.color.primaries = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 default.color.range = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 default.color.transfer = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 1310720
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 input.delay.value = 4
+         1798144792.898 18692 18853 D CCodecConfig:   Buffer input.hdr-dynamic-info.data = {
+         1798144792.898 18692 18853 D CCodecConfig:   }
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 input.hdr-dynamic-info.type = 0
+         1798144792.898 18692 18853 D CCodecConfig:   string input.media-type.value = "video/avc"
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 output.delay.value = 3
+         1798144792.898 18692 18853 D CCodecConfig:   Buffer output.hdr-dynamic-info.data = {
+         1798144792.898 18692 18853 D CCodecConfig:   }
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 output.hdr-dynamic-info.type = 0
+         1798144792.898 18692 18853 D CCodecConfig:   string output.media-type.value = "video/raw"
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 output.tunnel-start-render.value = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+         1798144792.898 18692 18853 D CCodecConfig:   c2::u32 raw.color.range = 0
+         1798144792.898 18692 18853 D CCodecConfig:   
+         1798144792.904 18692 18853 W ColorUtils: expected specified color aspects (0:0:0:0)
+         1798144792.917 18692 18852 I MediaCodec: MediaCodec will operate in async mode
+         1798144792.919 18692 18852 D MediaCodec: flushMediametrics
+         1798144792.919 18692 18852 D SurfaceUtils: connecting to surface 0xecadf808, reason connectToSurface
+         1798144792.919 18692 18852 I MediaCodec: [c2.amlogic.avc.decoder] setting surface generation to 19140609
+         1798144792.919 18692 18852 D SurfaceUtils: disconnecting from surface 0xecadf808, reason connectToSurface(reconnect)
+         1798144792.919 18692 18852 D SurfaceUtils: connecting to surface 0xecadf808, reason connectToSurface(reconnect)
+         1798144792.920 18692 18853 D CCodec  : [c2.amlogic.avc.decoder] buffers are bound to CCodec for this session
+         1798144792.921 18692 18853 D CCodecConfig: no c2 equivalents for csd-1
+         1798144792.921 18692 18853 D CCodecConfig: no c2 equivalents for log-session-id
+         1798144792.921 18692 18853 D CCodecConfig: no c2 equivalents for native-window
+         1798144792.921 18692 18853 D CCodecConfig: no c2 equivalents for flags
+         1798144792.923 18692 18853 D CCodecConfig: c2 config diff is   c2::u32 input.buffers.max-size.value = 700928
+         1798144792.923 18692 18853 D CCodecConfig:   c2::u32 raw.size.height = 360
+         1798144792.923 18692 18853 D CCodecConfig:   c2::u32 raw.size.width = 640
+         1798144792.926 18692 18853 W Codec2Client: query -- param skipped: index = 1107298332.
+         1798144792.926 18692 18853 D CCodec  : client requested max input size 176640, which is smaller than what component recommended (700928); overriding with component recommendation.
+         1798144792.926 18692 18853 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+         1798144792.926 18692 18853 D CCodec  : encoding statistics level = 0
+         1798144792.926 18692 18853 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+         1798144792.926 18692 18853 D CCodec  :   int32_t frame-rate = 0
+         1798144792.926 18692 18853 D CCodec  :   int32_t height = 360
+         1798144792.926 18692 18853 D CCodec  :   int32_t level = 8192
+         1798144792.926 18692 18853 D CCodec  :   int32_t max-input-size = 700928
+         1798144792.926 18692 18853 D CCodec  :   string mime = "video/avc"
+         1798144792.926 18692 18853 D CCodec  :   int32_t profile = 2
+         1798144792.926 18692 18853 D CCodec  :   int32_t width = 640
+         1798144792.926 18692 18853 D CCodec  :   Rect crop(0, 0, 639, 359)
+         1798144792.926 18692 18853 D CCodec  : }
+         1798144792.926 18692 18853 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+         1798144792.926 18692 18853 D CCodec  :   int32_t android._video-scaling = 1
+         1798144792.926 18692 18853 D CCodec  :   int32_t android._dataspace = 259
+         1798144792.926 18692 18853 D CCodec  :   int32_t color-standard = 4
+         1798144792.926 18692 18853 D CCodec  :   int32_t color-range = 2
+         1798144792.926 18692 18853 D CCodec  :   int32_t color-transfer = 3
+         1798144792.926 18692 18853 D CCodec  :   int32_t sar-height = 1
+         1798144792.926 18692 18853 D CCodec  :   int32_t rotation-degrees = 0
+         1798144792.926 18692 18853 D CCodec  :   Buffer hdr-static-info = {
+         1798144792.926 18692 18853 D CCodec  :     00000000:  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
+         1798144792.926 18692 18853 D CCodec  :     00000010:  00 00 00 00 00 00 00 00  00                       .........
+         1798144792.926 18692 18853 D CCodec  :   }
+         1798144792.926 18692 18853 D CCodec  :   int32_t sar-width = 1
+         1798144792.926 18692 18853 D CCodec  :   Rect crop(0, 0, 639, 359)
+         1798144792.926 18692 18853 D CCodec  :   int32_t width = 640
+         1798144792.926 18692 18853 D CCodec  :   int32_t frame-rate = 0
+         1798144792.926 18692 18853 D CCodec  :   int32_t height = 360
+         1798144792.926 18692 18853 D CCodec  :   string mime = "video/raw"
+         1798144792.926 18692 18853 D CCodec  :   Buffer output.hdr-dynamic-info.data = {
+         1798144792.926 18692 18853 D CCodec  :   }
+         1798144792.926 18692 18853 D CCodec  :   int32_t output.hdr-dynamic-info.type = 0
+         1798144792.926 18692 18853 D CCodec  :   int32_t color-format = 2130708361
+         1798144792.926 18692 18853 D CCodec  : }
+         1798144792.927 18692 18853 I CCodecConfig: query failed after returning 17 values (BAD_INDEX)
+         1798144792.931 18692 18784 D MediaCodec: keep callback message for reclaim
+         1798144792.975 18692 18853 W Codec2Client: query -- param skipped: index = 1342179345.
+         1798144792.975 18692 18853 W Codec2Client: query -- param skipped: index = 2415921170.
+         1798144792.976 18692 18853 D C2Store : debug.c2.use_dmabufheaps set, forcing DMABUF Heaps
+         1798144792.976 18692 18853 D C2Store : Using DMABUF Heaps
+         1798144792.979 18692 18853 I DMABUFHEAPS: Using : Non-legacy ION heaps
+         1798144792.987 18692 18853 D CCodecBufferChannel: [c2.amlogic.avc.decoder#972] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+         1798144792.990 18692 18853 I CCodecBufferChannel: [c2.amlogic.avc.decoder#972] Created output block pool with allocatorID 18 => poolID 375 - OK
+         1798144792.990 18692 18853 D CCodecBufferChannel: [c2.amlogic.avc.decoder#972] Configured output block pool ids 375 => OK
+         1798144792.991 18692 18853 D Codec2-OutputBufferQueue: C2SurfaceSyncMemory created 20(20)
+         1798144792.991 18692 18853 D Codec2-OutputBufferQueue: remote graphic buffer migration 0/0
+         1798144792.992 18692 18853 D Codec2Client: setOutputSurface -- generation=19140609 consumer usage=0x900 sync
+         1798144793.003 18692 18853 D Codec2Client: Surface configure completed
+         1798144793.004 18692 18853 I DMABUFHEAPS: Using DMA-BUF heap named: system
+         1798144793.018 18692 18692 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798144793.020 18692 18857 D CCodecBufferChannel: [c2.amlogic.avc.decoder#972] Ignoring stale input buffer done callback: last flush index = 0, frameIndex = 0
+         1798144793.039 18692 18853 D CCodecConfig: c2 config diff is   c2::u32 output.delay.value = 2
+         1798144793.056 18692 18853 D Codec2-OutputBufferQueue: set max dequeue count 10 from update
+         1798144793.115 18692 18853 D Codec2-OutputBufferQueue: set max dequeue count 10 from update
+         1798144793.116 18692 18853 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 360
+         1798144793.116 18692 18853 D CCodecConfig:   c2::u32 raw.crop.left = 0
+         1798144793.116 18692 18853 D CCodecConfig:   c2::u32 raw.crop.top = 0
+         1798144793.116 18692 18853 D CCodecConfig:   c2::u32 raw.crop.width = 640
+         1798144793.129 18692 18784 I AerioFpsMatch: [AerioFpsMatch] new tune (new media item)
+         1798144793.161 18692 18692 I AerioExoPlayer: first video frame rendered ch=m3u:c4 (+1922ms)
+         1798144793.203 18692 18692 I AerioTrace: [TUNE] ready +1966ms
+         1798144793.203 18692 18692 I AerioTrace: [TUNE] press->firstFrame 1924ms ch=Channel 4 | playUrl=2 open=351 firstByte=1349 ready=1966 frame=1924
+         1798144793.204 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144793.214 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144793.220 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144794.133 18692 18784 I AerioFpsMatch: [AerioFpsMatch] measured 30.000 (n=30, source=pts) -> class 60.00
+         1798144794.134 18692 18784 I AerioFpsMatch: [AerioFpsMatch] vote 60.00 (measured 30.00, source=pts, first of tune)
+         1798144794.135 18692 18784 I AerioFpsMatch: setFrameRate(60.00) for content 30.00fps strategy=ALWAYS
+         1798144794.160 18692 18692 I PersistentExoWindow: display changed, same size: 1920x1080@59.94006 (mode 507); no surface action
+         1798144794.908 18692 18736 D HomeChannels: published 4 channel cards
+         1798144794.920 18692 18736 D HomeChannels: watch next: 0 rows (removed 0)
+         1798144795.723 18692 18729 I CompanionHost: watchdog: NSD unconfirmed (attempt 2) -> re-registering
+         1798144796.217 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144797.226 18692 18736 I CompanionHost: NSD retry under renamed instance "LivingRoom Chromecast (2)" (attempt 2)
+         1798144798.062 18692 18780 I CompanionHost: NSD registered LivingRoom Chromecast (2)
+         1798144798.085 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 158/167 (recycle/alloc) - 9/166 (fetch/transfer)
+         1798144799.225 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144802.230 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144803.170 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 310/319 (recycle/alloc) - 9/319 (fetch/transfer)
+         1798144804.516 18692 18692 W AerioTrace: [STALL] at +11354ms pos=11308ms buffered=58ms liveOffset=-1ms ch=Channel 4
+         1798144804.517 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 bursty feed (media ratio n/a, worst gap 1144 ms): start buffer 0 -> 2144 ms for the NEXT tune (learned at 1798144804517)
+         1798144804.518 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144804.519 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c4 reason=rebuffer: hold until 3719ms buffered ahead (have 58ms, worst gap 1146ms, upstream rate n/a, timeout 25000ms)
+         1798144804.531 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144804.537 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144804.539 18692 18722 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798144804.545 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144804.587 18692 18778 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798144804.606 18692 18778 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 39
+         1798144804.622 18692 18778 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798144804.638 18692 18778 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 40
+         1798144805.737 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate target raised 3719ms -> 3813ms ch=m3u:c4 (worst gap 1210ms)
+         1798144806.141 18692 18692 I AerioTrace: [STALL] recovered after 1625ms
+         1798144806.141 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144806.148 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144807.536 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144807.654 18692 18736 D HomeChannels: published 4 channel cards
+         1798144807.662 18692 18736 D HomeChannels: watch next: 0 rows (removed 0)
+         1798144808.792 18692 18713 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1071463 bytes.
+         1798144809.752 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c4: buffered 3921ms >= target 3813ms after 5232ms
+         1798144809.763 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144809.766 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144809.785 18692 18692 W AerioTrace: [JUDDER] max frame gap 5275ms (1 gaps > 83ms) fps=9/s pos=11344ms
+         1798144809.865 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 354/363 (recycle/alloc) - 17/362 (fetch/transfer)
+         1798144810.761 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=1 dropped=+0(0) buffered=4023ms liveOffset=-1ms bw=4300kbps pos=12310ms render=28.6fps maxGap=5275ms procOffset=44693us
+         1798144810.761 18692 18692 I AerioTrace: [FEED] 160kbps avg over 30s, worst gap 39ms without bytes
+         1798144812.761 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144812.934 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (446); ignored
+         1798144814.942 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 506/515 (recycle/alloc) - 18/515 (fetch/transfer)
+         1798144815.764 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144818.769 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144820.069 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 660/669 (recycle/alloc) - 18/669 (fetch/transfer)
+         1798144821.769 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144822.521 18692 18692 W AerioTrace: [STALL] at +29360ms pos=24075ms buffered=91ms liveOffset=-1ms ch=Channel 4
+         1798144822.522 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144822.522 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144822.523 18692 18692 I AerioExoPlayer: [AVP-NUDGE] repeat stall: holding at the playhead until 2144 ms buffered (no backward seek), timeout 25000 ms
+         1798144822.523 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (repeat stall, repeat rebuffer)
+         1798144822.531 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144822.534 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144822.779 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 854ms, ingest quiet 0ms ch=m3u:c4
+         1798144822.779 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 854ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144823.781 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1554ms ch=m3u:c4
+         1798144824.447 18692 18692 I AerioTrace: [STALL] recovered after 1925ms
+         1798144824.447 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144824.455 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144824.458 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144824.465 18692 18692 W AerioTrace: [JUDDER] max frame gap 1946ms (1 gaps > 83ms) fps=15/s pos=24100ms
+         1798144824.783 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1917ms ch=m3u:c4; hiding Reconnecting
+         1798144825.078 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 753/762 (recycle/alloc) - 19/761 (fetch/transfer)
+         1798144825.785 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=2 dropped=+0(0) buffered=1379ms liveOffset=-1ms bw=4300kbps pos=25421ms render=29.5fps maxGap=1946ms procOffset=44969us
+         1798144825.785 18692 18692 I AerioTrace: [FEED] 198kbps avg over 30s, worst gap 168ms without bytes
+         1798144827.456 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144827.746 18692 18692 W AerioTrace: [STALL] at +34584ms pos=27378ms buffered=55ms liveOffset=-1ms ch=Channel 4
+         1798144827.746 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.69)
+         1798144827.746 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144827.747 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.69 below 0.9 (first stall, rebuffer)
+         1798144827.754 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144827.758 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144827.789 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 55ms, ingest quiet 0ms ch=m3u:c4
+         1798144827.790 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 55ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144828.792 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1588ms ch=m3u:c4
+         1798144829.152 18692 18692 I AerioTrace: [STALL] recovered after 1407ms
+         1798144829.152 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144829.161 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144829.168 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144829.192 18692 18692 W AerioTrace: [JUDDER] max frame gap 1455ms (1 gaps > 83ms) fps=7/s pos=27419ms
+         1798144829.794 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1483ms ch=m3u:c4; hiding Reconnecting
+         1798144830.270 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 866/875 (recycle/alloc) - 20/874 (fetch/transfer)
+         1798144832.167 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144834.276 18692 18692 W AerioTrace: [STALL] at +41115ms pos=32500ms buffered=66ms liveOffset=-1ms ch=Channel 4
+         1798144834.277 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144834.277 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144834.277 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144834.285 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144834.289 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144834.800 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 831ms, ingest quiet 0ms ch=m3u:c4
+         1798144834.801 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 831ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144836.479 18692 18692 I AerioTrace: [STALL] recovered after 2203ms
+         1798144836.479 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144836.491 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144836.495 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144836.513 18692 18692 W AerioTrace: [JUDDER] max frame gap 2237ms (1 gaps > 83ms) fps=31/s pos=32542ms
+         1798144836.592 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 990/999 (recycle/alloc) - 20/998 (fetch/transfer)
+         1798144836.804 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1906ms ch=m3u:c4
+         1798144836.804 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1906ms ch=m3u:c4; hiding Reconnecting
+         1798144837.163 18692 18703 I .android.ledger: Background concurrent mark compact GC freed 224882(9881KB) AllocSpace objects, 8(324KB) LOS objects, 49% free, 10MB/21MB, paused 2.031ms,6.901ms total 397.106ms
+         1798144839.498 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144840.589 18692 18692 W AerioTrace: [STALL] at +47427ms pos=36612ms buffered=54ms liveOffset=-1ms ch=Channel 4
+         1798144840.589 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144840.589 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144840.590 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144840.598 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144840.602 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144840.809 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 949ms, ingest quiet 0ms ch=m3u:c4
+         1798144840.809 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 949ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144842.868 18692 18692 I AerioTrace: [STALL] recovered after 2280ms
+         1798144842.868 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144842.876 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144842.880 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144842.886 18692 18692 W AerioTrace: [JUDDER] max frame gap 2303ms (1 gaps > 83ms) fps=3/s pos=36637ms
+         1798144842.966 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1113/1122 (recycle/alloc) - 21/1121 (fetch/transfer)
+         1798144843.816 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=5 dropped=+0(0) buffered=1935ms liveOffset=-1ms bw=4300kbps pos=37565ms render=26.6fps maxGap=2303ms procOffset=44920us
+         1798144843.817 18692 18692 I AerioTrace: [FEED] 205kbps avg over 30s, worst gap 248ms without bytes
+         1798144843.818 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1935ms ch=m3u:c4
+         1798144843.818 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1935ms ch=m3u:c4; hiding Reconnecting
+         1798144845.874 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144848.036 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1265/1274 (recycle/alloc) - 22/1270 (fetch/transfer)
+         1798144848.877 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144849.014 18692 18713 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1071463 bytes.
+         1798144849.127 18692 18692 W AerioTrace: [STALL] at +55965ms pos=42876ms buffered=57ms liveOffset=-1ms ch=Channel 4
+         1798144849.127 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144849.127 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144849.128 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144849.135 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144849.139 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144849.824 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 922ms, ingest quiet 0ms ch=m3u:c4
+         1798144849.824 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 922ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144851.758 18692 18692 I AerioTrace: [STALL] recovered after 2631ms
+         1798144851.758 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144851.765 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144851.770 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144851.799 18692 18692 W AerioTrace: [JUDDER] max frame gap 2674ms (1 gaps > 83ms) fps=4/s pos=42920ms
+         1798144851.827 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 2257ms ch=m3u:c4
+         1798144851.827 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2257ms ch=m3u:c4; hiding Reconnecting
+         1798144853.410 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1347/1356 (recycle/alloc) - 23/1356 (fetch/transfer)
+         1798144854.765 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144856.197 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1431); ignored
+         1798144857.732 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1477); ignored
+         1798144857.767 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144858.585 18692 18692 W AerioTrace: [STALL] at +65423ms pos=49701ms buffered=65ms liveOffset=-1ms ch=Channel 4
+         1798144858.585 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.71)
+         1798144858.585 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144858.586 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.71 below 0.9 (first stall, rebuffer)
+         1798144858.596 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144858.599 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1495/1504 (recycle/alloc) - 23/1497 (fetch/transfer)
+         1798144858.604 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144858.837 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 162ms, ingest quiet 0ms ch=m3u:c4
+         1798144858.837 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 162ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144861.037 18692 18692 I AerioTrace: [STALL] recovered after 2453ms
+         1798144861.037 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144861.045 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144861.049 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144861.066 18692 18692 W AerioTrace: [JUDDER] max frame gap 2486ms (1 gaps > 83ms) fps=21/s pos=49734ms
+         1798144861.841 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=7 dropped=+0(0) buffered=1331ms liveOffset=-1ms bw=4300kbps pos=50502ms render=28.1fps maxGap=2674ms procOffset=44781us
+         1798144861.841 18692 18692 I AerioTrace: [FEED] 198kbps avg over 30s, worst gap 656ms without bytes
+         1798144861.841 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1331ms ch=m3u:c4
+         1798144861.841 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1331ms ch=m3u:c4; hiding Reconnecting
+         1798144863.686 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1582/1591 (recycle/alloc) - 24/1590 (fetch/transfer)
+         1798144864.048 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144866.916 18692 18692 W AerioTrace: [STALL] at +73755ms pos=55580ms buffered=53ms liveOffset=-1ms ch=Channel 4
+         1798144866.917 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144866.917 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144866.918 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144866.925 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144866.930 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144867.851 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 683ms, ingest quiet 0ms ch=m3u:c4
+         1798144867.851 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 683ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144869.432 18692 18692 I AerioTrace: [STALL] recovered after 2516ms
+         1798144869.432 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144869.442 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144869.449 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144869.462 18692 18692 W AerioTrace: [JUDDER] max frame gap 2549ms (1 gaps > 83ms) fps=25/s pos=55614ms
+         1798144869.542 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1682/1691 (recycle/alloc) - 24/1690 (fetch/transfer)
+         1798144869.854 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1693ms ch=m3u:c4
+         1798144869.855 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1693ms ch=m3u:c4; hiding Reconnecting
+         1798144869.954 18692 18783 W Choreographer: Frame time is 0.080416 ms in the future!  Check that graphics HAL is generating vsync timestamps using the correct timebase.
+         1798144872.440 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144874.797 18692 18692 W AerioTrace: [STALL] at +81635ms pos=60941ms buffered=59ms liveOffset=-1ms ch=Channel 4
+         1798144874.797 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144874.797 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144874.798 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144874.804 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144874.807 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144874.861 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 54ms, ingest quiet 0ms ch=m3u:c4
+         1798144874.861 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 54ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144874.890 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1832/1841 (recycle/alloc) - 25/1834 (fetch/transfer)
+         1798144876.869 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1654ms ch=m3u:c4
+         1798144877.512 18692 18692 I AerioTrace: [STALL] recovered after 2716ms
+         1798144877.513 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144877.525 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144877.529 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144877.541 18692 18692 W AerioTrace: [JUDDER] max frame gap 2752ms (1 gaps > 83ms) fps=10/s pos=60977ms
+         1798144877.618 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1843); ignored
+         1798144877.870 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=9 dropped=+0(0) buffered=2095ms liveOffset=-1ms bw=4300kbps pos=61305ms render=28.1fps maxGap=2752ms procOffset=44826us
+         1798144877.870 18692 18692 I AerioTrace: [FEED] 201kbps avg over 30s, worst gap 166ms without bytes
+         1798144877.871 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2095ms ch=m3u:c4; hiding Reconnecting
+         1798144880.105 18692 18692 W AerioTrace: [STALL] at +86944ms pos=63538ms buffered=62ms liveOffset=-1ms ch=Channel 4
+         1798144880.105 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.66)
+         1798144880.106 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144880.106 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.66 below 0.9 (first stall, rebuffer)
+         1798144880.117 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144880.120 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144880.875 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 60ms, ingest quiet 1002ms ch=m3u:c4
+         1798144880.876 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 60ms, ingest quiet 1002ms ch=m3u:c4; showing Reconnecting
+         1798144881.150 18692 18845 W AerioTrace: [FEED] gap 2045ms without bytes
+         1798144881.154 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1910/1919 (recycle/alloc) - 26/1912 (fetch/transfer)
+         1798144881.241 18692 18692 I AerioTrace: [STALL] recovered after 1135ms
+         1798144881.241 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144881.253 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144881.258 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144881.276 18692 18692 W AerioTrace: [JUDDER] max frame gap 1174ms (1 gaps > 83ms) fps=17/s pos=63580ms
+         1798144881.877 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1952ms ch=m3u:c4
+         1798144881.877 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1952ms ch=m3u:c4; hiding Reconnecting
+         1798144884.244 18692 18692 W AerioTrace: [STALL] at +91083ms pos=66545ms buffered=55ms liveOffset=-1ms ch=Channel 4
+         1798144884.245 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.66)
+         1798144884.245 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144884.245 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.66 below 0.9 (first stall, rebuffer)
+         1798144884.258 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144884.263 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144884.882 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 1719ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144885.451 18692 18692 I AerioTrace: [STALL] recovered after 1207ms
+         1798144885.452 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144885.462 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144885.466 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144885.480 18692 18692 W AerioTrace: [JUDDER] max frame gap 1236ms (1 gaps > 83ms) fps=30/s pos=66575ms
+         1798144885.887 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1916ms ch=m3u:c4; hiding Reconnecting
+         1798144886.568 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2041/2050 (recycle/alloc) - 28/2050 (fetch/transfer)
+         1798144888.465 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144889.244 18692 18713 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1071463 bytes.
+         1798144891.465 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144891.665 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 2194/2203 (recycle/alloc) - 28/2197 (fetch/transfer)
+         1798144892.270 18692 18692 W AerioTrace: [STALL] at +99109ms pos=73366ms buffered=34ms liveOffset=-1ms ch=Channel 4
+         1798144892.270 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.71)
+         1798144892.270 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144892.271 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.71 below 0.9 (first stall, rebuffer)
+         1798144892.279 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144892.283 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144892.900 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 500ms, ingest quiet 0ms ch=m3u:c4
+         1798144892.900 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 500ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144894.809 18692 18692 I AerioTrace: [STALL] recovered after 2539ms
+         1798144894.810 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144894.824 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144894.830 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144894.832 18692 18692 W AerioTrace: [JUDDER] max frame gap 2562ms (1 gaps > 83ms) fps=20/s pos=73386ms
+         1798144894.904 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=12 dropped=+0(0) buffered=1941ms liveOffset=-1ms bw=4300kbps pos=73459ms render=28.6fps maxGap=2562ms procOffset=44826us
+         1798144894.905 18692 18692 I AerioTrace: [FEED] 201kbps avg over 30s, worst gap 2045ms without bytes
+         1798144894.905 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1941ms ch=m3u:c4
+         1798144894.905 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1941ms ch=m3u:c4; hiding Reconnecting
+         1798144896.938 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2276/2285 (recycle/alloc) - 29/2284 (fetch/transfer)
+         1798144897.822 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144899.962 18692 18692 W AerioTrace: [STALL] at +106800ms pos=78516ms buffered=50ms liveOffset=-1ms ch=Channel 4
+         1798144899.962 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144899.962 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144899.963 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144899.970 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144899.974 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144900.914 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 882ms, ingest quiet 0ms ch=m3u:c4
+         1798144900.914 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 882ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144902.864 18692 18692 I AerioTrace: [STALL] recovered after 2903ms
+         1798144902.864 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144902.873 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144902.877 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144902.883 18692 18692 W AerioTrace: [JUDDER] max frame gap 2916ms (1 gaps > 83ms) fps=2/s pos=78539ms
+         1798144902.916 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 2195ms ch=m3u:c4
+         1798144902.916 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2195ms ch=m3u:c4; hiding Reconnecting
+         1798144902.957 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2370/2379 (recycle/alloc) - 29/2378 (fetch/transfer)
+         1798144905.871 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144908.042 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2522/2531 (recycle/alloc) - 30/2531 (fetch/transfer)
+         1798144908.878 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144909.925 18692 18692 W AerioTrace: [STALL] at +116764ms pos=85586ms buffered=47ms liveOffset=-1ms ch=Channel 4
+         1798144909.926 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.73)
+         1798144909.926 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144909.927 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.73 below 0.9 (first stall, rebuffer)
+         1798144909.934 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 46ms, ingest quiet 0ms ch=m3u:c4
+         1798144909.935 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 46ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144909.940 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144909.945 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144911.938 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1513ms ch=m3u:c4
+         1798144912.432 18692 18692 I AerioTrace: [STALL] recovered after 2506ms
+         1798144912.432 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144912.443 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144912.450 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144912.460 18692 18692 W AerioTrace: [JUDDER] max frame gap 2537ms (1 gaps > 83ms) fps=29/s pos=85618ms
+         1798144912.941 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=14 dropped=+0(0) buffered=1834ms liveOffset=-1ms bw=4300kbps pos=86099ms render=28.2fps maxGap=2916ms procOffset=44857us
+         1798144912.942 18692 18692 I AerioTrace: [FEED] 208kbps avg over 30s, worst gap 187ms without bytes
+         1798144912.942 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1834ms ch=m3u:c4; hiding Reconnecting
+         1798144913.547 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2612/2621 (recycle/alloc) - 34/2621 (fetch/transfer)
+         1798144915.424 18692 18692 W AerioTrace: [STALL] at +122263ms pos=88580ms buffered=53ms liveOffset=-1ms ch=Channel 4
+         1798144915.425 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.68)
+         1798144915.425 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144915.426 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.68 below 0.9 (first stall, rebuffer)
+         1798144915.443 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144915.448 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144915.951 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 1285ms, ingest quiet 0ms ch=m3u:c4
+         1798144915.951 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 1285ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144916.812 18692 18692 I AerioTrace: [STALL] recovered after 1387ms
+         1798144916.812 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144916.820 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144916.826 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144916.840 18692 18692 W AerioTrace: [JUDDER] max frame gap 1417ms (1 gaps > 83ms) fps=29/s pos=88612ms
+         1798144916.962 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 2133ms ch=m3u:c4
+         1798144916.962 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2133ms ch=m3u:c4; hiding Reconnecting
+         1798144918.940 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 2733/2742 (recycle/alloc) - 35/2741 (fetch/transfer)
+         1798144919.820 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144922.136 18692 18692 W AerioTrace: [STALL] at +128975ms pos=93904ms buffered=62ms liveOffset=-1ms ch=Channel 4
+         1798144922.136 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.69)
+         1798144922.136 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144922.137 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.69 below 0.9 (first stall, rebuffer)
+         1798144922.145 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144922.149 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144922.973 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 1158ms, ingest quiet 0ms ch=m3u:c4
+         1798144922.974 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 1158ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144923.983 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1792ms ch=m3u:c4
+         1798144925.126 18692 18692 I AerioTrace: [STALL] recovered after 2990ms
+         1798144925.126 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144925.137 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144925.140 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144925.156 18692 18692 W AerioTrace: [JUDDER] max frame gap 3024ms (1 gaps > 83ms) fps=8/s pos=93938ms
+         1798144925.230 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2832/2841 (recycle/alloc) - 35/2840 (fetch/transfer)
+         1798144925.987 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2131ms ch=m3u:c4; hiding Reconnecting
+         1798144927.990 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=16 dropped=+0(0) buffered=1632ms liveOffset=-1ms bw=4300kbps pos=96768ms render=28.4fps maxGap=3024ms procOffset=44931us
+         1798144927.990 18692 18692 I AerioTrace: [FEED] 203kbps avg over 30s, worst gap 40ms without bytes
+         1798144928.135 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144929.465 18692 18713 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1071463 bytes.
+         1798144930.340 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 2985/2994 (recycle/alloc) - 36/2993 (fetch/transfer)
+         1798144930.569 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (2992); ignored
+         1798144931.137 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144932.256 18692 18692 W AerioTrace: [STALL] at +139095ms pos=101037ms buffered=63ms liveOffset=-1ms ch=Channel 4
+         1798144932.256 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144932.257 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144932.257 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144932.264 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144932.275 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144932.632 18692 18703 I .android.ledger: Background concurrent mark compact GC freed 264380(10MB) AllocSpace objects, 0(0B) LOS objects, 49% free, 10MB/20MB, paused 1.626ms,7.502ms total 363.271ms
+         1798144933.000 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 95ms, ingest quiet 0ms ch=m3u:c4
+         1798144933.001 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 95ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144934.008 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1595ms ch=m3u:c4
+         1798144934.382 18692 18692 I AerioTrace: [STALL] recovered after 2126ms
+         1798144934.382 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144934.390 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144934.396 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144934.411 18692 18692 W AerioTrace: [JUDDER] max frame gap 2156ms (1 gaps > 83ms) fps=29/s pos=101068ms
+         1798144935.012 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1530ms ch=m3u:c4; hiding Reconnecting
+         1798144935.494 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3076/3085 (recycle/alloc) - 37/3084 (fetch/transfer)
+         1798144937.391 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144939.216 18692 18692 W AerioTrace: [STALL] at +146055ms pos=105872ms buffered=328ms liveOffset=-1ms ch=Channel 4
+         1798144939.217 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.69)
+         1798144939.217 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144939.218 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.69 below 0.9 (first stall, rebuffer)
+         1798144939.225 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144939.229 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144940.022 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 961ms, ingest quiet 0ms ch=m3u:c4
+         1798144940.022 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 961ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144941.023 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1828ms ch=m3u:c4
+         1798144942.224 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144942.348 18692 18692 I AerioTrace: [STALL] recovered after 3132ms
+         1798144942.348 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144942.357 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144942.361 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144942.365 18692 18692 W AerioTrace: [JUDDER] max frame gap 3181ms (1 gaps > 83ms) fps=20/s pos=105888ms
+         1798144942.431 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 3190/3199 (recycle/alloc) - 37/3198 (fetch/transfer)
+         1798144943.031 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=18 dropped=+0(0) buffered=2381ms liveOffset=-1ms bw=4300kbps pos=106552ms render=29.6fps maxGap=3181ms procOffset=44951us
+         1798144943.032 18692 18692 I AerioTrace: [FEED] 202kbps avg over 30s, worst gap 109ms without bytes
+         1798144943.032 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2381ms ch=m3u:c4; hiding Reconnecting
+         1798144945.361 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144947.502 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 3342/3351 (recycle/alloc) - 38/3350 (fetch/transfer)
+         1798144948.364 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144949.625 18692 18692 W AerioTrace: [STALL] at +156464ms pos=113147ms buffered=53ms liveOffset=-1ms ch=Channel 4
+         1798144949.626 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.69)
+         1798144949.626 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144949.627 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.69 below 0.9 (first stall, rebuffer)
+         1798144949.635 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144949.642 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144950.042 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 851ms, ingest quiet 0ms ch=m3u:c4
+         1798144950.042 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 851ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144951.044 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1584ms ch=m3u:c4
+         1798144952.133 18692 18692 I AerioTrace: [STALL] recovered after 2508ms
+         1798144952.133 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144952.142 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144952.148 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144952.162 18692 18692 W AerioTrace: [JUDDER] max frame gap 2540ms (1 gaps > 83ms) fps=5/s pos=113178ms
+         1798144952.744 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3424/3433 (recycle/alloc) - 39/3433 (fetch/transfer)
+         1798144953.046 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2047ms ch=m3u:c4; hiding Reconnecting
+         1798144955.143 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144957.705 18692 18692 W AerioTrace: [STALL] at +164544ms pos=118718ms buffered=48ms liveOffset=-1ms ch=Channel 4
+         1798144957.706 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.70)
+         1798144957.706 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144957.707 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.70 below 0.9 (first stall, rebuffer)
+         1798144957.716 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144957.719 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144958.052 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 913ms, ingest quiet 0ms ch=m3u:c4
+         1798144958.053 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 913ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144959.054 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 1613ms ch=m3u:c4
+         1798144959.908 18692 18692 I AerioTrace: [STALL] recovered after 2203ms
+         1798144959.908 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144959.916 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144959.922 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144959.938 18692 18692 W AerioTrace: [JUDDER] max frame gap 2235ms (1 gaps > 83ms) fps=14/s pos=118750ms
+         1798144960.016 18692 18853 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3576/3585 (recycle/alloc) - 39/3584 (fetch/transfer)
+         1798144960.055 18692 18692 I AerioTrace: [PERF] ch=Channel 4 stalls=20 dropped=+0(0) buffered=1938ms liveOffset=-1ms bw=4300kbps pos=118862ms render=27.6fps maxGap=2540ms procOffset=44984us
+         1798144960.056 18692 18692 I AerioTrace: [FEED] 203kbps avg over 30s, worst gap 154ms without bytes
+         1798144960.056 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 1938ms ch=m3u:c4; hiding Reconnecting
+         1798144960.548 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (3592); ignored
+         1798144960.649 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (3595); ignored
+         1798144962.417 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (3648); ignored
+         1798144962.916 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144963.526 18692 18692 W AerioTrace: [STALL] at +170364ms pos=122332ms buffered=68ms liveOffset=-1ms ch=Channel 4
+         1798144963.527 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.68)
+         1798144963.527 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144963.529 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.68 below 0.9 (first stall, rebuffer)
+         1798144963.538 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144963.541 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144964.062 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 1499ms, ingest quiet 0ms ch=m3u:c4
+         1798144964.062 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 1499ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting
+         1798144964.930 18692 18692 I AerioTrace: [STALL] recovered after 1405ms
+         1798144964.930 18692 18692 I AerioExoPlayer: ExoPlayer state -> READY
+         1798144964.937 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144964.943 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144964.970 18692 18692 W AerioTrace: [JUDDER] max frame gap 1449ms (1 gaps > 83ms) fps=17/s pos=122374ms
+         1798144965.056 18692 18857 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 3685/3694 (recycle/alloc) - 40/3693 (fetch/transfer)
+         1798144965.066 18692 18692 I AerioExoPlayer: [STALL] fed: buffered ahead 2000ms ch=m3u:c4
+         1798144965.066 18692 18692 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2000ms ch=m3u:c4; hiding Reconnecting
+         1798144967.940 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144968.660 18692 18857 D PipelineWatcher: onInputBufferReleased: frameIndex not found (3793); ignored
+         1798144969.697 18692 18713 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1071463 bytes.
+         1798144970.204 18692 18852 D BufferPoolAccessor2.0: bufferpool2 0xedef9498 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 3839/3848 (recycle/alloc) - 41/3847 (fetch/transfer)
+         1798144970.945 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144971.707 18692 18692 W AerioTrace: [STALL] at +178545ms pos=129102ms buffered=64ms liveOffset=-1ms ch=Channel 4
+         1798144971.708 18692 18692 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 stall ignored: feed below real time (media ratio 0.71)
+         1798144971.709 18692 18692 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798144971.710 18692 18692 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.71 below 0.9 (first stall, rebuffer)
+         1798144971.718 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144971.721 18692 18692 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798144972.073 18692 18692 I AerioExoPlayer: [STALL] starving: buffered ahead 328ms, ingest quiet 0ms ch=m3u:c4
+         1798144972.073 18692 18692 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 328ms, ingest quiet 0ms ch=m3u:c4; showing Reconnecting

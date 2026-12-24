@@ -1,0 +1,263 @@
+--------- beginning of main
+         1798143396.641 14684 14799 D ProfileInstaller: Skipping profile installation for com.aeriotv.android.ledger
+         1798143409.657 14684 14684 I AerioFocus: [FOCUS] tab:LiveTV -> grid:r0
+         1798143409.658 14684 14684 I AerioFocus: [GUIDE] grid focus gained cell=r0 Channel 1 @1795551300000 focusEnabled=true gates[tabActive=true gridHasFocus=false sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=0 topNavHasFocus=false guideHasFocus=false]
+         1798143409.659 14684 14684 I AerioFocus: [GUIDE] tab-exit down target=true took=true
+         1798143409.733 14684 14684 I AerioFocus: [GUIDE] gates gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=0 topNavHasFocus=false guideHasFocus=true]
+         1798143410.078 14684 14693 I .android.ledger: Background concurrent mark compact GC freed 390891(18MB) AllocSpace objects, 17(408KB) LOS objects, 49% free, 10MB/20MB, paused 6.898ms,6.262ms total 433.183ms
+         1798143410.404 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r0 Channel 1 @1795551300000 -> r1 Channel 2 @1795551300000 target=r1 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=1 topNavHasFocus=false guideHasFocus=true]
+         1798143411.781 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r1 Channel 2 @1795551300000 -> r2 Channel 3 @1795551300000 target=r2 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=2 topNavHasFocus=false guideHasFocus=true]
+         1798143411.809 14684 14692 I .android.ledger: Method exceeds compiler instruction limit: 20422 in void com.aeriotv.android.feature.livetv.grid.GuideScreenKt.GuideScreen(kotlin.jvm.functions.Function1, com.aeriotv.android.feature.livetv.LiveTVViewMode, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function7, androidx.compose.ui.Modifier, boolean, com.aeriotv.android.feature.playlist.PlaylistViewModel, androidx.compose.runtime.Composer, int, int)
+         1798143412.602 14684 14719 I AppSettleGate: settled (+20001 ms)
+         1798143412.603 14684 14719 I AerioTrace: [LAUNCH] channels +3907ms, guide programs n/a, dvr n/a, movies/tv n/a, settle +23199ms
+         1798143412.705 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r2 Channel 3 @1795551300000 -> r3 Channel 4 @1795551300000 target=r3 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=3 topNavHasFocus=false guideHasFocus=true]
+         1798143413.615 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r3 Channel 4 @1795551300000 -> r4 Channel 5 @1795551300000 target=r4 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=4 topNavHasFocus=false guideHasFocus=true]
+         1798143415.157 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r4 Channel 5 @1795551300000 -> r5 Channel 6 @1795551300000 target=r5 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=5 topNavHasFocus=false guideHasFocus=true]
+         1798143415.179 14684 14692 I .android.ledger: Method exceeds compiler instruction limit: 20422 in void com.aeriotv.android.feature.livetv.grid.GuideScreenKt.GuideScreen(kotlin.jvm.functions.Function1, com.aeriotv.android.feature.livetv.LiveTVViewMode, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function7, androidx.compose.ui.Modifier, boolean, com.aeriotv.android.feature.playlist.PlaylistViewModel, androidx.compose.runtime.Composer, int, int)
+         1798143415.672 14684 14753 D HomeChannels: watch next: 0 rows (removed 0)
+         1798143416.996 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r5 Channel 6 @1795551300000 -> r6 Channel 7 @1795551300000 target=r6 rows=40 firstVisible=0/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=6 topNavHasFocus=false guideHasFocus=true]
+         1798143417.024 14684 14684 D CompatibilityChangeReporter: Compat change id reported: 289878283; UID 10149; state: ENABLED
+         1798143418.534 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r6 Channel 7 @1795551300000 -> r7 Channel 8 @1795551300000 target=r7 rows=40 firstVisible=1/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=7 topNavHasFocus=false guideHasFocus=true]
+         1798143420.169 14684 14684 I AerioFocus: [KEY] Down consumed=true by=grid-moveRows repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r7 Channel 8 @1795551300000 -> r8 Channel 9 @1795551300000 target=r8 rows=40 firstVisible=2/0 visible=7 scrollInProgress=false refused=no viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=8 topNavHasFocus=false guideHasFocus=true]
+         1798143420.200 14684 14692 I .android.ledger: Method exceeds compiler instruction limit: 20422 in void com.aeriotv.android.feature.livetv.grid.GuideScreenKt.GuideScreen(kotlin.jvm.functions.Function1, com.aeriotv.android.feature.livetv.LiveTVViewMode, boolean, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function7, androidx.compose.ui.Modifier, boolean, com.aeriotv.android.feature.playlist.PlaylistViewModel, androidx.compose.runtime.Composer, int, int)
+         1798143421.193 14684 14684 I AerioFocus: [PLAYER] activity key Center view=AndroidComposeView windowFocus=true
+         1798143421.195 14684 14684 I AerioFocus: [KEY] Center consumed=true by=grid-ok repeat=0 gridFocused=true focusEnabled=true clock=false->false cell=r8 Channel 9 @1795551300000 -> r8 Channel 9 @1795551300000 viewportStart=1798143093802 drawStart=1798143093802 gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=8 topNavHasFocus=false guideHasFocus=true]
+         1798143421.197 14684 14684 D GuideGrid: remote action PLAY
+         1798143421.198 14684 14684 I AerioCast: CastPlayWhere: channel tap Channel 9 session=false companion=false
+         1798143421.311 14684 14717 I CompanionHost: watchdog: NSD unconfirmed (attempt 2) -> re-registering
+         1798143421.543 14684 14684 I PlayerScreen: Channel switch on Exo persistent player -> http://<host>/live/<id>.ts
+         1798143421.543 14684 14684 I AerioTrace: [TUNE] press ch=Channel 9
+         1798143421.545 14684 14684 I AerioExoPlayer: [HOLDBACK] ch=Channel 9 start gate 1200 ms (learned 0 ms)
+         1798143421.546 14684 14684 I AerioTrace: [TUNE] playUrl ch=Channel 9 +3ms url-kind=live
+         1798143421.549 14684 14684 I AerioLiveSource: live factory headers=[] auth=none uaCustom=false
+         1798143421.576 14684 14684 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798143421.577 14684 14684 I AerioTrace: [FAILOVER] channel=Channel 9 silent-start budget 28000ms (learned none, first attempt)
+         1798143421.579 14684 14684 D PlayerChrome: PlayerChrome: visible=false reason=tap
+         1798143421.588 14684 14870 I AerioLiveSource: live source open host=<host> url=http://<host>/live/9.ts dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+         1798143421.601 14684 14795 D TrafficStats: tagSocket(5) with statsTag=0xffffffff, statsUid=-1
+         1798143421.689 14684 14870 I AerioLiveSource: live source response finalUrl=http://<host>/live/9.ts type=null len=-1
+         1798143421.745 14684 14755 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798143421.766 14684 14684 I MediaSessionImpl: Init bb2046c [AndroidXMedia3/1.4.1] [boreal, Chromecast HD, Google, 34]
+         1798143421.779 14684 14684 W MediaSessionCompat: Couldn't find a unique registered media button receiver in the given context.
+         1798143421.792 14684 14770 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798143421.839 14684 14770 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 9
+         1798143421.891 14684 14770 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798143421.914 14684 14684 I AerioTrace: [TUNE] open +371ms
+         1798143421.933 14684 14684 I AerioFocus: [GUIDE] grid focus lost cell=r8 Channel 9 @1795551300000 focusEnabled=true hasFocus=false gates[tabActive=true gridHasFocus=true sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=8 topNavHasFocus=false guideHasFocus=true]
+         1798143421.936 14684 14684 I AerioFocus: [FOCUS] grid:r0 -> player:surface
+         1798143421.988 14684 14770 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 10
+         1798143422.048 14684 14684 I AerioExoPlayer: [SURFACE] visible surface 1920x1080 with no first frame yet; first-frame clock starts now ch=m3u:c9
+         1798143422.060 14684 14870 I AerioLiveSource: live source first bytes +473ms n=8 sync0x47=true hex=474000100000b00d
+         1798143422.060 14684 14870 I AerioTrace: [TUNE] firstByte +516ms
+         1798143422.117 14684 14684 I AerioFocus: [GUIDE] gates gates[tabActive=true gridHasFocus=false sidebarOpen=false sidebarMode=true layout=overlay gridFocusEnabled=true manageGroups=false menu=false info=false record=false jump=false collectionPicker=false search=false mini=false exoWindow=Hidden clockTrigger=0 rows=40 focusRow=8 topNavHasFocus=false guideHasFocus=false]
+         1798143422.130 14684 14684 I AerioTrace: [FAILOVER] channel=Channel 9 firstByte in 553ms; learning
+         1798143422.222 14684 14766 I AerioTV : [FORCE-HLS] developer switch OFF
+         1798143422.236 14684 14781 W VideoCapabilities: Unrecognized profile/level 0/4 for video/mpeg2
+         1798143422.236 14684 14781 I VideoCapabilities: Unsupported profile 3 for video/mpeg2
+         1798143422.236 14684 14781 I VideoCapabilities: Unsupported profile 4 for video/mpeg2
+         1798143422.236 14684 14781 I VideoCapabilities: Unsupported profile 5 for video/mpeg2
+         1798143422.237 14684 14781 I VideoCapabilities: Unsupported profile 2 for video/mp4v-es
+         1798143422.237 14684 14781 I VideoCapabilities: Unsupported profile 8 for video/mp4v-es
+         1798143422.237 14684 14781 I VideoCapabilities: Unsupported profile 16 for video/mp4v-es
+         1798143422.237 14684 14781 I VideoCapabilities: Unsupported profile 1024 for video/mp4v-es
+         1798143422.275 14684 14684 I AerioSync: [DSYNC] offer host #1: leave (offer pending=false)
+         1798143422.316 14684 14781 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+         1798143422.329 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143422.362 14684 14770 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798143422.456 14684 14885 D CCodec  : allocate(c2.amlogic.avc.decoder)
+         1798143422.483 14684 14885 I Codec2Client: Available Codec2 services: "default" "software"
+         1798143422.497 14684 14770 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 11
+         1798143422.525 14684 14721 I AppPreferences: [SYNC] setting changed here: v:recents.v1 (change time stamped)
+         1798143422.532 14684 14885 I CCodec  : setting up 'default' as default (vendor) store
+         1798143422.537 14684 14775 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798143422.584 14684 14775 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 12
+         1798143422.628 14684 14774 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798143422.669 14684 14885 I CCodec  : Created component [c2.amlogic.avc.decoder]
+         1798143422.669 14684 14885 W Codec2Client: query -- param skipped: index = 2684356613.
+         1798143422.672 14684 14774 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 13
+         1798143422.672 14684 14885 D CCodecConfig: Query domain & kind failed => BAD_INDEX
+         1798143422.673 14684 14885 D CCodecConfig: read media type: video/avc
+         1798143422.674 14684 14885 D CCodecConfig: read media type: video/avc
+         1798143422.686 14684 14885 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+         1798143422.686 14684 14885 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+         1798143422.687 14684 14885 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+         1798143422.699 14684 14774 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798143422.706 14684 14885 D ReflectedParamUpdater: extent() != 1 for single value type: output.tunneled-render.sync-id
+         1798143422.711 14684 14885 D ReflectedParamUpdater: extent() != 1 for single value type: output.tunnel-handle.values
+         1798143422.717 14684 14885 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+         1798143422.717 14684 14885 D CCodecConfig: ignoring local param default.color (0x5200180b) as it is already supported
+         1798143422.717 14684 14885 D CCodecConfig: ignoring local param raw.hdr-static-info (0xd200180a) as it is already supported
+         1798143422.734 14684 14885 I CCodecConfig: query failed after returning 17 values (BAD_INDEX)
+         1798143422.735 14684 14885 D CCodecConfig: c2 config diff is Dict {
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 algo.delay.value = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 algo.low-latency.value = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::float coded.frame-rate.value = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 coded.pl.level = 20493
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 coded.pl.profile = 20482
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 default.color.matrix = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 default.color.primaries = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 default.color.range = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 default.color.transfer = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 1310720
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 input.delay.value = 4
+         1798143422.735 14684 14885 D CCodecConfig:   Buffer input.hdr-dynamic-info.data = {
+         1798143422.735 14684 14885 D CCodecConfig:   }
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 input.hdr-dynamic-info.type = 0
+         1798143422.735 14684 14885 D CCodecConfig:   string input.media-type.value = "video/avc"
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 output.delay.value = 3
+         1798143422.735 14684 14885 D CCodecConfig:   Buffer output.hdr-dynamic-info.data = {
+         1798143422.735 14684 14885 D CCodecConfig:   }
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 output.hdr-dynamic-info.type = 0
+         1798143422.735 14684 14885 D CCodecConfig:   string output.media-type.value = "video/raw"
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 output.tunnel-start-render.value = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+         1798143422.735 14684 14885 D CCodecConfig:   c2::u32 raw.color.range = 0
+         1798143422.735 14684 14885 D CCodecConfig:   
+         1798143422.737 14684 14885 W ColorUtils: expected specified color aspects (0:0:0:0)
+         1798143422.752 14684 14884 I MediaCodec: MediaCodec will operate in async mode
+         1798143422.753 14684 14884 D MediaCodec: flushMediametrics
+         1798143422.753 14684 14884 D SurfaceUtils: connecting to surface 0xec433c08, reason connectToSurface
+         1798143422.753 14684 14884 I MediaCodec: [c2.amlogic.avc.decoder] setting surface generation to 15036417
+         1798143422.753 14684 14884 D SurfaceUtils: disconnecting from surface 0xec433c08, reason connectToSurface(reconnect)
+         1798143422.753 14684 14884 D SurfaceUtils: connecting to surface 0xec433c08, reason connectToSurface(reconnect)
+         1798143422.754 14684 14774 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 14
+         1798143422.764 14684 14885 D CCodec  : [c2.amlogic.avc.decoder] buffers are bound to CCodec for this session
+         1798143422.765 14684 14885 D CCodecConfig: no c2 equivalents for csd-1
+         1798143422.765 14684 14885 D CCodecConfig: no c2 equivalents for log-session-id
+         1798143422.765 14684 14885 D CCodecConfig: no c2 equivalents for native-window
+         1798143422.765 14684 14885 D CCodecConfig: no c2 equivalents for flags
+         1798143422.768 14684 14885 D CCodecConfig: c2 config diff is   c2::u32 input.buffers.max-size.value = 700928
+         1798143422.768 14684 14885 D CCodecConfig:   c2::u32 raw.size.height = 360
+         1798143422.768 14684 14885 D CCodecConfig:   c2::u32 raw.size.width = 640
+         1798143422.772 14684 14885 W Codec2Client: query -- param skipped: index = 1107298332.
+         1798143422.772 14684 14885 D CCodec  : client requested max input size 176640, which is smaller than what component recommended (700928); overriding with component recommendation.
+         1798143422.772 14684 14885 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+         1798143422.772 14684 14885 D CCodec  : encoding statistics level = 0
+         1798143422.772 14684 14885 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+         1798143422.772 14684 14885 D CCodec  :   int32_t frame-rate = 0
+         1798143422.772 14684 14885 D CCodec  :   int32_t height = 360
+         1798143422.772 14684 14885 D CCodec  :   int32_t level = 8192
+         1798143422.772 14684 14885 D CCodec  :   int32_t max-input-size = 700928
+         1798143422.772 14684 14885 D CCodec  :   string mime = "video/avc"
+         1798143422.772 14684 14885 D CCodec  :   int32_t profile = 2
+         1798143422.772 14684 14885 D CCodec  :   int32_t width = 640
+         1798143422.772 14684 14885 D CCodec  :   Rect crop(0, 0, 639, 359)
+         1798143422.772 14684 14885 D CCodec  : }
+         1798143422.773 14684 14885 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+         1798143422.773 14684 14885 D CCodec  :   int32_t android._video-scaling = 1
+         1798143422.773 14684 14885 D CCodec  :   int32_t android._dataspace = 259
+         1798143422.773 14684 14885 D CCodec  :   int32_t color-standard = 4
+         1798143422.773 14684 14885 D CCodec  :   int32_t color-range = 2
+         1798143422.773 14684 14885 D CCodec  :   int32_t color-transfer = 3
+         1798143422.773 14684 14885 D CCodec  :   int32_t sar-height = 1
+         1798143422.773 14684 14885 D CCodec  :   int32_t rotation-degrees = 0
+         1798143422.773 14684 14885 D CCodec  :   Buffer hdr-static-info = {
+         1798143422.773 14684 14885 D CCodec  :     00000000:  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
+         1798143422.773 14684 14885 D CCodec  :     00000010:  00 00 00 00 00 00 00 00  00                       .........
+         1798143422.773 14684 14885 D CCodec  :   }
+         1798143422.773 14684 14885 D CCodec  :   int32_t sar-width = 1
+         1798143422.773 14684 14885 D CCodec  :   Rect crop(0, 0, 639, 359)
+         1798143422.773 14684 14885 D CCodec  :   int32_t width = 640
+         1798143422.773 14684 14885 D CCodec  :   int32_t frame-rate = 0
+         1798143422.773 14684 14885 D CCodec  :   int32_t height = 360
+         1798143422.773 14684 14885 D CCodec  :   string mime = "video/raw"
+         1798143422.773 14684 14885 D CCodec  :   Buffer output.hdr-dynamic-info.data = {
+         1798143422.773 14684 14885 D CCodec  :   }
+         1798143422.773 14684 14885 D CCodec  :   int32_t output.hdr-dynamic-info.type = 0
+         1798143422.773 14684 14885 D CCodec  :   int32_t color-format = 2130708361
+         1798143422.773 14684 14885 D CCodec  : }
+         1798143422.773 14684 14885 I CCodecConfig: query failed after returning 17 values (BAD_INDEX)
+         1798143422.774 14684 14781 D MediaCodec: keep callback message for reclaim
+         1798143422.814 14684 14775 D WM-GreedyScheduler: Cancelling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5
+         1798143422.824 14684 14757 I CompanionHost: NSD retry under renamed instance "LivingRoom Chromecast (2)" (attempt 2)
+         1798143422.886 14684 14885 W Codec2Client: query -- param skipped: index = 1342179345.
+         1798143422.886 14684 14885 W Codec2Client: query -- param skipped: index = 2415921170.
+         1798143422.889 14684 14885 D C2Store : debug.c2.use_dmabufheaps set, forcing DMABUF Heaps
+         1798143422.889 14684 14885 D C2Store : Using DMABUF Heaps
+         1798143422.891 14684 14885 I DMABUFHEAPS: Using : Non-legacy ION heaps
+         1798143422.893 14684 14775 D WM-SystemJobScheduler: Scheduling work ID 5e37dec2-9a45-461d-b415-c2c6835bb1b5Job ID 15
+         1798143422.901 14684 14885 D CCodecBufferChannel: [c2.amlogic.avc.decoder#93] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+         1798143422.904 14684 14885 I CCodecBufferChannel: [c2.amlogic.avc.decoder#93] Created output block pool with allocatorID 18 => poolID 372 - OK
+         1798143422.904 14684 14885 D CCodecBufferChannel: [c2.amlogic.avc.decoder#93] Configured output block pool ids 372 => OK
+         1798143422.908 14684 14885 D Codec2-OutputBufferQueue: C2SurfaceSyncMemory created 20(20)
+         1798143422.909 14684 14885 D Codec2-OutputBufferQueue: remote graphic buffer migration 0/0
+         1798143422.911 14684 14885 D Codec2Client: setOutputSurface -- generation=15036417 consumer usage=0x900 sync
+         1798143422.938 14684 14885 D Codec2Client: Surface configure completed
+         1798143422.939 14684 14885 I DMABUFHEAPS: Using DMA-BUF heap named: system
+         1798143422.965 14684 14684 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798143423.007 14684 14885 D CCodecConfig: c2 config diff is   c2::u32 output.delay.value = 2
+         1798143423.009 14684 14885 D Codec2-OutputBufferQueue: set max dequeue count 10 from update
+         1798143423.133 14684 14885 D Codec2-OutputBufferQueue: set max dequeue count 10 from update
+         1798143423.136 14684 14885 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 360
+         1798143423.136 14684 14885 D CCodecConfig:   c2::u32 raw.crop.left = 0
+         1798143423.136 14684 14885 D CCodecConfig:   c2::u32 raw.crop.top = 0
+         1798143423.136 14684 14885 D CCodecConfig:   c2::u32 raw.crop.width = 640
+         1798143423.152 14684 14781 I AerioFpsMatch: [AerioFpsMatch] new tune (new media item)
+         1798143423.228 14684 14684 I AerioExoPlayer: first video frame rendered ch=m3u:c9 (+1682ms)
+         1798143423.243 14684 14684 I AerioTrace: [TUNE] ready +1699ms
+         1798143423.243 14684 14684 I AerioTrace: [TUNE] press->firstFrame 1684ms ch=Channel 9 | playUrl=3 open=371 firstByte=516 ready=1699 frame=1684
+         1798143423.243 14684 14684 I AerioExoPlayer: ExoPlayer state -> READY
+         1798143423.296 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143423.303 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143423.703 14684 14777 I CompanionHost: NSD registered LivingRoom Chromecast (2)
+         1798143424.167 14684 14781 I AerioFpsMatch: [AerioFpsMatch] measured 30.000 (n=30, source=pts) -> class 60.00
+         1798143424.169 14684 14781 I AerioFpsMatch: [AerioFpsMatch] vote 60.00 (measured 30.00, source=pts, first of tune)
+         1798143424.172 14684 14781 I AerioFpsMatch: setFrameRate(60.00) for content 30.00fps strategy=ALWAYS
+         1798143424.189 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (40); ignored
+         1798143424.207 14684 14684 I PersistentExoWindow: display changed, same size: 1920x1080@59.94006 (mode 507); no surface action
+         1798143425.085 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (67); ignored
+         1798143425.506 14684 14763 D HomeChannels: published 1 channel cards
+         1798143425.516 14684 14763 D HomeChannels: watch next: 0 rows (removed 0)
+         1798143426.265 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143426.914 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (122); ignored
+         1798143427.968 14684 14889 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 154/163 (recycle/alloc) - 9/162 (fetch/transfer)
+         1798143429.268 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143432.275 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143433.070 14684 14889 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 307/316 (recycle/alloc) - 9/315 (fetch/transfer)
+         1798143433.175 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (310); ignored
+         1798143434.476 14684 14701 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1059500 bytes.
+         1798143434.605 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (353); ignored
+         1798143434.772 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (358); ignored
+         1798143435.281 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143437.079 14684 14684 I AerioTrace: [PERF] ch=Channel 9 stalls=0 dropped=+0(0) buffered=4144ms liveOffset=-1ms bw=4300kbps pos=13856ms render=30.5fps maxGap=68ms procOffset=0us
+         1798143437.080 14684 14684 I AerioTrace: [FEED] 177kbps avg over 30s, worst gap 223ms without bytes
+         1798143438.148 14684 14884 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 459/468 (recycle/alloc) - 9/468 (fetch/transfer)
+         1798143438.282 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143441.285 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143443.222 14684 14884 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 611/620 (recycle/alloc) - 9/620 (fetch/transfer)
+         1798143444.291 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143447.292 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143448.306 14684 14885 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 764/773 (recycle/alloc) - 9/772 (fetch/transfer)
+         1798143450.300 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143452.103 14684 14684 I AerioTrace: [PERF] ch=Channel 9 stalls=0 dropped=+0(0) buffered=4555ms liveOffset=-1ms bw=4300kbps pos=28878ms render=30.3fps maxGap=42ms procOffset=0us
+         1798143452.103 14684 14684 I AerioTrace: [FEED] 287kbps avg over 30s, worst gap 7ms without bytes
+         1798143453.299 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143453.441 14684 14885 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 918/927 (recycle/alloc) - 9/926 (fetch/transfer)
+         1798143454.578 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (952); ignored
+         1798143456.304 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143458.518 14684 14889 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1070/1079 (recycle/alloc) - 9/1078 (fetch/transfer)
+         1798143459.307 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143461.633 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1164); ignored
+         1798143462.309 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143463.667 14684 14889 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1225/1234 (recycle/alloc) - 9/1233 (fetch/transfer)
+         1798143465.313 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143467.128 14684 14684 I AerioTrace: [PERF] ch=Channel 9 stalls=0 dropped=+0(0) buffered=4097ms liveOffset=-1ms bw=4300kbps pos=43903ms render=30.7fps maxGap=42ms procOffset=0us
+         1798143467.128 14684 14684 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 265ms without bytes
+         1798143468.314 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143468.713 14684 14884 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 8(5607424 size) used buffers - 1376/1385 (recycle/alloc) - 9/1385 (fetch/transfer)
+         1798143471.316 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143472.444 14684 14889 D PipelineWatcher: onInputBufferReleased: frameIndex not found (1488); ignored
+         1798143472.569 14684 14693 I .android.ledger: Background concurrent mark compact GC freed 217835(9833KB) AllocSpace objects, 8(324KB) LOS objects, 49% free, 10MB/21MB, paused 2.251ms,6.930ms total 407.789ms
+         1798143473.881 14684 14889 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1531/1540 (recycle/alloc) - 9/1539 (fetch/transfer)
+         1798143474.321 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143474.783 14684 14701 W .android.ledger: Profile data size exceeds 500000 bytes. It has 1068010 bytes.
+         1798143477.322 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143478.967 14684 14889 D BufferPoolAccessor2.0: bufferpool2 0xede38ad8 : 9(6308352 size) total buffers - 9(6308352 size) used buffers - 1684/1693 (recycle/alloc) - 9/1692 (fetch/transfer)
+         1798143480.324 14684 14684 D BasicMediaStatusFactory: Supported media session actions: 7339655
+         1798143482.149 14684 14684 I AerioTrace: [PERF] ch=Channel 9 stalls=0 dropped=+0(0) buffered=4508ms liveOffset=-1ms bw=4300kbps pos=58925ms render=30.5fps maxGap=43ms procOffset=0us
+         1798143482.149 14684 14684 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 5ms without bytes
