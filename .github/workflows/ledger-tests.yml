@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [none, background-refresh, slow-movie-group]
+        fix: [library-scan]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

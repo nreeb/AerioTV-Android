@@ -2,7 +2,7 @@
 
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
-drive.py scan <label> <apk> <out>      changing group in a movie library of 130,000 titles (port 8094)
+drive.py scan all <apk-dir> <out>       changing group in a movie library of 130,000 titles (port 8094)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
 The app is driven through its own screens (uiautomator) and read through its own log. The emulator's clock
@@ -294,26 +294,31 @@ def published(n, since, limit=120):
     stop(f'a library of {n} titles never showed')
 
 def scan():
+    global APK
+    apks = APK; APK = f'{apks}/before-scan.apk'
     add_dispatcharr(); watch('first-load', time.time(), 300)
     sh('input keyevent 3'); time.sleep(3); sh(f'am force-stop {PKG}'); time.sleep(2)
     cols = 'playlistKey,kind,itemKey,title,sortKey,bucket,year,rating,ratingValue,posterUrl,category,tmdbId,normTitle,cleanTitle,artKey,payload,generation'
     pick = cols.replace('itemKey', "itemKey||'-'||n", 1).replace('sortKey', "lower(hex(randomblob(6)))||sortKey", 1)
     say('  copying titles:', sql(f"WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<36) INSERT INTO vod_title({cols}) SELECT {pick} FROM vod_title, c WHERE kind='m'") or 'done')
-    total = int(sql("SELECT count(*) FROM vod_title WHERE kind='m'")); say(f'{LABEL}: {total} movies in the library')
+    total, group = (int(sql(f"SELECT count(*) FROM vod_title WHERE kind='m'{w}")) for w in ('', " AND category='Group 03'"))
+    say(f'{total} movies in the library, {group} in Group 03')
     if total < 100000: stop('the library was not filled')
-    open_app('Movies', 8094); tap('Movies', last=True); time.sleep(25)
-    ns = nodes(); at = {q: next((n for n in ns if n['text'] == q), None) for q in ('All', 'Group 01', 'Group 02', 'Group 03')}
-    if not all(at.values()): stop('the group row is not on screen')
-    shot('scan-library'); t = lambda q: f'input tap {at[q]["x"]} {at[q]["y"]}'
-    got = {'one group, then All': [], 'three groups quickly, then All': []}
-    for r in range(8):
-        for name, first in (('one group, then All', []), ('three groups quickly, then All', ['Group 01', 'Group 02', 'Group 03'])):
-            sh(t('Group 01')); time.sleep(12); adb('logcat', '-c')
-            if first: first = first[1:] + first[:1]
-            out = sh('; '.join([t(q) for q in first] + ['date +%s.%N', t('All'), 'date +%s.%N']))
-            t0 = float(out.split()[-1]); got[name].append(published(total, t0 - 1.5) - t0); time.sleep(3)
-    for name, v in got.items(): say(f'{LABEL} / {name}: shown after (ms, from the last tap) ' + ', '.join(f'{x * 1000:.0f}' for x in v) + f'; middle {sorted(v)[len(v) // 2] * 1000:.0f}')
-    open(f'{OUT}/{LABEL}-scan.log', 'w').write('\n'.join(l for l in app_log('OnDemandViewModel') if 'library' in l))
+    alone, behind = 'Group 03 alone', 'Group 03 one second after All'; got = {}
+    for build in ('before', 'between', 'after', 'before', 'between', 'after'):
+        if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-scan.apk', timeout=400): stop(f'{build} did not install')
+        sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
+        open_app('Movies', 8094); tap('Movies', last=True); time.sleep(25)
+        ns = nodes(); at = {q: next((n for n in ns if n['text'] == q), None) for q in ('All', 'Group 01', 'Group 02', 'Group 03')}
+        if not all(at.values()): stop('the group row is not on screen')
+        t = lambda q: f'input tap {at[q]["x"]} {at[q]["y"]}'
+        for r in range(5):
+            for name in (alone, behind):
+                sh(t('Group 02')); time.sleep(10); adb('logcat', '-c')
+                out = sh((t('All') + '; sleep 1; ' if name == behind else '') + t('Group 03') + '; date +%s.%N')
+                if name == behind and build == 'before' and r == 0: time.sleep(1.5); shot(f'{build}-waiting')
+                t0 = float(out.split()[-1]); got.setdefault((build, name), []).append(published(group, t0 - .5) - t0); time.sleep(3)
+    for (build, name), v in got.items(): say(f'{build} / {name}: shown after (ms, from the tap on Group 03) ' + ', '.join(f'{x * 1000:.0f}' for x in v) + f'; middle {sorted(v)[len(v) // 2] * 1000:.0f}')
 
 {'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

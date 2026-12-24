@@ -1,0 +1,141 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 19:12:57 +0000
+Subject: [PATCH] Movies and TV Shows: stop a library scan nobody waits for
+
+Changing the sort or the group cancels the scan in progress, but the database
+kept reading to the end and the new list waited for it. On a large library
+that is the time of a whole scan. The read itself is now stopped.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HgNcmvoZqkhJYaDVN8rjJG
+---
+ .../android/core/data/vod/StoppableScan.kt    | 31 +++++++++++++
+ .../android/core/data/vod/VodCatalogStore.kt  |  7 ++-
+ .../core/data/vod/StoppableScanTest.kt        | 44 +++++++++++++++++++
+ 3 files changed, 80 insertions(+), 2 deletions(-)
+ create mode 100644 app/src/main/java/com/aeriotv/android/core/data/vod/StoppableScan.kt
+ create mode 100644 app/src/test/java/com/aeriotv/android/core/data/vod/StoppableScanTest.kt
+
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/vod/StoppableScan.kt b/app/src/main/java/com/aeriotv/android/core/data/vod/StoppableScan.kt
+new file mode 100644
+index 00000000..f3b5bcb7
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/data/vod/StoppableScan.kt
+@@ -0,0 +1,31 @@
++package com.aeriotv.android.core.data.vod
++
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.awaitCancellation
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.ensureActive
++import kotlinx.coroutines.launch
++
++/**
++ * Runs a blocking [scan] and calls [onStop] as soon as the caller is cancelled. A check between
++ * rows is too late for a database cursor: it reads the whole result before it gives the first row.
++ * Call on a dispatcher with a free thread, since [onStop] runs beside the scan.
++ */
++internal suspend fun <T> stoppable(onStop: () -> Unit, scan: () -> T): T = coroutineScope {
++    val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
++        try {
++            awaitCancellation()
++        } finally {
++            onStop()
++        }
++    }
++    try {
++        scan()
++    } catch (t: Throwable) {
++        // A scan stopped this way fails with the database's own error; the caller was cancelled.
++        ensureActive()
++        throw t
++    } finally {
++        watcher.cancel()
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt b/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt
+index 731cf6fd..9dadc71d 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt
+@@ -1,6 +1,7 @@
+ package com.aeriotv.android.core.data.vod
+ 
+ import android.database.Cursor
++import android.os.CancellationSignal
+ import android.util.Log
+ import androidx.room.withTransaction
+ import androidx.sqlite.db.SimpleSQLiteQuery
+@@ -524,7 +525,9 @@ class VodCatalogStore @Inject constructor(
+         var ids = LongArray(4096)
+         var buckets = CharArray(4096)
+         var n = 0
+-        db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray())).use { c ->
++        // A changed sort or group cancels this, but the next query waits until it returns.
++        val signal = CancellationSignal()
++        stoppable(onStop = signal::cancel) { db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray()), signal).use { c ->
+             while (c.moveToNext()) {
+                 if (hiddenSet != null) {
+                     val hidden = c.getString(2) in hiddenSet
+@@ -535,7 +538,7 @@ class VodCatalogStore @Inject constructor(
+                 buckets[n] = if (c.isNull(1)) '#' else c.getInt(1).toChar()
+                 n++
+             }
+-        }
++        } }
+         val list = VodWindowList(this@VodCatalogStore, q.playlistKey, q.kind, ids.copyOf(n), buckets.copyOf(n))
+         // Warm the first screens so the first frame never reads on main.
+         loadWindow(list.ids, 0)
+diff --git a/app/src/test/java/com/aeriotv/android/core/data/vod/StoppableScanTest.kt b/app/src/test/java/com/aeriotv/android/core/data/vod/StoppableScanTest.kt
+new file mode 100644
+index 00000000..37797e2e
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/data/vod/StoppableScanTest.kt
+@@ -0,0 +1,44 @@
++package com.aeriotv.android.core.data.vod
++
++import java.util.concurrent.CountDownLatch
++import java.util.concurrent.TimeUnit
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.cancelAndJoin
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class StoppableScanTest {
++
++    @Test
++    fun `cancelling the caller stops a scan that is blocked`() = runBlocking {
++        val started = CompletableDeferred<Unit>()
++        val stop = CountDownLatch(1)
++        var stopped = false
++        val job = async(Dispatchers.IO) {
++            stoppable(onStop = { stop.countDown() }) {
++                started.complete(Unit)
++                stopped = stop.await(20, TimeUnit.SECONDS)
++                throw IllegalStateException("interrupted")
++            }
++        }
++        started.await()
++        job.cancelAndJoin()
++        assertTrue(stopped)
++        assertTrue(job.isCancelled)
++    }
++
++    @Test
++    fun `a scan that is not cancelled returns its result`() = runBlocking {
++        assertEquals(7, stoppable(onStop = {}) { 7 })
++    }
++
++    @Test
++    fun `a scan that fails by itself still says so`() = runBlocking {
++        val failure = runCatching { stoppable<Int>(onStop = {}) { throw IllegalArgumentException("bad query") } }
++        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
++    }
++}
+-- 
+2.43.0
+
