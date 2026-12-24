@@ -12,6 +12,19 @@ Chromecast HD, Android 14, 2026-12-24, one play per build and channel, made-up f
   freezes, 16 s. This play did not start equal: the fix had a start buffer learned by the other build.
 - Channel 4 (truly too slow): skipped by both builds, as it should be.
 
+## On the emulator: same picture
+Phone emulator, Android 14 (API 34), 2026-12-24, the app freshly installed for each build, so nothing carried over.
+Output: `before.txt`, `after.txt`.
+
+| Feed | Parent main | With the fix |
+|---|---|---|
+| Silences, first play, 600 s | 4 freezes, 7 s in all, hold skipped 4 times | 1 freeze, 6 s |
+| Silences, second play, 600 s | 2 freezes, 9 s in all, hold skipped once | 1 freeze, 9 s |
+| Truly too slow, 180 s | 16 freezes, 48 s, skipped 15 times | 16 freezes, 49 s, skipped 15 times |
+
+Times include the pause the hold adds. The app also crashed twice while starting in the run with the fix, the known
+start-up crash (parent pull request 217), not this change.
+
 ## What the fix can and cannot do
 After a freeze the feed catches up, so the player ends up with that much more in hand. Without the hold it pays for
 the longest silence in several small freezes; with the hold it pays about the same in one pause early on. So expect
@@ -21,6 +34,6 @@ a start buffer from such a feed and parent main does not. The price is a slower 
 Issue 240 should not claim less frozen time.
 
 ## Next
-A repeat on the emulator: a channel of its own for every pair of plays, so nothing carries over, three pairs per
+A repeat on the emulator, queued: a channel of its own for every pair of plays, so nothing carries over, three pairs per
 build with the order swapped, and each channel opened a second time to see what was learned.
 Not tried: a real provider's feed on parent code.
