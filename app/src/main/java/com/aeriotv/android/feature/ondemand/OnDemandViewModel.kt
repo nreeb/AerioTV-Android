@@ -2522,7 +2522,8 @@ class OnDemandViewModel @Inject constructor(
         }
         // Nothing stored and the walk did not finish: say so instead of an
         // empty "No Movies" grid (the old first-page failure path did too).
-        val failure = if (!complete && catalogStore.count(identity, kind) == 0) {
+        // A walk that finished only because its groups were given up counts too.
+        val failure = if ((!complete || givenUp.isNotEmpty()) && catalogStore.count(identity, kind) == 0) {
             if (aborted) "Dispatcharr rejected the API key." else "Couldn't load $label from Dispatcharr."
         } else null
         _state.update {
