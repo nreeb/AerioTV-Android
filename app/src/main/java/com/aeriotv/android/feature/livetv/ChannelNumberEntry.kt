@@ -114,7 +114,7 @@ class ChannelNumberEntryState(
         if (digits.length >= MAX_DIGITS) return
         messageJob?.cancel()
         message = null
-        digits += digit
+        digits = withDigit(digits, digit)
         commitJob?.cancel()
         commitJob = scope.launch {
             delay(IDLE_CLEAR_MS)
@@ -147,7 +147,8 @@ class ChannelNumberEntryState(
     }
 
     companion object {
-        const val MAX_DIGITS = 4
+        /** Dispatcharr lineups go past 9999, and a number cut short finds a wrong channel. */
+        const val MAX_DIGITS = 6
         const val IDLE_CLEAR_MS = 6_000L
         const val MESSAGE_MS = 1_500L
 
@@ -160,6 +161,10 @@ class ChannelNumberEntryState(
         }
     }
 }
+
+/** [typed] with one more [digit], or as it was once it is as long as a number may be. */
+internal fun withDigit(typed: String, digit: Char): String =
+    if (typed.length >= ChannelNumberEntryState.MAX_DIGITS) typed else typed + digit
 
 /** Leading zeros dropped ("007" -> "7"); a run of zeros stays "0". */
 fun normalizeChannelNumber(raw: String): String = raw.trim().trimStart('0').ifEmpty { "0" }
