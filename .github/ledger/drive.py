@@ -2,6 +2,7 @@
 
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
+drive.py scan <label> <apk> <out>      changing group in a movie library of 130,000 titles (port 8094)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
 The app is driven through its own screens (uiautomator) and read through its own log. The emulator's clock
@@ -256,7 +257,8 @@ def one_launch(k, limit):
     t0 = open_app('Movies', 8094); tap('Movies', last=True); watch(f'launch{k}', t0, limit)
 
 SLOW = 2
-def library():
+def add_dispatcharr():
+    """Signs in to the made-up Dispatcharr and returns when the movie library has begun to load."""
     install()
     tap('Enter details', 'Continue with Dispatcharr')
     field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); tap('API Key', wait=5, need=False)
@@ -270,8 +272,48 @@ def library():
         if any('movies sweep: generation' in l for l in app_log('OnDemandViewModel')): break
         tap('Not Now', 'Skip', 'Not now', 'Skip for now', 'Continue', wait=0, need=False); time.sleep(3)
     else: stop('the movie library never started to load')
-    say(f'{LABEL}: signed in; the library began to load within {time.time() - t0:.0f} s'); watch('first-load', time.time(), 540)
+    return time.time() - t0
+
+def library():
+    took = add_dispatcharr()
+    say(f'{LABEL}: signed in; the library began to load within {took:.0f} s'); watch('first-load', time.time(), 540)
     for k in range(1, 4): one_launch(k, 540)
 
-{'refresh': refresh, 'library': library, 'startup': startup}[ITEM]()
+# ---------------------------------------------------------------- scans nobody waits for
+
+def sql(q): return adb('shell', f'run-as {PKG} sqlite3 databases/aerio.db "{q}" 2>&1', timeout=600).strip()
+
+def published(n, since, limit=120):
+    """Device time at which the app says it shows a library of n titles, after [since]."""
+    end = time.time() + limit
+    while time.time() < end:
+        for l in adb('logcat', '-d', '-v', 'epoch', '-s', 'OnDemandViewModel').splitlines():
+            m = re.match(r'\s*([\d.]+) .*library published kind=movies n=(\d+)', l)
+            if m and int(m[2]) == n and float(m[1]) > since: return float(m[1])
+        time.sleep(.5)
+    stop(f'a library of {n} titles never showed')
+
+def scan():
+    add_dispatcharr(); watch('first-load', time.time(), 300)
+    sh('input keyevent 3'); time.sleep(3); sh(f'am force-stop {PKG}'); time.sleep(2)
+    cols = 'playlistKey,kind,itemKey,title,sortKey,bucket,year,rating,ratingValue,posterUrl,category,tmdbId,normTitle,cleanTitle,artKey,payload,generation'
+    pick = cols.replace('itemKey', "itemKey||'-'||n", 1).replace('sortKey', "lower(hex(randomblob(6)))||sortKey", 1)
+    say('  copying titles:', sql(f"WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<36) INSERT INTO vod_title({cols}) SELECT {pick} FROM vod_title, c WHERE kind='m'") or 'done')
+    total = int(sql("SELECT count(*) FROM vod_title WHERE kind='m'")); say(f'{LABEL}: {total} movies in the library')
+    if total < 100000: stop('the library was not filled')
+    open_app('Movies', 8094); tap('Movies', last=True); time.sleep(25)
+    ns = nodes(); at = {q: next((n for n in ns if n['text'] == q), None) for q in ('All', 'Group 01', 'Group 02', 'Group 03')}
+    if not all(at.values()): stop('the group row is not on screen')
+    shot('scan-library'); t = lambda q: f'input tap {at[q]["x"]} {at[q]["y"]}'
+    got = {'one group, then All': [], 'three groups quickly, then All': []}
+    for r in range(8):
+        for name, first in (('one group, then All', []), ('three groups quickly, then All', ['Group 01', 'Group 02', 'Group 03'])):
+            sh(t('Group 01')); time.sleep(12); adb('logcat', '-c')
+            if first: first = first[1:] + first[:1]
+            out = sh('; '.join([t(q) for q in first] + ['date +%s.%N', t('All'), 'date +%s.%N']))
+            t0 = float(out.split()[-1]); got[name].append(published(total, t0 - 1.5) - t0); time.sleep(3)
+    for name, v in got.items(): say(f'{LABEL} / {name}: shown after (ms, from the last tap) ' + ', '.join(f'{x * 1000:.0f}' for x in v) + f'; middle {sorted(v)[len(v) // 2] * 1000:.0f}')
+    open(f'{OUT}/{LABEL}-scan.log', 'w').write('\n'.join(l for l in app_log('OnDemandViewModel') if 'library' in l))
+
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

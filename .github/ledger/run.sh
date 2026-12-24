@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # One ledger item on one emulator: starts its made-up server, boots the emulator, runs the same steps on
 # the parent's build and on the build with the fix. The workflow shuts the emulator down afterwards.
-# Usage: run.sh <refresh|library|startup> <avd> <apk-dir> <out-dir>
+# Usage: run.sh <refresh|library|startup|scan> <avd> <apk-dir> <out-dir>
 set -euo pipefail
 item="$1"; avd="$2"; apks="$3"; out="$4"
 here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"
-if [ "$item" != library ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &
+if [ "$item" = scan ]; then python3 "$here/disp.py" 8094 12 0 300 > "$out/server.log" 2>&1 &
+elif [ "$item" != library ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &
 else python3 "$here/disp.py" 8094 12 2 300 > "$out/server.log" 2>&1 & fi
 server=$!; trap 'kill $server 2>/dev/null || true' EXIT
 bash "$here/../scripts/emulator-boot.sh" "$avd" "$out" -wipe-data
 adb shell settings put global verifier_verify_adb_installs 0 || true
 adb shell settings put global package_verifier_enable 0 || true
+if [ "$item" = scan ]; then python3 "$here/drive.py" scan before "$apks/before-library.apk" "$out"; exit; fi
 if [ "$item" = startup ]; then python3 "$here/drive.py" startup both "$apks" "$out"; exit; fi
 # A failed "before" has nothing to compare with, so the "after" is not run.
 for label in before after; do python3 "$here/drive.py" "$item" "$label" "$apks/$label-$item.apk" "$out"; done
