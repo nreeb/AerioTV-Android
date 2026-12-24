@@ -16,3 +16,5 @@ over the same install, in turns of 20 (`cold-starts.txt`).
 - Not tried on a TV or a physical phone. The emulator is slow, about 30 s a start; the rate on a real device
   is not known. Nine earlier starts on an Android 16 emulator did not crash.
 - "before" in the files is the parent's main, "after" is with 217.
+- Seen in the other checks the same day, not part of the count: on the parent's main once more with the M3U playlist,
+  and 3 times in 6 starts with a made-up Dispatcharr; and once on the slow movie group build, which does not have 217.
