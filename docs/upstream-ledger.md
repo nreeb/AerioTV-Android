@@ -72,6 +72,7 @@ separate test app.
 | 7 | Launch is slower than it needs to be: work on the main thread | Android | Fork PR 62, inside A225 (closed) | A bug only if it shows. Time a cold start on the Chromecast, parent code against the fix |
 | 8 | Remote focus is slow to reach the player controls: 107 ms, 16 ms with the fix | Android | Fork PR 24, inside A231 (declined) | Measured on fork builds. Measure on parent code, and offer it alone |
 | 9 | A frozen picture with a full buffer never recovers, and a 503 during recovery is dropped | Android, Apple, Roku | Fork PR 92; Apple 57; first half of Roku 40 | Held. Neither fault has been seen happen |
+| 10 | A channel number above 9999 cannot be typed on the remote. Entry stops at 4 digits and drops the rest, so 12417 looks for 1241: it goes to the wrong channel, or says there is none | Android TV. Apple has the same limit (read). Roku has no typed channel numbers | Not fixed there either: `MAX_DIGITS = 4` in `ChannelNumberEntry.kt`, same as the parent | Read, 2026-12-24, while preparing a test on the Chromecast; the fork owner has channels numbered 12417 to 13562. Reproduce on parent code on the TV emulator with a 5 digit channel, in the guide and in the player |
 
 ### Feature requests still to make
 
