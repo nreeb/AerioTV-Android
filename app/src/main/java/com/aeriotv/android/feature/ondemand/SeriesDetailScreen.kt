@@ -96,6 +96,7 @@ import com.aeriotv.android.feature.movies.tmdbSearchTitle
 import com.aeriotv.android.feature.watchprogress.UpNextEntry
 import com.aeriotv.android.feature.watchprogress.WatchProgressViewModel
 import com.aeriotv.android.ui.tv.tvFocusScale
+import com.aeriotv.android.ui.tv.tvRowNeighbours
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Replay
@@ -482,6 +483,8 @@ fun SeriesDetailScreen(
     // TV: focus the primary Play button the moment it exists (Apple makes it
     // prefersDefaultFocus and re-asserts it with a retry loop, 427-445).
     val firstActionFocus = remember(seriesId) { FocusRequester() }
+    // TV: Down from the buttons and Up from the episodes go to the selected season.
+    val seasonFocus = remember(seriesId) { FocusRequester() }
     var initialFocusDone by remember(seriesId) { mutableStateOf(false) }
     if (isTv) {
         LaunchedEffect(target != null, episodesInSeason.isNotEmpty()) {
@@ -535,6 +538,7 @@ fun SeriesDetailScreen(
                         val genreToken = (tmdb?.genres ?: info?.effectiveGenre ?: series.genre)
                             ?.split(',', '/', '|')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
                         TvDetailHero(
+                            modifier = Modifier.tvRowNeighbours(down = seasonFocus),
                             artUrl = tmdbHeroArt ?: info?.backdropUrl ?: tmdbPosterArt ?: series.posterUrl ?: tmdbPosterUrl,
                             // tvOS shows VODDisplayItem.displayName, which
                             // drops every trailing "(YYYY)" group
@@ -664,6 +668,7 @@ fun SeriesDetailScreen(
                             onSelect = { selectedSeason = it },
                             edgeInset = edgeInset,
                             isTv = isTv,
+                            selectedFocus = seasonFocus,
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -711,6 +716,7 @@ fun SeriesDetailScreen(
                     // and 36 pt vertical headroom for the focus scale.
                     item(key = "episode-strip") {
                         LazyRow(
+                            modifier = Modifier.tvRowNeighbours(up = seasonFocus),
                             contentPadding = PaddingValues(horizontal = edgeInset, vertical = 18.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
@@ -1390,8 +1396,19 @@ private fun SeasonPicker(
     edgeInset: androidx.compose.ui.unit.Dp = 16.dp,
     isTv: Boolean = false,
     modifier: Modifier = Modifier,
+    selectedFocus: FocusRequester? = null,
 ) {
+    val rowState = rememberLazyListState()
+    val selectedIndex = seasons.indexOf(selected)
+    if (isTv) {
+        // A pill that is scrolled away cannot take the focus.
+        LaunchedEffect(selectedIndex) {
+            val shown = rowState.layoutInfo.visibleItemsInfo.any { it.index == selectedIndex }
+            if (selectedIndex >= 0 && !shown) rowState.scrollToItem(selectedIndex)
+        }
+    }
     LazyRow(
+        state = rowState,
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = edgeInset),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1406,6 +1423,7 @@ private fun SeasonPicker(
                     label = "Season $season",
                     selected = isSelected,
                     onClick = { onSelect(season) },
+                    modifier = if (isSelected && selectedFocus != null) Modifier.focusRequester(selectedFocus) else Modifier,
                 )
                 return@items
             }
