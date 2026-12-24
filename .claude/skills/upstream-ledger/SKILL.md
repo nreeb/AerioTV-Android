@@ -31,6 +31,17 @@ one each time, because it can change.
   to a `sim/ready-<item>` branch on the Apple fork, and delete that once it passes.
 - If reviewing it turns up a bug, fix EnhancedMain as well.
 
+## A ready pack
+The backlog is worked one item at a time. An item is ready when it has all of these, and is then logged only
+when the fork owner says so:
+1. The fault made to happen on the parent's unmodified code, with the number of runs.
+2. A fix on a local `ready/<item>` branch, with its test.
+3. The same steps on the fix, with numbers and screenshots from both.
+4. A draft of the issue in the parent's form that says a fix is ready if it is wanted.
+5. What was found for the other apps.
+
+If the fault does not happen on the parent's code, say so in the row and take it off the bug list.
+
 ## Evidence
 - Screenshots, logs and test servers go on the fork's `ledger-evidence` branch, one folder per item,
   with a README line giving device, date and branch. Link the folder from the row.
@@ -39,5 +50,8 @@ one each time, because it can change.
   device check.
 
 ## Keeping it true
+Every merge into EnhancedMain, on any fork, adds its number to the backlog's last table, and a line in the
+bug or feature list if the parent has the same fault or would want the feature.
+
 When a parent closes or merges something, update its row, then look through the other open
 descriptions for links to it and list those that are out of date.
