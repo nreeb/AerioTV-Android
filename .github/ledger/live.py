@@ -1,0 +1,80 @@
+"""Made-up live source, loopback only: live.py <port> <clip.h264>
+/list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log"""
+import json,re,sys,time,struct
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from urllib.parse import urlparse,parse_qs
+PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]
+raw=open(sys.argv[2],'rb').read()
+nals=[n for n in re.split(b'\x00\x00\x00\x01|\x00\x00\x01',raw) if n]
+cfg=b''.join(b'\0\0\0\1'+n for n in nals if n[0]&31 in(7,8))[:400]; aus=[]
+for n in nals:
+    t=n[0]&31
+    if t in(1,5): aus.append(b'\0\0\0\1\x09\xf0'+(cfg if t==5 else b'')+b'\0\0\0\1'+n)
+def crc(b):
+    c=0xffffffff
+    for x in b:
+        c^=x<<24
+        for _ in range(8): c=((c<<1)^0x04c11db7)&0xffffffff if c&0x80000000 else (c<<1)&0xffffffff
+    return struct.pack('>I',c)
+def psi(pid,sec,cc):
+    sec+=crc(sec); return bytes([0x47,0x40|pid>>8,pid&255,0x10|cc])+b'\0'+sec+b'\xff'*(183-len(sec))
+PAT=bytes([0,0xb0,13,0,1,0xc1,0,0,0,1,0xe1,0]); PMT=bytes([2,0xb0,18,0,1,0xc1,0,0,0xe1,1,0xf0,0,0x1b,0xe1,1,0xf0,0])
+def frame(i,cc):
+    pts=(90000+i*3000)&0x1ffffffff; au=aus[i%len(aus)]
+    p=bytes([0x21|(pts>>29)&14,(pts>>22)&255,1|(pts>>14)&254,(pts>>7)&255,1|(pts<<1)&254])
+    pes=b'\0\0\1\xe0\0\0\x80\x80\5'+p+au; out=[]; first=True; pcr=pts-9000
+    if i%15==0: out+=[psi(0,PAT,i//15&15),psi(256,PMT,i//15&15)]
+    while pes:
+        af=b''
+        if first: af=bytes([0x50 if i%len(aus)==0 else 0x10])+struct.pack('>IH',(pcr>>1)&0xffffffff,((pcr&1)<<15)|0x7e00)
+        room=184-(len(af)+1 if af else 0); body=pes[:room]; pes=pes[room:]
+        pad=room-len(body)
+        if pad and not af:
+            af=b'' if pad==1 else b'\0'+b'\xff'*(pad-2); adapt=bytes([len(af)])+af
+        elif af: af+=b'\xff'*pad; adapt=bytes([len(af)])+af
+        else: adapt=b''
+        out.append(bytes([0x47,(0x40 if first else 0)|1,1,(0x30 if adapt else 0x10)|cc])+adapt+body); cc=(cc+1)&15; first=False
+    return b''.join(out),cc
+def ts(s): return time.strftime('%Y%m%d%H%M%S +0000',time.gmtime(s))
+def m3u():
+    o=[f'#EXTM3U url-tvg="http://127.0.0.1:{PORT}/guide.xml"']
+    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{i}" group-title="Test",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/live/{i}.ts']
+    return '\n'.join(o).encode()
+def guide():
+    b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]
+    for i in range(1,N+1):
+        t=b
+        for k in range(40):
+            L=[25,5,30,60][(k+i)%4]*60; o.append(f'<programme start="{ts(t)}" stop="{ts(t+L)}" channel="c{i}"><title>{"Short filler" if L==300 else "Evening Program"} {k}</title><desc>Made-up test data.</desc>{"<new/>" if k%3==0 else ""}</programme>'); t+=L
+    return '\n'.join(o+['</tv>']).encode()
+class H(BaseHTTPRequestHandler):
+    protocol_version='HTTP/1.1'
+    def log_message(s,*a): pass
+    def r(s,c,b=b'',t='text/plain'):
+        s.send_response(c); s.send_header('Content-Type',t); s.send_header('Content-Length',str(len(b))); s.end_headers()
+        if s.command!='HEAD': s.wfile.write(b)
+    def do_HEAD(s): s.do_GET()
+    def do_GET(s):
+        global version,mode,delay
+        u=urlparse(s.path); p=u.path
+        if p=='/ctl/log': return s.r(200,json.dumps(log).encode())
+        if p=='/ctl/reset': log.clear(); return s.r(200,b'ok')
+        if p=='/ctl/change': version+=1; return s.r(200,b'ok')
+        if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
+        if p=='/ctl/mode': mode=parse_qs(u.query)['m'][0]; return s.r(200,b'ok')
+        e={'at':time.strftime('%H:%M:%S'),'path':p,'mode':mode}; log.append(e)
+        if p=='/list.m3u':
+            time.sleep(delay); e['sent']=time.strftime('%H:%M:%S'); return s.r(200,m3u()) if mode!='down' else s.r(503)
+        if p=='/guide.xml': return s.r(200,guide(),'application/xml')
+        if not p.startswith('/live/'): return s.r(404)
+        if mode!='ok': return s.r(int(mode))
+        s.send_response(200); s.send_header('Content-Type','video/mp2t'); s.send_header('Connection','close'); s.end_headers()
+        if s.command=='HEAD': return
+        i=cc=0; t0=time.time()
+        try:
+            while True:
+                b,cc=frame(i,cc); s.wfile.write(b); i+=1
+                d=t0+max(0,i-90)/30-time.time()
+                if d>0: time.sleep(d)
+        except OSError: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True
+print(len(aus),'frames'); ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()

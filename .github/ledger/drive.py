@@ -1,0 +1,213 @@
+"""Before/after check of a ledger item on the emulator, on the app as built: nothing is added to it.
+
+drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
+drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
+
+The app is driven through its own screens (uiautomator) and read through its own log. The emulator's clock
+is moved forward to reach the 6 hour refresh. Results go to <out>/<label>-*.{txt,json,log,png}."""
+import json, re, subprocess, sys, time, urllib.request
+from html import unescape
+
+ITEM, LABEL, APK, OUT = sys.argv[1:5]
+PKG = 'com.aeriotv.android'
+lines = []
+
+def adb(*a, timeout=120, text=True):
+    try: r = subprocess.run(['adb', *a], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired: return '' if text else b''
+    return r.stdout.decode(errors='replace').replace('\r', '') if text else r.stdout
+
+def sh(cmd, **k): return adb('shell', cmd, **k)
+
+def say(*a):
+    s = ' '.join(str(x) for x in a); lines.append(s); print(s, flush=True)
+    open(f'{OUT}/{LABEL}-{ITEM}.txt', 'w').write('\n'.join(lines) + '\n')
+
+def ctl(port, path):
+    with urllib.request.urlopen(f'http://127.0.0.1:{port}/ctl/{path}', timeout=10) as r: return r.read().decode()
+
+def shot(name):
+    b = adb('exec-out', 'screencap', '-p', text=False)
+    if b: open(f'{OUT}/{LABEL}-{name}.png', 'wb').write(b)
+
+def nodes():
+    for _ in range(4):
+        sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x = adb('exec-out', 'cat', '/sdcard/u.xml')
+        if '<node' in x: break
+        time.sleep(1)
+    out = []
+    for m in re.finditer(r'<node ([^>]*)>', x):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m[1])); b = [int(v) for v in re.findall(r'-?\d+', a.get('bounds', ''))]
+        if len(b) == 4: out.append({'text': unescape(a.get('text', '')), 'desc': unescape(a.get('content-desc', '')), 'cls': a.get('class', ''), 'x': (b[0]+b[2])//2, 'y': (b[1]+b[3])//2})
+    return out
+
+def stop(why):
+    say('STOPPED:', why); shot(f'{ITEM}-stopped')
+    for n in nodes():
+        if n['text'] or n['desc'] or 'EditText' in n['cls']: say('  ', n['x'], n['y'], n['cls'].split('.')[-1], repr(n['text'][:90]), repr(n['desc'][:60]))
+    open(f'{OUT}/{LABEL}-{ITEM}-stopped.log', 'w').write(adb('logcat', '-d')); sys.exit(1)
+
+def find(*names, wait=20, last=False):
+    end = time.time() + wait
+    while True:
+        ns = nodes()
+        for q in names:
+            hit = [n for n in ns if q in (n['text'], n['desc'])]
+            if hit: return hit[-1 if last else 0]
+        if time.time() > end: return None
+        time.sleep(1)
+
+def tap(*names, wait=20, need=True, last=False):
+    n = find(*names, wait=wait, last=last)
+    if not n:
+        if need: stop(f'{names} not on screen')
+        return False
+    sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(1.5); return True
+
+W, H = (int(v) for v in re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
+
+def field(label, value):
+    """Types into the text field under [label], scrolling the form until it is on screen."""
+    for _ in range(6):
+        ns = nodes(); lab = [n for n in ns if n['text'] == label]
+        ed = [n for n in ns if 'EditText' in n['cls'] and lab and n['y'] > lab[0]['y']]
+        if ed:
+            e = min(ed, key=lambda n: n['y']); sh(f'input tap {e["x"]} {e["y"]}'); time.sleep(1)
+            sh(f"input text '{value}'"); time.sleep(.5); sh('input keyevent 4'); time.sleep(1); return
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*45//100} 400'); time.sleep(1)
+    stop(f'no field under {label}')
+
+def pid(): return sh(f'pidof {PKG}').strip()
+def launch(): sh(f'am start -W -n {PKG}/.MainActivity')
+def now(): return int(sh('date +%s').strip())
+
+def forward(seconds):
+    """Moves the clock. Root where the image allows it, else the system's own time service."""
+    t = now() + seconds
+    sh(f'date @{t}')
+    if abs(now() - t) > 60: sh(f'cmd alarm set-time {t}000')
+    if abs(now() - t) > 60:
+        up = int(float(sh('cat /proc/uptime').split()[0]) * 1000)
+        sh(f'cmd time_detector set_time_state_for_tests --elapsed_realtime {up} --unix_epoch_time {t}000 --user_should_confirm_time false')
+    if abs(now() - t) > 60: stop('the clock could not be moved: ' + sh(f'cmd alarm set-time {t}000 2>&1')[:300])
+
+def install():
+    sh('settings put global auto_time 0'); adb('root'); time.sleep(3); adb('wait-for-device')
+    for p in (8092, 8094): adb('reverse', f'tcp:{p}', f'tcp:{p}')
+    adb('uninstall', PKG)
+    for _ in range(3):
+        if 'Success' in adb('install', '-g', APK, timeout=400): break
+        time.sleep(10)
+    else: stop('the APK did not install')
+    sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
+    for _ in range(18):
+        m = re.search(r'([\d.]+)% TOTAL', sh('dumpsys cpuinfo'))
+        if m and float(m[1]) < 50: break
+        time.sleep(10)
+    adb('logcat', '-G', '16M'); adb('logcat', '-c'); launch()
+    say(f'{LABEL}: {sh("getprop ro.product.model").strip()}, Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), {W}x{H}, root: {"yes" if "uid=0" in sh("id") else "no"}')
+    tap('Skip for now', wait=60); tap('Settings', last=True); tap('Add Playlist')
+
+def app_log(tag, since=''): return [l for l in adb('logcat', '-d', '-s', tag).splitlines() if tag in l and since in l]
+def short(l): return re.sub(r'^(\S+ \S+)\s+\d+\s+\d+ (\w) ', r'\1 \2 ', l)[:230]
+
+# ---------------------------------------------------------------- background refresh
+
+def job():
+    """WorkManager's current job for this app, and the namespace flag where the system has one."""
+    d = sh('dumpsys jobscheduler'); ids = [int(m[1]) for m in re.finditer(r'JobStatus\{[^}]*?u0a\d+/(\d+)[^}]*' + re.escape(PKG) + r'/androidx', d)]
+    if not ids: ids = [int(m) for m in re.findall(r'JOB (?:@?[\w.]+:)?#?(?:@?[\w.]+:)?u0a\d+/(\d+):[^\n]*' + re.escape(PKG) + r'/androidx', d)]
+    return max(ids) if ids else None
+
+def play_channel(n):
+    tap('Live TV', last=True); time.sleep(3)
+    if not tap(f'Channel {n}', need=False): tap(f'Channel {n} v2', f'Channel {n} v3', f'Channel {n} v4')
+    time.sleep(12)
+
+def four_refreshes(how):
+    sh(f'am force-stop {PKG}'); launch(); time.sleep(10); tap('Live TV', last=True, wait=60); time.sleep(3)
+    if how in ('watched', 'playing'):
+        c = next((n for n in nodes() if re.match(r'Channel 2( v\d+)?$', n['text'])), None)
+        if not c: stop('no Channel 2 to play')
+        sh(f'input tap {c["x"]} {c["y"]}'); time.sleep(12); shot(f'{how}-1-playing')
+    if how == 'watched':
+        for _ in range(4):
+            if 'state=PLAYING' not in sh('dumpsys media_session'): break
+            if not find('Close', wait=1): sh(f'input tap {W//2} {H*62//100}'); time.sleep(.6)
+            tap('Close', wait=2, need=False)
+        time.sleep(2); shot(f'{how}-2-stopped')
+        if 'state=PLAYING' in sh('dumpsys media_session'): stop('playback did not stop')
+    if how != 'playing': sh('input keyevent 3')
+    time.sleep(3); ctl(8092, 'reset'); ctl(8092, 'change'); adb('logcat', '-c'); p0 = pid(); ran = 0
+    for _ in range(4):
+        forward(6*3600 + 300)
+        if how == 'killed': sh(f'am kill {PKG}'); time.sleep(1.5)
+        j = job()
+        if j is None: say('  no refresh job is scheduled'); continue
+        r = sh(f'cmd jobscheduler run -f -n androidx.work.systemjobscheduler {PKG} {j} 2>&1')
+        if 'unning job' not in r: r = sh(f'cmd jobscheduler run -f {PKG} {j} 2>&1')
+        ran += 'unning job' in r
+        if 'unning job' not in r: say('  job run said:', r.strip()[:160])
+        time.sleep(8)
+    log = json.loads(ctl(8092, 'log')); got = [l for l in app_log('PlaylistRefreshWorker')]
+    open(f'{OUT}/{LABEL}-{how}.json', 'w').write(json.dumps(log, indent=1))
+    open(f'{OUT}/{LABEL}-{how}.log', 'w').write('\n'.join(got) + '\n')
+    ok = sum('Background refresh OK' in l or 'EPG cache is fresh' in l for l in got); held = sum('deferring background refresh' in l for l in got)
+    say(f'{LABEL} / {how}: refresh times {ran}, refreshed {ok}, put off {held}, playlist downloads {sum(e["path"] == "/list.m3u" for e in log)}, same process {"yes" if p0 == pid() else "no"}')
+    for l in got: say('   ', short(l))
+    if how == 'playing': shot('playing-2-after'); say('    still playing:', 'state=PLAYING' in sh('dumpsys media_session'))
+
+def reopen():
+    ctl(8092, 'reset'); ctl(8092, 'delay?s=8'); adb('logcat', '-c'); launch(); time.sleep(3); shot('reopened-1-at-once'); time.sleep(15); shot('reopened-2-later'); ctl(8092, 'delay?s=0')
+    for l in adb('logcat', '-d').splitlines():
+        if '[REFRESH] resume' in l: say('   ', short(l))
+
+def refresh():
+    install(); tap('Other source types'); tap('M3U Playlist')
+    field('Name', 'Test'); field('M3U URL', 'http://127.0.0.1:8092/list.m3u')
+    for _ in range(4):
+        if tap('Test Connection', wait=1, need=False): break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
+    if not find('M3U Playlist · 40 channels', 'M3U Playlist • 40 channels', wait=40): say('  (playlist row not recognized; going on)'); shot('playlist-added')
+    four_refreshes('opened'); four_refreshes('watched'); reopen(); four_refreshes('killed')
+    if LABEL != 'before': four_refreshes('playing')
+
+# ---------------------------------------------------------------- movie library
+
+def slow_requests():
+    return [e for e in json.loads(ctl(8094, 'log')) if e.get('slow')]
+
+def one_launch(k, limit):
+    ctl(8094, 'reset'); adb('logcat', '-c'); t0 = time.time(); sh(f'am force-stop {PKG}'); launch(); time.sleep(8)
+    tap('Movies', last=True, wait=60); end = None; shots = {30: 0, 120: 0}
+    while time.time() - t0 < limit:
+        time.sleep(3); log = app_log('OnDemandViewModel')
+        for s in shots:
+            if not shots[s] and time.time() - t0 > s: shots[s] = 1; shot(f'launch{k}-{s}s')
+        if any('movies sweep: generation' in l and ('complete' in l or 'left open' in l) for l in log): end = time.time() - t0; break
+        if any('gate=skipped' in l for l in log): break
+    time.sleep(3); shot(f'launch{k}-end'); log = app_log('OnDemandViewModel'); sl = slow_requests()
+    open(f'{OUT}/{LABEL}-launch{k}.log', 'w').write('\n'.join(l for l in log if '[VOD' in l or 'page' in l) + '\n'); open(f'{OUT}/{LABEL}-launch{k}.json', 'w').write(ctl(8094, 'log'))
+    begun = any('movies sweep: generation' in l and 'to walk' in l for l in log)
+    say(f'{LABEL} / launch {k}: ' + (f'library refresh ran, over {end:.0f} s after opening' if end else f'refresh still running after {limit} s' if begun else 'no library refresh needed') + f'; requests to the {SLOW} silent groups: {len(sl)}, waited {sum(e.get("gone", e["t"]) - e["t"] for e in sl):.0f} s in all')
+    for l in log:
+        if re.search(r'movies sweep:|sweep (in)?complete|launch cadence|background sweep:|timed out;|page failed', l): say('   ', short(l))
+
+SLOW = 2
+def library():
+    install()
+    if not tap('Dispatcharr Direct Connect', 'Dispatcharr', wait=5, need=False): stop('no Dispatcharr card')
+    field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); tap('API Key', wait=5, need=False)
+    field('Admin API Key', 'testkey')
+    for _ in range(5):
+        if tap('Test Connection', wait=1, need=False): break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
+    for _ in range(12):   # the questions after a first Dispatcharr sign-in, all declined
+        time.sleep(3)
+        if find('Movies', wait=1): break
+        tap('Not Now', 'Skip', 'Not now', 'No Thanks', 'Skip for now', 'Continue', 'Done', wait=2, need=False)
+    if not find('Movies', wait=20): stop('no Movies tab after adding the server')
+    for k in range(1, 5): one_launch(k, 540)
+
+{'refresh': refresh, 'library': library}[ITEM]()
+say('finished')

@@ -1,0 +1,140 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:00:07 +0000
+Subject: [PATCH] Background refresh: do not take a loaded player for playback
+
+The player is built when the first screen opens and stays loaded, so the
+refresh was put off for as long as the app was in memory. It now counts
+only while it plays or buffers. Multiview tiles count as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HgNcmvoZqkhJYaDVN8rjJG
+---
+ .../core/playback/AerioExoPlayerHolder.kt     |  5 ++--
+ .../core/playback/PlaybackActivityListener.kt | 15 ++++++++++
+ .../core/playback/PlaybackActivityTracker.kt  | 20 +++++++++++--
+ .../playback/PlaybackActivityListenerTest.kt  | 30 +++++++++++++++++++
+ 4 files changed, 65 insertions(+), 5 deletions(-)
+ create mode 100644 app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityListener.kt
+ create mode 100644 app/src/test/java/com/aeriotv/android/core/playback/PlaybackActivityListenerTest.kt
+
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..d6217c97 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -3389,7 +3389,7 @@ class AerioExoPlayerHolder @Inject constructor(
+             .setHandleAudioBecomingNoisy(true)
+             .build()
+             .apply {
+-                PlaybackActivityTracker.playerCreated()
++                addListener(PlaybackActivityListener)
+                 addListener(LoggingPlayerListener)
+                 addListener(watchdogListener)
+                 // Always-on: network LOAD errors into the shareable log (GH #32).
+@@ -5008,7 +5008,8 @@ class AerioExoPlayerHolder @Inject constructor(
+             staleCalls.forEach { it.cancelAll() }
+             pendingRetireGate?.countDown()
+             pendingRetireGate = null
+-            PlaybackActivityTracker.playerReleased()
++            p.removeListener(PlaybackActivityListener)
++            PlaybackActivityTracker.mainPlayerPlaying(false)
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityListener.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityListener.kt
+new file mode 100644
+index 00000000..dea64f98
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityListener.kt
+@@ -0,0 +1,15 @@
++package com.aeriotv.android.core.playback
++
++import androidx.media3.common.Player
++
++/** Tells [PlaybackActivityTracker] whether the main player is playing or buffering right now. */
++object PlaybackActivityListener : Player.Listener {
++
++    /** Playing or about to: asked to play and not idle or ended. */
++    fun isActive(playWhenReady: Boolean, state: Int): Boolean =
++        playWhenReady && (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
++
++    override fun onEvents(player: Player, events: Player.Events) {
++        PlaybackActivityTracker.mainPlayerPlaying(isActive(player.playWhenReady, player.playbackState))
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt
+index 8b707ab1..dcf7c502 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt
+@@ -10,8 +10,9 @@ import java.util.concurrent.atomic.AtomicInteger
+  * spare cores, and any normal-priority download/gunzip/parse starves the
+  * MediaCodec loops enough to judder every tile.
+  *
+- * Incremented when a player is built, decremented on release. Both the main
+- * AerioExoPlayerHolder player and each multiview tile player count.
++ * Multiview tile players count while they exist (incremented when built,
++ * decremented on release). The main AerioExoPlayerHolder player counts only
++ * while it plays or buffers: see [mainPlayerPlaying].
+  */
+ object PlaybackActivityTracker {
+     private val active = AtomicInteger(0)
+@@ -26,6 +27,19 @@ object PlaybackActivityTracker {
+         active.updateAndGet { if (it > 0) it - 1 else 0 }
+     }
+ 
++    /**
++     * The main player is built when the first screen opens and stays loaded after the viewer
++     * stops watching, so its existence says nothing. Counting it kept the background refresh
++     * waiting for as long as the app stayed in memory. It counts only while it plays or buffers.
++     */
++    @Volatile
++    private var mainPlaying = false
++
++    fun mainPlayerPlaying(playing: Boolean) {
++        mainPlaying = playing
++    }
++
++    /** True while the main player plays or buffers, or any multiview tile player exists. */
+     val isPlaybackActive: Boolean
+-        get() = active.get() > 0
++        get() = mainPlaying || active.get() > 0
+ }
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/PlaybackActivityListenerTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/PlaybackActivityListenerTest.kt
+new file mode 100644
+index 00000000..eb60089c
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/PlaybackActivityListenerTest.kt
+@@ -0,0 +1,30 @@
++package com.aeriotv.android.core.playback
++
++import androidx.media3.common.Player
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class PlaybackActivityListenerTest {
++
++    @Test
++    fun `playing or buffering counts`() {
++        assertTrue(PlaybackActivityListener.isActive(true, Player.STATE_READY))
++        assertTrue(PlaybackActivityListener.isActive(true, Player.STATE_BUFFERING))
++    }
++
++    @Test
++    fun `a paused, idle or ended player does not`() {
++        assertFalse(PlaybackActivityListener.isActive(false, Player.STATE_READY))
++        assertFalse(PlaybackActivityListener.isActive(true, Player.STATE_IDLE))
++        assertFalse(PlaybackActivityListener.isActive(true, Player.STATE_ENDED))
++    }
++
++    @Test
++    fun `a paused main player leaves the tracker quiet`() {
++        PlaybackActivityTracker.mainPlayerPlaying(true)
++        assertTrue(PlaybackActivityTracker.isPlaybackActive)
++        PlaybackActivityTracker.mainPlayerPlaying(false)
++        assertFalse(PlaybackActivityTracker.isPlaybackActive)
++    }
++}
+-- 
+2.43.0
+
