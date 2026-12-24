@@ -236,21 +236,24 @@ def startup():
 def slow_requests():
     return [e for e in json.loads(ctl(8094, 'log')) if e.get('slow')]
 
-def one_launch(k, limit):
-    t0 = open_app('Movies', 8094)
-    tap('Movies', last=True, wait=60); end = None; shots = {30: 0, 120: 0}
+def watch(name, t0, limit):
+    """Follows the movie library refresh from t0 until it ends, and writes down what it cost."""
+    end = first = None; shots = [30, 120]
     while time.time() - t0 < limit:
-        time.sleep(3); log = app_log('OnDemandViewModel')
-        for s in shots:
-            if not shots[s] and time.time() - t0 > s: shots[s] = 1; shot(f'launch{k}-{s}s')
-        if any('movies sweep: generation' in l and ('complete' in l or 'left open' in l) for l in log): end = time.time() - t0; break
-        if any('gate=skipped' in l for l in log): break
-    time.sleep(3); shot(f'launch{k}-end'); log = app_log('OnDemandViewModel'); sl = slow_requests()
-    open(f'{OUT}/{LABEL}-launch{k}.log', 'w').write('\n'.join(l for l in log if '[VOD' in l or 'page' in l) + '\n'); open(f'{OUT}/{LABEL}-launch{k}.json', 'w').write(ctl(8094, 'log'))
+        time.sleep(3); log = app_log('OnDemandViewModel'); t = time.time() - t0
+        if not first and any('page written kind=movies' in l for l in log): first = t
+        if shots and t > shots[0]: shot(f'{name}-{shots.pop(0)}s')
+        if any('movies sweep: generation' in l and (' complete' in l or 'left open' in l) for l in log): end = t; break
+        if t > 60 and any('gate=skipped' in l for l in log): break
+    time.sleep(3); shot(f'{name}-end'); log = app_log('OnDemandViewModel'); sl = slow_requests()
+    open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(l for l in log if '[VOD' in l or 'page' in l) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8094, 'log'))
     begun = any('movies sweep: generation' in l and 'to walk' in l for l in log)
-    say(f'{LABEL} / launch {k}: ' + (f'library refresh ran, over {end:.0f} s after opening' if end else f'refresh still running after {limit} s' if begun else 'no library refresh needed') + f'; requests to the {SLOW} silent groups: {len(sl)}, waited {sum(e.get("gone", e["t"]) - e["t"] for e in sl):.0f} s in all')
+    say(f'{LABEL} / {name}: ' + (f'library refresh ended after {end:.0f} s' if end else f'refresh still running after {limit} s' if begun else 'no library refresh needed') + (f', first movies stored after {first:.0f} s' if first else ', no new movies stored') + f'; requests to the {SLOW} silent groups: {len(sl)}, waited {sum(e.get("gone", e["t"]) - e["t"] for e in sl):.0f} s in all')
     for l in log:
         if re.search(r'movies sweep:|sweep (in)?complete|launch cadence|background sweep:|timed out;|page failed', l): say('   ', short(l))
+
+def one_launch(k, limit):
+    t0 = open_app('Movies', 8094); tap('Movies', last=True); watch(f'launch{k}', t0, limit)
 
 SLOW = 2
 def library():
@@ -262,12 +265,13 @@ def library():
         if tap('Test Connection', wait=1, need=False): break
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
     asked_for(8094, '/api/accounts/users/me/')
-    for _ in range(12):   # the questions after a first Dispatcharr sign-in, all declined
-        time.sleep(3)
-        if find('Movies', wait=1): break
-        tap('Not Now', 'Skip', 'Not now', 'No Thanks', 'Skip for now', 'Continue', 'Done', wait=2, need=False)
-    if not find('Movies', wait=20): stop('no Movies tab after adding the server')
-    for k in range(1, 5): one_launch(k, 540)
+    t0 = time.time()
+    for _ in range(20):   # the questions after a first Dispatcharr sign-in, all declined, until the library loads
+        if any('movies sweep: generation' in l for l in app_log('OnDemandViewModel')): break
+        tap('Not Now', 'Skip', 'Not now', 'Skip for now', 'Continue', wait=0, need=False); time.sleep(3)
+    else: stop('the movie library never started to load')
+    say(f'{LABEL}: signed in; the library began to load within {time.time() - t0:.0f} s'); watch('first-load', time.time(), 540)
+    for k in range(1, 4): one_launch(k, 540)
 
 {'refresh': refresh, 'library': library, 'startup': startup}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
