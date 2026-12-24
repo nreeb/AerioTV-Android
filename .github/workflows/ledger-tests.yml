@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [search-kept-on-back, bursty-streams]
+        fix: [show-page-rows]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

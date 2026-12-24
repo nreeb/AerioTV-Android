@@ -58,6 +58,8 @@ logged later, when the fork owner says so, and offers the fix instead of sending
 ### Bug reports still to log
 
 In suggested order. "Read" means found by reading the parent's code, not yet made to happen there.
+Reproduce on the CI emulators (`phone_api34`, `tv_api34`); the fork owner's TV is only for what they cannot show, in a
+separate test app.
 
 | # | Bug | Apps | On the fork | Before logging |
 |---|---|---|---|---|

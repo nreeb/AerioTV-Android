@@ -3,6 +3,7 @@
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
 drive.py bursty <label> <apk> <out>     live channels that go silent and catch up, and one too slow (port 8092)
+drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
 drive.py scan all <apk-dir> <out>       changing group in a movie library of 130,000 titles (port 8094)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
@@ -260,7 +261,7 @@ def one_launch(k, limit):
     t0 = open_app('Movies', 8094); tap('Movies', last=True); watch(f'launch{k}', t0, limit)
 
 SLOW = 2
-def add_dispatcharr():
+def add_dispatcharr(until='movies sweep: generation'):
     """Signs in to the made-up Dispatcharr and returns when the movie library has begun to load."""
     install()
     tap('Enter details', 'Continue with Dispatcharr')
@@ -272,9 +273,9 @@ def add_dispatcharr():
     asked_for(8094, '/api/accounts/users/me/')
     t0 = time.time()
     for _ in range(20):   # the questions after a first Dispatcharr sign-in, all declined, until the library loads
-        if any('movies sweep: generation' in l for l in app_log('OnDemandViewModel')): break
+        if any(until in l for l in app_log('OnDemandViewModel')): break
         tap('Not Now', 'Skip', 'Not now', 'Skip for now', 'Continue', wait=0, need=False); time.sleep(3)
-    else: stop('the movie library never started to load')
+    else: stop('the library never started to load')
     return time.time() - t0
 
 def library():
@@ -348,5 +349,52 @@ def bursty():
     install(); add_playlist()
     uneven('bursty-1', 2, 600); uneven('bursty-2', 3, 600); uneven('too-slow', 4, 180)
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty}[ITEM]()
+# ---------------------------------------------------------------- rows of a TV show page
+
+def focused():
+    """The words on the thing that has the remote's focus, and where it is."""
+    for _ in range(4):
+        sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x = adb('exec-out', 'cat', '/sdcard/u.xml')
+        if '<node' in x: break
+        time.sleep(1)
+    ns = []
+    for m in re.finditer(r'<node ([^>]*)>', x):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m[1])); b = [int(v) for v in re.findall(r'-?\d+', a.get('bounds', ''))]
+        if len(b) == 4: ns.append((a, b))
+    hit = [n for n in ns if n[0].get('focused') == 'true']
+    if not hit: return 'nothing', None
+    f = min(hit, key=lambda n: (n[1][2] - n[1][0]) * (n[1][3] - n[1][1]))[1]
+    words = [unescape(a.get('text') or a.get('content-desc') or '') for a, b in ns if b[0] >= f[0] - 2 and b[1] >= f[1] - 2 and b[2] <= f[2] + 2 and b[3] <= f[3] + 2]
+    return ' '.join(dict.fromkeys(w for w in words if w))[:60] or 'no words', f
+
+def key(name, n=1):
+    for _ in range(n): sh(f'input keyevent {name}'); time.sleep(.8)
+
+def rows():
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    t0 = open_app('TV Shows', 8094); tap('TV Shows'); time.sleep(8); shot('rows-shows')
+    def page():
+        """Opens the show afresh, with the focus on Play as the app puts it there."""
+        if not find('Show 1', wait=2): key('BACK'); time.sleep(2)
+        tap('Show 1'); time.sleep(6)
+        for _ in range(3):
+            w, _b = focused()
+            if w.startswith('Play'): return
+            if w.startswith('Details') or 'Show 1' in w: key('DPAD_CENTER'); time.sleep(5)
+            else: key('DPAD_UP')
+        shot('rows-page'); say('  page opened with focus on', repr(focused()[0]))
+    page(); shot('rows-page'); say(f'{LABEL}: buttons, seasons and episodes on the page:', ', '.join(n['text'] for n in nodes() if n['text'])[:400])
+    down = []; up = []
+    for rnd in (1, 2, 3):
+        for i in range(4):
+            page(); key('DPAD_RIGHT', i); a, ab = focused(); key('DPAD_DOWN'); b, bb = focused(); down.append((a, b))
+            if rnd == 1: shot(f'rows-down-from-{i + 1}')
+            say(f'{LABEL} / round {rnd}: Down from {a!r} at {ab} goes to {b!r} at {bb}')
+        for i in range(5):
+            page(); key('DPAD_DOWN', 2); key('DPAD_RIGHT', i); a, ab = focused(); key('DPAD_UP'); b, bb = focused(); up.append((a, b))
+            if rnd == 1: shot(f'rows-up-from-{i + 1}')
+            say(f'{LABEL} / round {rnd}: Up from {a!r} at {ab} goes to {b!r} at {bb}')
+    say(f'{LABEL}: Down from a button reached a season {sum("Season" in b for a, b in down)} of {len(down)} times; Up from an episode reached a season {sum("Season" in b for a, b in up)} of {len(up)} times')
+
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
