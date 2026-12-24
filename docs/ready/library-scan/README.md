@@ -31,7 +31,8 @@ Middle value, then lowest and highest.
 - Text to post on the issue: `comment-253.md`.
 - Not tried: a physical phone, a real server, TV Shows (same code), or changing the sort (same path).
 - Related: issue 239, the slow large library. A fix for 239 would shorten this wait too.
-- EnhancedMain has the weaker check between rows (from `f96d9c4c`). This fix should replace it there.
+- EnhancedMain had the weaker check between rows (from `f96d9c4c`). It has this fix too since 2026-12-25, on the
+  connection it keeps for library reads. Not timed there.
 - Apple: same kind of wait by reading the code, since all reads share one queue. `fd5a138b` fixes it on the fork and
   was never offered. Roku: none, it loads a page at a time.
 - Merges clean with the other ready branches tried, except `ready/library-last-order` (239): both change the same query

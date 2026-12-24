@@ -6,6 +6,7 @@ import android.database.CursorWindow
 import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.os.Build
+import android.os.CancellationSignal
 import android.util.Log
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SimpleSQLiteQuery
@@ -23,11 +24,15 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 internal class CatalogScanConnection(private val room: RoomDatabase) {
     private var opened: SQLiteDatabase? = null
 
-    fun query(sql: String, args: List<Any?>): Cursor {
+    /** Cancelling [signal] stops the read, also before its first row. */
+    fun query(sql: String, args: List<Any?>, signal: CancellationSignal? = null): Cursor {
         val own = connection()
-            ?: return room.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray())).roomy()
+            ?: return room.openHelper.readableDatabase.let { pool ->
+                val query = SimpleSQLiteQuery(sql, args.toTypedArray())
+                if (signal == null) pool.query(query) else pool.query(query, signal)
+            }.roomy()
         // rawQuery binds text only; the id columns it is compared with convert it back.
-        return own.rawQuery(sql, Array(args.size) { args[it].toString() }).roomy()
+        return own.rawQuery(sql, Array(args.size) { args[it].toString() }, signal).roomy()
     }
 
     /** Set before the first move, so the query still runs once. Sized windows need API 28. */
