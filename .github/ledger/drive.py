@@ -1,6 +1,7 @@
 """Before/after check of a ledger item on the emulator, on the app as built: nothing is added to it.
 
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
+drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
 The app is driven through its own screens (uiautomator) and read through its own log. The emulator's clock
@@ -193,15 +194,41 @@ def reopen():
     for l in adb('logcat', '-d').splitlines():
         if '[REFRESH] resume' in l: say('   ', short(l))
 
-def refresh():
-    install(); tap('Other source types'); tap('M3U Playlist')
+def add_playlist():
+    tap('Other source types'); tap('M3U Playlist')
     field('Name', 'Test'); field('M3U URL', 'http://127.0.0.1:8092/list.m3u')
     for _ in range(4):
         if tap('Test Connection', wait=1, need=False): break
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
     asked_for(8092, '/list.m3u'); time.sleep(20); shot('playlist-added')
+
+def refresh():
+    install(); add_playlist()
     four_refreshes('opened'); four_refreshes('watched'); reopen(); four_refreshes('killed')
     if LABEL != 'before': four_refreshes('playing')
+
+# ---------------------------------------------------------------- crash while starting
+
+def cold_starts(build, n, tally):
+    """Puts [build] over the installed one, keeping the playlist, and opens the app cold n times."""
+    if 'Success' not in adb('install', '-r', '-g', f'{APKS}/{build}-startup.apk', timeout=400): stop(f'{build} did not install over the other build')
+    sh(f'cmd package compile -m speed -f {PKG}', timeout=400); launch(); time.sleep(40)
+    for i in range(n):
+        sh(f'am force-stop {PKG}'); time.sleep(1); adb('logcat', '-c'); t0 = time.time(); launch(); end = None
+        while time.time() - t0 < 90 and not end:
+            c = adb('logcat', '-b', 'crash', '-d')
+            if 'FATAL' in c and PKG in c: end = 'crashed'
+            elif find('Live TV', wait=0): end = 'opened'
+            else: time.sleep(1)
+        end = end or 'neither'; t = tally.setdefault(build, {}); t[end] = t.get(end, 0) + 1
+        if end != 'opened': shot(f'{build}-{end}-{t[end]}'); open(f'{OUT}/{build}-{end}-{t[end]}.txt', 'w').write(c)
+        say(f'{build} start {sum(t.values())}: {end} after {time.time() - t0:.0f} s')
+
+def startup():
+    global APK, APKS
+    APKS = APK; APK = f'{APKS}/before-startup.apk'; tally = {}
+    install(); add_playlist()
+    for build, n in (('before', 20), ('after', 20), ('before', 20), ('after', 20)): cold_starts(build, n, tally); say('so far:', json.dumps(tally))
 
 # ---------------------------------------------------------------- movie library
 
@@ -241,5 +268,5 @@ def library():
     if not find('Movies', wait=20): stop('no Movies tab after adding the server')
     for k in range(1, 5): one_launch(k, 540)
 
-{'refresh': refresh, 'library': library}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
