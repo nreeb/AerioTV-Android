@@ -1,6 +1,6 @@
 # Picking a group waits for the library read it replaced
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (local branch `ready/library-scan-stop`). Not logged with
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/library-scan-stop`). Not logged with
 the parent. Backlog bug 3.
 
 Phone emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24. 133,200 movies, 11,100 in each of 12
