@@ -239,8 +239,9 @@ def cold_starts(build, n, tally):
 def startup():
     global APK, APKS
     APKS = APK; APK = f'{APKS}/before-startup.apk'; tally = {}
-    install(); add_playlist()
-    for build, n in (('before', 20), ('after', 20), ('before', 20), ('after', 20)): cold_starts(build, n, tally); say('so far:', json.dumps(tally))
+    # With a Dispatcharr playlist the crash is far more common than with an M3U one, so fewer starts tell more.
+    add_dispatcharr()
+    for build, n in (('before', 10), ('after', 10), ('before', 10), ('after', 10)): cold_starts(build, n, tally); say('so far:', json.dumps(tally))
 
 # ---------------------------------------------------------------- movie library
 

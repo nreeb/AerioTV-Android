@@ -1,6 +1,8 @@
 # How often the app crashes while starting: the parent project's own commit against the same commit with its
 # open pull request 217 (docs/ready/startup-crash/fix.patch), on the self-hosted emulator runner.
 #
+# The first 80 starts used an M3U playlist, the later ones a made-up Dispatcharr.
+#
 # Fork only. Runs by hand, and on pushes to the work branch below (only the fork's owner can push). It never
 # runs for pull requests, so code from other forks cannot reach the runner.
 name: Ledger start-up crash
