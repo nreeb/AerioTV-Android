@@ -227,7 +227,7 @@ def one_launch(k, limit):
 SLOW = 2
 def library():
     install()
-    tap('Continue with Dispatcharr')
+    tap('Enter details', 'Continue with Dispatcharr')
     field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); tap('API Key', wait=5, need=False)
     field('Admin API Key', 'testkey')
     for _ in range(5):
