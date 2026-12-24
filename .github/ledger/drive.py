@@ -196,7 +196,7 @@ def one_launch(k, limit):
 SLOW = 2
 def library():
     install()
-    if not tap('Dispatcharr Direct Connect', 'Dispatcharr', wait=5, need=False): stop('no Dispatcharr card')
+    tap('Continue with Dispatcharr')
     field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); tap('API Key', wait=5, need=False)
     field('Admin API Key', 'testkey')
     for _ in range(5):
