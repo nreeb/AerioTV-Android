@@ -86,6 +86,23 @@ def field(label, value):
 
 def pid(): return sh(f'pidof {PKG}').strip()
 def launch(): sh(f'am start -W -n {PKG}/.MainActivity')
+crashes = 0
+
+def open_app(tab, port=8092):
+    """Cold start until [tab] is on screen; returns when it was opened. The parent's main sometimes crashes while
+    starting (its pull request 217): that is saved and counted, and the app is opened again."""
+    global crashes
+    for _ in range(8):
+        sh(f'am force-stop {PKG}'); ctl(port, 'reset'); adb('logcat', '-c'); t0 = time.time(); launch()
+        while time.time() - t0 < 120:
+            c = adb('logcat', '-b', 'crash', '-d')
+            if 'FATAL' in c and PKG in c: break
+            if find(tab, wait=0): return t0
+            time.sleep(1)
+        else: stop(f'{tab} did not come up')
+        crashes += 1; say(f'  crashed while starting (crash {crashes} so far), opened again'); open(f'{OUT}/{LABEL}-{ITEM}-startup-crash-{crashes}.txt', 'w').write(c)
+    stop('crashed on every start')
+
 def now(): return int(sh('date +%s').strip())
 
 def forward(seconds):
@@ -139,7 +156,7 @@ def play_channel(n):
     time.sleep(12)
 
 def four_refreshes(how):
-    sh(f'am force-stop {PKG}'); launch(); time.sleep(10); tap('Live TV', last=True, wait=60); time.sleep(3)
+    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3)
     if how in ('watched', 'playing'):
         c = next((n for n in nodes() if re.match(r'Channel 2( v\d+)?$', n['text'])), None)
         if not c: stop('no Channel 2 to play')
@@ -192,7 +209,7 @@ def slow_requests():
     return [e for e in json.loads(ctl(8094, 'log')) if e.get('slow')]
 
 def one_launch(k, limit):
-    ctl(8094, 'reset'); adb('logcat', '-c'); t0 = time.time(); sh(f'am force-stop {PKG}'); launch(); time.sleep(8)
+    t0 = open_app('Movies', 8094)
     tap('Movies', last=True, wait=60); end = None; shots = {30: 0, 120: 0}
     while time.time() - t0 < limit:
         time.sleep(3); log = app_log('OnDemandViewModel')
@@ -225,4 +242,4 @@ def library():
     for k in range(1, 5): one_launch(k, 540)
 
 {'refresh': refresh, 'library': library}[ITEM]()
-say('finished')
+say(f'finished; crashes while starting: {crashes}')
