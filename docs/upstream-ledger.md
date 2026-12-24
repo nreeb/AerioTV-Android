@@ -187,7 +187,7 @@ closure of the large pull request took it down too. Candidates for single bug re
 
 | Item | On the fork | Went up inside | Kind |
 |---|---|---|---|
-| Search stays open when you back out of a title page | fork PRs 33, 34, 35 (39 lines) | A216, closed | bug. Logged by the fork owner: jonzey231/AerioTV-Android issue 244, 2026-12-23. Reproduced on parent code on a phone emulator, Movies only: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/search-lost-on-back. Local branch `ready/search-kept-on-back` (parent main plus one commit): works on the emulator; playing a title and backing out also keeps the search; not tried on a TV. Apple and Roku read 2026-12-23: the same fault was not found |
+| Search stays open when you back out of a title page | fork PRs 33, 34, 35 (39 lines) | A216, closed | bug. Logged by the fork owner: jonzey231/AerioTV-Android issue 244, 2026-12-23. Reproduced on parent code on a phone emulator, Movies only: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/search-lost-on-back. Local branch `ready/search-kept-on-back` (parent main plus one commit): works on the emulator; playing a title and backing out also keeps the search; not tried on a TV. A version with a unit test for which pages close a search is in `docs/ready/search-kept-on-back/fix.patch` (2026-12-24, same behavior, not yet on the ready branch and not run on the emulator again); the saved text and tabs cannot be tested without a device there. Apple and Roku read 2026-12-23: the same fault was not found |
 | Android TV: Back closes a title page while a channel plays in the corner | fork PR 73 | A216, closed | bug, but the known case is on media server pages the parent does not have: do not log |
 | TV show page: Up and Down go one row at a time, and land on the episode to watch next | fork PRs 58, 61, 64 | A216, closed | bug and behavior. The code is in the parent; reproduce it there before logging |
 | Launch: avoidable work off the main thread | fork PR 62 | A225, closed | performance, launch time never measured |
@@ -200,7 +200,7 @@ closure of the large pull request took it down too. Candidates for single bug re
 
 | Item | Issue | Fix |
 |---|---|---|
-| Reminders are lost when the device restarts | jonzey231/AerioTV-Android issue 243, 2026-12-23. Seen on a phone emulator: two alarms before the restart, none after, both back once the app was opened. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-lost-on-restart | Local branch `ready/reminders-after-restart` (parent main plus one commit): works on the emulator, not tried on a TV. In EnhancedMain since fork PR 116. Apple not needed: iOS keeps scheduled alerts. Roku not needed: it checks while the app is open |
+| Reminders are lost when the device restarts | jonzey231/AerioTV-Android issue 243, 2026-12-23. Seen on a phone emulator: two alarms before the restart, none after, both back once the app was opened. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/reminders-lost-on-restart | Local branch `ready/reminders-after-restart` (parent main plus one commit): works on the emulator, not tried on a TV. No unit test: the parent has only plain JUnit, and a restart, the alarms and the database all need Android. In EnhancedMain since fork PR 116. Apple not needed: iOS keeps scheduled alerts. Roku not needed: it checks while the app is open |
 
 ## Queue for feature requests (jonzey231)
 
