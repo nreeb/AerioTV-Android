@@ -71,6 +71,7 @@ def tap(*names, wait=20, need=True, last=False):
         return False
     sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(1.5); return True
 
+TV = 'leanback' in sh('pm list features')
 W, H = (int(v) for v in re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
 
 def field(label, value):
@@ -137,7 +138,9 @@ def install():
         time.sleep(10)
     adb('logcat', '-G', '16M'); adb('logcat', '-c'); launch()
     say(f'{LABEL}: {sh("getprop ro.product.model").strip()}, Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), {W}x{H}, root: {"yes" if "uid=0" in sh("id") else "no"}')
-    tap('Skip for now', wait=60); tap('Settings', last=True); tap('Add Playlist')
+    # The TV's tab bar does not answer to touch, so there the server is added from the welcome screen.
+    if TV: tap('Connect a Server', wait=60); time.sleep(2); shot('tv-server-types')
+    else: tap('Skip for now', wait=60); tap('Settings', last=True); tap('Add Playlist')
 
 def asked_for(port, path):
     """Waits until the app has asked the made-up server for [path], which says the form was sent."""
@@ -375,12 +378,25 @@ def focused():
     words = [unescape(a.get('text') or a.get('content-desc') or '') for a, b in ns if b[0] >= f[0] - 2 and b[1] >= f[1] - 2 and b[2] <= f[2] + 2 and b[3] <= f[3] + 2]
     return ' '.join(dict.fromkeys(w for w in words if w))[:60] or 'no words', f
 
+def tab(name):
+    """Opens a tab with the remote: up to the tab bar, then sideways until the name has the focus."""
+    for _ in range(8):
+        w, b = focused()
+        if b and b[3] < 200: break
+        key('DPAD_UP')
+    for _ in range(12):
+        w, b = focused(); n = find(name, wait=3)
+        if not n: stop(f'no {name} tab')
+        if b and b[3] < 200 and b[0] <= n['x'] <= b[2]: key('DPAD_CENTER'); time.sleep(3); return
+        key('DPAD_LEFT' if b and n['x'] < (b[0] + b[2]) / 2 else 'DPAD_RIGHT')
+    stop(f'the focus never reached the {name} tab, it is on {focused()}')
+
 def key(name, n=1):
     for _ in range(n): sh(f'input keyevent {name}'); time.sleep(.8)
 
 def rows():
     add_dispatcharr('sweep: generation'); time.sleep(20)
-    t0 = open_app('TV Shows', 8094); tap('TV Shows'); time.sleep(8); shot('rows-shows')
+    t0 = open_app('TV Shows', 8094); time.sleep(5); tab('TV Shows'); time.sleep(8); shot('rows-shows')
     def page():
         """Opens the show afresh, with the focus on Play as the app puts it there."""
         if not find('Show 1', wait=2): key('BACK'); time.sleep(2)

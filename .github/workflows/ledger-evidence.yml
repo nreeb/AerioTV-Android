@@ -33,7 +33,6 @@ jobs:
         include:
           - { item: rows, ready: show-page-rows, test: '', avd: tv_api34 }
           - { item: digits, ready: channel-number-digits, test: ChannelNumberEntryTest, avd: tv_api34 }
-          - { item: bursty, ready: bursty-streams, test: FeedRatePolicyTest, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -106,7 +105,6 @@ jobs:
         include:
           - { item: rows, ready: show-page-rows, test: '', avd: tv_api34 }
           - { item: digits, ready: channel-number-digits, test: ChannelNumberEntryTest, avd: tv_api34 }
-          - { item: bursty, ready: bursty-streams, test: FeedRatePolicyTest, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
