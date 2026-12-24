@@ -31,7 +31,8 @@ for _ in 1 2 3; do
 done
 booted=""
 for i in $(seq 1 120); do
-  booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+  # "|| true": adb can go offline for a moment here, and that must not end the wait.
+  booted=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
   [ "$booted" = "1" ] && break
   [ $((i % 12)) -eq 0 ] && { adb reconnect offline >/dev/null 2>&1 || true; }
   sleep 5
