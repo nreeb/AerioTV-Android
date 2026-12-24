@@ -1,9 +1,12 @@
 """Made-up live source, loopback only: live.py <port> <clip.h264>
-/list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log"""
+/list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log
+/ctl/feeds turns three channels uneven, from their start each time: 2 and 3 go silent now and then and catch up at
+once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects."""
 import json,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]
+PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; begun={}
+GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
 nals=[n for n in re.split(b'\x00\x00\x00\x01|\x00\x00\x01',raw) if n]
 cfg=b''.join(b'\0\0\0\1'+n for n in nals if n[0]&31 in(7,8))[:400]; aus=[]
@@ -35,6 +38,12 @@ def frame(i,cc):
         else: adapt=b''
         out.append(bytes([0x47,(0x40 if first else 0)|1,1,(0x30 if adapt else 0x10)|cc])+adapt+body); cc=(cc+1)&15; first=False
     return b''.join(out),cc
+def ready(n,t):
+    """Seconds of video channel n has sent t seconds after its first request; 3 s ahead at best."""
+    if n==4: return 3+.7*t
+    k=int(t//30)-2
+    if k>=0 and t%30<GAPS[k%len(GAPS)]: t-=t%30
+    return t+3
 def ts(s): return time.strftime('%Y%m%d%H%M%S +0000',time.gmtime(s))
 def m3u():
     o=[f'#EXTM3U url-tvg="http://127.0.0.1:{PORT}/guide.xml"']
@@ -55,10 +64,11 @@ class H(BaseHTTPRequestHandler):
         if s.command!='HEAD': s.wfile.write(b)
     def do_HEAD(s): s.do_GET()
     def do_GET(s):
-        global version,mode,delay
+        global version,mode,delay,feeds
         u=urlparse(s.path); p=u.path
         if p=='/ctl/log': return s.r(200,json.dumps(log).encode())
         if p=='/ctl/reset': log.clear(); return s.r(200,b'ok')
+        if p=='/ctl/feeds': feeds=True; begun.clear(); return s.r(200,b'ok')
         if p=='/ctl/change': version+=1; return s.r(200,b'ok')
         if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/mode': mode=parse_qs(u.query)['m'][0]; return s.r(200,b'ok')
@@ -70,8 +80,12 @@ class H(BaseHTTPRequestHandler):
         if mode!='ok': return s.r(int(mode))
         s.send_response(200); s.send_header('Content-Type','video/mp2t'); s.send_header('Connection','close'); s.end_headers()
         if s.command=='HEAD': return
-        i=cc=0; t0=time.time()
+        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); uneven=feeds and n in (2,3,4)
+        if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-90)//60*60; e['from']=i
         try:
+            while uneven:
+                if i<ready(n,time.time()-t0)*30: b,cc=frame(i,cc); s.wfile.write(b); i+=1
+                else: time.sleep(.01)
             while True:
                 b,cc=frame(i,cc); s.wfile.write(b); i+=1
                 d=t0+max(0,i-90)/30-time.time()

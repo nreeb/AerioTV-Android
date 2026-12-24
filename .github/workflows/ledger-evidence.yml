@@ -34,7 +34,7 @@ jobs:
         id: apks
         with:
           path: apks
-          key: ledger-apks-${{ env.PARENT }}-${{ hashFiles('fork/docs/ready/*/*.patch') }}-2
+          key: ledger-apks-${{ env.PARENT }}-${{ hashFiles('fork/docs/ready/*/*.patch') }}-3
       - uses: actions/checkout@v4
         if: steps.apks.outputs.cache-hit != 'true'
         with:
@@ -59,7 +59,7 @@ jobs:
           apk=app/build/outputs/apk/github/debug/app-github-debug.apk
           ./gradlew --no-daemon :app:assembleGithubDebug
           git status --short | tee ../apks/parent-changes.txt
-          cp $apk ../apks/before-refresh.apk; cp $apk ../apks/before-library.apk; cp $apk ../apks/before-scan.apk
+          cp $apk ../apks/before-refresh.apk; cp $apk ../apks/before-library.apk; cp $apk ../apks/before-scan.apk; cp $apk ../apks/before-bursty.apk
           one() {
             git apply --index "../fork/docs/ready/$1/fix.patch"
             ./gradlew --no-daemon :app:assembleGithubDebug :app:testGithubDebugUnitTest --tests "*$3"
@@ -69,6 +69,7 @@ jobs:
           one background-refresh refresh PlaybackActivityListenerTest
           one slow-movie-group library SweepTimeoutsTest
           one library-scan scan StoppableScanTest
+          one bursty-streams bursty FeedRatePolicyTest
           git apply --index ../fork/docs/ready/library-scan/between-rows.patch
           ./gradlew --no-daemon :app:assembleGithubDebug; cp $apk ../apks/between-scan.apk
       - name: Made-up video for the live channels
@@ -91,7 +92,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        item: [scan]
+        item: [bursty]
     steps:
       - uses: actions/checkout@v4
         with:

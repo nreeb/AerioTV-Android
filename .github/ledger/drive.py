@@ -2,6 +2,7 @@
 
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
+drive.py bursty <label> <apk> <out>     live channels that go silent and catch up, and one too slow (port 8092)
 drive.py scan all <apk-dir> <out>       changing group in a movie library of 130,000 titles (port 8094)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
@@ -320,5 +321,41 @@ def scan():
                 t0 = float(out.split()[-1]); got.setdefault((build, name), []).append(published(group, t0 - .5) - t0); time.sleep(3)
     for (build, name), v in got.items(): say(f'{build} / {name}: shown after (ms, from the tap on Group 03) ' + ', '.join(f'{x * 1000:.0f}' for x in v) + f'; middle {sorted(v)[len(v) // 2] * 1000:.0f}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan}[ITEM]()
+# ---------------------------------------------------------------- bursty live channels
+
+def uneven(name, channel, seconds):
+    """Plays a channel of live.py for [seconds] and adds up, from the app's own log, how often and how long the picture stood still."""
+    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3); ctl(8092, 'feeds'); adb('logcat', '-c')
+    if not tap(f'Channel {channel}', need=False): stop(f'no Channel {channel}')
+    t0 = time.time(); shots = [40, seconds - 20]
+    while time.time() - t0 < seconds:
+        time.sleep(5)
+        if shots and time.time() - t0 > shots[0]: shot(f'{name}-{shots.pop(0)}s')
+    raw = adb('logcat', '-d', '-v', 'epoch').splitlines()
+    log = [l for l in raw if re.search(r'\[(STALL|HOLDBACK|FEED|TUNE|RECOVER|FAILOVER|PERF)\]|econnect', l)]
+    open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(log) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8092, 'log'))
+    still = []; stall = hold = last = None
+    for l in log:
+        m = re.match(r'\s*([\d.]+)', l)
+        if not m: continue
+        last = float(m[1])
+        if '[STALL] at' in l: stall = stall or last
+        elif '[STALL] recovered' in l and stall: still.append((stall, last)); stall = None
+        elif 'resume gate armed' in l: hold = hold or last
+        elif 'resume gate released' in l and hold: still.append((hold, last)); hold = None
+    still += [(x, last) for x in (stall, hold) if x]
+    frozen = end = 0
+    for a, b in sorted(still): frozen += max(0, b - max(a, end)); end = max(end, b)
+    n = lambda q: sum(q in l for l in log)
+    asks = sum(e['path'] == f'/live/{channel}.ts' for e in json.loads(ctl(8092, 'log')))
+    if not n('press->firstFrame') and not n('[PERF]'): stop(f'{name}: no picture in the log')
+    say(f'{LABEL} / {name}: {seconds} s watched, stalls {n("[STALL] at")}, picture standing still {frozen:.0f} s in all, holds {n("resume gate armed")}, holds skipped as too slow {n("resume gate skipped")}, stalls ignored as too slow {n("feed below real time")}, stream requests {asks}')
+    for l in log:
+        if re.search(r'\[STALL\] (at|recovered)|\[HOLDBACK\]', l): say('   ', re.sub(r'^\s*([\d.]+)\s+\d+\s+\d+ (\w) ', lambda m: f'{float(m[1]) - float(log[0].split()[0]):6.1f} {m[2]} ', l)[:260])
+
+def bursty():
+    install(); add_playlist()
+    uneven('bursty-1', 2, 600); uneven('bursty-2', 3, 600); uneven('too-slow', 4, 180)
+
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

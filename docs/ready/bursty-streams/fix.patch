@@ -1,0 +1,262 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: NR <you@example.com>
+Date: Wed, 23 Dec 2026 08:36:52 -0500
+Subject: [PATCH] Live playback: tell a bursty feed from a slow one
+
+A feed that goes silent for a few seconds and then catches up was read as
+slower than real time, because the 30 second rate window held the silence
+that caused the stall. The resume hold was skipped each time, so playback
+resumed with almost no buffer and stalled again at the next gap (four times
+in 21 minutes on one live game, rates 0.67 to 0.80, while the feed kept up
+overall).
+
+The rate now also looks at a 2 minute window that ends at the last delivery,
+and uses the higher of the two. A truly slow feed is low in both and is still
+skipped. Once the feed has been silent for over 15 seconds the long window is
+ignored, so a dead feed does not read as healthy and hold off the reconnect.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../core/playback/AerioExoPlayerHolder.kt     |  6 +-
+ .../android/core/playback/FeedRatePolicy.kt   | 73 +++++++++++++++++++
+ .../android/core/playback/PlaybackTrace.kt    | 29 +++++++-
+ .../core/playback/FeedRatePolicyTest.kt       | 56 ++++++++++++++
+ 4 files changed, 160 insertions(+), 4 deletions(-)
+ create mode 100644 app/src/main/java/com/aeriotv/android/core/playback/FeedRatePolicy.kt
+ create mode 100644 app/src/test/java/com/aeriotv/android/core/playback/FeedRatePolicyTest.kt
+
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..0b796dc0 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -1137,7 +1137,9 @@ class AerioExoPlayerHolder @Inject constructor(
+         // The repeat-stall path used to skip this check (skipRateCheck), and
+         // held 15.5 s on a 0.68x feed (Streamer, 2026-11-07). It now goes
+         // through the same check; the flag only tags the log line.
+-        val ratio = tracer.feedMediaRatio()
++        // Effective ratio: the 30 s window alone reads a bursty feed's own
++        // silence as starvation (FeedRatePolicy), so the hold never armed.
++        val ratio = tracer.feedMediaRatioEffective()
+         val target = ResumeGatePolicy.effectiveTarget(resumeGateTargetMs(), resumeGatePeakTargetMs)
+         val ahead = bufferedAheadMs(p)
+         if (ratio != null && ratio < ResumeGatePolicy.MEDIA_RATIO_MIN && target > 0L && ahead < target) {
+@@ -1254,7 +1256,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         if (!resumeGateActive) return
+         val ahead = bufferedAheadMs(p)
+         val heldMs = now - resumeGateArmedAtMs
+-        val ratio = tracer.feedMediaRatio()
++        val ratio = tracer.feedMediaRatioEffective()
+         when (ResumeGatePolicy.releaseOnTick(
+             ahead, target, ratio, heldMs, RESUME_GATE_TIMEOUT_MS, inSwitchWindow = inSwitchWindow(),
+         )) {
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/FeedRatePolicy.kt b/app/src/main/java/com/aeriotv/android/core/playback/FeedRatePolicy.kt
+new file mode 100644
+index 00000000..55f49e6a
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/FeedRatePolicy.kt
+@@ -0,0 +1,73 @@
++package com.aeriotv.android.core.playback
++
++/**
++ * Pure rules for telling a BURSTY live feed from a STARVED one.
++ *
++ * Measured 2026-12-15 on the Chromecast HD (ESPN+ hockey through Dispatcharr):
++ * the feed was silent for 4 to 10 s at a time but kept up with real time over
++ * 21 minutes. All four stalls skipped the resume hold with "feed below real
++ * time" (media ratio 0.67 to 0.80), because the 30 s ratio window contained the
++ * very silence that caused the stall: a 9 s gap in 30 s reads as 0.7 on a feed
++ * that is delivering exactly real time. The long ratio below spans minutes and
++ * ends at the last delivery, so a gap does not count against the feed.
++ *
++ * Tried and removed the same day: a proactive 0.95x slowdown to build a cushion
++ * before the first stall. On that feed it never lifted the buffer's low-water
++ * mark (it stayed near 5.8 s of a 12 s target), left the playhead about 35 s
++ * behind the wall clock after 17 minutes, and coincided with an audio timestamp
++ * discontinuity. The resume hold and the learned start buffer, which this
++ * policy now lets run on a bursty feed, are the protection.
++ */
++object FeedRatePolicy {
++
++    /** Span of the long media-progress ring. */
++    const val LONG_WINDOW_MS = 120_000L
++
++    /** The long ring has to cover this much wall clock before its ratio counts. */
++    const val LONG_MIN_SPAN_MS = 45_000L
++
++    /**
++     * Media gained per wall second over the trailing [LONG_WINDOW_MS], measured
++     * up to the LAST delivery (the newest sample whose media position moved), or
++     * null while the ring spans under [LONG_MIN_SPAN_MS]. [samples] are
++     * (wallMs, bufferedPositionMs), oldest first.
++     */
++    fun longRatio(samples: List<Pair<Long, Long>>): Double? {
++        if (samples.size < 2) return null
++        var endIdx = -1
++        for (i in samples.size - 1 downTo 1) {
++            if (samples[i].second > samples[i - 1].second) {
++                endIdx = i
++                break
++            }
++        }
++        if (endIdx < 0) return null
++        val end = samples[endIdx]
++        val start = samples.firstOrNull { end.first - it.first <= LONG_WINDOW_MS } ?: return null
++        val span = end.first - start.first
++        if (span < LONG_MIN_SPAN_MS) return null
++        return ((end.second - start.second).toDouble() / span.toDouble()).coerceIn(0.0, 2.0)
++    }
++
++    /** Past this much silence right now, the long ratio is ignored. Above the 12 s resume-hold cap's
++     *  worst gaps seen on a bursty feed (10 s), below the point a viewer waits on a dead one. */
++    const val MAX_SILENCE_FOR_LONG_MS = 15_000L
++
++    /**
++     * The ratio every starved-or-bursty decision uses. The short window alone
++     * mistakes a gap for starvation, so a feed counts as keeping up when EITHER
++     * window says so. A genuinely starved feed (the 0.68x Streamer case) is low
++     * in both. While the long ring is still filling, the short ratio decides.
++     */
++    fun effectiveRatio(shortRatio: Double?, longRatio: Double?, silenceMs: Long): Double? = when {
++        // Measured 2026-12-15 on the Chromecast: the provider feed stopped
++        // outright and the long ratio, which ends at the last delivery, kept
++        // reading 1.02. The resume hold re-armed for 25 s a time and the
++        // viewer sat frozen with no reconnect. A silence longer than any burst
++        // gap seen (10 s) means the feed is not bursting, it is gone.
++        silenceMs > MAX_SILENCE_FOR_LONG_MS -> shortRatio
++        longRatio == null -> shortRatio
++        shortRatio == null -> longRatio
++        else -> maxOf(shortRatio, longRatio)
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
+index dd0eb43a..cc245fd9 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
+@@ -94,6 +94,9 @@ class PlaybackTracer {
+     // jumps when a stream is re-primed.
+     private val mediaLock = Any()
+     private val mediaSamples = ArrayDeque<Pair<Long, Long>>()
++    // Same samples over [FeedRatePolicy.LONG_WINDOW_MS], so a bursty feed's
++    // silence inside the 30 s ring does not read as a starved feed.
++    private val longMediaSamples = ArrayDeque<Pair<Long, Long>>()
+ 
+     // ---- frame pacing (render cadence) ----
+     // Logan 2026-09-11: a visible stutter on a 4K50 HEVC live channel with NO
+@@ -207,7 +210,10 @@ class PlaybackTracer {
+             lastGapWarnAtMs = 0L
+             feedBytesTotal = 0L
+         }
+-        synchronized(mediaLock) { mediaSamples.clear() }
++        synchronized(mediaLock) {
++            mediaSamples.clear()
++            longMediaSamples.clear()
++        }
+         Log.i(TAG, "[TUNE] playUrl ch=$channelName +${sincePress(n)}ms url-kind=$kind")
+     }
+ 
+@@ -448,13 +454,26 @@ class PlaybackTracer {
+         (mediaDelta.toDouble() / wallDelta.toDouble()).coerceIn(0.0, 2.0)
+     }
+ 
++    /**
++     * The ratio starved-versus-bursty decisions use: the 30 s ratio, unless the
++     * long ring (ending at the last delivery) shows the feed keeping up. See
++     * [FeedRatePolicy].
++     */
++    fun feedMediaRatioEffective(): Double? {
++        val long = synchronized(mediaLock) { FeedRatePolicy.longRatio(longMediaSamples.toList()) }
++        // The long ring ends at the last delivery, so it cannot see a feed that
++        // has gone quiet for good; the silence running right now can.
++        val silenceMs = synchronized(feedLock) { now() - lastByteAtMs }
++        return FeedRatePolicy.effectiveRatio(feedMediaRatio(), long, silenceMs)
++    }
++
+     private fun stallSnapshot(): FeedStallSnapshot {
+         val (_, worst) = feedSnapshot(now())
+         return FeedStallSnapshot(
+             channelName = channelName,
+             isLive = tuneKind == "live",
+             worstGapMs = worst,
+-            feedMediaRatio = feedMediaRatio(),
++            feedMediaRatio = feedMediaRatioEffective(),
+         )
+     }
+ 
+@@ -500,6 +519,12 @@ class PlaybackTracer {
+                 ) {
+                     mediaSamples.removeFirst()
+                 }
++                longMediaSamples.addLast(n to bufferedPosition)
++                while (longMediaSamples.size > 1 &&
++                    n - longMediaSamples.first().first > FeedRatePolicy.LONG_WINDOW_MS + 5_000L
++                ) {
++                    longMediaSamples.removeFirst()
++                }
+             }
+         }
+         if (n - lastPerfAtMs < PERF_INTERVAL_MS) return
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/FeedRatePolicyTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/FeedRatePolicyTest.kt
+new file mode 100644
+index 00000000..a9ceb95f
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/FeedRatePolicyTest.kt
+@@ -0,0 +1,56 @@
++package com.aeriotv.android.core.playback
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class FeedRatePolicyTest {
++
++    /** One sample a second; media jumps +10 s every 10 s (real time on average). */
++    private fun burstySamples(untilSec: Int): List<Pair<Long, Long>> =
++        (0..untilSec).map { t -> t * 1_000L to (t / 10) * 10_000L }
++
++    @Test fun burstyFeedKeepsUpOverTheLongWindowEvenWithATrailingGap() {
++        // Last burst at t=100, then 9 s of silence: the stall moment.
++        val ratio = FeedRatePolicy.longRatio(burstySamples(109))
++        assertNotNull(ratio)
++        assertEquals(1.0, ratio!!, 0.02)
++    }
++
++    @Test fun theThirtySecondWindowMisreadsTheSameFeed() {
++        // What the old check saw: roughly the trailing 30 s, starting between bursts.
++        val s = burstySamples(109).filter { it.first >= 81_000L }
++        val short = (s.last().second - s.first().second).toDouble() / (s.last().first - s.first().first)
++        assertTrue("short ratio $short should read below 0.9", short < 0.9)
++    }
++
++    @Test fun starvedFeedStaysLowInTheLongWindow() {
++        val s = (0..100).map { t -> t * 1_000L to (t * 700L) }
++        assertEquals(0.7, FeedRatePolicy.longRatio(s)!!, 0.02)
++    }
++
++    @Test fun longRatioNeedsASpanAndAnAdvance() {
++        assertNull(FeedRatePolicy.longRatio(emptyList()))
++        assertNull(FeedRatePolicy.longRatio(burstySamples(30)))
++        assertNull(FeedRatePolicy.longRatio((0..60).map { it * 1_000L to 5_000L }))
++    }
++
++    @Test fun effectiveRatioCountsAFeedAsKeepingUpWhenEitherWindowSaysSo() {
++        assertEquals(1.0, FeedRatePolicy.effectiveRatio(0.7, 1.0, 9_000)!!, 0.0)
++        assertEquals(0.7, FeedRatePolicy.effectiveRatio(0.7, 0.68, 9_000)!!, 0.0)
++        assertEquals(0.76, FeedRatePolicy.effectiveRatio(0.76, null, 9_000)!!, 0.0)
++        assertEquals(0.95, FeedRatePolicy.effectiveRatio(null, 0.95, 9_000)!!, 0.0)
++        assertNull(FeedRatePolicy.effectiveRatio(null, null, 0))
++    }
++
++    @Test fun aFeedThatWentQuietForGoodIsNotMistakenForABurstyOne() {
++        // 21:38 to 21:40 on the Chromecast: no bytes for 88 s, long ratio still read 1.02.
++        assertEquals(0.0, FeedRatePolicy.effectiveRatio(0.0, 1.02, 88_000)!!, 0.0)
++        assertEquals(0.1, FeedRatePolicy.effectiveRatio(0.1, 1.02, 16_000)!!, 0.0)
++        // A 10 s burst gap is still a bursty feed.
++        assertEquals(1.02, FeedRatePolicy.effectiveRatio(0.7, 1.02, 10_000)!!, 0.0)
++        assertEquals(1.02, FeedRatePolicy.effectiveRatio(0.7, 1.02, FeedRatePolicy.MAX_SILENCE_FOR_LONG_MS)!!, 0.0)
++    }
++}
+-- 
+2.43.0
+
