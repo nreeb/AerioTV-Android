@@ -1042,12 +1042,12 @@ def stale():
     """A Dispatcharr channel put off with the server's lockout answer (429, wait 45 s), closed while the app counts down.
     The close is a held Right on the small player, and the round counts only if the countdown was on screen and the
     player is gone. Nothing should ask for a channel after that."""
-    add_dispatcharr('sweep: generation'); time.sleep(20); late = 0
+    add_dispatcharr('sweep: generation'); time.sleep(20); late = held = 0
     def asked(): return [e for e in json.loads(ctl(8094, 'log')) if e['path'].startswith('/proxy/ts/stream/')]
     def playing(): return re.findall(r'state=PlaybackState \{state=(\w+)', sh(f'dumpsys media_session | grep -A 12 {PKG}'))[:1]
     def small(): return any('Close' in w and 'Hold Right' in w for w in words())
     for r in (1, 2, 3):
-        open_app('Live TV', 8094); time.sleep(10); adb('logcat', '-c'); ctl(8094, 'limit?s=45'); ctl(8094, 'reset')
+        open_app('Live TV', 8094); time.sleep(10); adb('logcat', '-c'); ctl(8094, 'limit?s=45'); ctl(8094, 'reset'); ctl(8092, 'reset')
         key('DPAD_DOWN'); typed('4'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); t0 = time.time(); said = []
         while time.time() - t0 < 15 and not said: said = [w for w in words() if re.search(r'rying again in \d+ second', w)]
         shot(f'stale-{r}-1-counting')
@@ -1056,10 +1056,15 @@ def stale():
         key('BACK'); time.sleep(2); shot(f'stale-{r}-2-small'); was = small(); sh('input keyevent --longpress KEYCODE_DPAD_RIGHT'); time.sleep(2)
         if small() or not any('TV mini close' in l for l in adb('logcat', '-d').splitlines()): stop(f'the small player did not close (it was there: {was}): {words()}')
         closed = time.time() - t0; shot(f'stale-{r}-3-closed'); state = playing(); ctl(8094, 'limit?s=0'); before = len(asked()); time.sleep(80); again = asked()[before:]; late += bool(again); shot(f'stale-{r}-4-after')
+        # The stream itself, which the live server sends until the app hangs up: is it still taken with nothing on screen?
+        feed = [e for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/live/')]; held += any('ended' not in e for e in feed)
+        say(f'{LABEL} / round {r}: the stream at {time.strftime("%H:%M:%S")}: {[(e["at"], e.get("ended", "still open")) for e in feed]}')
+        after = [l for l in adb('logcat', '-d').splitlines() if 'Aerio' in l]; i = next((i for i, l in enumerate(after) if 'pause over' in l), None)
+        for l in after[i:i + 25] if i is not None else []: say('      ', short(l))
         say(f'{LABEL} / round {r}: message {said}; closed {closed:.0f} s after the channel was picked, media state then {state}; channel asked for again {len(again)} times in the next 80 s; media state at the end {playing()}; on screen {words()[:12]}')
         for l in adb('logcat', '-d').splitlines():
             if '[RATE]' in l or 'TV mini close' in l: say('   ', short(l))
-    say(f'{LABEL}: the closed channel started again by itself {late} of 3 times')
+    say(f'{LABEL}: the closed channel started again by itself {late} of 3 times, and its stream was still open at the end {held} of 3 times')
 
 def nopicture():
     """Two feeds with sound and no usable picture, and the same feed undamaged, 100 s each."""
