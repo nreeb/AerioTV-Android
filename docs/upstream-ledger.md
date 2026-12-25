@@ -150,7 +150,9 @@ comes from `ready/*`**, in a new pull request. The ones that had no such branch 
 parent's current main: `playlist-init-crash` (A217), `audio-sync-per-channel` (A218), `movie-silent-part` (A227), `series-stays-listed` (A207) and
 `group-move` (A230). On the Apple fork, not built and not tested
 until there is a Mac: `top-shelf-one-card` (P142, with its test), `group-move` (P160), and P158 as its two single fixes, `list-schedule-case` and
-`guide-artwork-kept`. P166 has to be split first, P170 has none. Roku stays open, since its parent does not ask for issues first. 139, 169 and Apple 141 have no branch
+`guide-artwork-kept`. P166 is split by fault into
+`stream-walk-old-channel` (a late stream switch acts on the channel that was left) and `no-picture-card` (sound with no picture ends in a card with
+Retry; with its test, and without the comments that named an Android rule the parent does not have). P170 has none. Roku stays open, since its parent does not ask for issues first. 139, 169 and Apple 141 have no branch
 of ours and are not in the list.
 
 Being made to happen on the parent's version, on the emulator: `group-move` (A230), `series-stays-listed` (A207), `stale-retune` and `no-picture-card`
