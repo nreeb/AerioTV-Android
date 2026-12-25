@@ -444,12 +444,18 @@ def reopen():
         if not any(re.match(r'Story \d-', w) for w in words): key('DPAD_CENTER'); time.sleep(6); words = [n['text'] for n in nodes()]
         season = next((w[6] for w in words if re.match(r'Story \d-', w)), 'none'); play = next((w for w in words if re.match(r'(Play|Resume) S', w)), 'none')
         shot(f'reopen-{name}'); say(f'{LABEL} / {name}: season {season} is shown, the button says {play!r}'); return season
-    shows(); opened('before-marking'); key('DPAD_DOWN')
+    shows(); opened('before-marking')
+    for _ in range(5):   # after a tap nothing has the focus, and the first press only gives it to a button
+        if focused()[0].startswith('Season'): break
+        key('DPAD_DOWN')
+    else: stop(f'could not reach the seasons, on {focused()}')
     for _ in range(4):
         if focused()[0] == 'Season 2': break
         key('DPAD_RIGHT')
     else: stop(f'could not reach Season 2, on {focused()}')
-    key('DPAD_CENTER'); time.sleep(2); key('DPAD_DOWN'); say('  marking', repr(focused()[0])); sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); shot('reopen-menu')
+    key('DPAD_CENTER'); time.sleep(2); key('DPAD_DOWN'); ep = focused()[0]
+    if 'Story 2-' not in ep: stop(f'not on an episode of season 2, on {ep}')
+    say('  marking', repr(ep)); sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); shot('reopen-menu')
     tap('Mark as Watched'); time.sleep(3); shot('reopen-marked')
     got = {'cold': [], 'again': []}
     for r in range(1, 5):
