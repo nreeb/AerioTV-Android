@@ -83,7 +83,7 @@ A241 and A242 came from them. The others are features, fixes to those features, 
 
 | # | Feature | Apps | On the fork | Before asking |
 |---|---|---|---|---|
-| 1 | Recommended Settings and Search Settings | Android, Apple, Roku | A210, P145 (ask first); R31 open. Android came in with `818accaa` | Being prepared, 2026-12-25, as two requests, since each is useful alone: `ready/settings-search` (540 lines) and `ready/recommended-settings` (800 lines), both local, cut from parent main, tests included. Every name in the search list is on the parent's own pages. Packs: `docs/ready/settings-search`, `docs/ready/recommended-settings` |
+| 1 | Recommended Settings and Search Settings | Android, Apple, Roku | A210, P145 (ask first); R31 open. Android came in with `818accaa` | Being prepared, 2026-12-25, as two requests, since each is useful alone: `ready/settings-search` (about 570 lines) and `ready/recommended-settings` (800 lines), both local, cut from parent main, tests included. The search list was checked against the parent's pages: it had wrong headings and lacked settings such as Guide Days and Logo Size. Corrected on the branch; EnhancedMain's list, and perhaps Apple's and Roku's, still need the same. Packs: `docs/ready/settings-search`, `docs/ready/recommended-settings` |
 | 2 | Catch-up History limit, and what Guide Days costs | Android, Apple | Fork PRs 20, 21; A226 open, P163 ask first | Wait for the answer on A226 |
 | 3 | Audio Sync kept per channel, up to 3000 ms | Apple | Not built. Android is A218 (open) | Wait for the answer on A218 |
 | 4 | Recording hints and a Record button in the player | Android, Apple, Roku | A204 declined, P139 ask first, R29 open | Find out which playlists hide Record, and why |

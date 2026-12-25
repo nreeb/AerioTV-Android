@@ -1,0 +1,22 @@
+# Search Settings (feature request)
+
+Not logged. Branch `ready/settings-search`, local, cut from the parent's main at 75b8ca52; the change is `change.patch`.
+
+**What it does.** A search row at the top of the phone's Settings page, and the first entry in the tablet's and TV's
+list. It finds pages and settings by name and by common words for them ("dolby" finds Surround Sound Passthrough). A
+result opens the page the setting is on. A Child profile finds only the pages it can open.
+
+**What it does not do.** It opens the page but does not scroll to the setting. The list is kept by hand, so a new
+setting needs a line in it.
+
+**Checked against the parent's own pages, 2026-12-25.** By script, reading its code: every setting in the list exists
+there under the heading the list gives. Our first version, on EnhancedMain, had wrong headings (Default Live TV
+View, Sync Now, the logo settings) and lacked settings such as Guide Days, Logo Size, Tile Corners and Skip Back.
+Both are corrected here and still have to be carried back to EnhancedMain.
+
+**Tests.** 9 unit tests. The parent's full set with this change: not run yet on the corrected list.
+
+**Emulator.** Phone and TV steps are written (`drive.py search`), not run yet. No real device tried.
+
+**Other apps.** Apple has the same on its EnhancedMain (9654726), with the field on the page itself and results in
+place; a Child profile has no search there. Roku has it in `source/SettingsSearch.brs`. Each needs its own request.
