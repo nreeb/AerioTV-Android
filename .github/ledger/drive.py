@@ -1040,6 +1040,21 @@ def nopicture():
         for l in raw:
             if re.search(r'\[BLACKSCREEN\]|\[RECOVER\]|\[UNAVAILABLE\]|\[NO-DATA\]', l): say('   ', short(l))
 
+def stuck():
+    """The feed whose every video frame is damaged, three times for 3 minutes, on the parent's build: what is on screen, and does the app try again?"""
+    install(); add_playlist(); held = 0
+    for r in (1, 2, 3):
+        open_app('Live TV'); time.sleep(10); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_DOWN'); typed('21'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); t0 = time.time(); seen = []
+        while time.time() - t0 < 180:
+            w = [x for x in words() if re.search(r'econnecting|uffering|navailable|^Retry', x)]
+            if not seen or seen[-1][1] != w: seen.append((round(time.time() - t0), w))
+            time.sleep(3)
+        shot(f'stuck-{r}'); opened = len([e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/live/21.ts']); held += opened == 1 and any('Reconnecting' in x for x in seen[-1][1])
+        say(f'{LABEL} / round {r}: opened {opened} times in 180 s; on screen, with the second it came {seen}')
+        for l in adb('logcat', '-d').splitlines():
+            if re.search(r'\[(STALL|BLACKSCREEN|RECOVER|UNAVAILABLE|NO-DATA)\]', l): say('   ', short(l))
+    say(f'{LABEL}: still on Reconnecting after 180 s, with no new try, {held} of 3 times')
+
 def rail():
     """Back to the settings list on a TV, from any page, without a new start of the app."""
     for _ in range(5):

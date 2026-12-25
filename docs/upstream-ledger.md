@@ -79,11 +79,12 @@ separate test app.
 | 14 | A series leaves Continue Watching after an episode is finished, in the app and on the TV home screen, instead of offering the next one | Android, Apple (Top Shelf shows a card for each episode). Roku: not checked | A207 and P142 (closed); fork PRs 27, 28. `ready/series-stays-listed`, Apple `ready/top-shelf-one-card` | **Not logged. Not yet made to happen on parent code: in the emulator queue again since 2026-12-25.** The first try on the TV (run 51823345153) stopped in the test script, which could not read the database there. The Apple half comes later |
 | 15 | Manage Groups on a TV: a group moved in Manual order is hidden when it is dropped, and All Channels loses its number order | Android TV; Apple TV: a grabbed group leaves the screen, same order fault. Roku: in R33 (open) | A230 and P160 (closed); fork PRs 68, 70, 74, Apple 21, 23. `ready/group-move` on both forks | **Not logged. Not yet made to happen on parent code: in the emulator queue again since 2026-12-25.** The first try (run 51823345153) stopped before Manage Groups: on a TV it is behind Hold Left. The Apple half comes later |
 | 16 | A delayed retry starts the old channel again after a new one was picked | Android; Apple has a related one, bug 18 | Part of A234 (closed). `ready/stale-retune` | **Not logged. Not yet made to happen on parent code: in the emulator queue again since 2026-12-25.** The first try (run 51823345153) says nothing either way, although it finished: it used a plain playlist, where the app has no such countdown, and Back twice, which does not close the small player. |
-| 17 | Sound with no picture is retried forever, and never ends in a message with Retry | Android, Apple | Part of A234 and P166 (closed). `ready/no-picture-card` on both forks | **Not logged. Not yet made to happen on parent code: in the emulator queue since 2026-12-25 (run 51823345153).** The made-up feeds may not lead to it; then it is not reported. The Apple half comes later |
+| 17 | Sound with no picture is retried forever, and never ends in a message with Retry | Android, Apple | Part of A234 and P166 (closed). `ready/no-picture-card` on both forks | **Off the bug list for now, not to be logged: it did not happen on parent code.** TV emulator, 2026-12-25, run 51823345153, one round of 100 s for each of two made-up feeds, on the parent's build and the fix: neither feed kept its sound going over a black picture, which is what the fix is for, and both builds did the same. A feed with one frame of video ended in the card with Retry on both, after about 85 s. The other feed led to bug 22. The fix stays on EnhancedMain. The Apple half comes later |
 | 18 | A late step of the search for a working stream acts on the channel opened after it | Apple | Part of P166 (closed). Apple `ready/stream-walk-old-channel` | **Not logged. Later, see Apple below: not built, not made to happen on parent code.** |
 | 19 | Program artwork is lost when guide data is merged | Apple | Half of P158 (closed); Apple fork PR 43. Apple `ready/guide-artwork-kept` | **Not logged. Later, see Apple below: not built, not made to happen on parent code.** |
 | 20 | The channel list misses the guide of a channel whose guide id differs only in upper and lower case | Apple; Roku in R36 (open) | Half of P158 (closed); Apple fork PR 43. Apple `ready/list-schedule-case` | **Not logged. Later, see Apple below: not built, not made to happen on parent code.** |
 | 21 | A failed playlist load, refresh or connection test shows the error's own technical text, with the server's name in it, instead of saying what to do | Android, Apple (read). Roku: not checked | Part of A235 and P170 (closed). `ready/plain-error-text`, on the fork since 2026-12-25 | **Not logged. In the emulator queue since 2026-12-25, on parent code and the fix.** The fork owner said yes to taking it out of A235. The parent leaves the server's name in on purpose, by a comment in its code, so say that openly. The parent's full tests pass in both flavors (run 51829598135). Pack: `docs/ready/plain-error-text` |
+| 22 | A channel whose picture cannot be decoded stops at "Reconnecting..." over black after about 6 s and stays there, with no message, no Retry and no new try | Android. Apple, Roku: not checked | none | **Not logged, no fix yet. Seen once on parent code**, TV emulator, 2026-12-25 (run 51823345153): still there when the check ended at 100 s, channel opened once, no recovery line in the log. The same once with `ready/no-picture-card`, which does not touch this path. The feed is made up: good sound, every video frame damaged. Cause, by reading `AerioExoPlayerHolder.kt`: the black-picture check wants the player to be playing, and it is buffering; the reload wants the buffer to be nearly empty, and it holds 5 s. Three more rounds of 3 minutes on parent code are in the emulator queue. Still to do: a fix |
 
 The 96 app commits on EnhancedMain that no pull request brought in were read one by one on 2026-12-25. Bugs 1, 2, 3 and 12,
 A241 and A242 came from them. The others are features, fixes to those features, or speed changes with no fault to show.
@@ -118,7 +119,7 @@ EnhancedMain has the code of those three.
 | A218 | [258](https://github.com/jonzey231/AerioTV-Android/issues/258) | `audio-sync-per-channel` | feature: emulator and Chromecast HD |
 | A227 | [256](https://github.com/jonzey231/AerioTV-Android/issues/256) | `movie-silent-part` | emulator, frozen; not on a TV |
 | A234 | [257](https://github.com/jonzey231/AerioTV-Android/issues/257) for the jump back | `channel-jump-back` | emulator, happened; not on a TV |
-| A234, the other two faults | none yet: bugs 16, 17 | `stale-retune`, `no-picture-card` | waits for the emulator |
+| A234, the other two faults | none yet: bugs 16, 17 | `stale-retune`, `no-picture-card` | 16 waits for the emulator; 17 did not happen on parent code |
 | A226 | 252 for the filler part, [259](https://github.com/jonzey231/AerioTV-Android/issues/259) for the rest | `guide-filler`, `catchup-history`, `guide-days-size` | filler: emulator and TV. 259: unit tests so far; the emulator check, phone and TV, is in the queue |
 | A226, guide read | none: speed | `guide-read-memory` | no fault shown |
 | A229 | 254 for the refused status part | `channel-status-refused` | emulator and TV |
@@ -137,7 +138,7 @@ Offering one needs the owner's yes for that one.
 |---|---|---|---|
 | A234 | `ready/channel-jump-back` | the jump back to the old channel | 257 |
 | A234 | `ready/stale-retune` | a delayed retry that starts the old channel again | reproduce first |
-| A234 | `ready/no-picture-card` | sound with no picture ends in the "unavailable" card | reproduce first |
+| A234 | `ready/no-picture-card` | sound with no picture ends in the "unavailable" card | not to be offered: it did not happen on parent code |
 | A226 | `ready/catchup-history` | the Catch-up History setting, 90 lines | 259 |
 | A226 | `ready/guide-days-size` | sizes beside Guide Days, on top of `ready/catchup-history` | same text |
 | A226 | `ready/guide-read-memory` | the guide is decoded as it arrives | speed, no fault shown |
@@ -161,7 +162,7 @@ until their turn comes: `top-shelf-one-card` (P142, with its test), `group-move`
 Retry; with its test, and without the comments that named an Android rule the parent does not have). P170 has none. Roku stays open, since its parent does not ask for issues first. 139, 169 and Apple 141 have no branch
 of ours and are not in the list.
 
-Being made to happen on the parent's version, on the emulator: `group-move` (A230), `series-stays-listed` (A207), `stale-retune` and `no-picture-card`
+Being made to happen on the parent's version, on the emulator: `group-move` (A230), `series-stays-listed` (A207), `stale-retune`. `no-picture-card` (A234) did not happen there
 (A234). The first three have a plain trigger. For the last one the feeds may not lead to the fault, which would then not be reported.
 
 They merge with each other and with the other ready branches, but for `guide-days-size` with `guide-filler`, and

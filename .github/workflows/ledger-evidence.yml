@@ -36,6 +36,7 @@ jobs:
           - { item: groups, ready: group-move, test: AllChannelsOrderTest }
           - { item: watchnext, ready: series-stays-listed }
           - { item: stale, ready: stale-retune }
+          - { item: stuck, ready: no-picture-card }
           - { item: history, ready: catchup-history, test: GuideStorageTest }
           - { item: infobar, ready: guide-empty-slot-time, test: PlayerProgramTest }
           - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
@@ -135,6 +136,7 @@ jobs:
           - { item: groups, ready: group-move, avd: tv_api34 }
           - { item: watchnext, ready: series-stays-listed, avd: tv_api34 }
           - { item: stale, ready: stale-retune, avd: tv_api34 }
+          - { item: stuck, ready: no-picture-card, avd: tv_api34, labels: before }
           - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
           - { item: history, ready: catchup-history, avd: phone_api34, labels: after }
           - { item: infobar, ready: guide-empty-slot-time, avd: tv_api34 }
