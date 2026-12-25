@@ -2532,11 +2532,15 @@ class PlaylistRepository @Inject constructor(
     private suspend fun maxCatchupReachMs(playlistId: String): Long {
         // Server-wide (every profile's snapshot): the EPG rows are shared, so
         // one profile's narrower archive must not bound another's history.
-        val days = runCatching { channelSnapshotDao.maxCatchupDaysAllProfiles(playlistId) }
-            .getOrNull() ?: GUIDE_DAYS_ALL_MAX_BACK
-        val kept = cappedCatchupDays(minOf(days, GUIDE_DAYS_ALL_MAX_BACK), catchupHistoryLimit())
+        val kept = cappedCatchupDays(serverCatchupDays(playlistId), catchupHistoryLimit())
         return maxOf(1, kept) * 86_400_000L
     }
+
+    private suspend fun serverCatchupDays(playlistId: String): Int = minOf(
+        runCatching { channelSnapshotDao.maxCatchupDaysAllProfiles(playlistId) }
+            .getOrNull() ?: GUIDE_DAYS_ALL_MAX_BACK,
+        GUIDE_DAYS_ALL_MAX_BACK,
+    )
 
     /** The user's Catch-up History choice, 0 when unset or unreadable. */
     private suspend fun catchupHistoryLimit(): Int =
@@ -2663,7 +2667,76 @@ class PlaylistRepository @Inject constructor(
             awaitGuidePainted()
             runCatching { pruneEpgBeyondCatchupReach(playlistId) }
                 .onFailure { Log.w("PlaylistRepo", "[EPG] launch catch-up reach prune failed", it) }
+            runCatching { pruneGuideBeyondDays(playlistId) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    Log.w("PlaylistRepo", "[EPG] guide days prune failed", it)
+                }
         }
+    }
+
+    /**
+     * Removes cached programmes past the Guide Days range, so lowering the
+     * setting gives the space back. Dispatcharr only: the other sources keep
+     * what their guide carries. The walk drops the matching coverage itself.
+     */
+    private suspend fun pruneGuideBeyondDays(playlistId: String) {
+        val playlist = dao.byId(playlistId) ?: return
+        if (playlist.sourceType != SourceType.DispatcharrApiKey.name &&
+            playlist.sourceType != SourceType.DispatcharrUserPass.name
+        ) {
+            return
+        }
+        val days = resolveGuideDays(playlist.epgRetentionDays) ?: return
+        val cutoff = dayFloorMs(System.currentTimeMillis()) + (days + 1) * 86_400_000L
+        var removed = 0
+        withContext(Dispatchers.IO) {
+            val db = database.openHelper.writableDatabase
+            do {
+                awaitSweepWindow()
+                val count = epgProgrammeDao.deleteStartingFrom(playlistId, cutoff, GUIDE_PRUNE_BATCH)
+                removed += count
+                // Emptied after every batch, or the database's log grows by all that is removed.
+                db.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+            } while (count == GUIDE_PRUNE_BATCH)
+        }
+        // A forgotten day is fetched again if the setting is raised later.
+        epgChunkCoverageDao.pruneOutside(playlistId, Long.MIN_VALUE, cutoff)
+        if (removed > 0) Log.i("PlaylistRepo", "[EPG] removed $removed programmes past $days Guide Days")
+    }
+
+    /** What the Guide Days choices are sized from; null until a guide is cached. */
+    suspend fun guideStorageSample(playlistId: String): GuideStorageSample? = withContext(Dispatchers.IO) {
+        val cached = epgProgrammeDao.cachedCount(playlistId)
+        val now = System.currentTimeMillis()
+        val byDay = epgProgrammeDao.countByDayAhead(playlistId, now).associate { it.day to it.programmes }
+        val perDay = byDay[0] ?: 0
+        if (cached == 0 || perDay == 0) return@withContext null
+        val bytes = programmeBytes(epgProgrammeDao.averageStoredText(playlistId, now) ?: 0.0)
+        val free = context.filesDir.usableSpace
+        val sample = GuideStorageSample(
+            programmesPerDay = perDay,
+            cachedProgrammes = cached,
+            freeBytes = free,
+            pastDaysLimit = (maxCatchupReachMs(playlistId) / 86_400_000L).toInt(),
+            daysAheadSeen = guideHorizonDays(byDay),
+            bytesPerProgramme = bytes,
+            serverPastDays = maxOf(1, serverCatchupDays(playlistId)),
+            rewindReserveBytes = rewindReserveBytes(
+                appPreferences.liveRewindEnabled.first(),
+                appPreferences.liveRewindDepthMinutes.first(),
+                free + cached * bytes,
+            ),
+        )
+        Log.i("PlaylistRepo", "[EPG] guide size: $sample byDay=${byDay.toSortedMap()}")
+        sample
+    }
+
+    /** The Catch-up History choice to recommend for the active playlist, if a guide is cached. */
+    suspend fun recommendedCatchupHistory(): Int? {
+        val playlist = activePlaylist() ?: return null
+        val sample = guideStorageSample(playlist.id) ?: return null
+        return recommendedCatchupDays(sample, sanitizeGuideDays(playlist.epgRetentionDays))
     }
 
     /**
@@ -5408,6 +5481,9 @@ internal fun dispatcharrEpgLayers(
         .groupBy { it.url }
         .map { (url, same) -> DispatcharrEpgLayer(url, same.flatMapTo(linkedSetOf()) { it.channelKeys }) }
 }
+
+/** Programs removed per step when Guide Days is lowered. */
+private const val GUIDE_PRUNE_BATCH = 2_000
 
 /**
  * Convert Dispatcharr `/api/epg/grid/` entries into the universal EPGProgramme
