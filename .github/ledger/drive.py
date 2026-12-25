@@ -566,6 +566,52 @@ def recommend():
     else: say('   nothing was suggested')
     settings_root(); open_page('General'); shot('recommend-5-general'); say(f'{LABEL} / General: {words()}'); sh('svc wifi enable')
 
+# ---------------------------------------------------------------- a whole season marked (a feature, so on the new build only)
+
+def season():
+    """Marks season 1 of a show, opens the app again, takes it back (Cancel first), then a show with one season."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def shows():
+        open_app('TV Shows', 8094); time.sleep(5)
+        if TV: tab('TV Shows')
+        else: tap('TV Shows', last=True)
+        time.sleep(8)
+    def opened(show):
+        for _ in range(4):
+            if find(show, wait=2): break
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+        tap(show); time.sleep(6)
+        if not play(): key('DPAD_CENTER'); time.sleep(6)
+    def play(): return next((w for w in words() if re.match(r'(Play|Resume) S', w)), None)
+    def hold(name):
+        """A long press on [name]: with the remote on a TV, with a finger elsewhere."""
+        if TV:
+            for _ in range(6):   # the remote starts at the top of the page or on the row it was left on
+                if any(focused()[0].startswith(x) for x in ('Season', 'E1 ', 'E1')) or name in focused()[0]: break
+                key('DPAD_DOWN')
+            for way in ['DPAD_LEFT'] * 3 + ['DPAD_RIGHT'] * 3:
+                if name in focused()[0]: break
+                key(way)
+            if name not in focused()[0]: stop(f'the focus never reached {name}, it is on {focused()}')
+            sh('input keyevent --longpress DPAD_CENTER')
+        else:
+            for _ in range(5):
+                if find(name, wait=1): break
+                sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+            n = find(name) or stop(f'no {name}'); sh(f'input swipe {n["x"]} {n["y"]} {n["x"]} {n["y"]} 1200')
+        time.sleep(2)
+    def choose(name):
+        if TV: reach(name, n=5); key('DPAD_CENTER')
+        else: tap(name)
+        time.sleep(3)
+    def note(name): shot(f'season-{name}'); say(f'{LABEL} / {name}: the button says {play()!r}; on screen {words()[:30]}')
+    shows(); opened('Show 1'); note('1-opened')
+    hold('Season 1'); note('2-menu'); choose('Mark Season 1 as Watched'); note('3-marked')
+    shows(); opened('Show 1'); note('4-app-opened-again')
+    hold('Season 1'); choose('Mark Season 1 as Unwatched'); note('5-asked'); choose('Cancel'); note('6-cancelled')
+    hold('Season 1'); choose('Mark Season 1 as Unwatched'); choose('Mark as Unwatched'); note('7-unwatched')
+    shows(); opened('Show 6'); note('8-one-season'); hold('Story 1-1'); note('9-its-episode-menu'); choose('Mark Season 1 as Watched'); note('10-marked')
+
 # ---------------------------------------------------------------- remote focus in the player
 
 def focus():
@@ -634,5 +680,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

@@ -1,5 +1,5 @@
 """Made-up Dispatcharr, loopback only: disp.py <port> <groups> <slow groups> <movies per group> [shows]
-With "shows" it also has 6 TV shows of 3 seasons with 10 episodes, a trailer and a TMDB number each.
+With "shows" it also has 6 TV shows of 3 seasons (the last has one) with 10 episodes, a trailer and a TMDB number each.
 With "filler" it has 3000 channels, 1000 of them with a guide of one program an hour. The other 2000 have none, and as
 the real server does, the guide grid makes up blocks of 4 hours for them, titled with the channel name.
 With "versions=<file.mp4>" every movie has two versions, a trailer and a TMDB number, and plays that file.
@@ -89,7 +89,7 @@ class H(BaseHTTPRequestHandler):
                 return s.r(200,{"count":M,"next":nx,"previous":None,"results":[movie(g,k) for k in range(a,min(a+n,M))]})
             if SHOWS and p=='/api/vod/series/': return s.r(200,{"count":6,"next":None,"previous":None,"results":[show(i) for i in range(1,7)] if q.get('page','1')=='1' else []})
             if SHOWS and p=='/api/vod/episodes/':
-                i=int(q['series']); return s.r(200,{"count":30,"next":None,"previous":None,"results":[episode(i,a,b) for a in (1,2,3) for b in range(1,11)]})
+                i=int(q['series']); se=(1,) if i==6 else (1,2,3); return s.r(200,{"count":10*len(se),"next":None,"previous":None,"results":[episode(i,a,b) for a in se for b in range(1,11)]})
             if SHOWS and p.startswith('/api/vod/series/'):
                 w=p.split('/'); i=int(w[4]); return s.r(200,[] if w[5]=='providers' else {**show(i),"youtube_trailer":"aaaaaaaaaaa"})
             if p=='/api/vod/series/': return s.r(200,{"count":0,"next":None,"previous":None,"results":[]})
