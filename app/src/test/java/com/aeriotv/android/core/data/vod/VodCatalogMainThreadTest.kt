@@ -161,6 +161,22 @@ class VodCatalogMainThreadTest {
     }
 
     @Test
+    fun `a scan stops while it reads, and the next one works`() {
+        val scans = CatalogScanConnection(db)
+        val signal = android.os.CancellationSignal()
+        val stopper = kotlin.concurrent.thread { Thread.sleep(200); signal.cancel() }
+        // One row, after counting far longer than the wait above: a check between rows cannot stop it.
+        val long = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60000000) SELECT COUNT(*) FROM n"
+        val stopped = runCatching { scans.query(long, emptyList(), signal).use { it.moveToFirst() } }
+        stopper.join()
+        assertTrue("${stopped.exceptionOrNull()}", stopped.exceptionOrNull() is android.os.OperationCanceledException)
+        scans.query("SELECT COUNT(*) FROM vod_title", emptyList()).use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(ROWS, c.getInt(0))
+        }
+    }
+
+    @Test
     fun `the prune leaves the catalog it is told to keep`() = runBlocking {
         val dao = db.vodCatalogDao()
         dao.insertIgnore(row(1).copy(playlistKey = "media-server"))

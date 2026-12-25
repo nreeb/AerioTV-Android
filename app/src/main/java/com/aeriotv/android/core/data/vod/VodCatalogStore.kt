@@ -3,6 +3,7 @@ package com.aeriotv.android.core.data.vod
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import android.database.Cursor
+import android.os.CancellationSignal
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
@@ -60,7 +61,8 @@ class VodCatalogStore @Inject constructor(
     private val writeLock = Mutex()
     private val scanDb = CatalogScanConnection(db)
 
-    private fun scan(sql: String, args: List<Any?> = emptyList()): Cursor = scanDb.query(sql, args)
+    private fun scan(sql: String, args: List<Any?> = emptyList(), signal: CancellationSignal? = null): Cursor =
+        scanDb.query(sql, args, signal)
 
     // ---- Writes
 
@@ -545,9 +547,10 @@ class VodCatalogStore @Inject constructor(
         var ids = LongArray(4096)
         var buckets = CharArray(4096)
         var n = 0
-        scan(sql, args).use { c ->
+        // A changed sort or group cancels this, but the next scan is queued behind it until it returns.
+        val signal = CancellationSignal()
+        stoppable(onStop = signal::cancel) { scan(sql, args, signal).use { c ->
             while (c.moveToNext()) {
-                // A query nobody waits for must stop: the next scan is queued behind it.
                 if (n and 1023 == 0) ensureActive()
                 if (hiddenSet != null) {
                     val hidden = c.getString(2) in hiddenSet
@@ -558,7 +561,7 @@ class VodCatalogStore @Inject constructor(
                 buckets[n] = if (c.isNull(1)) '#' else c.getInt(1).toChar()
                 n++
             }
-        }
+        } }
         val list = VodWindowList(this@VodCatalogStore, q.playlistKey, q.kind, ids.copyOf(n), buckets.copyOf(n))
         Log.i(TAG, "[VOD-DB] library built kind=${q.kind} n=$n in ${SystemClock.elapsedRealtime() - started} ms")
         // Warm the first screens so the first frame never reads on main.
