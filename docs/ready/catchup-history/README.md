@@ -5,10 +5,25 @@ Issue 259. Two branches on the fork, the second on top of the first: `ready/catc
 
 **Tested so far:** the parent's full unit tests on both branches, 0 failed.
 
-**In the queue, 2026-12-25:** `history` in `.github/ledger/drive.py`, on a phone and a TV emulator, this build only: the parent has no such setting.
-The made-up server has 200 channels, 24 programs a day each, 14 days back and ahead; every other channel has 14 days of catch-up.
-It counts what is stored as the app comes (All), after 3 Days of Catch-up History, after a new start, after 3 Guide Days, and after going
-back to 14 Days, with pictures of both pages.
+**Emulator, phone, Android 14, 2026-12-25, run 51839615511, one run of this build** (the parent has no such setting). The made-up server has 200 channels,
+24 programs a day each, 14 days back and ahead; every other channel has 14 days of catch-up. Counted in the app's own database:
+
+| Step | Past programs | To come | Database |
+|---|---|---|---|
+| As it comes, All | 67400 | 72400 | 56 MB |
+| Catch-up History 3 Days | 14600 | 72400 | 34 MB |
+| The app opened again | 14600 | 72400 | 34 MB |
+| Guide Days 3 Days, saved | 14600 | 72400 | 34 MB |
+| Catch-up History 14 Days, the app opened again | 14600 | 19600 | 14 MB |
+
+- Guide Days gives its space back at the next start, not when it is saved. That is how the branch does it: the removal runs once after the guide is drawn.
+- The older days were not back about 90 s after going to 14 Days. By the code a later refresh fetches them, since their days are forgotten too. Not seen.
+- The estimate for 3 Days was "about 20 MB" and the database then held 14 MB with 3 days of both.
+- The app crashed 3 times while starting. That is issue 245, which the parent's build has too, and not this change.
+
+All words: `phone.txt`. `comment-259.md` is for the issue, not posted.
+
+**TV:** the first try stopped, because the emulator put its own "Set up Google TV" window over the app. In the queue again.
 
 **Read, not seen:** on a TV the choices are in the page and the line under the setting's name, "Past programs kept on this device. Older ones are
 removed.", is not drawn there. The pictures will show it.

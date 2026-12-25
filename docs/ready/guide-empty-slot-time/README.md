@@ -24,6 +24,13 @@ every other channel is in the queue.
 **Other apps.** Apple TV should not have it: an empty row there is not a program, and the banner is only given real ones (read, not run). Roku: not checked.
 
 **The same slot in the player.** Seen on a TV emulator on 2026-12-25 (run 51823345153, parent main with only the blackout change): on a channel without
-a guide the info card said "6:19 PM to 12:00 AM, 53h 40m". Record takes its end from the same slot, so a recording would run for days: read, not
-seen. A second commit on the branch treats the slot as no program in the player: the card shows the channel, and Record offers its usual hour.
-`infobar` in `.github/ledger/drive.py` checks both on the parent's build and on the branch, and records nothing.
+a guide the info card said "6:19 PM to 12:00 AM, 53h 40m". Record takes its end from the same slot, so a recording would run for days: read
+then, seen since, below. A second commit on the branch treats the slot as no program in the player: the card shows the channel, and Record offers its usual hour.
+
+
+| `infobar`, TV emulator, Android 14, 2026-12-25, run 51839615511, once on each build, nothing was recorded | Parent's build | With the fix |
+|---|---|---|
+| Info card on a channel without a guide | "11:23 PM to 12:00 AM, 48h 36m" | the channel only, no times |
+| Record from Now on it | "Records 11:25 PM to 12:00 AM, 24 h 34 min" | "Records 11:29 PM to 12:29 AM, 59 min" |
+
+Pictures: `before-record.png`, `after-record.png`. All words: `before-player.txt`, `after-player.txt`.
