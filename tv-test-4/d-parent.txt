@@ -1,0 +1,18 @@
+test app data cleared: Success
+parent / first load: first movies shown after 391.5 s, movie load began after 22.1 s, ended after None s (not ended in 700 s)
+    1798205940.004 15825 15825 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=100
+    1798205945.206 15825 15825 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=900
+    1798205950.602 15825 15825 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=1800
+    1798205955.743 15825 15825 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=2600
+    1798205958.231 15825 16179 W OnDemandViewModel: [VOD] movies sweep: generation 1 left open (2 lanes unfinished, aborted=false); the next sweep resumes them
+    1798205958.303 15825 15825 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=3000
+  requests to silent groups: 6
+parent / next launch: first movies shown after 5.6 s, movie load began after 24.2 s, ended after None s (not ended in 700 s)
+    1798206291.645 16963 16963 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=0
+    1798206292.165 16963 16963 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=3000
+    1798206310.691 16963 16963 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=true series=true
+    1798206310.759 16963 17082 I OnDemandViewModel: [VOD] movies sweep: generation 1 (resumed), 12 lanes, 2 to walk, background=true
+    1798206679.903 16963 17082 W OnDemandViewModel: [VOD] movies sweep: generation 1 left open (2 lanes unfinished, aborted=false); the next sweep resumes them
+    1798206680.096 16963 16963 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=3000
+  requests to silent groups: 6
+D done

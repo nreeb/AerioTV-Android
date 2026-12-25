@@ -1,0 +1,3 @@
+test app data cleared: Success
+fixes / 150 s of Channel 3 as a standard account: status requests 3, refused 3, at seconds [7, 15, 28]; key checks 3; log lines "enter a new key" 3; stream requests [3]
+C done

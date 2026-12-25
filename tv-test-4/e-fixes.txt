@@ -1,0 +1,4 @@
+test app data cleared: Success
+fixes / guide, top: ['1, Channel 1, now: Program 14', '2, Channel 2, now: Program 14', '3, Channel 3, now: Program 14', '4, Channel 4, now: Program 14', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+fixes / guide, 5 rows down: ['1, Channel 1, now: Program 14', '2, Channel 2, now: Program 14', '3, Channel 3, now: Program 14', '4, Channel 4, now: Program 14', '5, Channel 5', '6, Channel 6', '7, Channel 7'] focus 8:28 a.m. | Jump to day | 1, Channel 1, now: Program 14 | 2, Channel 2, now: Program 14 | 
+E done

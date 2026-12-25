@@ -1,0 +1,29 @@
+test app data cleared: Success
+fixes / movie page before playing: words ['Play', 'Version: Auto', 'Trailer', 'TMDB']
+fixes / back on the page after a minute: words ['Resume', 'Play from Beginning', 'Version: Auto', 'Trailer', 'TMDB']
+fixes / movie page opened 1: words ['Resume', 'Play from Beginning', 'Version: Auto', 'Trailer', 'TMDB']; buttons (left, right edge) [(136, 307), (319, 623), (635, 865), (877, 1034), (1046, 1196)]
+fixes / movie page opened 2: words ['Resume', 'Play from Beginning', 'Version: Auto', 'Trailer', 'TMDB']; buttons (left, right edge) [(136, 307), (319, 623), (635, 865), (877, 1034), (1046, 1196)]
+fixes / movie page opened 3: words ['Resume', 'Play from Beginning', 'Version: Auto', 'Trailer', 'TMDB']; buttons (left, right edge) [(136, 307), (319, 623), (635, 865), (877, 1034), (1046, 1196)]
+fixes / focus after Right 4 times: ('TMDB', [1043, 540, 1199, 640])
+fixes / round 1: Up from episode 1 ('E1 | Story 1-1 | 40m') goes to 'Season 1'
+fixes / round 1: Up from episode 3 ('E3 | Story 1-3 | 40m') goes to 'Season 1'
+fixes / round 1: Down from Trailer ('Trailer') goes to 'Season 1'
+fixes / round 1: Down from TMDB ('TMDB') goes to 'Season 1'
+fixes / round 2: Up from episode 1 ('E1 | Story 1-1 | 40m') goes to 'Season 1'
+fixes / round 2: Up from episode 3 ('E3 | Story 1-3 | 40m') goes to 'Season 1'
+fixes / round 2: Down from Trailer ('Trailer') goes to 'Season 1'
+fixes / round 2: Down from TMDB ('TMDB') goes to 'Season 1'
+fixes / round 3: Up from episode 1 ('E1 | Story 1-1 | 40m') goes to 'Season 1'
+fixes / round 3: Up from episode 3 ('E3 | Story 1-3 | 40m') goes to 'Season 1'
+fixes / round 3: Down from Trailer ('Trailer') goes to 'Season 1'
+fixes / round 3: Down from TMDB ('TMDB') goes to 'Season 1'
+fixes / Up from episode 1: Season 1 reached 3 of 3; ['Season 1', 'Season 1', 'Season 1']
+fixes / Up from episode 3: Season 1 reached 3 of 3; ['Season 1', 'Season 1', 'Season 1']
+fixes / Down from Trailer: Season 1 reached 3 of 3; ['Season 1', 'Season 1', 'Season 1']
+fixes / Down from TMDB: Season 1 reached 3 of 3; ['Season 1', 'Season 1', 'Season 1']
+fixes / opened 1: button ['Play S2 E2'], first episodes on the page ['Story 2-1', 'Story 2-2']
+fixes / opened 2: button ['Play S2 E2'], first episodes on the page ['Story 2-1', 'Story 2-2']
+fixes / opened 3: button ['Play S2 E2'], first episodes on the page ['Story 2-1', 'Story 2-2']
+fixes / opened 4: button ['Play S2 E2'], first episodes on the page ['Story 2-1', 'Story 2-2']
+fixes / after restart: button ['Play S2 E2'], first episodes on the page ['Story 2-1', 'Story 2-2']
+part done

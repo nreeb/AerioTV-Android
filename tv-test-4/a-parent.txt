@@ -1,0 +1,33 @@
+parent: before playing: ([(194, 242, 'Play'), (338, 484, 'Version: Auto'), (580, 653, 'Trailer'), (749, 815, 'TMDB')], [(136, 268), (280, 510), (522, 679), (691, 841)])
+playing for a minute; log: [' 3917  3917 I AerioTrace: [TUNE] press->firstFrame 1685ms ch=Movie 01-0000 (2001) | playUrl=478 open=771 firstByte=683 ready=1803 frame=1685']
+back on the page: ([(194, 281, 'Resume'), (377, 597, 'Play from Beginning'), (693, 839, 'Version: Auto'), (935, 1008, 'Trailer')], [(136, 307), (319, 623), (635, 865), (877, 1023), (1023, 1119)])
+parent: opened 1: ([(196, 283, 'Resume'), (377, 597, 'Play from Beginning'), (691, 767, 'Details')], [(140, 309), (321, 623), (635, 787), (787, 883)])
+test app data cleared: Success
+parent / movie page opened 1: words ['Resume', 'Play from Beginning', 'Version: Auto', 'Trailer']; buttons (left, right edge) [(136, 307), (319, 623), (635, 865), (877, 1023), (1023, 1119)]
+parent / movie page opened 2: words ['Resume', 'Play from Beginning', 'Version: Auto', 'Trailer']; buttons (left, right edge) [(136, 307), (319, 623), (635, 865), (877, 1023), (1023, 1119)]
+parent / movie page opened 3: words ['Resume', 'Play from Beginning', 'Version: Auto', 'Trailer']; buttons (left, right edge) [(136, 307), (319, 623), (635, 865), (877, 1023), (1023, 1119)]
+parent / focus after Right 4 times: ('Trailer', [874, 540, 1037, 640])
+part done
+parent / round 1: Up from episode 1 ('E1 | Story 1-1 | 40m') goes to 'Play S1 E1'
+parent / round 1: Up from episode 3 ('E3 | Story 1-3 | 40m') goes to 'Season 3'
+parent / round 1: Down from Trailer ('Trailer') goes to 'Season 2'
+parent / round 1: Down from TMDB ('TMDB') goes to 'Season 3'
+parent / round 2: Up from episode 1 ('E1 | Story 1-1 | 40m') goes to 'Play S1 E1'
+parent / round 2: Up from episode 3 ('E3 | Story 1-3 | 40m') goes to 'Season 3'
+parent / round 2: Down from Trailer ('Trailer') goes to 'Season 2'
+parent / round 2: Down from TMDB ('TMDB') goes to 'Season 3'
+parent / round 3: Up from episode 1 ('E1 | Story 1-1 | 40m') goes to 'Play S1 E1'
+parent / round 3: Up from episode 3 ('E3 | Story 1-3 | 40m') goes to 'Season 3'
+parent / round 3: Down from Trailer ('Trailer') goes to 'Season 2'
+parent / round 3: Down from TMDB ('TMDB') goes to 'Season 3'
+parent / Up from episode 1: Season 1 reached 0 of 3; ['Play S1 E1', 'Play S1 E1', 'Play S1 E1']
+parent / Up from episode 3: Season 1 reached 0 of 3; ['Season 3', 'Season 3', 'Season 3']
+parent / Down from Trailer: Season 1 reached 0 of 3; ['Season 2', 'Season 2', 'Season 2']
+parent / Down from TMDB: Season 1 reached 0 of 3; ['Season 3', 'Season 3', 'Season 3']
+part done
+parent / opened 1: button ['Play S2 E2'], first episodes on the page ['Story 1-1', 'Story 1-2']
+parent / opened 2: button ['Play S2 E2'], first episodes on the page ['Story 1-1', 'Story 1-2']
+parent / opened 3: button ['Play S2 E2'], first episodes on the page ['Story 1-1', 'Story 1-2']
+parent / opened 4: button ['Play S2 E2'], first episodes on the page ['Story 1-1', 'Story 1-2']
+parent / after restart: button ['Play S2 E2'], first episodes on the page ['Story 1-1', 'Story 1-2']
+part done

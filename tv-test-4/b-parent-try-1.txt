@@ -1,0 +1,20 @@
+test app data cleared: Success
+parent / guide 1: typed 12417, app asked for nothing
+parent / guide 2: typed 12417, app asked for nothing
+parent / guide 3: typed 12417, app asked for nothing
+STOPPED: '1, Channel 1' not on screen
+   [0, 173, 1920, 1080] '' '' FOCUS
+   [57, 184, 155, 213] '7:12\u202fa.m.' '' 
+   [157, 186, 183, 212] '' 'Jump to day' 
+   [0, 223, 1920, 288] '' '36, Channel 36' 
+   [0, 288, 1920, 420] '' '37, Channel 37' 
+   [0, 420, 1920, 552] '' '38, Channel 38' 
+   [0, 552, 1920, 684] '' '39, Channel 39' 
+   [0, 684, 1920, 816] '' '40, Channel 40' 
+   [0, 816, 1920, 948] '' '1241, Channel 11' 
+   [0, 948, 1920, 1080] '' '12417, Channel 12' 
+   [829, 58, 917, 102] 'Live TV' '' 
+   [1031, 58, 1129, 102] 'Settings' '' 
+   [594, 66, 622, 94] '' 'Refresh channels and guide' 
+   [670, 66, 698, 94] '' 'Search' 
+   [788, 129, 1132, 151] 'Hold Left  Groups  ·  Back  Top channel' '' 

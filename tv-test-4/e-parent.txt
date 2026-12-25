@@ -1,0 +1,4 @@
+test app data cleared: Success
+parent / guide, top: ['1, Channel 1, now: Program 13', '2, Channel 2, now: Program 13', '3, Channel 3, now: Program 13', '4, Channel 4, now: Program 13', '5, Channel 5, now: Channel 5', '6, Channel 6, now: Channel 6', '7, Channel 7, now: Channel 7']
+parent / guide, 5 rows down: ['1, Channel 1, now: Program 13', '2, Channel 2, now: Program 13', '3, Channel 3, now: Program 13', '4, Channel 4, now: Program 13', '5, Channel 5, now: Channel 5', '6, Channel 6, now: Channel 6', '7, Channel 7, now: Channel 7'] focus 7:31 a.m. | Jump to day | 1, Channel 1, now: Program 13 | 2, Channel 2, now: Program 13 | 
+E done

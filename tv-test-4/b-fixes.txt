@@ -1,0 +1,12 @@
+test app data cleared: Success
+fixes / guide 1: typed 12417, app asked for ['channel 12417']
+fixes / guide 2: typed 12417, app asked for ['channel 12417']
+fixes / guide 3: typed 12417, app asked for ['channel 12417']
+  playing before the player rounds: [1]
+fixes / player 1: typed 12417, app asked for ['channel 12417']
+  back to channel 1: [1]
+fixes / player 2: typed 12417, app asked for ['channel 12417']
+  back to channel 1: [1]
+fixes / player 3: typed 12417, app asked for ['channel 12417']
+  back to channel 1: [1]
+B done

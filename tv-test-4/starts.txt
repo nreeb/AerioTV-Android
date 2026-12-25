@@ -1,0 +1,17 @@
+A TotalTime 8493 ms, alive after 10 s: yes, crash lines: 0
+A TotalTime 5426 ms, alive after 20 s: yes, crash lines: 0
+B TotalTime 4550 ms, alive after 10 s: yes, crash lines: 0
+B TotalTime 3677 ms, alive after 10 s: yes, crash lines: 0
+B TotalTime 5116 ms, alive after 10 s: yes, crash lines: 0
+C TotalTime 4369 ms, alive after 10 s: yes, crash lines: 0
+C TotalTime 5068 ms, alive after 10 s: yes, crash lines: 0
+E TotalTime 4158 ms, alive after 10 s: yes, crash lines: 0
+D TotalTime 4235 ms, alive after 10 s: yes, crash lines: 0
+D TotalTime 3931 ms, alive after 20 s: yes, crash lines: 0
+A TotalTime 5158 ms, alive after 10 s: yes, crash lines: 0
+A TotalTime 5287 ms, alive after 20 s: yes, crash lines: 0
+B TotalTime 4394 ms, alive after 10 s: yes, crash lines: 0
+C TotalTime 4495 ms, alive after 10 s: yes, crash lines: 0
+E TotalTime 4139 ms, alive after 10 s: yes, crash lines: 0
+D TotalTime 3833 ms, alive after 10 s: yes, crash lines: 0
+D TotalTime 3572 ms, alive after 20 s: yes, crash lines: 0

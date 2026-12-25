@@ -1,0 +1,15 @@
+test app data cleared: Success
+fixes / first load: first movies shown after 143.3 s, movie load began after 21.9 s, ended after 161.3 s
+    1798209160.857 26760 26760 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=1800
+    1798209166.229 26760 26760 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=2700
+    1798209167.943 26760 27111 I OnDemandViewModel: [VOD] movies sweep: generation 1 complete, 3000 rows written this run, 0 stale removed, 2 lanes given up
+    1798209167.947 26760 27111 I OnDemandViewModel: [VOD-CAT] sweep complete kind=movies written=3000 stored movies=3000 series=0 staleRemoved=0 lanesGivenUp=2
+    1798209168.018 26760 26760 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=3000
+    1798209168.091 26760 27111 I OnDemandViewModel: [VOD] change probe baseline after movies sweep: 3600/100000
+  requests to silent groups: 2
+fixes / next launch: first movies shown after 5.1 s, movie load began after None s, ended after None s (not ended in 700 s)
+    1798209180.542 27378 27378 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=0
+    1798209181.084 27378 27378 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=3000
+    1798209199.786 27378 27378 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=false series=true
+  requests to silent groups: 0
+D done
