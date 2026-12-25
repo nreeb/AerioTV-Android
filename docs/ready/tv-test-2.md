@@ -1,5 +1,8 @@
 # TV test 2: start-up time, remote focus, very large library
 
+**Results, 2026-12-24:** `tv-test-2/` on the `ledger-evidence` branch. Part 1 showed no gain. Part 2 did. Part 3 is still to
+be run. Part 2 as written below is wrong: Back opens the mini player, so press OK and let the controls hide by themselves.
+
 For the session that has the TV. Bugs 7, 8 and 3 in `docs/upstream-ledger.md`. These three depend on how slow a real
 TV is. Bugs 5, 10 and 11 were shown on the CI emulator and do not need it.
 

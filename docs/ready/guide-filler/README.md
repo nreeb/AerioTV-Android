@@ -21,8 +21,8 @@ Dispatcharr with 3,000 channels, 2,000 of them without a guide.
   the 15 minutes ran out, and each case got a different distance.
 - While removing, the database's log file grew to 57 MB at most, and removing stops below 300 MB of free space.
 - Full unit tests, both flavors: 0 failures (1446 and 1443).
-- **Not shown:** what a channel without a guide looks like with the fix. By reading, the guide draws the channel's name
-  itself. The pictures of this run only show channels that have a guide, so they are left out. Needs a picture before
-  this is logged.
+- **What it looks like** (TV emulator, run 51764270088, 20 channels, the first 4 with a guide): `before-guide.png` shows
+  four-hour blocks with the made-up text on channel 5 and below. `after-guide.png` shows an empty row with the channel's
+  name, which the app draws itself. Holding OK on such a row was not tried.
 - Not tried: a TV, a physical phone, a real server, start-up time with and without the filler.
 - Apple: the same fault, fixed inside P163 (closed). Roku: not checked.
