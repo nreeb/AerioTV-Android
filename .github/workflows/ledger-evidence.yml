@@ -32,6 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: focus, ready: player-focus-wait }
           - { item: search, ready: settings-search, test: SettingsSearchIndexTest }
           - { item: recommend, ready: recommended-settings, test: DeviceRecommendationsTest }
           - { item: season, ready: mark-season, test: SeasonWatchedTest }
@@ -120,6 +121,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: focus, ready: player-focus-wait, avd: tv_api34 }
           - { item: search, ready: settings-search, avd: phone_api34, labels: after }
           - { item: search, ready: settings-search, avd: tv_api34, labels: after }
           - { item: recommend, ready: recommended-settings, avd: phone_api34, labels: after }

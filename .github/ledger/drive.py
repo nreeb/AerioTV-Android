@@ -674,17 +674,20 @@ def hints():
 # ---------------------------------------------------------------- remote focus in the player
 
 def focus():
-    """Opens and closes the player's controls ten times. The builds log how long the remote's focus took to move."""
+    """Opens and closes the player's controls twenty times. The builds log how long the remote's focus took to move.
+    Nothing slow runs between the two presses: the controls hide by themselves after a few seconds, and Back then
+    leaves the player."""
     install(); add_playlist(); open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed('5'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(20)
     if not played(): stop('no channel is playing')
     ms = lambda: [(m[1], int(m[2])) for l in app_log('LedgerFocus') for m in [re.search(r'(controls|picture) after (\d+) ms', l)] if m]
-    say(f'{LABEL}: while the channel started: {ms()}'); got = {'controls': [], 'picture': []}; on = []
-    for r in range(1, 11):
-        adb('logcat', '-c'); key('DPAD_CENTER'); time.sleep(1.5); a = [v for k, v in ms() if k == 'controls']; w = focused()[0]; on.append(w)
-        if r == 1: shot('focus-controls')
-        adb('logcat', '-c'); key('BACK'); time.sleep(1.5); b = [v for k, v in ms() if k == 'picture']
-        got['controls'] += a; got['picture'] += b; say(f'{LABEL} / round {r}: controls {a} ms, focus on {w!r}; back to the picture {b} ms')
-    for k, v in got.items(): say(f'{LABEL} / {k}: {len(v)} times, middle {sorted(v)[len(v) // 2] if v else None} ms, {min(v, default=None)} to {max(v, default=None)} ms')
+    say(f'{LABEL}: while the channel started: {ms()}'); got = {'controls': [], 'picture': []}
+    adb('logcat', '-c'); key('DPAD_CENTER'); time.sleep(.5); shot('focus-controls'); time.sleep(12); shot('focus-picture'); say(f'{LABEL} / one press, then left alone: {ms()}')
+    for r in range(1, 21):
+        adb('logcat', '-c'); sh('input keyevent DPAD_CENTER; sleep 1.5; input keyevent BACK; sleep 1.5'); one = ms(); say(f'{LABEL} / round {r}: {one}')
+        if [k for k, v in one] != ['controls', 'picture']: say('  not one opening and one closing, so this round does not count'); shot(f'focus-round{r}'); time.sleep(8); continue
+        for k, v in one: got[k].append(v)
+    shot('focus-end')
+    for k, v in got.items(): say(f'{LABEL} / {k}: {len(v)} of 20 rounds, middle {sorted(v)[len(v) // 2] if v else None} ms, {min(v, default=None)} to {max(v, default=None)} ms')
 
 # ---------------------------------------------------------------- a TV show opened again
 
