@@ -270,11 +270,17 @@ def one_launch(k, limit):
 SLOW = 2
 def add_dispatcharr(until='movies sweep: generation'):
     """Signs in to the made-up Dispatcharr and returns when the movie library has begun to load."""
-    install()
+    install(); ctl(8094, 'reset')   # so what the build before asked for does not count
     tap('Enter details', 'Continue with Dispatcharr')
     field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); tap('API Key', wait=5, need=False)
     field('Admin API Key', 'testkey')
-    for _ in range(5):
+    if TV:   # the form scrolls back to whatever has the focus, so go there with the remote
+        for _ in range(12):
+            if 'Test Connection' in focused()[0]: key('DPAD_CENTER'); break
+            key('DPAD_DOWN')
+        else: stop(f'the focus never reached Test Connection, it is on {focused()}')
+    else:
+      for _ in range(5):
         n = find('Test Connection', wait=1)
         # Half off the bottom of the screen it does not take the tap, so scroll until it is well inside.
         if n and n['y'] < H * 9 // 10:

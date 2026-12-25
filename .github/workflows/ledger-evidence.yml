@@ -108,6 +108,7 @@ jobs:
       READY: ${{ matrix.ready }}
       TEST: ${{ matrix.test }}
       AVD: ${{ matrix.avd }}
+      LABELS: after   # the parent's build has its result (run 51686379918)
     steps:
       - uses: actions/checkout@v4
         with:
