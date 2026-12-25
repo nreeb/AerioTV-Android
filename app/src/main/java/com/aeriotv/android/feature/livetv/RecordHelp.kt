@@ -53,7 +53,7 @@ object RecordHelp {
     /** Under "No Recordings" on the DVR tab. */
     fun noRecordings(canRecord: Boolean, toServer: Boolean, isTv: Boolean): String {
         if (!canRecord) return "Your account can't schedule recordings."
-        val hold = if (isTv) "hold Select on" else "press and hold"
+        val hold = if (isTv) "hold OK on" else "press and hold"
         val player = if (toServer) (if (isTv) ", or use the Record button in the player" else ", or tap Record in the player") else ""
         return "To record, $hold a channel or guide program and choose Record$player."
     }

@@ -20,7 +20,7 @@ class RecordHelpTest {
     @Test
     fun theTvNamesTheRemote() {
         assertEquals(
-            "To record, hold Select on a channel or guide program and choose Record, or use the Record button in the player.",
+            "To record, hold OK on a channel or guide program and choose Record, or use the Record button in the player.",
             RecordHelp.noRecordings(canRecord = true, toServer = true, isTv = true),
         )
     }
