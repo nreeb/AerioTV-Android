@@ -342,7 +342,7 @@ fun PlayerScreen(
                     category = "",
                 )
             } else {
-                currentChannel?.let { epgByChannel[it.guideMatchKey]?.nowPlaying() }
+                currentChannel?.let { epgByChannel[it.guideMatchKey]?.playerProgram() }
             }
         }
     }
