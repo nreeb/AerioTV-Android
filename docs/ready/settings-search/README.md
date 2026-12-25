@@ -16,7 +16,12 @@ Both are corrected here and still have to be carried back to EnhancedMain.
 
 **Tests.** 9 unit tests. The parent's full set with this change: 1451 tests (Github) and 1448 (Play), 0 failed, 20 skipped (run 51720209443).
 
-**Emulator.** Phone and TV steps are written (`drive.py search`), not run yet. No real device tried.
+**Phone emulator** (Android 14, 2026-12-25, run 51723985478, once): five searches, all as expected. "buffer" found Buffer
+Size, "dolby" found Surround Sound Passthrough and "dark mode" found Mode; each result opened its page. "frame" and "zzz"
+said that nothing matches, and on a phone there is no frame rate setting. Pictures: `phone-settings.png`,
+`phone-search.png`; all words: `phone.txt`. The page opens at its top, so Buffer Size is still a scroll away.
+
+**TV emulator:** waiting in the same run. No real device tried.
 
 **Other apps.** Apple has the same on its EnhancedMain (9654726), with the field on the page itself and results in
 place; a Child profile has no search there. It shows the page name only, so it has no wrong headings
