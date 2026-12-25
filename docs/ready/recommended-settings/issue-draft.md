@@ -18,5 +18,11 @@ Apply. If the device does not report something, nothing is suggested for it.
 **Alternatives considered:** Changing the defaults, or setting them automatically. Both would change settings people did
 not ask to change.
 
-**Additional context:** The limits, such as what counts as weak Wi-Fi, are my judgment and easy to change. I have not
+**Additional context:** You asked for a feature request first on Apple pull request 145 and on 210 here. The limits, such as what counts as weak Wi-Fi, are my judgment and easy to change. I have not
 measured how much each suggestion helps. I have it ready with tests if you want it.
+
+**Testing:** Phone emulator, once: on mobile data it suggested Buffer Size and Request Timeout, applied both, and then had nothing more to suggest. TV emulator: the page opens with nothing to suggest, since an emulator has one refresh rate and no receiver. The display and sound suggestions still need a real TV.
+
+**Apple and Roku:** I have a page for both, with the settings each app has. Apple has no frame rate or passthrough setting.
+
+![Two suggestions on a phone](https://raw.githubusercontent.com/nreeb/AerioTV-Android/6eadeef1/docs/ready/recommended-settings/phone-suggestions.png)

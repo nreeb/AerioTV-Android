@@ -83,14 +83,84 @@ A241 and A242 came from them. The others are features, fixes to those features, 
 
 | # | Feature | Apps | On the fork | Before asking |
 |---|---|---|---|---|
-| 1 | Recommended Settings and Search Settings | Android, Apple, Roku | A210, P145 (ask first); R31 open. Android came in with `818accaa` | Being prepared, 2026-12-25, as two requests, since each is useful alone: `ready/settings-search` (about 570 lines) and `ready/recommended-settings` (800 lines), both on the fork, cut from parent main, tests included. The search list was checked against the parent's pages: it had wrong headings and lacked settings such as Guide Days and Logo Size. Corrected on the branch, and for EnhancedMain in fork PR 124. Apple's shows only page names, so its headings are right, but it lacks the settings on a playlist's own page (read); Roku's not checked. Both run on phone and TV emulators. Search lost the remote's focus on the TV after a result; corrected, 5 of 5 right, and in fork PR 124 too. Recommended Settings had nothing to suggest on the TV emulator, so display and sound suggestions need a real TV. Packs: `docs/ready/settings-search`, `docs/ready/recommended-settings` |
-| 2 | Catch-up History limit, and what Guide Days costs | Android, Apple | Fork PRs 20, 21; A226 open, P163 ask first | Wait for the answer on A226 |
-| 3 | Audio Sync kept per channel, up to 3000 ms | Apple | Not built. Android is A218 (open) | Wait for the answer on A218 |
-| 4 | Recording hints and a Record button in the player | Android, Apple, Roku | A204 declined, P139 ask first, R29 open | Answered by reading parent code, 2026-12-25: the player hides Record on every M3U and Xtream playlist, because those channels have no server id, and a Dispatcharr account without DVR rights has it hidden everywhere. The guide, channel list and Program Info do offer Record on M3U and Xtream, for a program that is on now, saved to the device. A204 was declined because it showed Record in the player there too. `ready/recording-hints` (on the fork, about 200 lines) leaves Record where it is and names only what a playlist offers. Pack: `docs/ready/recording-hints`. Phone emulator, 2026-12-25: the row, its list and the empty DVR text show; the phone player step has to be repeated. TV emulator: the guide strip and the empty DVR text show. Corrected the same day: "Ask your server administrator" on EnhancedMain's empty DVR tab is the parent's own wording, used in a dozen places on Android and on Apple, so it is no fault of the fork. The pack leaves it out |
-| 5 | Mark a whole season as watched | Android, Apple, Roku | Fork PR 67; Apple 20; Roku 11. Inside A216 and P150 (closed), R32 (open) | Being prepared, 2026-12-25: `ready/mark-season-watched` (on the fork, about 280 lines with tests) from commit `1a4b91c3`, without the media server parts. The wording follows Apple and Roku, "Mark Season 2 as Watched"; EnhancedMain on Android still leaves the number out. TV emulator: all steps worked. Phone emulator, 2026-12-25: all steps worked too, the last two in a second run. Pack: `docs/ready/mark-season`. The Roku version is still to be chosen |
+| 1 | Recommended Settings and Search Settings | Android, Apple, Roku | A210, P145 (ask first); R31 open. Android came in with `818accaa` | Being prepared, 2026-12-25, as two requests, since each is useful alone: `ready/settings-search` (about 570 lines) and `ready/recommended-settings` (800 lines), both on the fork, cut from parent main, tests included. The search list was checked against the parent's pages: it had wrong headings and lacked settings such as Guide Days and Logo Size. Corrected on the branch, and for EnhancedMain in fork PR 124. Apple's shows only page names, so its headings are right, but it lacks the settings on a playlist's own page (read); Roku's not checked. Both run on phone and TV emulators. Search lost the remote's focus on the TV after a result; corrected, 5 of 5 right, and in fork PR 124 too. Recommended Settings had nothing to suggest on the TV emulator, so display and sound suggestions need a real TV. Packs: `docs/ready/settings-search`, `docs/ready/recommended-settings`. **Text ready to create, 2026-12-25** (`issue-draft.md` in the pack) |
+| 2 | Catch-up History limit, and what Guide Days costs | Android, Apple | Fork PRs 20, 21; A226 open, P163 ask first | **Text ready to create, 2026-12-25** (`issue-draft.md` in `docs/ready/catchup-history`), for the open A226 |
+| 3 | Audio Sync kept per channel, up to 3000 ms | Apple | Not built. Android is A218 (open) | **Text ready to create, 2026-12-25** (`issue-draft.md` in `docs/ready/audio-sync-per-channel`), for the open A218; it covers Apple too |
+| 4 | Recording hints and a Record button in the player | Android, Apple, Roku | A204 declined, P139 ask first, R29 open | Answered by reading parent code, 2026-12-25: the player hides Record on every M3U and Xtream playlist, because those channels have no server id, and a Dispatcharr account without DVR rights has it hidden everywhere. The guide, channel list and Program Info do offer Record on M3U and Xtream, for a program that is on now, saved to the device. A204 was declined because it showed Record in the player there too. `ready/recording-hints` (on the fork, about 200 lines) leaves Record where it is and names only what a playlist offers. Pack: `docs/ready/recording-hints`. Phone emulator, 2026-12-25: the row, its list and the empty DVR text show; the phone player step has to be repeated. TV emulator: the guide strip and the empty DVR text show. Corrected the same day: "Ask your server administrator" on EnhancedMain's empty DVR tab is the parent's own wording, used in a dozen places on Android and on Apple, so it is no fault of the fork. The pack leaves it out. **Text ready to create, 2026-12-25** (`issue-draft.md` in the pack) |
+| 5 | Mark a whole season as watched | Android, Apple, Roku | Fork PR 67; Apple 20; Roku 11. Inside A216 and P150 (closed), R32 (open) | Being prepared, 2026-12-25: `ready/mark-season-watched` (on the fork, about 280 lines with tests) from commit `1a4b91c3`, without the media server parts. The wording follows Apple and Roku, "Mark Season 2 as Watched"; EnhancedMain on Android still leaves the number out. TV emulator: all steps worked. Phone emulator, 2026-12-25: all steps worked too, the last two in a second run. Pack: `docs/ready/mark-season`. The Roku version is still to be chosen. **Text ready to create, 2026-12-25** (`issue-draft.md` in the pack) |
 | 6 | Blackout check | Android, Apple | Fork PRs 32, 50; A208, P143 ask first | Being prepared, 2026-12-25; the fork owner chose to build it and ask later. `ready/blackout-check` (local, about 1,400 lines, 36 tests) has the button and, as the fork owner asked, the automatic switch. No text library: it acts on a picture that stands still, and takes only a stream that moves. It still needs the stream address A208 objected to, and the draft asks about that. Builds, and all tests pass (1478 and 1475, https://github.com/nreeb/AerioTV-Android/actions/runs/51784726140). To do: emulator steps. EnhancedMain has the same version since fork PR 125, in place of the one with the text library (fork PRs 32, 50). Pack: `docs/ready/blackout-check` |
 | 7 | Recommended for You and collections | Android, Apple, Roku | Inside A216 and P150 (closed); R38 open. Android came in with `8d30e1b4` and `bd12d134` (2026-12-16). Its fixes must go with it, never as bug reports, since the parent has no such page: `f96d9c4c` (the `buildCollection` half: stop the scan when the page is left), `a585db88` (the X clears a collection, no endless spinner on TV), `91b589fb` (open from the index, not a scan of every movie), `af34df81` (keep a built collection) | Partly answered by issue 238. Ask only after that |
-| 8 | TV show page: the remote lands on the item you want. Up goes to Play or Resume from any column; Down into the episodes goes to the one to watch next; coming up from the cast returns to the card you left; the page opens on the season being watched | Android, Apple, Roku | All in EnhancedMain. Android `422f6682` (fork PR 61) and `117c458a` (64), with `TvRowFocus.kt` and its tests; Apple 18; Roku 12, inside R32 (open) | Kept apart from bug 5, which only stops Up and Down skipping the season row (`docs/ready/show-page-rows`). Goes on top of that fix, so offer it after. Check first whether the parent opening on season 1 is a bug of its own: fork PR 61 says it happens when the episodes load before the watch history. Being prepared, 2026-12-25: `ready/show-page-focus` (on the fork), on top of the fixes for bugs 5 and 11. TV emulator: Down reached the next episode 0 of 9 times on the parent and 9 of 9 with it; Up reached Play 6 of 9, then 9 of 9. Up from the cast not tried, nor a real TV. Pack: `docs/ready/show-page-focus` |
+| 8 | TV show page: the remote lands on the item you want. Up goes to Play or Resume from any column; Down into the episodes goes to the one to watch next; coming up from the cast returns to the card you left; the page opens on the season being watched | Android, Apple, Roku | All in EnhancedMain. Android `422f6682` (fork PR 61) and `117c458a` (64), with `TvRowFocus.kt` and its tests; Apple 18; Roku 12, inside R32 (open) | Kept apart from bug 5, which only stops Up and Down skipping the season row (`docs/ready/show-page-rows`). Goes on top of that fix, so offer it after. Check first whether the parent opening on season 1 is a bug of its own: fork PR 61 says it happens when the episodes load before the watch history. Being prepared, 2026-12-25: `ready/show-page-focus` (on the fork), on top of the fixes for bugs 5 and 11. TV emulator: Down reached the next episode 0 of 9 times on the parent and 9 of 9 with it; Up reached Play 6 of 9, then 9 of 9. Up from the cast not tried, nor a real TV. Pack: `docs/ready/show-page-focus`. **Text ready to create, 2026-12-25** (`issue-draft.md` in the pack), to be offered after 248 and 249 |
+
+### Open pull requests and their issues
+
+Checked 2026-12-25 against the open pull requests on each parent (read through git, so the text of the descriptions was not read
+again). The owner decided the same day to prepare issues for them after the fact, and the feature requests above, without waiting
+for an answer on 237 and 238. Each pull request then links its issue under "Where was this discussed?".
+
+| Pull request | Issue | State |
+|---|---|---|
+| A217 | 245 | logged |
+| A226 | 252 for the filler part; feature 2 for the rest | text ready, `docs/ready/catchup-history` |
+| A229 | 254 for the refused status part | the rest is about speed, no fault shown |
+| A227 | none | text ready, `docs/ready/movie-silent-part` |
+| A234, P166 | none | text ready for the jump back to the old channel, `docs/ready/channel-jump-back` |
+| A218 | none | text ready, `docs/ready/audio-sync-per-channel` |
+| A207, P142 | none | reproduce first: a series leaves Continue Watching after an episode |
+| A230, P160 | none | reproduce first: a moved group is hidden, All Channels is out of order |
+| P158 | none | reproduce first, needs a Mac |
+| A190 | none | not worth an issue: speed only, declined twice on Apple |
+| A235, P170 | none | not one issue: many small changes. Part of it could go alone, such as the server name in an error text |
+| Roku R28 to R40 | none | its parent does not ask for issues first |
+
+Compared by script the same day with the parent's rules and with every ready branch. None has a go-ahead: all were opened before the
+rule. All merge clean into the parent's main, and none has guidance or CI files.
+
+- **More than one change:** A190, A226, A229, A234, A235, P166, P170. One change each: A217, A218, A227. Two or more closely related
+  fixes: A207, A230, P142, P158, P160.
+- **The same change offered twice:** A226 holds the filler fix of issue 252 (99 of the 108 lines `ready/guide-filler` adds), and
+  A229 the refused status fix of issue 254 (33 of 50 of `ready/channel-status-refused`). The smaller versions
+  below leave them out.
+- **Different changes in the same place,** so whichever goes second needs a small rebase: A190 with `guide-save-plan`,
+  `launch-main-thread` and `library-list-index`; A207 with `mark-season-watched`; A229 with `background-refresh-after-player`; A230 with
+  `launch-main-thread`; P166 with the Apple `bursty-feed-rate`.
+
+**Smaller versions of A226, A229 and A234**, asked for by the owner 2026-12-25. Each is cut from the parent's main and is on the fork.
+The open pull requests are unchanged: putting one of these in their place needs the owner's yes for that one.
+
+| From | Branch | What | Issue |
+|---|---|---|---|
+| A234 | `ready/channel-jump-back` | the jump back to the old channel | text ready |
+| A234 | `ready/stale-retune` | a delayed retry that starts the old channel again | reproduce first |
+| A234 | `ready/no-picture-card` | sound with no picture ends in the "unavailable" card | reproduce first |
+| A226 | `ready/catchup-history` | the Catch-up History setting, 90 lines | text ready |
+| A226 | `ready/guide-days-size` | sizes beside Guide Days, on top of `ready/catchup-history` | same text |
+| A226 | `ready/guide-read-memory` | the guide is decoded as it arrives | speed, no fault shown |
+| A229 | `ready/playback-allocations` | three changes that use less memory while playing | speed, no fault shown |
+| A229 | `ready/playing-refresh-hold` | no automatic refresh while playing on a small TV | changes behavior, ask first |
+
+All pass the parent's full unit tests in both flavors, 0 failed (run 51813357027), but `guide-read-memory`, which held a test the parent has no
+library for. That is out, and it runs again.
+
+**The owner decided 2026-12-25 to close the open pull requests** on the Android and Apple parents and to open them again, as single changes, only
+after an answer. The owner closes them, after creating the issues. Every one is kept as an `upstream/*` branch on the forks, checked by
+commit the same day: 190, 207, 217, 218, 226, 227, 229, 230, 234, 235 and Apple 142, 158, 160, 166, 170. **Do not delete or force-push those branches:**
+GitHub cannot reopen a pull request after that. That is all `upstream/*` is for. **What is offered next
+comes from `ready/*`**, in a new pull request. The ones that had no such branch got one the same day, with the same change as the pull request on the
+parent's current main: `playlist-init-crash` (A217), `audio-sync-per-channel` (A218), `movie-silent-part` (A227), `series-stays-listed` (A207) and
+`group-move` (A230). On the Apple fork, not built and not tested
+until there is a Mac: `top-shelf-one-card` (P142, with its test), `group-move` (P160), and P158 as its two single fixes, `list-schedule-case` and
+`guide-artwork-kept`. P166 is split by fault into
+`stream-walk-old-channel` (a late stream switch acts on the channel that was left) and `no-picture-card` (sound with no picture ends in a card with
+Retry; with its test, and without the comments that named an Android rule the parent does not have). P170 has none. Roku stays open, since its parent does not ask for issues first. 139, 169 and Apple 141 have no branch
+of ours and are not in the list.
+
+Being made to happen on the parent's version, on the emulator: `group-move` (A230), `series-stays-listed` (A207), `stale-retune` and `no-picture-card`
+(A234). The first three have a plain trigger. For the last one the feeds may not lead to the fault, which would then not be reported.
+
+They merge with each other and with the other ready branches, but for `guide-days-size` with `guide-filler`, and
+`playing-refresh-hold` with `background-refresh-after-player`. Compared line by line with EnhancedMain the same day: it has the code of
+every ready branch, in the same or a later form.
 
 ### Logged, waiting for an answer
 
@@ -178,7 +248,7 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Audio Sync per channel, TV remote fix, wider range | A218 open | not started | | one fix plus two feature changes. A218 tried on a TV emulator: saved per channel, kept after a restart. Apple still limits it to 1000 ms and forgets it. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-218 |
 | Series stays in Continue Watching / Top Shelf | A207 open | P142 open | | A207 unit tests run on its own code: 0 failed |
 | Live TV opens faster, loading state | A190 open | P155 declined, P167 declined | | Apple reason: no defect shown. Expect the same on Android. A190's unit tests did not compile on the parent until 2026-12-23, when the one test that needs Robolectric was removed |
-| Stored guide: smaller, Catch-up History limit, size estimates | A226 open | P163 ask first | | A226 also keeps Guide Days per device, which was declined on Apple (P169) |
+| Stored guide: smaller, Catch-up History limit, size estimates | A226 open | P163 ask first | | Checked 2026-12-25: the final code of A226 does not change how Guide Days syncs. Smaller versions ready, see below |
 | Playback on low-memory TVs | A229 open | P168 declined | | Apple reason: no defect shown |
 | Guide data: artwork kept on merge, ids without case | | P158 open | R36 open | |
 | XMLTV and M3U parsing speed | | P134 declined | R28 open | |

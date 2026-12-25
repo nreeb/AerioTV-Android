@@ -19,5 +19,10 @@ or to choose the one after.
 **What I saw:** On an Android TV emulator with episode 6 watched, Down reached episode 7 in 0 of 9 tries on 0.5.15 and
 in 9 of 9 with the change. Up came back to Play in 6 of 9 and then 9 of 9.
 
-**Additional context:** It builds on the fix that makes Up and Down stop at the season row. Apple TV and Roku would need
-the same. I have it ready with tests if you want it.
+**Additional context:** It builds on the fixes for issues 248 and 249, so it only makes sense after those. I have it ready with tests if you want it.
+
+**Not tried:** a real TV, an unfinished episode, and Up from the cast.
+
+**Apple and Roku:** Apple TV and Roku need the same. I have a version for each.
+
+![Down lands on episode 7](https://raw.githubusercontent.com/nreeb/AerioTV-Android/6eadeef1/docs/ready/show-page-focus/after-down.png)

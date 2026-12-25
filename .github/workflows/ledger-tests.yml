@@ -5,7 +5,7 @@ name: Ledger tests
 on:
   push:
     branches: [claude/practical-carson-lkcpeg]
-    paths: ['.github/workflows/ledger-tests.yml', 'docs/ready/**/fix.patch']
+    paths: ['.github/workflows/ledger-tests.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,18 +22,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [blackout-check]
+        fix: [playlist-init-crash, audio-sync-per-channel, movie-silent-part, series-stays-listed, group-move]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
         with:
-          path: fork
-      - uses: actions/checkout@v4
-        with:
-          repository: jonzey231/AerioTV-Android
-          ref: ${{ env.PARENT }}
+          ref: ${{ matrix.fix == 'none' && env.PARENT || format('ready/{0}', matrix.fix) }}
           path: parent
+          fetch-depth: 0
           persist-credentials: false
+      - name: Cut from the parent's commit, nothing else in it
+        working-directory: parent
+        run: |
+          [ "$(git merge-base HEAD $PARENT)" = "$PARENT" ]
+          git diff --stat $PARENT HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -44,7 +46,6 @@ jobs:
         shell: bash   # with pipefail
         run: |
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
-          [ "${{ matrix.fix }}" = none ] || git apply "$(ls ../fork/docs/ready/${{ matrix.fix }}/{fix,change}.patch 2>/dev/null)"
           # The plugin site refuses some of GitHub's machines for a while. Only that is tried again, never a failed test.
           for wait in 120 300 600 0; do
             ./gradlew --no-daemon --continue :app:test${{ matrix.flavor }}DebugUnitTest 2>&1 | tee log.txt && exit 0
