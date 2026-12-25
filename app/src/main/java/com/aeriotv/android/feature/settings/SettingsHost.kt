@@ -86,6 +86,7 @@ import androidx.compose.material.icons.filled.LocalMovies
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.layout.positionInWindow
 
 /**
@@ -290,6 +291,17 @@ private fun SettingsSidebar(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 10.dp),
+            )
+        }
+        item("search") {
+            SettingsNavRow(
+                title = "Search",
+                subtitle = null,
+                icon = Icons.Filled.Search,
+                onClick = { onSelect(SettingsRoute.Search) },
+                selected = selection is SettingsRoute.Search,
+                trailingChevron = false,
+                flat = true,
             )
         }
         // Canon order: Playlists first, then the section groups (About is the
@@ -516,6 +528,15 @@ fun SettingsTvRailHost(
         // One frame for the new pane content to compose before aiming at it.
         kotlinx.coroutines.delay(RailSelectDebounceMs)
         com.aeriotv.android.ui.tv.TvFocusTrace.settingsRequest("detailFocus", "deeplink", detailFocus)
+        // A search result opens from the pane itself: the page it leaves still fades out, and focus
+        // that landed on it falls to the tab pill once it is gone. Aim again until focus is inside
+        // the pane after the fade.
+        repeat(20) { i ->
+            kotlinx.coroutines.delay(50)
+            val faded = (i + 1) * 50 > SettingsPaneCrossfadeMs + 100
+            if (detailHasFocus && faded) return@LaunchedEffect
+            if (!detailHasFocus) com.aeriotv.android.ui.tv.TvFocusTrace.settingsRequest("detailFocus", "deeplink (try ${i + 2})", detailFocus)
+        }
     }
 
     // Back in the pane returns focus to the rail instead of leaving Settings.
@@ -653,6 +674,7 @@ private fun SettingsTvRail(
     val railChild = railRole == com.aeriotv.android.core.profiles.ProfileRole.Child
     val rows = remember(sections, activePlaylistName, syncEnabled, railChild) {
         buildList {
+            add(Triple(SettingsRoute.Search as SettingsRoute, "Search", null as String?))
             // Phase 2b: a Child has no Playlists row; Manage Profiles closes the rail.
             if (!railChild) add(Triple(SettingsRoute.Playlists as SettingsRoute, "Playlists", activePlaylistName))
             sections.forEach { group ->
@@ -795,6 +817,7 @@ private fun tvRailIcon(route: SettingsRoute): androidx.compose.ui.graphics.vecto
     SettingsRoute.Section(SettingsSection.Developer) -> Icons.Filled.BugReport
     SettingsRoute.Section(SettingsSection.About), SettingsRoute.About -> Icons.Filled.Info
     SettingsRoute.ManageProfiles -> Icons.Filled.ManageAccounts
+    SettingsRoute.Search -> Icons.Filled.Search
     else -> settingsRouteIcon(route)
 }
 
