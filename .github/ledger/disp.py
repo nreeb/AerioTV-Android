@@ -10,18 +10,18 @@ Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); log=[]; T0=time.time()
+PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; T0=time.time()
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
-def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=1000 else None,"epg_data_id":i if FILLER and i<=1000 else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
+def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
 def when(v,d):
     try: return int(__import__('datetime').datetime.fromisoformat(v.replace('Z','+00:00')).timestamp())
     except (AttributeError,ValueError): return d
 def grid(a,b):
     o=[]; day=a-a%86400
-    for i in range(1,1001):
+    for i in range(1,GUIDED+1):
         for t in range(a-a%3600,b,3600): o.append({"id":i*1000000+t//3600%1000000,"start_time":iso(t),"end_time":iso(t+3600),"title":f"Program {t//3600%24}","sub_title":None,"description":"Made-up test data.","tvg_id":f"g{i}"})
-    for i in range(1001,C+1):
+    for i in range(GUIDED+1,C+1):
         for t in range(day,b,14400):
             if t+14400>a: o.append({"id":f"dummy-standard-{i}-{t//14400}","start_time":iso(t),"end_time":iso(t+14400),"title":f"Channel {i}","sub_title":None,"description":f"Channel {i} - made-up text for a channel without a guide.","tvg_id":f"00000000-0000-4000-8000-{i:012d}"})
     return o
@@ -66,7 +66,7 @@ class H(BaseHTTPRequestHandler):
                 c=[chan(i) for i in range(1,C+1)]; return s.r(200,{"count":C,"next":None,"previous":None,"results":c} if 'page' in q else c)
             if p=='/api/channels/groups/': return s.r(200,[{"id":1,"name":"Test"}])
             if p=='/api/epg/grid/': n=int(time.time()); return s.r(200,{"data":grid(when(q.get('start'),n-3600),when(q.get('end'),n+86400)) if FILLER else []})
-            if FILLER and p=='/api/epg/epgdata/': return s.r(200,[{"id":i,"tvg_id":f"g{i}","name":f"Channel {i}","epg_source":1} for i in range(1,1001)])
+            if FILLER and p=='/api/epg/epgdata/': return s.r(200,[{"id":i,"tvg_id":f"g{i}","name":f"Channel {i}","epg_source":1} for i in range(1,GUIDED+1)])
             if p.startswith('/proxy/ts/stream/'):
                 s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{int(p.rstrip('/')[-12:])}.ts"); s.send_header('Content-Length','0'); s.end_headers(); return
             if p.startswith('/proxy/ts/status'):

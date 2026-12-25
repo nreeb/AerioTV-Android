@@ -1,0 +1,16 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+  Name: typed 'Test', the field has 'Tes'; again
+before / new install: 753000 programs stored, 252000 of them filler; database 533 MB; no more changes after 934 s
+before / second start: 753000 programs stored, 264000 of them filler; database 451 MB; no more changes after 35 s
+after / put over the old one: 1485000 programs stored, 0 of them filler; database 546 MB; no more changes after 727 s
+    12-25 05:43:24.870 I PlaylistRepo: [EPG] filler cleanup: 1000/7000 keys, 0 rows, db=331MB largestLog=0MB free=8553MB
+    12-25 05:43:34.204 I PlaylistRepo: [EPG] filler cleanup: 2000/7000 keys, 0 rows, db=331MB largestLog=0MB free=8553MB
+    12-25 05:43:43.374 I PlaylistRepo: [EPG] filler cleanup: 3000/7000 keys, 0 rows, db=331MB largestLog=0MB free=8553MB
+    12-25 05:44:04.482 I PlaylistRepo: [EPG] filler cleanup: 4000/7000 keys, 66000 rows, db=298MB largestLog=3MB free=8585MB
+    12-25 05:46:19.217 I PlaylistRepo: [EPG] filler cleanup: 5000/7000 keys, 132000 rows, db=282MB largestLog=57MB free=8602MB
+    12-25 05:46:48.102 I PlaylistRepo: [EPG] filler cleanup: 6000/7000 keys, 198000 rows, db=258MB largestLog=57MB free=8626MB
+    12-25 05:47:12.767 I PlaylistRepo: [EPG] filler cleanup: 7000/7000 keys, 264000 rows, db=232MB largestLog=57MB free=8652MB
+    12-25 05:47:16.568 I PlaylistRepo: [EPG] removed 264000 stored filler programmes in 245030ms
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / new install: 1028000 programs stored, 0 of them filler; database 436 MB; no more changes after 918 s
+finished; crashes while starting: 0

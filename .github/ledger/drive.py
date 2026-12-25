@@ -471,6 +471,13 @@ def filler():
     open_app('Live TV', 8094); time.sleep(20); shot('filler-guide')
     APK = f'{apks}/after-filler.apk'; add_dispatcharr(); settle('new install')
 
+def nameless():
+    """The TV guide with 4 channels that have a guide and 16 that have none."""
+    add_dispatcharr(); time.sleep(60); open_app('Live TV', 8094); time.sleep(30); shot('nameless-1-guide'); say(f'{LABEL} / guide: {words()[:60]}')
+    for _ in range(4): key('DPAD_DOWN')
+    time.sleep(2); shot('nameless-2-on-a-channel-without-a-guide'); say(f'{LABEL} / focus on {focused()}')
+    key('DPAD_RIGHT', 2); time.sleep(3); shot('nameless-3-moved-right'); say(f'{LABEL} / moved right twice, focus on {focused()}')
+
 # ---------------------------------------------------------------- buttons on a movie's page on a TV
 
 def buttons():
@@ -744,5 +751,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

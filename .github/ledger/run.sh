@@ -6,6 +6,7 @@ set -euo pipefail
 item="$1"; avd="$2"; apks="$3"; out="$4"
 here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"
 if [ "$item" = scan ] || [ "$item" = startup ]; then python3 "$here/disp.py" 8094 12 0 300 > "$out/server.log" 2>&1 &
+elif [ "$item" = nameless ]; then python3 "$here/disp.py" 8094 2 0 20 filler channels=20 guided=4 > "$out/server.log" 2>&1 &
 elif [ "$item" = filler ]; then python3 "$here/disp.py" 8094 2 0 20 filler > "$out/server.log" 2>&1 &
 elif [ "$item" = buttons ]; then python3 "$here/disp.py" 8094 2 0 20 "versions=$apks/movie.mp4" > "$out/server.log" 2>&1 &
 elif [ "$item" = hints ]; then
