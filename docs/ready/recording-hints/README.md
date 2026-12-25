@@ -27,5 +27,7 @@ record. Not run yet. M3U, Xtream and an account that may not record are covered 
 
 **Other apps** (parent code read, 2026-12-25). The iPhone player already shows a Record button, for every channel that
 has a stream, M3U and Xtream included. So the two apps differ there, and Android's own comment calls its rule "iOS
-parity". Roku has "Record current program on server" in its player menu for accounts that may record. Hints on the
-Apple and Roku screens (P139, R29) still have to be checked against this.
+parity". Roku has "Record current program on server" in its player menu for accounts that may record. No text that says how to
+record was found in the parent's Apple code (searched, not run), so Apple would need the same words. Roku's Program
+Info has "Record on server", and its player shows what OK and Hold OK do; neither says where recording starts from the
+guide. P139 and R29 still have to be compared with this.
