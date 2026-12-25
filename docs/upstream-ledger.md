@@ -139,8 +139,9 @@ The open pull requests are unchanged: putting one of these in their place needs 
 | A229 | `ready/playback-allocations` | three changes that use less memory while playing | speed, no fault shown |
 | A229 | `ready/playing-refresh-hold` | no automatic refresh while playing on a small TV | changes behavior, ask first |
 
-All pass the parent's full unit tests in both flavors, 0 failed (run 51813357027), but `guide-read-memory`, which held a test the parent has no
-library for. That is out, and it runs again.
+All nine pass the
+parent's full unit tests in both flavors, 0 failed (runs 51813357027 and 51814522517), and so do the five made for A207, A217, A218, A227 and A230
+(run 51814753644). `guide-read-memory` first held a test the parent has no library for; that is out.
 
 **The owner decided 2026-12-25 to close the open pull requests** on the Android and Apple parents and to open them again, as single changes, only
 after an answer. The owner closes them, after creating the issues. Every one is kept as an `upstream/*` branch on the forks, checked by
