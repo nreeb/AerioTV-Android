@@ -11,7 +11,7 @@ elif [ "$item" = cold ]; then python3 "$here/disp.py" 8094 2 0 20 channels=7800 
 elif [ "$item" = filler ]; then python3 "$here/disp.py" 8094 2 0 20 filler > "$out/server.log" 2>&1 &
 elif [ "$item" = history ]; then python3 "$here/disp.py" 8094 2 0 20 filler channels=200 guided=200 history=14 > "$out/server.log" 2>&1 &
 elif [ "$item" = buttons ]; then python3 "$here/disp.py" 8094 2 0 20 "versions=$apks/movie.mp4" > "$out/server.log" 2>&1 &
-elif [ "$item" = hints ]; then
+elif [ "$item" = hints ] || [ "$item" = infobar ]; then
   python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
   python3 "$here/disp.py" 8094 2 0 20 > "$out/server.log" 2>&1 &
 elif [ "$item" = blackout ]; then
@@ -30,7 +30,7 @@ elif [ "$item" = digits ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" n
 elif [ "$item" != library ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &
 else python3 "$here/disp.py" 8094 12 2 300 > "$out/server.log" 2>&1 & fi
 # The reader for what is on screen only for a moment, in the checks that need it.
-case "$item" in blackout|stale|nopicture) export LEDGER_READER="$apks/now.jar" ;; esac
+case "$item" in blackout|stale|nopicture|infobar) export LEDGER_READER="$apks/now.jar" ;; esac
 server=$!; trap 'kill $server ${live:-} 2>/dev/null || true' EXIT
 bash "$here/../scripts/emulator-boot.sh" "$avd" "$out" -wipe-data
 adb shell settings put global verifier_verify_adb_installs 0 || true

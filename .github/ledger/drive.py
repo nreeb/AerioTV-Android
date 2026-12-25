@@ -1043,6 +1043,27 @@ def choices():
     key('DPAD_CENTER'); note('5-ok-pressed-again'); key('DPAD_UP'); note('6-up-from-apply'); key('DPAD_CENTER'); note('7-ticked-again')
     reach('Apply '); key('DPAD_CENTER'); note('8-all-applied'); key('DPAD_DOWN'); say('   Down then goes to', repr(focused()[0])); key('DPAD_UP'); say('   and Up to', repr(focused()[0]))
 
+def infobar():
+    """The player's info card and the Record page on a channel without a guide, on a server account that may record. Nothing is recorded."""
+    add_dispatcharr('sweep: generation'); time.sleep(15); open_app('Live TV', 8094); time.sleep(12); mark = re.compile(r'\d+h|\d+ h |\d{1,2}:\d\d')
+    if TV: key('DPAD_DOWN', 2); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER')
+    else: tap('Live TV', last=True); time.sleep(3); tap('Channel 5')
+    time.sleep(12); wake = 'input keyevent KEYCODE_DPAD_CENTER' if TV else f'input tap {W//2} {H//2}'; place = None; card = []
+    if not any(e['path'].startswith('/proxy/ts/stream/') for e in json.loads(ctl(8094, 'log'))): stop('no channel is playing')
+    for _ in range(4):
+        sh(wake); ns = nodes(); shot('infobar-1-card'); got = [n['text'] for n in ns if n['text']]
+        if len(got) > len(card): card = got
+        n = next((n for n in ns if 'Record' in (n['text'], n['desc'])), None)
+        if n: place = (n['x'], n['y'])
+        time.sleep(8)
+    say(f'{LABEL} / card: times on it {[x for x in card if mark.search(x)]}; all of it {card}')
+    if not place: say('   no Record button seen'); return
+    for _ in range(4):
+        sh(f'{wake}; sleep 0.8; input tap {place[0]} {place[1]}'); time.sleep(2); w = words()
+        if any('ecording' in x for x in w): break
+        time.sleep(8)
+    shot('infobar-2-record'); say(f'{LABEL} / Record: times on it {[x for x in w if mark.search(x)]}; all of it {w}')
+
 def banner():
     """The Channel Preview banner on channels with a guide (odd numbers) and without (even numbers)."""
     install(); add_playlist(); open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('Live TV'); reach('Channel Preview'); key('DPAD_CENTER'); time.sleep(2)

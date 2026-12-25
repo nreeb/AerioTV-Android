@@ -48,5 +48,6 @@ known about the feature from it. The test now reads the screen at once (`.github
 **Second try, phone** (run 51823345153, the same day). GitHub shows it as passed, but it is no result: the screenshots show that the menu did not open, so
 the missing button says nothing. The controls had hidden before the tap. The test now shows them and presses the button in one command, checks
 that the menu is open, and fails if the button is missing.
+The TV check of that run stopped at the same step, so it is no result either.
 
 **Apple.** P143 has the same two objections. Not looked at for this pack.

@@ -15,3 +15,8 @@ guide does that; the banner does not look at it. By this, a channel that never h
 **Emulator.** `drive.py banner`: every other channel has no guide, Channel Preview layout, 24 steps on each build. **Not run yet.**
 
 **Other apps.** Apple TV should not have it: an empty row there is not a program, and the banner is only given real ones (read, not run). Roku: not checked.
+
+**The same slot in the player.** Seen on a TV emulator on 2026-12-25 (run 51823345153, parent main with only the blackout change): on a channel without
+a guide the info card said "6:19 PM to 12:00 AM, 53h 40m". Record takes its end from the same slot, so a recording would run for days: read, not
+seen. A second commit on the branch treats the slot as no program in the player: the card shows the channel, and Record offers its usual hour.
+`infobar` in `.github/ledger/drive.py` checks both on the parent's build and on the branch, and records nothing.

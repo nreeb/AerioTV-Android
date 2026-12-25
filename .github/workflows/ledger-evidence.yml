@@ -34,6 +34,7 @@ jobs:
         include:
           - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
           - { item: history, ready: catchup-history, test: GuideStorageTest }
+          - { item: infobar, ready: guide-empty-slot-time, test: PlayerProgramTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -129,6 +130,7 @@ jobs:
           - { item: blackout, ready: blackout-check, avd: tv_api34, labels: after }
           - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
           - { item: history, ready: catchup-history, avd: phone_api34, labels: after }
+          - { item: infobar, ready: guide-empty-slot-time, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
