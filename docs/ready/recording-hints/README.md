@@ -1,0 +1,27 @@
+# Say on screen how to record (feature request)
+
+Not logged. Branch `ready/recording-hints`, local, cut from the parent's main at 75b8ca52; the change is `change.patch`.
+
+**Why A204 was declined, and what is different.** It showed Record where the parent hides it on purpose. Read in the
+parent's code:
+
+| Playlist | Guide, channel list, Program Info | Player |
+|---|---|---|
+| Dispatcharr, account may record | Record | Record |
+| Dispatcharr, account may not | hidden | hidden |
+| M3U, Xtream | Record, for a program that is on now | hidden: the channel has no server id |
+
+This version leaves every one of those as it is. The words name only what the playlist offers.
+
+**What it adds.**
+- Phone and tablet guide: a "How to record" row that opens a short list.
+- TV: the hint strip starts with "Hold OK: Record", but not while the mini player needs the room.
+- Phone player: a Record button where it was only in the menu.
+- Empty DVR tab: how to start, or that the account can't schedule recordings.
+
+**Tests.** 3 unit tests for the words, 1 for the hint strip. The parent's full set: running.
+
+**Emulator.** Phone and TV steps are written (`drive.py hints`), on both builds, for a Dispatcharr account that may
+record. Not run yet. M3U, Xtream and an account that may not record are covered by the unit tests only. No real device tried.
+
+**Other apps.** P139 (ask first) and R29 (open) need the same check against what each app hides. Not done.

@@ -1,0 +1,20 @@
+<!-- Draft for the parent's feature form. Not logged. Mention PR 204: this is the smaller version. -->
+**Title:** [Feature]: Show how to record
+
+**App Version:** 0.5.15 (main at 75b8ca52)
+
+**Device / Environment:** Android phone and Android TV
+
+**Detailed Description**
+
+**Problem / use case:** Recording starts by holding a program or a channel, and nothing on screen says so. On a phone the
+player has Record only inside a menu.
+
+**Proposed solution:** A "How to record" row in the phone and tablet guide, "Hold OK: Record" at the start of the TV's
+hint strip, a Record button in the phone player, and a line on the empty DVR tab.
+
+**Alternatives considered:** My pull request 204, which you declined because it showed Record where the app hides it on
+purpose. This leaves Record exactly where it is.
+
+**Additional context:** One question: on M3U and Xtream playlists the guide offers Record for a program that is on now,
+but the player does not. Is that on purpose? I left it alone. I have this ready with tests if you want it.
