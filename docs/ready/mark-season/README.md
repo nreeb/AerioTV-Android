@@ -13,7 +13,8 @@ Not logged. Branch `ready/mark-season-watched`, local, cut from the parent's mai
 **What the parent has today** (read): each episode is marked by hand on a TV. A phone has no way.
 
 **Tests.** 4 unit tests of the rules. The database writes have no unit test, because the parent has no test set-up for
-them; the emulator check covers them. The parent's full set: running.
+them; the emulator check covers them. The parent's full
+set with it: 1446 and 1443 tests (GitHub and Play build), 0 failed, 20 skipped in each (run 51721390431).
 
 **Emulator.** Phone and TV steps are written (`drive.py season`), not run yet. No real device tried.
 

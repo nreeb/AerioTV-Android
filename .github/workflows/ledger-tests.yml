@@ -41,10 +41,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Full unit tests
         working-directory: parent
+        shell: bash   # with pipefail
         run: |
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
           [ "${{ matrix.fix }}" = none ] || git apply "$(ls ../fork/docs/ready/${{ matrix.fix }}/{fix,change}.patch 2>/dev/null)"
-          ./gradlew --no-daemon --continue :app:test${{ matrix.flavor }}DebugUnitTest
+          # The plugin site refuses some of GitHub's machines for a while. Only that is tried again, never a failed test.
+          for wait in 120 300 600 0; do
+            ./gradlew --no-daemon --continue :app:test${{ matrix.flavor }}DebugUnitTest 2>&1 | tee log.txt && exit 0
+            grep -qE "could not resolve plugin artifact|Could not (GET|HEAD|resolve)" log.txt || exit 1
+            [ $wait = 0 ] || sleep $wait
+          done
+          exit 1
       - name: Count
         if: always()
         working-directory: parent
