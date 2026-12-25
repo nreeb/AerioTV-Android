@@ -1,0 +1,4 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / not-an-admin: 150 s of one channel; status requests 3, refused 3, key checks 0, warnings to enter a new key 3, times the channel was opened 1
+after / admin: 150 s of one channel; status requests 29, refused 0, key checks 0, warnings to enter a new key 0, times the channel was opened 1
+finished; crashes while starting: 0

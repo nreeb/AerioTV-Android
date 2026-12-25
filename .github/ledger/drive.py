@@ -442,7 +442,7 @@ def status():
         open_app('Live TV', 8094); tap('Live TV', last=True); time.sleep(8); ctl(8094, 'reset'); adb('logcat', '-c'); tap('Channel 3'); time.sleep(150); shot(f'status-{name}')
         e = json.loads(ctl(8094, 'log')); n = lambda q: sum(x['path'].startswith(q) for x in e); raw = adb('logcat', '-d').splitlines()
         open(f'{OUT}/{LABEL}-status-{name}.json', 'w').write(json.dumps(e)); open(f'{OUT}/{LABEL}-status-{name}.log', 'w').write('\n'.join(l for l in raw if re.search(r'Dispatcharr|RefusedStatus|AUTH', l)) + '\n')
-        say(f'{LABEL} / {name}: 150 s of one channel; status requests {n("/proxy/ts/status")}, refused {sum(bool(x.get("refused")) for x in e)}, key checks {n("/api/accounts/users/me")}, warnings to enter a new key {sum("enter a new key" in l for l in raw)}, times the channel was opened {n("/proxy/ts/stream")}')
+        say(f'{LABEL} / {name}: 150 s of one channel; status requests {n("/proxy/ts/status")}, refused {sum(bool(x.get("refused")) for x in e)}, key checks {n("/api/core/version")}, warnings to enter a new key {sum("enter a new key" in l for l in raw)}, times the channel was opened {n("/proxy/ts/stream")}')
     play('not-an-admin'); ctl(8094, 'role?admin=1'); play('admin'); ctl(8094, 'role?admin=0')
 
 # ---------------------------------------------------------------- guide filler for channels without a guide

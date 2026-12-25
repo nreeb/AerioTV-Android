@@ -1,0 +1,33 @@
+12-25 04:48:05.932 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:48:05.933 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:48:05.933 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:48:14.078 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:48:14.081 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:48:14.082 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:48:28.526 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:48:28.526 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:48:28.526 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:48:44.139 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:48:44.160 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:48:44.160 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:48:56.517 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:48:56.517 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:48:56.517 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:49:11.594 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:49:11.594 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:49:11.595 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:49:25.631 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:49:26.169 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:49:26.169 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:49:39.881 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:49:39.881 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:49:39.881 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:49:54.476 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:49:54.478 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:49:54.478 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:50:08.406 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:50:08.412 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:50:08.412 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
+12-25 04:50:22.293 I DispatcharrAuthBroker: 401 on apiKey call for <playlist> (key probe: Accepted); attempting silent rebootstrap
+12-25 04:50:22.293 I DispatcharrAuthBroker: silentRebootstrap SKIP: playlist <playlist> has no creds (API Key mode)
+12-25 04:50:22.293 W DispatcharrAuthBroker: silent rebootstrap returned null for <playlist>: API-Key-mode playlist with a rejected key has nothing to re-mint from. The user must enter a new key in Edit Playlist. Surfacing the 401.
