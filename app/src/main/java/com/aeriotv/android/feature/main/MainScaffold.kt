@@ -1426,6 +1426,7 @@ fun MainScaffold(
                                     miniActive = miniActive,
                                     radioActive = com.aeriotv.android.feature.player.RadioMode.state
                                         .collectAsStateWithLifecycle().value != null,
+                                    canRecord = com.aeriotv.android.ui.LocalDvrAccess.current == "manage",
                                 ),
                             modifier = Modifier.widthIn(max = stripMaxWidth),
                         )

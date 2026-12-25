@@ -210,7 +210,17 @@ object RemoteControlHints {
         /** Radio Mode on the guide (Apple TV parity): Play/Pause switches to
          *  video and hold Right or Back twice stops, as the banner's two buttons. */
         radioActive: Boolean = false,
+        /** Record is offered here: lead with it, since nothing else on the
+         *  guide says that holding Select reaches it. */
+        canRecord: Boolean = false,
     ): List<RemoteHint> = buildList {
+        val okLong = map.guideAction(RemoteSlot.OK_LONG, sidebarGroups)
+        // The mini player's own pairs need the room (see the end of this list).
+        if (canRecord && !miniActive &&
+            (okLong == GuideRemoteAction.PROGRAM_MENU || okLong == GuideRemoteAction.PROGRAM_INFO)
+        ) {
+            add(RemoteHint(slotLabel(RemoteSlot.OK_LONG), "Record"))
+        }
         // Select plays by default, so only a remapped Select is worth a pair;
         // the arrows and their holds are advertised whenever they do something
         // other than move focus (truthful to the map, Settings > Remote Control).

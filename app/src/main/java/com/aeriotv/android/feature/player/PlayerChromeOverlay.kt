@@ -763,6 +763,28 @@ fun PlayerChromeOverlay(
                     .navigationBarsPadding()
                     .padding(horizontal = 18.dp, vertical = 24.dp),
             ) {
+                // Labeled Record button: the More menu alone left recording
+                // hard to find. It sits in this band because the top bar has
+                // no room left on a narrow phone.
+                if (canRecord && !catchupMode) {
+                    androidx.compose.material3.FilledTonalButton(
+                        onClick = { recordCurrent() },
+                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color.White.copy(alpha = 0.16f),
+                            contentColor = Color.White,
+                        ),
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.FiberManualRecord,
+                            contentDescription = null,
+                            tint = Color(0xFFFF4757),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Record")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 // Resolution / frame rate readout (tablets, and phones in
                 // landscape): the TV band's badge, right-aligned above the
                 // progress row and scaled to the touch chrome.

@@ -56,4 +56,17 @@ class RemoteControlBackSlotsTest {
         assertTrue(RemoteHint("Back", "Top channel") in hints)
         assertTrue(RemoteHint("Hold Back", "Now") in hints)
     }
+
+    @Test
+    fun guideHintsLeadWithRecordWhereItIsOffered() {
+        val record = RemoteHint("Hold OK", "Record")
+        val map = RemoteControlMap()
+        fun hints(canRecord: Boolean, mini: Boolean = false, m: RemoteControlMap = map) =
+            RemoteControlHints.guideStripHints(m, sidebarGroups = true, miniActive = mini, canRecord = canRecord)
+        assertEquals(record, hints(canRecord = true).first())
+        assertFalse(record in hints(canRecord = false))
+        assertFalse("the mini player needs the room", record in hints(canRecord = true, mini = true))
+        val moved = RemoteControlMap(preset = RemotePreset.CUSTOM, guide = mapOf(RemoteSlot.OK_LONG to GuideRemoteAction.JUMP_TO_NOW))
+        assertFalse("Hold OK does something else", record in hints(canRecord = true, m = moved))
+    }
 }
