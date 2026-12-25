@@ -45,4 +45,8 @@ been built with it yet. The build, the parent's full tests and the emulator step
 open the player's menu. `uiautomator dump` waits until nothing on screen moves, and by then the controls are hidden again. So nothing is
 known about the feature from it. The test now reads the screen at once (`.github/ledger/reader`), and runs again on phone and TV.
 
+**Second try, phone** (run 51823345153, the same day). GitHub shows it as passed, but it is no result: the screenshots show that the menu did not open, so
+the missing button says nothing. The controls had hidden before the tap. The test now shows them and presses the button in one command, checks
+that the menu is open, and fails if the button is missing.
+
 **Apple.** P143 has the same two objections. Not looked at for this pack.

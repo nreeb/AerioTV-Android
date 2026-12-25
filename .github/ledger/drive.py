@@ -513,12 +513,19 @@ def blackout():
         time.sleep(15)
         if not feeds(): stop(f'channel {n} is not playing')
     def feeds(): return [e['path'].rstrip('/')[-3:] for e in json.loads(ctl(8094, 'log')) if e['path'].startswith('/proxy/ts/stream/')]
+    place = []
     def menu():
-        for _ in range(4):
-            if TV: key('DPAD_CENTER')
-            else: sh(f'input tap {W//2} {H//2}')
-            if tap('Options' if TV else 'More', wait=2, need=False): return words()
-            time.sleep(6)
+        """Opens the player's menu. Its button is looked up once; from then on the controls are brought up and the button
+        pressed in one command, because they hide again while the screen is being read. Subtitles is always in the menu."""
+        wake = 'input keyevent KEYCODE_DPAD_CENTER' if TV else f'input tap {W//2} {H//2}'
+        for _ in range(8):
+            if not place:
+                sh(wake); n = find('Options' if TV else 'More', wait=1)
+                if n: place[:] = [n['x'], n['y']]; say(f'   the menu button is at {place}')
+                time.sleep(8); continue   # until the controls are hidden again, or the next press would hide them
+            sh(f'{wake}; sleep 0.8; input tap {place[0]} {place[1]}'); time.sleep(1); w = words()
+            if 'Subtitles' in w: return w
+            time.sleep(8)
         say('   on screen:', words()); stop('the player menu did not open')
     def press(name, n):
         """One press of the button; the message at the top is read until the check is over."""
@@ -535,7 +542,7 @@ def blackout():
         took = round(time.time() - t0); time.sleep(6); shot(f'blackout-{name}-end')
         say(f'{LABEL} / {name}: {took} s; messages {seen}; streams opened {feeds()[before:]}; log {[short(l)[-90:] for l in app_log("AerioTrace", "[BLACKOUT]")][-3:]}')
     play(5)
-    if not press('channel5-round1', 5): play(3); press('channel3-one-stream', 3); return
+    if not press('channel5-round1', 5): play(3); press('channel3-one-stream', 3); stop('the button is not in the menu of a channel with three streams')
     for r in (2, 3): play(5); press(f'channel5-round{r}', 5)
     play(6); press('channel6-all-notices', 6)
     play(7); press('channel7-first-press', 7); press('channel7-second-press', 7)
