@@ -23,8 +23,9 @@ said that nothing matches, and on a phone there is no frame rate setting. Pictur
 
 **TV emulator** (same run, once): all five searches as expected, "frame" with Match Frame Rate among them. It also showed
 a fault in our change: when a result was on the Player page (3 of 3), the remote's focus fell to the Settings tab instead of
-going into the page. The page being left was still fading out. Corrected 2026-12-25; to be run again. EnhancedMain opens
-results the same way and needs the same correction. No real device tried.
+going into the page. The page being left was still fading out. Corrected 2026-12-25 and run again (51764270088, once): the
+remote was on the page's first setting for all 5 results, 4 of them on the Player page (`tv-opened.png`). EnhancedMain
+opens results the same way and needs the same correction. No real device tried.
 
 **Other apps.** Apple has the same on its EnhancedMain (9654726), with the field on the page itself and results in
 place; a Child profile has no search there. It shows the page name only, so it has no wrong headings

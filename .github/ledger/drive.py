@@ -649,8 +649,10 @@ def season():
     hold('Season 1'); note('2-menu'); choose('Mark Season 1 as Watched'); note('3-marked')
     shows(); opened('Show 1'); note('4-app-opened-again')
     hold('Season 1'); choose('Mark Season 1 as Unwatched'); note('5-asked'); choose('Cancel'); note('6-cancelled')
-    hold('Season 1'); choose('Mark Season 1 as Unwatched'); choose('Mark as Unwatched'); note('7-unwatched')
-    shows(); opened('Show 6'); note('8-one-season'); hold('Story 1-1'); note('9-its-episode-menu'); choose('Mark Season 1 as Watched'); note('10-marked')
+    hold('Season 1'); choose('Mark Season 1 as Unwatched'); choose('Mark as Unwatched')
+    if not TV: tap('Season 1'); time.sleep(2)   # a phone is on season 2 by now
+    note('7-unwatched')
+    shows(); opened('Show 6'); note('8-one-season'); hold('Story 1-1' if TV else 'E1 · Story 1-1'); note('9-its-episode-menu'); choose('Mark Season 1 as Watched'); note('10-marked')
 
 # ---------------------------------------------------------------- the remote lands on what comes next (a feature, on both builds)
 

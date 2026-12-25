@@ -33,6 +33,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: hints, ready: recording-hints, test: RecordHelpTest }
+          - { item: season, ready: mark-season, test: SeasonWatchedTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -118,6 +119,7 @@ jobs:
         include:
           - { item: hints, ready: recording-hints, avd: phone_api34 }
           - { item: hints, ready: recording-hints, avd: tv_api34 }
+          - { item: season, ready: mark-season, avd: phone_api34, labels: after }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
