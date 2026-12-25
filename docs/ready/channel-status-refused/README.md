@@ -1,6 +1,6 @@
 # The app keeps asking for channel status the account cannot read
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-status-refused`, local). Not logged with the
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-status-refused`, on the fork). Not logged with the
 parent. Backlog bug 6. Wait for the answer on A229 first, which holds the same fix with others.
 
 Phone emulator on the self-hosted runner, Android 14 (API 34), 2026-12-25, run 51718110212. A made-up Dispatcharr that

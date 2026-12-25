@@ -34,6 +34,7 @@ jobs:
         include:
           - { item: hints, ready: recording-hints, test: RecordHelpTest }
           - { item: season, ready: mark-season, test: SeasonWatchedTest }
+          - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -120,6 +121,8 @@ jobs:
           - { item: hints, ready: recording-hints, avd: phone_api34 }
           - { item: hints, ready: recording-hints, avd: tv_api34 }
           - { item: season, ready: mark-season, avd: phone_api34, labels: after }
+          - { item: blackout, ready: blackout-check, avd: phone_api34 }
+          - { item: blackout, ready: blackout-check, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

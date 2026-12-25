@@ -473,6 +473,43 @@ def status():
         say(f'{LABEL} / {name}: 150 s of one channel; status requests {n("/proxy/ts/status")}, refused {sum(bool(x.get("refused")) for x in e)}, key checks {n("/api/core/version")}, warnings to enter a new key {sum("enter a new key" in l for l in raw)}, times the channel was opened {n("/proxy/ts/stream")}')
     play('not-an-admin'); ctl(8094, 'role?admin=1'); play('admin'); ctl(8094, 'role?admin=0')
 
+# ---------------------------------------------------------------- a channel that shows a blackout notice (a feature)
+
+def blackout():
+    """The player's menu on a channel whose first streams show a notice, with an account that is not an admin."""
+    add_dispatcharr('sweep: generation'); time.sleep(15); BUTTON = 'Blackout detected'
+    def play(n):
+        open_app('Live TV', 8094); time.sleep(10); ctl(8094, 'reset'); adb('logcat', '-c')
+        if TV: key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER')
+        else: tap('Live TV', last=True); time.sleep(3); tap(f'Channel {n}')
+        time.sleep(15)
+        if not feeds(): stop(f'channel {n} is not playing')
+    def feeds(): return [e['path'].rstrip('/')[-3:] for e in json.loads(ctl(8094, 'log')) if e['path'].startswith('/proxy/ts/stream/')]
+    def menu():
+        for _ in range(4):
+            if TV: key('DPAD_CENTER')
+            else: sh(f'input tap {W//2} {H//2}')
+            if tap('Options' if TV else 'More', wait=2, need=False): return words()
+            time.sleep(6)
+        stop('the player menu did not open')
+    def press(name, n):
+        """One press of the button; the message at the top is read until the check is over."""
+        w = menu(); shot(f'blackout-{name}-menu')
+        if BUTTON not in w: say(f'{LABEL} / {name}: no {BUTTON!r} in the menu: {w}'); key('BACK'); return False
+        before = len(feeds()); t0 = time.time(); tap(BUTTON); seen = []
+        while time.time() - t0 < 90:
+            for x in words():
+                if re.match(r'Check|Playing Feed|All streams|Can.t read', x) and x not in seen: seen.append(x); shot(f'blackout-{name}-{len(seen)}')
+            if seen and not seen[-1].startswith('Check'): break
+        took = round(time.time() - t0); time.sleep(6); shot(f'blackout-{name}-end')
+        say(f'{LABEL} / {name}: {took} s; messages {seen}; streams opened {feeds()[before:]}; log {[short(l)[-90:] for l in app_log("AerioTrace", "[BLACKOUT]")][-3:]}'); return True
+    play(5)
+    if not press('channel5-round1', 5): play(3); press('channel3-one-stream', 3); return
+    for r in (2, 3): play(5); press(f'channel5-round{r}', 5)
+    play(6); press('channel6-all-notices', 6)
+    play(7); press('channel7-first-press', 7); press('channel7-second-press', 7)
+    play(3); press('channel3-one-stream', 3)
+
 # ---------------------------------------------------------------- guide filler for channels without a guide
 
 def filler():
@@ -786,5 +823,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

@@ -6,11 +6,16 @@ With "versions=<file.mp4>" every movie has two versions, a trailer and a TMDB nu
 "channels=<n>" sets how many channels there are.
 With "viewer" the account is not an admin: channel status answers 403 (/ctl/role?admin=1 changes that). Channels play
 from live.py on port 8092.
+With "feeds" channel 5 has a blackout notice on its first two streams and a program on the third, channel 6 the notice on
+both streams, and channel 7 two different notices, then a program. /proxy/ts/stream/<stream hash> plays one of them.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
+NOTICES={5:(901,901,3),6:(901,901),7:(901,902,3)} if 'feeds' in sys.argv else {}
+def streams(i): return [{"id":i*100+k,"name":f"Feed {k}","m3u_account":1,"stream_hash":f"feed{i*100+k:060d}","stream_stats":None} for k in range(1,len(NOTICES.get(i,(i,)))+1)]
+def source(last): n=int(last); return NOTICES[n//100][n%100-1] if n//100 in NOTICES else NOTICES.get(n,(n,))[0]
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
 def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
@@ -65,6 +70,7 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/accounts/users/me/': return s.r(200,USER)
             if p=='/api/channels/channels/':
                 c=[chan(i) for i in range(1,C+1)]; return s.r(200,{"count":C,"next":None,"previous":None,"results":c} if 'page' in q else c)
+            if NOTICES and re.fullmatch(r'/api/channels/channels/\d+/streams/',p): return s.r(200,streams(int(p.split('/')[4])))
             if p=='/api/channels/recordings/':
                 day=lambda h: time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-h*3600))
                 return s.r(200,[{"id":i,"channel":i,"start_time":day(26),"end_time":day(25),"task_id":None,"custom_properties":{"status":"completed","program":{"title":"Evening Program"}}} for i in range(1,RECS+1)])
@@ -72,7 +78,7 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/epg/grid/': n=int(time.time()); return s.r(200,{"data":grid(when(q.get('start'),n-3600),when(q.get('end'),n+86400)) if FILLER else []})
             if FILLER and p=='/api/epg/epgdata/': return s.r(200,[{"id":i,"tvg_id":f"g{i}","name":f"Channel {i}","epg_source":1} for i in range(1,GUIDED+1)])
             if p.startswith('/proxy/ts/stream/'):
-                s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{int(p.rstrip('/')[-12:])}.ts"); s.send_header('Content-Length','0'); s.end_headers(); return
+                s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{source(p.rstrip('/')[-12:])}.ts"); s.send_header('Content-Length','0'); s.end_headers(); return
             if p.startswith('/proxy/ts/status'):
                 if not ADMIN: e['refused']=True; return s.r(403,{"detail":"You do not have permission to perform this action."})
                 n=int(p.rstrip('/')[-12:]) if p.rstrip('/')[-1].isdigit() else 0; return s.r(200,{"channel_id":p.split('/')[-1],"state":"active","stream_id":n,"url":f"http://127.0.0.1:8092/live/{n}.ts","clients":[]} if n else {"channels":[]})

@@ -1,6 +1,6 @@
 # The last button on the TV title page is an empty shape
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/title-page-buttons`, local). Not logged with the
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/title-page-buttons`, on the fork). Not logged with the
 parent. Backlog bug 12.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 1920x1080, 2026-12-25, run 51723985478. A made-up movie

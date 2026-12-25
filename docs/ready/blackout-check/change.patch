@@ -1,0 +1,1353 @@
+diff --git a/app/src/main/java/com/aeriotv/android/Navigation.kt b/app/src/main/java/com/aeriotv/android/Navigation.kt
+index 961e2b1d..eb2449f6 100644
+--- a/app/src/main/java/com/aeriotv/android/Navigation.kt
++++ b/app/src/main/java/com/aeriotv/android/Navigation.kt
+@@ -1880,6 +1880,7 @@ fun AerioTVNavHost(
+                                 videoCodec = s.videoCodec,
+                                 audioCodec = s.audioCodec,
+                                 sourceName = s.m3uAccount?.let { m3uNames[it] },
++                                streamHash = s.streamHash,
+                             )
+                         }
+                     },
+diff --git a/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt b/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt
+index 888e8eda..5e37729f 100644
+--- a/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt
++++ b/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt
+@@ -3165,6 +3165,14 @@ data class DispatcharrChannelStream(
+     val m3uAccount: Int? = null,
+     @SerialName("stream_stats")
+     val streamStats: JsonObject? = null,
++    /**
++     * The stream's own playback id. Any user level can read it (the streams
++     * list answers a Standard account), and /proxy/ts/stream/<stream_hash>
++     * plays that ONE feed directly, with no change_stream call and no effect on
++     * anyone else watching the channel. Powers the blackout check's feed walk.
++     */
++    @SerialName("stream_hash")
++    val streamHash: String? = null,
+ ) {
+     private fun stat(key: String): String? =
+         (streamStats?.get(key) as? JsonPrimitive)?.contentOrNull
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt b/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
+index 3e5a86ac..3d4152ef 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
+@@ -253,7 +253,7 @@ class LiveStreamFailover(
+             // The deadline is moot: we have a definitive answer already.
+             deadlineJob?.cancel()
+             deadlineJob = null
+-            if (h == null || !h.canSwitch(id)) {
++            if (h == null || !canSwitchNow(h, id)) {
+                 Log.i(TAG, "[FAILOVER] 503 reason=\"$reason\" -> standing retry")
+                 _statusText.value = "Channel unavailable. Retrying..."
+                 onWalkOutcome?.invoke(true, WalkOutcome.NO_SWITCH)
+@@ -295,9 +295,15 @@ class LiveStreamFailover(
+      *  open across the whole walk, see [WALK_INGEST_TIMEOUT_MS]. */
+     fun canWalk(channelId: String?): Boolean {
+         val id = channelId ?: return false
+-        return runCatching { hooks?.canSwitch(id) }.getOrNull() == true
++        return runCatching { hooks?.let { canSwitchNow(it, id) } }.getOrNull() == true
+     }
+ 
++    /** [Hooks.canSwitch], except never while the blackout check has pinned this
++     *  channel to one feed: the walk would change_stream the channel's shared
++     *  session under every other viewer instead of the pinned direct feed. */
++    private fun canSwitchNow(h: Hooks, id: String): Boolean =
++        !com.aeriotv.android.core.playback.blackout.BlackoutPin.isPinned(id) && h.canSwitch(id)
++
+     /** Teardown / pipeline stop: cancel the deadline, KEEP the tried set. */
+     fun disarm() {
+         deadlineJob?.cancel()
+@@ -383,7 +389,7 @@ class LiveStreamFailover(
+     private fun handleNoFirstByte(silentMs: Long) {
+         val id = channelId ?: return
+         val h = hooks
+-        if (h == null || !h.canSwitch(id)) {
++        if (h == null || !canSwitchNow(h, id)) {
+             // Nothing to fail over TO: say the player is working on it and leave
+             // the existing retry ladder exactly as it is.
+             _statusText.value = "Reconnecting..."
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutFeedTracker.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutFeedTracker.kt
+new file mode 100644
+index 00000000..f25756bc
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutFeedTracker.kt
+@@ -0,0 +1,56 @@
++package com.aeriotv.android.core.playback.blackout
++
++import java.util.concurrent.ConcurrentHashMap
++
++/**
++ * Remembers which of a channel's feeds were found blacked out, so a second press
++ * does not walk the same dead feeds
++ * again. A blackout ends with the game, so every mark expires after [ttlMs].
++ *
++ * In memory on purpose: marks are a few hours of convenience, not state worth
++ * syncing or surviving a restart.
++ */
++class BlackoutFeedTracker(
++    private val clock: () -> Long = System::currentTimeMillis,
++    private val ttlMs: Long = DEFAULT_TTL_MS,
++) {
++    private val marks = ConcurrentHashMap<String, MutableMap<Int, Long>>()
++
++    fun markBlackedOut(channelId: String, feedId: Int) {
++        marks.getOrPut(channelId) { ConcurrentHashMap() }[feedId] = clock()
++    }
++
++    /** A feed that played real picture: lift any earlier mark on it. */
++    fun markGood(channelId: String, feedId: Int) {
++        marks[channelId]?.remove(feedId)
++    }
++
++    fun isBlackedOut(channelId: String, feedId: Int): Boolean {
++        val at = marks[channelId]?.get(feedId) ?: return false
++        if (clock() - at > ttlMs) {
++            marks[channelId]?.remove(feedId)
++            return false
++        }
++        return true
++    }
++
++    /** Feeds currently marked for [channelId] (expired marks dropped). */
++    fun blackedOut(channelId: String): Set<Int> {
++        val now = clock()
++        val m = marks[channelId] ?: return emptySet()
++        m.entries.removeAll { now - it.value > ttlMs }
++        return m.keys.toSet()
++    }
++
++    fun reset(channelId: String) {
++        marks.remove(channelId)
++    }
++
++    companion object {
++        /** Long enough to cover a game, short enough that tomorrow starts clean. */
++        const val DEFAULT_TTL_MS = 3L * 60L * 60L * 1000L
++
++        /** Process-wide instance used by the player. */
++        val shared = BlackoutFeedTracker()
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutJudge.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutJudge.kt
+new file mode 100644
+index 00000000..c6ca4249
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutJudge.kt
+@@ -0,0 +1,139 @@
++package com.aeriotv.android.core.playback.blackout
++
++import kotlin.math.abs
++import kotlin.math.sqrt
++
++/**
++ * A small grayscale picture, one byte of brightness per pixel. Frames are grabbed
++ * from the player's surface, shrunk, and compared here; nothing in this file
++ * touches Android, so every rule below is unit-tested on the JVM.
++ */
++class LumaFrame(val width: Int, val height: Int, val luma: ByteArray) {
++    init {
++        require(width > 0 && height > 0) { "empty frame" }
++        require(luma.size == width * height) { "luma size ${luma.size} != ${width}x$height" }
++    }
++
++    /** Average brightness, 0 (black) to 255 (white). */
++    fun mean(): Double {
++        var sum = 0L
++        for (b in luma) sum += b.toInt() and 0xFF
++        return sum.toDouble() / luma.size
++    }
++
++    /** How much the picture varies from its own average (0 = one flat colour). */
++    fun spread(): Double {
++        val m = mean()
++        var acc = 0.0
++        for (b in luma) {
++            val d = (b.toInt() and 0xFF) - m
++            acc += d * d
++        }
++        return sqrt(acc / luma.size)
++    }
++}
++
++/** Why a feed was called a blackout. */
++enum class BlackoutReason {
++    /** The still picture matches the blackout screen we started from. */
++    SAME_AS_BLACKOUT,
++
++    /** A flat black (or flat single-colour) picture that does not change. */
++    BLANK,
++}
++
++sealed interface FrameVerdict {
++    /** A blackout screen; the feed should be skipped. */
++    data class Blackout(val reason: BlackoutReason) : FrameVerdict
++
++    /** The picture is moving: real programming. */
++    data object Live : FrameVerdict
++
++    /**
++     * The picture is still but nothing says it is a blackout (a pre-game card,
++     * a still graphic). Treated as playable: the viewer can always run the
++     * check again, and refusing a feed on a guess would hide good content.
++     */
++    data object StillUnknown : FrameVerdict
++
++    /** Not enough frames to judge. */
++    data object Unreadable : FrameVerdict
++}
++
++object BlackoutJudge {
++    /**
++     * Largest average per-pixel brightness change between consecutive frames
++     * that still counts as "the picture is not moving". Measured on a real
++     * blackout slate (0.26) against live hockey (4.4): a still picture only
++     * wobbles with encoder noise.
++     */
++    const val STILL_MAX_DIFF = 1.5
++
++    /**
++     * Looser limit, used only together with a match against the
++     * blackout screen the viewer started from. Some notices have a slowly drifting
++     * background: on one real feed consecutive grabs differed by 0.0 to 1.73, so
++     * one pair in four broke [STILL_MAX_DIFF] and the notice read as live. A
++     * moving game is far above this (4.4 measured).
++     */
++    const val NEAR_STILL_MAX_DIFF = 3.0
++
++    /**
++     * Largest average per-pixel difference for two pictures to count as the
++     * same blackout screen. Two providers' copies of one slate differ in
++     * encoding and a corner logo, never by this much.
++     */
++    const val SAME_SLATE_MAX_DIFF = 12.0
++
++    /** A frame this dark and this flat is a blank picture, not a scene. */
++    const val BLANK_MAX_MEAN = 12.0
++    const val BLANK_MAX_SPREAD = 6.0
++
++    /** Average absolute brightness difference; a huge value when the sizes differ. */
++    fun meanAbsDiff(a: LumaFrame, b: LumaFrame): Double {
++        if (a.width != b.width || a.height != b.height) return Double.MAX_VALUE
++        var sum = 0L
++        for (i in a.luma.indices) {
++            sum += abs((a.luma[i].toInt() and 0xFF) - (b.luma[i].toInt() and 0xFF))
++        }
++        return sum.toDouble() / a.luma.size
++    }
++
++    /** True when every consecutive pair of [frames] is within [STILL_MAX_DIFF]. */
++    fun isStill(frames: List<LumaFrame>): Boolean = quietWithin(frames, STILL_MAX_DIFF)
++
++    /** True when every consecutive pair is within [NEAR_STILL_MAX_DIFF]: still, or
++     *  a slate whose background drifts. */
++    fun isNearlyStill(frames: List<LumaFrame>): Boolean = quietWithin(frames, NEAR_STILL_MAX_DIFF)
++
++    private fun quietWithin(frames: List<LumaFrame>, limit: Double): Boolean {
++        if (frames.size < 2) return false
++        for (i in 1 until frames.size) {
++            if (meanAbsDiff(frames[i - 1], frames[i]) > limit) return false
++        }
++        return true
++    }
++
++    /**
++     * Judge [frames] (a few grabs, about a second apart, from one feed).
++     * [reference] is a frame of the blackout screen the viewer started from.
++     */
++    fun judge(
++        frames: List<LumaFrame>,
++        reference: LumaFrame,
++    ): FrameVerdict {
++        if (frames.size < 2) return FrameVerdict.Unreadable
++        if (!isNearlyStill(frames)) return FrameVerdict.Live
++        val first = frames.first()
++        if (meanAbsDiff(first, reference) <= SAME_SLATE_MAX_DIFF) {
++            return FrameVerdict.Blackout(BlackoutReason.SAME_AS_BLACKOUT)
++        }
++        // Nearly but not truly still, with no slate match: a slow
++        // live shot. Only a truly still picture goes on to blank / unknown.
++        if (!isStill(frames)) return FrameVerdict.Live
++        if (first.mean() <= BLANK_MAX_MEAN && first.spread() <= BLANK_MAX_SPREAD) {
++            return FrameVerdict.Blackout(BlackoutReason.BLANK)
++        }
++        return FrameVerdict.StillUnknown
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutPin.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutPin.kt
+new file mode 100644
+index 00000000..79ef28b6
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutPin.kt
+@@ -0,0 +1,35 @@
++package com.aeriotv.android.core.playback.blackout
++
++/**
++ * Which feed of a channel the blackout check has pinned the player to.
++ *
++ * While pinned, the player is playing /proxy/ts/stream/<stream_hash> directly, a
++ * session of its own that is NOT the channel's shared session. Two things that
++ * watch the channel's session must stand down so they do not undo the pin:
++ * the failover walk (it would change_stream the channel under everyone else) and
++ * the status follower (it would read the channel session's different upstream as
++ * an external switch, or its absence as a dead session, and pull playback back).
++ */
++object BlackoutPin {
++    @Volatile var channelId: String? = null
++        private set
++
++    @Volatile var feedId: Int? = null
++        private set
++
++    fun pin(channelId: String, feedId: Int) {
++        this.channelId = channelId
++        this.feedId = feedId
++    }
++
++    fun clear() {
++        channelId = null
++        feedId = null
++    }
++
++    /** True while [channelId] is the pinned channel. */
++    fun isPinned(channelId: String?): Boolean = channelId != null && this.channelId == channelId
++
++    /** The pinned feed for [channelId], or null when it is not pinned. */
++    fun feedFor(channelId: String?): Int? = if (isPinned(channelId)) feedId else null
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt
+new file mode 100644
+index 00000000..5e8b27ba
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt
+@@ -0,0 +1,129 @@
++package com.aeriotv.android.core.playback.blackout
++
++/** One playable feed of a channel (a Dispatcharr stream). */
++data class BlackoutFeed(
++    val id: Int,
++    val name: String,
++    /** stream_hash: /proxy/ts/stream/<hash> plays this feed alone. */
++    val hash: String,
++)
++
++/** What the walk found. */
++sealed interface BlackoutWalkResult {
++    /** [feed] is playing real picture; the walk stopped on it. */
++    data class Found(val feed: BlackoutFeed, val skipped: List<BlackoutFeed>) : BlackoutWalkResult
++
++    /** Every feed was blacked out (or would not play). */
++    data class AllBlackedOut(val skipped: List<BlackoutFeed>) : BlackoutWalkResult
++
++    /** The picture could not be read (no surface, capture refused). */
++    data class NotCheckable(val reason: String) : BlackoutWalkResult
++}
++
++/** What the walk needs from the player; the app implements it, tests fake it. */
++interface BlackoutWalkPorts {
++    /** Frames of whatever is playing now, or null when the picture can't be read. */
++    suspend fun sample(): List<LumaFrame>?
++
++    /** Switch playback to [feed] and wait for its picture; false when it will not start. */
++    suspend fun play(feed: BlackoutFeed): Boolean
++
++    /** Progress for the viewer: checking [position] of [total]. */
++    fun progress(position: Int, total: Int, feed: BlackoutFeed)
++}
++
++/**
++ * Walks a channel's other feeds until one shows real picture.
++ *
++ * The viewer pressed the button, so the playing feed is a blackout. The caller hands
++ * over [reference], a frame of that screen. Each candidate is switched to, sampled,
++ * and judged by [BlackoutJudge]; a blackout is marked in the [tracker] and the walk
++ * moves on.
++ *
++ * On a channel's normal tune only the server knows which feed plays. It is usually
++ * the first, so that one is tried last instead of being ruled out.
++ *
++ * A feed with a different still picture counts as found: it may be a card before the
++ * program. If it is another notice, a second press goes on from there.
++ */
++class BlackoutWalker(
++    private val tracker: BlackoutFeedTracker,
++    private val ports: BlackoutWalkPorts,
++) {
++    suspend fun walk(
++        channelId: String,
++        feeds: List<BlackoutFeed>,
++        currentFeedId: Int?,
++        reference: LumaFrame,
++    ): BlackoutWalkResult {
++        if (feeds.size < 2) return BlackoutWalkResult.NotCheckable("only one feed")
++        val current = feeds.firstOrNull { it.id == currentFeedId }
++        val startIndex = current?.let(feeds::indexOf) ?: 0
++        fun markStart() {
++            current?.let { tracker.markBlackedOut(channelId, it.id) }
++        }
++        markStart()
++
++        // Start after the playing feed and wrap, so a channel whose second feed
++        // is good is reached in one step.
++        val order = (1 until feeds.size).map { feeds[(startIndex + it) % feeds.size] } +
++            listOfNotNull(feeds.first().takeIf { current == null })
++        var candidates = order.filterNot { tracker.isBlackedOut(channelId, it.id) }
++        if (candidates.isEmpty()) {
++            // Everything was marked on an earlier press. Marks expire, but a
++            // press should always look again rather than answer from memory.
++            tracker.reset(channelId)
++            markStart()
++            candidates = order
++        }
++
++        val skipped = mutableListOf<BlackoutFeed>()
++        current?.let { skipped += it }
++        for ((i, feed) in candidates.withIndex()) {
++            ports.progress(i + 1, candidates.size, feed)
++            if (!ports.play(feed)) {
++                tracker.markBlackedOut(channelId, feed.id)
++                skipped += feed
++                continue
++            }
++            val frames = ports.sample()
++                ?: return BlackoutWalkResult.NotCheckable("could not read the picture")
++            when (BlackoutJudge.judge(frames, reference)) {
++                is FrameVerdict.Blackout -> {
++                    tracker.markBlackedOut(channelId, feed.id)
++                    skipped += feed
++                }
++                FrameVerdict.Unreadable -> {
++                    return BlackoutWalkResult.NotCheckable("could not read the picture")
++                }
++                FrameVerdict.StillUnknown, FrameVerdict.Live -> {
++                    tracker.markGood(channelId, feed.id)
++                    return BlackoutWalkResult.Found(feed, skipped)
++                }
++            }
++        }
++        return BlackoutWalkResult.AllBlackedOut(skipped)
++    }
++}
++
++/** Builds the direct-play URL for one feed from the channel's own proxy URL. */
++object BlackoutFeedUrl {
++    private const val MARKER = "/proxy/ts/stream/"
++
++    /**
++     * Replaces the channel uuid in [channelUrl] with [hash], keeping the server
++     * address, port and any query string (so a LAN/WAN-failed-over base is
++     * followed). Null when [channelUrl] is not a Dispatcharr proxy stream URL.
++     */
++    fun forHash(channelUrl: String, hash: String): String? {
++        val start = channelUrl.indexOf(MARKER)
++        if (start < 0 || hash.isBlank()) return null
++        val idStart = start + MARKER.length
++        var idEnd = idStart
++        while (idEnd < channelUrl.length && channelUrl[idEnd] != '/' && channelUrl[idEnd] != '?' &&
++            channelUrl[idEnd] != '#'
++        ) idEnd++
++        if (idEnd == idStart) return null
++        return channelUrl.substring(0, idStart) + hash + channelUrl.substring(idEnd)
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/PlayerFrameGrabber.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/PlayerFrameGrabber.kt
+new file mode 100644
+index 00000000..7b803ace
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/PlayerFrameGrabber.kt
+@@ -0,0 +1,91 @@
++package com.aeriotv.android.core.playback.blackout
++
++import android.graphics.Bitmap
++import android.os.Handler
++import android.os.Looper
++import android.view.PixelCopy
++import android.view.SurfaceView
++import java.lang.ref.WeakReference
++import kotlin.coroutines.resume
++import kotlinx.coroutines.suspendCancellableCoroutine
++
++/**
++ * Takes a still of what the player is showing right now.
++ *
++ * The player draws straight into a SurfaceView through the hardware decoder, so
++ * the picture is not in any View's bitmap: [PixelCopy] is the supported way to
++ * read it back. [PersistentExoWindow] registers its SurfaceView here when it is
++ * built and clears it when it is torn down.
++ *
++ * A grab fails (null) when there is no surface, the view has no size (the window
++ * is hidden or a mini player of zero size), or the device refuses the copy. The
++ * blackout check treats that as "can't read this picture", never as a blackout.
++ */
++object PlayerFrameGrabber {
++    private var ref: WeakReference<SurfaceView>? = null
++    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
++
++    fun attach(view: SurfaceView) {
++        ref = WeakReference(view)
++    }
++
++    /** Clears the registration, but only when [view] is still the registered one
++     *  (a replacement view may already have attached). */
++    fun detach(view: SurfaceView) {
++        if (ref?.get() === view) ref = null
++    }
++
++    /** True when a grab has a chance of working right now. */
++    fun isReady(): Boolean {
++        val v = ref?.get() ?: return false
++        return v.width > 0 && v.height > 0 && v.holder.surface?.isValid == true
++    }
++
++    /**
++     * A copy of the current picture, [width] pixels wide and as tall as the
++     * view's own shape needs, or null when it cannot be read. Call on any thread.
++     */
++    suspend fun grab(width: Int): Bitmap? {
++        val v = ref?.get() ?: return null
++        if (v.width <= 0 || v.height <= 0 || v.holder.surface?.isValid != true) return null
++        val height = (width.toLong() * v.height / v.width).toInt().coerceAtLeast(1)
++        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
++        return suspendCancellableCoroutine { cont ->
++            try {
++                PixelCopy.request(v, bitmap, { result ->
++                    if (result == PixelCopy.SUCCESS) {
++                        if (cont.isActive) cont.resume(bitmap) else bitmap.recycle()
++                    } else {
++                        bitmap.recycle()
++                        if (cont.isActive) cont.resume(null)
++                    }
++                }, mainHandler)
++            } catch (t: Throwable) {
++                // IllegalArgumentException when the surface dies mid-request.
++                bitmap.recycle()
++                if (cont.isActive) cont.resume(null)
++            }
++            // No recycle on cancellation: a copy into the bitmap may still be in
++            // flight. The callback above recycles it when the caller is gone.
++        }
++    }
++
++    /** Shrinks [bitmap] to [width] x [height] grayscale for comparison. */
++    fun toLuma(bitmap: Bitmap, width: Int = LUMA_WIDTH, height: Int = LUMA_HEIGHT): LumaFrame {
++        val small = Bitmap.createScaledBitmap(bitmap, width, height, true)
++        val px = IntArray(width * height)
++        small.getPixels(px, 0, width, 0, 0, width, height)
++        if (small !== bitmap) small.recycle()
++        val luma = ByteArray(px.size) { i ->
++            val p = px[i]
++            val r = (p shr 16) and 0xFF
++            val g = (p shr 8) and 0xFF
++            val b = p and 0xFF
++            ((299 * r + 587 * g + 114 * b) / 1000).toByte()
++        }
++        return LumaFrame(width, height, luma)
++    }
++
++    const val LUMA_WIDTH = 96
++    const val LUMA_HEIGHT = 54
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt b/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt
+new file mode 100644
+index 00000000..09f0f4fa
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt
+@@ -0,0 +1,329 @@
++package com.aeriotv.android.feature.player
++
++import android.os.SystemClock
++import android.util.Log
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import androidx.media3.common.Player
++import com.aeriotv.android.core.data.M3UChannel
++import com.aeriotv.android.core.playback.AerioExoPlayerHolder
++import com.aeriotv.android.core.playback.blackout.BlackoutFeed
++import com.aeriotv.android.core.playback.blackout.BlackoutFeedTracker
++import com.aeriotv.android.core.playback.blackout.BlackoutFeedUrl
++import com.aeriotv.android.core.playback.blackout.BlackoutPin
++import com.aeriotv.android.core.playback.blackout.BlackoutWalkPorts
++import com.aeriotv.android.core.playback.blackout.BlackoutWalkResult
++import com.aeriotv.android.core.playback.blackout.BlackoutWalker
++import com.aeriotv.android.core.playback.blackout.LumaFrame
++import com.aeriotv.android.core.playback.blackout.PlayerFrameGrabber
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.MutableSharedFlow
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++
++/**
++ * Blackout check, the player's side.
++ *
++ * A channel can carry several feeds, and one of them may show a "not available in
++ * your region" slate while another has the game. The server cannot tell: a slate
++ * is a healthy stream. This walks the channel's other feeds, looks at the picture
++ * of each, and stops on the first that is real programming.
++ *
++ * It works for every account, not just admins: each feed is played directly by its
++ * stream_hash (/proxy/ts/stream/<hash>), which needs no change_stream call and
++ * does not move anyone else watching the channel.
++ *
++ * It only runs when the viewer asks, and compares pictures: see
++ * [com.aeriotv.android.core.playback.blackout.BlackoutJudge].
++ */
++object BlackoutCheck {
++    private val _offeredChannelId = MutableStateFlow<String?>(null)
++
++    /** The channel the menu's "Blackout detected" button is offered for: set only
++     *  once its feed list is known to hold two or more playable feeds. */
++    val offeredChannelId: StateFlow<String?> = _offeredChannelId.asStateFlow()
++
++    private val _busy = MutableStateFlow(false)
++
++    /** A check is walking feeds right now. */
++    val busy: StateFlow<Boolean> = _busy.asStateFlow()
++
++    private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
++
++    /** The menu button: ask the host to run a check on the playing channel. */
++    fun request() {
++        requests.tryEmit(Unit)
++    }
++
++    internal val requestFlow get() = requests
++    internal fun offer(channelId: String?) { _offeredChannelId.value = channelId }
++    internal fun setBusy(value: Boolean) { _busy.value = value }
++}
++
++/** How the player is labelled while a feed plays (lock screen / notification). */
++internal class BlackoutPlayMeta(
++    val title: String,
++    val subtitle: String,
++    val artworkUri: android.net.Uri?,
++)
++
++/** Does the work. One per player screen; lives as long as the host composable. */
++internal class BlackoutRunner(
++    private val exoHolder: AerioExoPlayerHolder,
++    private val scope: CoroutineScope,
++    private val tracker: BlackoutFeedTracker = BlackoutFeedTracker.shared,
++) {
++    private val _message = MutableStateFlow<String?>(null)
++    val message: StateFlow<String?> = _message.asStateFlow()
++    private var clearJob: Job? = null
++
++    @Volatile var feeds: List<BlackoutFeed> = emptyList()
++    @Volatile private var running = false
++
++    private fun say(text: String?, holdMs: Long = 0L) {
++        clearJob?.cancel()
++        _message.value = text
++        if (text != null && holdMs > 0) {
++            clearJob = scope.launch {
++                delay(holdMs)
++                _message.value = null
++            }
++        }
++    }
++
++    /** A few small frames about a second apart, or null when the picture can't be read. */
++    private suspend fun sampleNow(): List<LumaFrame>? {
++        val frames = ArrayList<LumaFrame>(FRAME_COUNT)
++        for (i in 0 until FRAME_COUNT) {
++            if (i > 0) delay(FRAME_GAP_MS)
++            val bmp = PlayerFrameGrabber.grab(GRAB_WIDTH) ?: return null
++            // Shrinking and grey conversion off the main thread.
++            frames += withContext(Dispatchers.Default) {
++                try { PlayerFrameGrabber.toLuma(bmp) } finally { bmp.recycle() }
++            }
++        }
++        return frames
++    }
++
++    /** Waits until the playing source is actually showing picture. */
++    private suspend fun awaitPicture(): Boolean {
++        delay(PRIME_GRACE_MS)
++        val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
++        while (SystemClock.elapsedRealtime() < deadline) {
++            if (exoHolder.streamUnavailable.value) return false
++            val ready = withContext(Dispatchers.Main.immediate) {
++                exoHolder.player?.let {
++                    it.playbackState == Player.STATE_READY && it.playWhenReady
++                } == true
++            }
++            if (ready) {
++                delay(SETTLE_MS)
++                return true
++            }
++            delay(250)
++        }
++        return false
++    }
++
++    private inner class Ports(
++        private val channel: M3UChannel,
++        private val meta: BlackoutPlayMeta,
++    ) : BlackoutWalkPorts {
++        override suspend fun sample(): List<LumaFrame>? = sampleNow()
++
++        override suspend fun play(feed: BlackoutFeed): Boolean {
++            val source = exoHolder.currentPlayUrl?.takeIf { exoHolder.currentChannelId == channel.id }
++                ?: channel.url
++            val url = BlackoutFeedUrl.forHash(source, feed.hash) ?: return false
++            withContext(Dispatchers.Main.immediate) {
++                exoHolder.playUrl(
++                    url = url,
++                    title = meta.title,
++                    subtitle = meta.subtitle,
++                    artworkUri = meta.artworkUri,
++                    channelId = channel.id,
++                )
++                exoHolder.currentChannelId = channel.id
++                BlackoutPin.pin(channel.id, feed.id)
++            }
++            Log.i(TAG, "[BLACKOUT] playing feed ${feed.id} (${feed.name}) directly")
++            return awaitPicture()
++        }
++
++        override fun progress(position: Int, total: Int, feed: BlackoutFeed) {
++            say("Checking feed $position of $total: ${feed.name}")
++        }
++    }
++
++    /** Back to the channel's own feed, as a normal tune would play it. */
++    private suspend fun restoreDefault(channel: M3UChannel, meta: BlackoutPlayMeta) {
++        withContext(Dispatchers.Main.immediate) {
++            BlackoutPin.clear()
++            exoHolder.playUrl(
++                url = channel.url,
++                title = meta.title,
++                subtitle = meta.subtitle,
++                artworkUri = meta.artworkUri,
++                channelId = channel.id,
++            )
++            exoHolder.currentChannelId = channel.id
++        }
++    }
++
++    /** Walks the feeds, comparing each with the picture on screen now. */
++    suspend fun run(channel: M3UChannel, meta: BlackoutPlayMeta) {
++        if (running) return
++        val list = feeds
++        if (list.size < 2) return
++        running = true
++        BlackoutCheck.setBusy(true)
++        try {
++            say("Checking the picture...")
++            val reference = sampleNow()
++            if (reference == null) {
++                Log.i(TAG, "[BLACKOUT] ${channel.name}: can't read the picture to compare against")
++                say("Can't read the picture right now. Try again in a moment.", 6_000L)
++                return
++            }
++            val startFeedId = BlackoutPin.feedFor(channel.id)
++            val ports = Ports(channel, meta)
++            val result = BlackoutWalker(tracker, ports).walk(
++                channelId = channel.id,
++                feeds = list,
++                currentFeedId = startFeedId,
++                reference = reference.first(),
++            )
++            when (result) {
++                is BlackoutWalkResult.Found -> {
++                    Log.i(TAG, "[BLACKOUT] ${channel.name}: playing ${result.feed.name} after skipping ${result.skipped.size}")
++                    say("Playing ${result.feed.name}", 5_000L)
++                }
++                is BlackoutWalkResult.AllBlackedOut -> {
++                    Log.i(TAG, "[BLACKOUT] ${channel.name}: every feed is blacked out")
++                    restoreDefault(channel, meta)
++                    say("All streams are blacked out for this channel.", 10_000L)
++                }
++                is BlackoutWalkResult.NotCheckable -> {
++                    Log.i(TAG, "[BLACKOUT] ${channel.name}: not checkable (${result.reason})")
++                    say("Can't read the picture right now. Try again in a moment.", 6_000L)
++                }
++            }
++        } finally {
++            running = false
++            BlackoutCheck.setBusy(false)
++        }
++    }
++
++    private companion object {
++        const val TAG = "AerioTrace"
++        const val FRAME_COUNT = 4
++        const val FRAME_GAP_MS = 700L
++        const val GRAB_WIDTH = 320
++        const val PRIME_GRACE_MS = 600L
++        const val SETTLE_MS = 2_500L
++        const val START_TIMEOUT_MS = 15_000L
++    }
++}
++
++/**
++ * Self-contained host for the blackout check, placed beside the live failover
++ * overlay: loads the playing channel's feeds, offers the menu button when there
++ * are two or more, runs a check on request, and draws the status line.
++ */
++@Composable
++fun BlackoutCheckHost(
++    exoHolder: AerioExoPlayerHolder,
++    channel: M3UChannel?,
++    nowProgrammeTitle: String,
++    isCatchup: Boolean,
++    isTv: Boolean,
++    onLoadChannelStreams: suspend (Int) -> List<StreamOption>,
++) {
++    val scope = androidx.compose.runtime.rememberCoroutineScope()
++    val runner = remember(exoHolder) { BlackoutRunner(exoHolder, scope) }
++    val message by runner.message.collectAsStateWithLifecycle()
++    val channelNow = rememberUpdatedState(channel)
++    val titleNow = rememberUpdatedState(nowProgrammeTitle)
++    val loadStreams = rememberUpdatedState(onLoadChannelStreams)
++
++    fun metaFor(ch: M3UChannel) = BlackoutPlayMeta(
++        title = ch.name,
++        subtitle = titleNow.value,
++        artworkUri = ch.tvgLogo.takeIf { it.isNotBlank() }
++            ?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() },
++    )
++
++    // Load this channel's feeds; the button is offered only for two or more.
++    LaunchedEffect(channel?.id, isCatchup) {
++        BlackoutCheck.offer(null)
++        runner.feeds = emptyList()
++        val ch = channel ?: return@LaunchedEffect
++        val pk = ch.dispatcharrChannelId ?: return@LaunchedEffect
++        if (isCatchup || !ch.id.startsWith("disp:")) return@LaunchedEffect
++        val list = runCatching { loadStreams.value(pk) }.getOrDefault(emptyList())
++            .mapNotNull { s ->
++                s.streamHash?.takeIf { it.isNotBlank() }
++                    ?.let { BlackoutFeed(s.id, s.name.ifBlank { "Stream ${s.id}" }, it) }
++            }
++        if (list.size >= 2) {
++            runner.feeds = list
++            BlackoutCheck.offer(ch.id)
++        }
++    }
++
++    // A different channel (or leaving the player) ends any pin and the offer.
++    DisposableEffect(channel?.id) {
++        onDispose {
++            BlackoutPin.clear()
++            BlackoutCheck.offer(null)
++        }
++    }
++
++    // The menu button.
++    LaunchedEffect(runner) {
++        BlackoutCheck.requestFlow.collect {
++            val ch = channelNow.value ?: return@collect
++            runner.run(ch, metaFor(ch))
++        }
++    }
++
++    message?.let { text ->
++        Box(
++            modifier = Modifier.fillMaxSize().padding(top = if (isTv) 48.dp else 72.dp),
++            contentAlignment = Alignment.TopCenter,
++        ) {
++            Text(
++                text = text,
++                color = Color.White,
++                fontSize = if (isTv) 20.sp else 14.sp,
++                textAlign = TextAlign.Center,
++                modifier = Modifier
++                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(20.dp))
++                    .padding(horizontal = 18.dp, vertical = 10.dp),
++            )
++        }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt b/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt
+index 67cd5706..30cfa681 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt
+@@ -526,6 +526,10 @@ fun BoxScope.PersistentExoWindow(
+                     // Surface mode is set via the bundled layout
+                     // exo_player_view.xml's surface_type=surface_view default.
+                     setPlayer(player)
++                    // Blackout check: let it read a still of this surface.
++                    (videoSurfaceView as? android.view.SurfaceView)?.let {
++                        com.aeriotv.android.core.playback.blackout.PlayerFrameGrabber.attach(it)
++                    }
+                     // Seamless content frame-rate matching (UHD judder fix).
+                     // Requests a refresh-rate match on THIS SurfaceView's Surface
+                     // via Surface.setFrameRate(CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS)
+@@ -645,6 +649,9 @@ fun BoxScope.PersistentExoWindow(
+                 fpsMatch.player = null
+                 fpsMatch.handle = null
+                 fpsMatch.surfaceView = null
++                (view.videoSurfaceView as? android.view.SurfaceView)?.let {
++                    com.aeriotv.android.core.playback.blackout.PlayerFrameGrabber.detach(it)
++                }
+                 view.player = null
+             },
+         )
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+index 8de81fe3..a99cddba 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+@@ -55,6 +55,8 @@ import androidx.compose.material.icons.filled.Refresh
+ import androidx.compose.material.icons.filled.Tune
+ import androidx.compose.material.icons.outlined.AspectRatio
+ import androidx.compose.material.icons.outlined.Bedtime
++import androidx.compose.material.icons.outlined.Block
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.compose.material.icons.outlined.ClosedCaption
+ import androidx.compose.material.icons.outlined.GraphicEq
+ import androidx.compose.material.icons.outlined.GridView
+@@ -302,6 +304,11 @@ fun PlayerChromeOverlay(
+     // which have no streams list to switch between.
+     val canSwitchStream =
+         LocalIsDispatcharrAdmin.current && channel?.dispatcharrChannelId != null
++    // "Blackout detected": any account, offered only once the playing channel is
++    // known to have two or more feeds to walk (BlackoutCheckHost decides).
++    val blackoutChannelId by BlackoutCheck.offeredChannelId.collectAsStateWithLifecycle()
++    val blackoutBusy by BlackoutCheck.busy.collectAsStateWithLifecycle()
++    val canCheckBlackout = channel != null && blackoutChannelId == channel.id
+     val recordCurrent: () -> Unit = {
+         val target = nowProgramme?.toInfoTarget(channel?.name.orEmpty(), channel?.dispatcharrChannelId)
+             ?: channel?.let {
+@@ -542,6 +549,12 @@ fun PlayerChromeOverlay(
+                             moreOpen = false
+                             onShowStreamInfo()
+                         },
++                        canCheckBlackout = canCheckBlackout,
++                        blackoutBusy = blackoutBusy,
++                        onCheckBlackout = {
++                            moreOpen = false
++                            BlackoutCheck.request()
++                        },
+                         canSwitchStream = canSwitchStream,
+                         onSwitchStream = {
+                             moreOpen = false
+@@ -712,6 +725,12 @@ fun PlayerChromeOverlay(
+                             moreOpen = false
+                             onShowStreamInfo()
+                         },
++                        canCheckBlackout = canCheckBlackout,
++                        blackoutBusy = blackoutBusy,
++                        onCheckBlackout = {
++                            moreOpen = false
++                            BlackoutCheck.request()
++                        },
+                         canSwitchStream = canSwitchStream,
+                         onSwitchStream = {
+                             moreOpen = false
+@@ -1210,6 +1229,10 @@ private fun PlayerMoreMenu(
+     onStreamInfo: () -> Unit,
+     canSwitchStream: Boolean,
+     onSwitchStream: () -> Unit,
++    /** "Blackout detected": offered when the channel has alternate feeds. */
++    canCheckBlackout: Boolean = false,
++    blackoutBusy: Boolean = false,
++    onCheckBlackout: () -> Unit = {},
+     /** Radio Mode (null = hidden, e.g. while casting). */
+     onRadioMode: (() -> Unit)? = null,
+     keptLive: List<com.aeriotv.android.core.timeshift.TimeshiftController.RetainedChannel> = emptyList(),
+@@ -1358,6 +1381,20 @@ private fun PlayerMoreMenu(
+                 onClick = onSwitchStream,
+             )
+         }
++        if (canCheckBlackout) {
++            DropdownMenuItem(
++                leadingIcon = {
++                    Icon(
++                        imageVector = Icons.Outlined.Block,
++                        contentDescription = null,
++                        tint = MaterialTheme.colorScheme.onSurface,
++                    )
++                },
++                text = { Text(if (blackoutBusy) "Checking feeds..." else "Blackout detected") },
++                enabled = !blackoutBusy,
++                onClick = onCheckBlackout,
++            )
++        }
+         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+         if (onRadioMode != null) {
+             DropdownMenuItem(
+@@ -2596,6 +2633,9 @@ data class StreamOption(
+     /** Name of the source M3U in Dispatcharr (resolved from the stream's
+      *  m3u_account), so the user can tell which provider each alternate is from. */
+     val sourceName: String? = null,
++    /** Dispatcharr stream_hash: plays this one feed directly through
++     *  /proxy/ts/stream/<hash> (blackout check; any user level). */
++    val streamHash: String? = null,
+ ) {
+     /** Human row, e.g. "FOX 28  ·  Provider A  ·  1080p  ·  60fps  ·  8.2 Mbps  ·  H.264".
+      *  The M3U source leads the meta so it is easy to scan which provider a
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 6c1fe73e..30a38641 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -1068,6 +1068,9 @@ fun PlayerScreen(
+                 if (switchStream != null || exoHolder.isReprimeInFlight ||
+                     exoHolder.isTimeshifting ||
+                     exoHolder.streamUnavailable.value ||
++                    // Blackout check: playing one feed directly, a session of its own.
++                    // The channel's shared session reads as a switch or as dead here.
++                    com.aeriotv.android.core.playback.blackout.BlackoutPin.isPinned(ch.id) ||
+                     exoHolder.connectionLimit.value != null) { baseline = null; continue }
+                 if (exoHolder.reachedSteadyPlayback.value) everSteady = true
+                 // cold-start mutual exclusion with the no-data watchdog: park
+@@ -1929,6 +1932,16 @@ fun PlayerScreen(
+             exoHolder, isTvForm, channels,
+             onLoadChannelStreams, onSwitchChannelStream, onLoadCurrentStreamId,
+         )
++        // Blackout check (any account): walks a channel's other feeds when one is a
++        // blackout slate. Self-contained like the overlay above; see BlackoutCheck.kt.
++        BlackoutCheckHost(
++            exoHolder = exoHolder,
++            channel = currentChannel,
++            nowProgrammeTitle = nowProgramme?.title.orEmpty(),
++            isCatchup = isCatchupMode,
++            isTv = isTvForm,
++            onLoadChannelStreams = onLoadChannelStreams,
++        )
+         if (streamUnavailable && isCatchupMode) {
+             CatchupUnavailableCard(
+                 exoHolder = exoHolder,
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutJudgeTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutJudgeTest.kt
+new file mode 100644
+index 00000000..25431e21
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutJudgeTest.kt
+@@ -0,0 +1,80 @@
++package com.aeriotv.android.core.playback.blackout
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class BlackoutJudgeTest {
++
++    private fun flat(value: Int, w: Int = 16, h: Int = 9, noise: Int = 0, seed: Int = 0): LumaFrame {
++        val bytes = ByteArray(w * h) { i ->
++            val wobble = if (noise == 0) 0 else ((i * 31 + seed * 17) % (2 * noise + 1)) - noise
++            (value + wobble).coerceIn(0, 255).toByte()
++        }
++        return LumaFrame(w, h, bytes)
++    }
++
++    /** A picture that changes every frame, like live action. */
++    private fun moving(step: Int, w: Int = 16, h: Int = 9): LumaFrame =
++        LumaFrame(w, h, ByteArray(w * h) { i -> (((i * 7 + step * 53) % 200) + 20).toByte() })
++
++    @Test fun movingPictureIsLive() {
++        val frames = listOf(moving(0), moving(1), moving(2))
++        assertEquals(FrameVerdict.Live, BlackoutJudge.judge(frames, flat(200)))
++    }
++
++    @Test fun stillPictureMatchingTheStartingBlackoutIsBlackout() {
++        val reference = flat(40, noise = 1)
++        val frames = listOf(flat(42, noise = 1, seed = 1), flat(42, noise = 1, seed = 2))
++        assertEquals(
++            FrameVerdict.Blackout(BlackoutReason.SAME_AS_BLACKOUT),
++            BlackoutJudge.judge(frames, reference),
++        )
++    }
++
++    @Test fun stillBlackPictureIsBlank() {
++        val frames = listOf(flat(2), flat(2), flat(2))
++        assertEquals(
++            FrameVerdict.Blackout(BlackoutReason.BLANK),
++            BlackoutJudge.judge(frames, flat(200)),
++        )
++    }
++
++    @Test fun stillBrightPictureWithNoClueIsPlayable() {
++        // A pre-game card: still, bright, no notice words, unlike the blackout.
++        val frames = listOf(flat(180), flat(180), flat(180))
++        assertEquals(FrameVerdict.StillUnknown, BlackoutJudge.judge(frames, flat(40)))
++    }
++
++    @Test fun differentStillPictureIsNotTheSameSlate() {
++        val reference = flat(40)
++        val frames = listOf(flat(150), flat(150))
++        assertEquals(FrameVerdict.StillUnknown, BlackoutJudge.judge(frames, reference))
++    }
++
++    @Test fun fewerThanTwoFramesIsUnreadable() {
++        assertEquals(FrameVerdict.Unreadable, BlackoutJudge.judge(listOf(flat(40)), flat(200)))
++        assertEquals(FrameVerdict.Unreadable, BlackoutJudge.judge(emptyList(), flat(200)))
++    }
++
++    @Test fun stillnessNeedsEveryPairToBeQuiet() {
++        // Quiet, quiet, then a jump: the third frame is real motion.
++        val frames = listOf(flat(40), flat(40), flat(120))
++        assertFalse(BlackoutJudge.isStill(frames))
++        assertTrue(BlackoutJudge.isStill(listOf(flat(40), flat(40), flat(41))))
++    }
++
++    @Test fun framesOfDifferentSizesNeverMatch() {
++        val a = flat(40, w = 16, h = 9)
++        val b = flat(40, w = 8, h = 4)
++        assertEquals(Double.MAX_VALUE, BlackoutJudge.meanAbsDiff(a, b), 0.0)
++        assertFalse(BlackoutJudge.isStill(listOf(a, b)))
++    }
++
++    @Test fun meanAndSpreadDescribeThePicture() {
++        val f = flat(100)
++        assertEquals(100.0, f.mean(), 0.001)
++        assertEquals(0.0, f.spread(), 0.001)
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt
+new file mode 100644
+index 00000000..6271ef7a
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt
+@@ -0,0 +1,227 @@
++package com.aeriotv.android.core.playback.blackout
++
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++private fun flat(value: Int, noise: Int = 0, seed: Int = 0): LumaFrame {
++    val w = 16; val h = 9
++    return LumaFrame(w, h, ByteArray(w * h) { i ->
++        val wobble = if (noise == 0) 0 else ((i * 31 + seed * 17) % (2 * noise + 1)) - noise
++        (value + wobble).coerceIn(0, 255).toByte()
++    })
++}
++
++private fun moving(step: Int): LumaFrame {
++    val w = 16; val h = 9
++    return LumaFrame(w, h, ByteArray(w * h) { i -> (((i * 7 + step * 53) % 200) + 20).toByte() })
++}
++
++class BlackoutWalkerTest {
++
++    private val a = BlackoutFeed(1, "Sports FHD", "hashA")
++    private val b = BlackoutFeed(2, "Sports Alternate", "hashB")
++    private val c = BlackoutFeed(3, "Sports Backup", "hashC")
++
++    /** What each feed shows when played. */
++    private enum class Shows { SLATE, GAME, WONT_PLAY, STILL_CARD }
++
++    private class Fake(val shows: Map<Int, Shows>) : BlackoutWalkPorts {
++        val played = mutableListOf<Int>()
++        val progress = mutableListOf<Triple<Int, Int, Int>>()
++        var capturable = true
++        private var current = -1
++
++        override suspend fun sample(): List<LumaFrame>? {
++            if (!capturable) return null
++            return when (shows[current]) {
++                Shows.GAME -> listOf(moving(0), moving(1), moving(2))
++                Shows.SLATE -> listOf(flatF(40, 1), flatF(40, 2), flatF(40, 3))
++                // A card before the program: still and bright.
++                Shows.STILL_CARD -> listOf(flatF(200, 1), flatF(200, 2), flatF(200, 3))
++                else -> null
++            }
++        }
++
++        override suspend fun play(feed: BlackoutFeed): Boolean {
++            played += feed.id
++            current = feed.id
++            return shows[feed.id] != Shows.WONT_PLAY
++        }
++
++        override fun progress(position: Int, total: Int, feed: BlackoutFeed) {
++            progress += Triple(position, total, feed.id)
++        }
++
++        private fun flatF(v: Int, seed: Int): LumaFrame {
++            val w = 16; val h = 9
++            return LumaFrame(w, h, ByteArray(w * h) { i ->
++                (v + ((i * 31 + seed * 17) % 3) - 1).coerceIn(0, 255).toByte()
++            })
++        }
++    }
++
++    private val slateRef get() = flat(40, noise = 1)
++
++    @Test fun secondFeedIsGoodStopsThere() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.GAME, 3 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        assertTrue(result is BlackoutWalkResult.Found)
++        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
++        assertEquals(listOf(a), result.skipped)
++        assertEquals("never plays a feed it does not need to", listOf(2), ports.played)
++        assertTrue(tracker.isBlackedOut("ch", 1))
++        assertFalse(tracker.isBlackedOut("ch", 2))
++    }
++
++    @Test fun skipsBlackedOutFeedsUntilOneIsGood() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.SLATE, 3 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
++        assertEquals(listOf(a, b), result.skipped)
++        assertEquals(listOf(2, 3), ports.played)
++        assertEquals(setOf(1, 2), tracker.blackedOut("ch"))
++        assertEquals(listOf(Triple(1, 2, 2), Triple(2, 2, 3)), ports.progress)
++    }
++
++    @Test fun everyFeedBlackedOutSaysSo() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.SLATE, 3 to Shows.SLATE))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        assertTrue(result is BlackoutWalkResult.AllBlackedOut)
++        assertEquals(setOf(1, 2, 3), tracker.blackedOut("ch"))
++    }
++
++    @Test fun aFeedThatWontPlayIsSkipped() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.WONT_PLAY, 3 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
++        assertTrue(tracker.isBlackedOut("ch", 2))
++    }
++
++    @Test fun walkWrapsAroundFromALaterFeed() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        // Playing feed 2 (blacked out); next is 3, then wraps to 1.
++        val ports = Fake(mapOf(3 to Shows.SLATE, 1 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 2, slateRef)
++        assertEquals(a, (result as BlackoutWalkResult.Found).feed)
++        assertEquals(listOf(3, 1), ports.played)
++    }
++
++    @Test fun aDifferentStillPictureIsKept() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
++    }
++
++    @Test fun aSecondPressGoesOnFromThatPicture() = runBlocking {
++        // It was another notice after all: the viewer presses again while feed 2 plays.
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
++        val walker = BlackoutWalker(tracker, ports)
++        walker.walk("ch", listOf(a, b, c), 1, slateRef)
++        val result = walker.walk("ch", listOf(a, b, c), 2, flat(200, noise = 1))
++        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
++        assertEquals(listOf(2, 3), ports.played)
++    }
++
++    @Test fun unreadablePictureStopsWithoutMarkingTheFeed() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.GAME)).also { it.capturable = false }
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b), 1, slateRef)
++        assertTrue(result is BlackoutWalkResult.NotCheckable)
++        assertFalse(tracker.isBlackedOut("ch", 2))
++    }
++
++    @Test fun aSingleFeedHasNothingToTry() = runBlocking {
++        val result = BlackoutWalker(BlackoutFeedTracker(), Fake(emptyMap()))
++            .walk("ch", listOf(a), 1, slateRef)
++        assertTrue(result is BlackoutWalkResult.NotCheckable)
++    }
++
++    @Test fun earlierMarksAreSkippedOnTheNextPress() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        tracker.markBlackedOut("ch", 2)
++        val ports = Fake(mapOf(3 to Shows.GAME, 2 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
++        assertEquals("feed 2 was already known blacked out", listOf(3), ports.played)
++    }
++
++    @Test fun whenEverythingIsMarkedAPressLooksAgain() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        tracker.markBlackedOut("ch", 2)
++        tracker.markBlackedOut("ch", 3)
++        // The blackout ended: feed 2 shows the game now.
++        val ports = Fake(mapOf(2 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
++        assertFalse(tracker.isBlackedOut("ch", 2))
++    }
++
++    @Test fun whenOnlyTheServerKnowsTheFeedTheFirstIsTriedLast() = runBlocking {
++        // The server had moved the channel to feed 2, so feed 1 may be the good one.
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(1 to Shows.GAME, 2 to Shows.SLATE, 3 to Shows.SLATE))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), null, slateRef)
++        assertEquals(a, (result as BlackoutWalkResult.Found).feed)
++        assertEquals(listOf(2, 3, 1), ports.played)
++    }
++
++    @Test fun unknownCurrentFeedStartsWithTheSecond() = runBlocking {
++        val ports = Fake(mapOf(2 to Shows.GAME))
++        val result = BlackoutWalker(BlackoutFeedTracker(), ports)
++            .walk("ch", listOf(a, b, c), null, slateRef)
++        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
++    }
++
++    // --- tracker -------------------------------------------------------
++
++    @Test fun marksExpireAfterTheTtl() {
++        var now = 0L
++        val tracker = BlackoutFeedTracker(clock = { now }, ttlMs = 1_000L)
++        tracker.markBlackedOut("ch", 1)
++        now = 999L
++        assertTrue(tracker.isBlackedOut("ch", 1))
++        now = 1_001L
++        assertFalse(tracker.isBlackedOut("ch", 1))
++        assertTrue(tracker.blackedOut("ch").isEmpty())
++    }
++
++    @Test fun marksAreKeptPerChannel() {
++        val tracker = BlackoutFeedTracker()
++        tracker.markBlackedOut("ch1", 1)
++        assertFalse(tracker.isBlackedOut("ch2", 1))
++        tracker.reset("ch1")
++        assertFalse(tracker.isBlackedOut("ch1", 1))
++    }
++
++    // --- url -----------------------------------------------------------
++
++    @Test fun urlSwapsTheChannelUuidForTheHash() {
++        assertEquals(
++            "http://192.168.1.5:9191/proxy/ts/stream/abc123",
++            BlackoutFeedUrl.forHash("http://192.168.1.5:9191/proxy/ts/stream/bca8f197-9b76-4d5e-aa2a-f4335879bb20", "abc123"),
++        )
++    }
++
++    @Test fun urlKeepsTheQueryAndBase() {
++        assertEquals(
++            "https://tv.example.com/proxy/ts/stream/abc123?output_profile=3",
++            BlackoutFeedUrl.forHash("https://tv.example.com/proxy/ts/stream/bca8f197?output_profile=3", "abc123"),
++        )
++    }
++
++    @Test fun urlThatIsNotAProxyStreamIsRefused() {
++        assertNull(BlackoutFeedUrl.forHash("http://host/live/user/pass/1.ts", "abc"))
++        assertNull(BlackoutFeedUrl.forHash("http://host/proxy/ts/stream/", "abc"))
++        assertNull(BlackoutFeedUrl.forHash("http://host/proxy/ts/stream/uuid", " "))
++    }
++}

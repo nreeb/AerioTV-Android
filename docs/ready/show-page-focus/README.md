@@ -1,6 +1,6 @@
 # TV show page: the remote lands on what comes next (feature request)
 
-Not logged. Offer it after bugs 5 and 11. Branch `ready/show-page-focus`, local: the fixes for those two, then this one.
+Not logged. Offer it after bugs 5 and 11. Branch `ready/show-page-focus`, on the fork: the fixes for those two, then this one.
 `change.patch` holds all three against the parent's main at 75b8ca52. Taken from `422f6682` and `117c458a`.
 
 **What it adds to those fixes.**

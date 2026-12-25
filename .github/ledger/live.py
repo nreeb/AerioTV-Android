@@ -3,17 +3,22 @@ With "numbers" channels 11 and 12 are numbered 1241 and 12417.
 /list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log
 /ctl/feeds turns some channels uneven, from their start each time: 2, 3 and 5 to 8 go silent now and then and catch up at
 once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects."""
-import json,re,sys,time,struct
+import json,os,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; begun={}
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
-nals=[n for n in re.split(b'\x00\x00\x00\x01|\x00\x00\x01',raw) if n]
-cfg=b''.join(b'\0\0\0\1'+n for n in nals if n[0]&31 in(7,8))[:400]; aus=[]
-for n in nals:
-    t=n[0]&31
-    if t in(1,5): aus.append(b'\0\0\0\1\x09\xf0'+(cfg if t==5 else b'')+b'\0\0\0\1'+n)
+def units(raw):
+    nals=[n for n in re.split(b'\x00\x00\x00\x01|\x00\x00\x01',raw) if n]
+    cfg=b''.join(b'\0\0\0\1'+n for n in nals if n[0]&31 in(7,8))[:400]; aus=[]
+    for n in nals:
+        t=n[0]&31
+        if t in(1,5): aus.append(b'\0\0\0\1\x09\xf0'+(cfg if t==5 else b'')+b'\0\0\0\1'+n)
+    return aus
+aus=units(raw)
+# Channels 901 and 902 show a still notice each, as a blacked out feed does.
+STILL={900+k: units(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'notice{k}.h264'),'rb').read()) for k in (1,2)}
 def crc(b):
     c=0xffffffff
     for x in b:
@@ -23,7 +28,7 @@ def crc(b):
 def psi(pid,sec,cc):
     sec+=crc(sec); return bytes([0x47,0x40|pid>>8,pid&255,0x10|cc])+b'\0'+sec+b'\xff'*(183-len(sec))
 PAT=bytes([0,0xb0,13,0,1,0xc1,0,0,0,1,0xe1,0]); PMT=bytes([2,0xb0,18,0,1,0xc1,0,0,0xe1,1,0xf0,0,0x1b,0xe1,1,0xf0,0])
-def frame(i,cc):
+def frame(i,cc,aus=aus):
     pts=(90000+i*3000)&0x1ffffffff; au=aus[i%len(aus)]
     p=bytes([0x21|(pts>>29)&14,(pts>>22)&255,1|(pts>>14)&254,(pts>>7)&255,1|(pts<<1)&254])
     pes=b'\0\0\1\xe0\0\0\x80\x80\5'+p+au; out=[]; first=True; pcr=pts-9000
@@ -81,14 +86,14 @@ class H(BaseHTTPRequestHandler):
         if mode!='ok': return s.r(int(mode))
         s.send_response(200); s.send_header('Content-Type','video/mp2t'); s.send_header('Connection','close'); s.end_headers()
         if s.command=='HEAD': return
-        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); uneven=feeds and 2<=n<=8
+        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=STILL.get(n,aus); uneven=feeds and 2<=n<=8
         if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-90)//60*60; e['from']=i
         try:
             while uneven:
                 if i<ready(n,time.time()-t0)*30: b,cc=frame(i,cc); s.wfile.write(b); i+=1
                 else: time.sleep(.01)
             while True:
-                b,cc=frame(i,cc); s.wfile.write(b); i+=1
+                b,cc=frame(i,cc,clip); s.wfile.write(b); i+=1
                 d=t0+max(0,i-90)/30-time.time()
                 if d>0: time.sleep(d)
         except OSError: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True

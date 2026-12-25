@@ -1,21 +1,35 @@
-# Blackout check (feature request): needs a decision first
+# Blackout check (feature request)
 
-Nothing built for the parent yet. The fork's version is in EnhancedMain (fork PRs 32 and 50). A208 and P143 were
-answered "ask first", with two objections: a text recognition library, and a stream address the app does not use.
+Built for the parent, not asked for yet: the fork owner chose "build it, ask later" on 2026-12-25. The parent answered
+A208 and P143 "ask first", with two objections: a text recognition library, and a stream address the app does not use.
 
-**What goes when both are dropped** (read in our code and in Dispatcharr 0.35.1, 2026-12-25):
+**What it does.** The player menu gets "Blackout detected" on Dispatcharr channels with two or more streams. One press
+plays the other streams in turn, compares each picture with the notice on screen, and stops at the first that differs.
+If all show the notice, it goes back and says so. It works without administrator rights and does not switch other viewers.
 
-- The address `/proxy/ts/stream/<stream hash>` plays one feed for one viewer. It is the only way for an account that is
-  not an administrator: `change_stream` and `next_stream` are administrator only.
-- The library reads "not available in your region" off the picture. Without it the app cannot tell a blackout notice
-  from any other still picture, so the automatic check goes.
+**Branch.** `ready/blackout-check`, one commit on parent main 75b8ca52, about 1,160 lines with 27 tests. Local, not pushed.
 
-**What can be asked for**
+**Left out, compared with the fork (PRs 32 and 50):**
 
-| | What people get | Cost |
-|---|---|---|
-| A. Ask first, with both parts explained | The full feature, if they accept the address or the library | No work until they answer |
-| B. Administrators only | "Blackout detected" goes through the feeds with the app's own Switch Stream until the picture changes | Every viewer of that channel is switched too. Little more than Switch Stream by hand |
-| C. Do not ask | Stays in the fork | None |
+| | Why |
+|---|---|
+| Text recognition library | The parent objected. Without it the app cannot tell a notice from any other still picture |
+| The automatic check and its setting | Needs that library |
+| The test with real broadcaster pictures | Not ours to hand over |
 
-Suggested: A, as a question and without code. B helps few people and changes the channel for others.
+**What stays open.** It still needs `/proxy/ts/stream/<stream hash>`, the second objection. There is no other way without
+administrator rights: `change_stream` and `next_stream` are administrator only (read in Dispatcharr 0.35.1).
+
+**Limits, by reading**
+
+- A second notice that looks different counts as a program. Pressing again goes on from there.
+- Each stream tried is a new connection to the provider. With only one allowed, a stream can be refused and is skipped.
+- The stream list is read each time a Dispatcharr channel starts: two small requests more per channel change.
+
+**Different from the fork.** The fork assumes a channel plays its first stream. If the server had already moved to
+another one, the first was ruled out without being tried. Here it is tried last. EnhancedMain needs the same.
+
+**Checked so far.** The 27 tests of the rules pass in the cloud session, on a small stand-in for JUnit. The app has not
+been built with it yet. The build, the parent's full tests and the emulator steps (`run.sh blackout`) are next.
+
+**Apple.** P143 has the same two objections. Not looked at for this pack.

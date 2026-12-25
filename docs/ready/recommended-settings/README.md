@@ -1,6 +1,6 @@
 # Recommended Settings (feature request)
 
-Not logged. Branch `ready/recommended-settings`, local, cut from the parent's main at 75b8ca52; the change is `change.patch`.
+Not logged. Branch `ready/recommended-settings`, on the fork, cut from the parent's main at 75b8ca52; the change is `change.patch`.
 
 **What it does.** A page in Settings, after General, that reads what the device reports and suggests values for six
 settings. It shows the current value, the suggested one and why. Nothing changes until Apply.

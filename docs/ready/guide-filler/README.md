@@ -1,6 +1,6 @@
 # Guide filler is stored for channels that have no guide
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/guide-filler`, local), without the limits and
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/guide-filler`, on the fork), without the limits and
 estimates that are also in A226. Not logged with the parent. Backlog bug 4. Wait for the answer on A226 first.
 
 For a channel without a guide, Dispatcharr makes up six four-hour programs a day, named after the channel. The app
