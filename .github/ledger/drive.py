@@ -54,9 +54,20 @@ def shot(name):
     b = adb('exec-out', 'screencap', '-p', text=False)
     if b: open(f'{OUT}/{LABEL}-{name}.png', 'wb').write(b)
 
+NOW = os.environ.get('LEDGER_READER', ''); now_works = None
+def screen():
+    """The screen as the reader sees it at once, or, without the reader, once nothing moves any more."""
+    global now_works
+    if NOW and now_works is None: adb('push', NOW, '/data/local/tmp/now.jar')
+    if NOW and now_works is not False:
+        x = sh('CLASSPATH=/data/local/tmp/now.jar:/system/framework/android.test.runner.jar:/system/framework/uiautomator.jar app_process /system/bin ScreenNow 2>&1')
+        if '<node' in x: now_works = True; return x
+        if now_works is None: now_works = False; say('  the quick screen reader does not work here:', x[-300:])
+    sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); return adb('exec-out', 'cat', '/sdcard/u.xml')
+
 def nodes():
     for _ in range(4):
-        sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x = adb('exec-out', 'cat', '/sdcard/u.xml')
+        x = screen()
         if '<node' in x: break
         time.sleep(1)
     out = []
@@ -423,7 +434,7 @@ def bursty():
 def focused():
     """The words on the thing that has the remote's focus, and where it is."""
     for _ in range(4):
-        sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x = adb('exec-out', 'cat', '/sdcard/u.xml')
+        x = screen()
         if '<node' in x: break
         time.sleep(1)
     ns = []
@@ -508,7 +519,7 @@ def blackout():
             else: sh(f'input tap {W//2} {H//2}')
             if tap('Options' if TV else 'More', wait=2, need=False): return words()
             time.sleep(6)
-        stop('the player menu did not open')
+        say('   on screen:', words()); stop('the player menu did not open')
     def press(name, n):
         """One press of the button; the message at the top is read until the check is over."""
         w = menu(); shot(f'blackout-{name}-menu')

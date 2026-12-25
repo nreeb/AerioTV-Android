@@ -32,6 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
           - { item: groups, ready: group-move }
           - { item: watchnext, ready: series-stays-listed }
           - { item: stale, ready: stale-retune, test: PlaybackSessionTokenTest }
@@ -107,6 +108,11 @@ jobs:
           ffmpeg -loglevel error -i apks/movie.mp4 -t 420 -c copy -movflags +faststart apks/episode.mp4
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=440 -t 240 -c:v libx264 -profile:v baseline -g 60 \
             -x264-params slices=1:scenecut=0 -b:v 300k -c:a aac -b:a 96k -f mpegts apks/sound.ts
+      - name: Screen reader for the player's controls
+        run: |
+          sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}; lib=$(ls -d "$sdk"/platforms/android-3[4-9]/android.jar | tail -1); d8=$(ls -d "$sdk"/build-tools/3[4-9]*/d8 | tail -1)
+          mkdir -p reader; javac --release 11 -cp "$lib" -d reader fork/.github/ledger/reader/ScreenNow.java
+          "$d8" --min-api 30 --lib "$lib" --output apks/now.jar reader/ScreenNow.class
       - uses: actions/upload-artifact@v4
         with:
           name: apks-${{ matrix.item }}
@@ -124,6 +130,8 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: blackout, ready: blackout-check, avd: phone_api34, labels: after }
+          - { item: blackout, ready: blackout-check, avd: tv_api34, labels: after }
           - { item: groups, ready: group-move, avd: tv_api34 }
           - { item: watchnext, ready: series-stays-listed, avd: tv_api34 }
           - { item: stale, ready: stale-retune, avd: tv_api34 }

@@ -41,4 +41,8 @@ another one, the first was ruled out without being tried. Now it is tried last.
 fork's real pictures of a drifting notice the automatic check starts at the seventh look. The app has not
 been built with it yet. The build, the parent's full tests and the emulator steps (`run.sh blackout`) are next.
 
+**Emulator, first try** (run 51784726238, 2026-12-25). The phone check stopped on the parent's build, before the feature was used: the test could not
+open the player's menu. `uiautomator dump` waits until nothing on screen moves, and by then the controls are hidden again. So nothing is
+known about the feature from it. The test now reads the screen at once (`.github/ledger/reader`), and runs again on phone and TV.
+
 **Apple.** P143 has the same two objections. Not looked at for this pack.
