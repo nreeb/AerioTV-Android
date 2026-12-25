@@ -1,0 +1,20 @@
+# A series leaves Continue Watching after an episode
+
+Bug 14. **The parent already has it: open issue 182**, from another person, 2026-11-26. So no new issue: `comment-182.md` is for there.
+Branch `ready/series-stays-listed`, cut from parent main 75b8ca52, two commits. From A207 (closed).
+
+| TV emulator, Android 14, made-up Dispatcharr, 2026-12-25, run 51839615511, one run of two shows | Parent's build | With the fix |
+|---|---|---|
+| Part of S1 E1 watched: show is in Continue Watching | 2 of 2 | 2 of 2 |
+| S1 E1 finished: show is gone | 2 of 2 | 0 of 2 |
+| S1 E1 finished: S1 E2 is offered | 0 of 2 | 2 of 2 |
+
+Both builds saved S1 E2 at position 0, so only the choice of what to show differs. No crash at start. Pictures and all words: `before-*`, `after-*`.
+
+**The TV home screen part (second commit) is not shown.** The Watch Next row was empty on both builds, also with a half watched episode, so
+the emulator says nothing about it. It needs a real TV.
+
+**Not tried:** a phone (in the queue), a real device.
+
+**Other apps.** Apple issue 104, "VOD continue watching additional episodes", is open and looks related; not tried. The Top Shelf part is
+`ready/top-shelf-one-card` there. Roku: not checked.
