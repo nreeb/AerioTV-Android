@@ -1082,19 +1082,29 @@ def nopicture():
             if re.search(r'\[BLACKSCREEN\]|\[RECOVER\]|\[UNAVAILABLE\]|\[NO-DATA\]', l): say('   ', short(l))
 
 def stuck():
-    """The feed whose every video frame is damaged, three times for 3 minutes, on the parent's build: what is on screen, and does the app try again?"""
-    install(); add_playlist(); held = 0
-    for r in (1, 2, 3):
-        open_app('Live TV'); time.sleep(10); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_DOWN'); typed('21'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); t0 = time.time(); seen = []
-        while time.time() - t0 < 180:
-            w = [x for x in words() if re.search(r'econnecting|uffering|navailable|^Retry', x)]
+    """The feed whose every video frame is damaged, three times for 90 s: what is on screen, does the app try again, and does it end in
+    a card with Retry? Then Retry itself, and the same feed undamaged, which nothing may touch."""
+    install(); add_playlist(); held = card = 0
+    def opened(n): return len([e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts'])
+    def watch(n, seconds):
+        open_app('Live TV'); time.sleep(10); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); t0 = time.time(); seen = []
+        while time.time() - t0 < seconds:
+            w = [x for x in words() if re.search(r"econnecting|uffering|navailable|^Retry|couldn't decode", x)]
             if not seen or seen[-1][1] != w: seen.append((round(time.time() - t0), w))
             time.sleep(3)
-        shot(f'stuck-{r}'); opened = len([e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/live/21.ts']); held += opened == 1 and any('Reconnecting' in x for x in seen[-1][1])
-        say(f'{LABEL} / round {r}: opened {opened} times in 180 s; on screen, with the second it came {seen}')
+        return seen
+    def log():
         for l in adb('logcat', '-d').splitlines():
-            if re.search(r'\[(STALL|BLACKSCREEN|RECOVER|UNAVAILABLE|NO-DATA)\]', l): say('   ', short(l))
-    say(f'{LABEL}: still on Reconnecting after 180 s, with no new try, {held} of 3 times')
+            if re.search(r'\[(STALL|BLACKSCREEN|RECOVER|UNAVAILABLE|NO-DATA|MPV-RELOAD)\]', l): say('   ', short(l))
+    for r in (1, 2, 3):
+        seen = watch(21, 90); shot(f'stuck-{r}'); n = opened(21); last = seen[-1][1]
+        held += n == 1 and any('Reconnecting' in x for x in last); card += any('navailable' in x for x in last)
+        say(f'{LABEL} / round {r}: opened {n} times in 90 s; on screen, with the second it came {seen}'); log()
+    say(f'{LABEL}: still on Reconnecting after 90 s, with no new try, {held} of 3 times; ended in the card {card} of 3 times')
+    if card:
+        before = opened(21); adb('logcat', '-c'); time.sleep(20); alone = opened(21) - before; key('DPAD_CENTER'); time.sleep(6)
+        say(f'{LABEL} / the card: opened again by itself {alone} times in 20 s, and {opened(21) - before - alone} times after OK on it; on screen {words()[:12]}'); shot('stuck-retry'); log()
+    seen = watch(23, 60); shot('stuck-whole'); say(f'{LABEL} / the undamaged feed: opened {opened(23)} times in 60 s; on screen {seen}'); log()
 
 def rail():
     """Back to the settings list on a TV, from any page, without a new start of the app."""

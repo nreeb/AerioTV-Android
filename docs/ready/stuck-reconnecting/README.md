@@ -1,6 +1,7 @@
 # A channel without a usable picture stays on "Reconnecting..."
 
-Bug 22. **No fix yet**, so no branch and no text for the parent.
+Bug 22. Branch `ready/stuck-reconnecting` on the fork, cut from parent main 75b8ca52, one commit with a test. The fork owner asked for it on
+2026-12-25. Its unit tests and the emulator check are running or queued; no text for the parent before that.
 
 | TV emulator, Android 14, parent main 75b8ca52, 2026-12-25 | Result |
 |---|---|
@@ -17,10 +18,14 @@ The log says "playback stalled: state=2 ... buffered ahead 4529 to 5465 ms, inge
 "Reconnecting" for over 13 minutes while the server kept sending. That one is closed; its way in was different. It asked for the same thing: open the
 channel again when nothing moves while bytes keep arriving. An issue for this bug should link to it.
 
-**Cause, by reading `AerioExoPlayerHolder.kt`:** the black-picture check wants the player to be playing, and it is buffering. The reload wants the
-buffer to be nearly empty, and it holds about 5 s. So neither ever acts.
+**Cause.** From the log of the first run: READY at 19:22:36.2, back to BUFFERING at 19:22:41.1. Media3 calls the video renderer ready for 5 s
+without a frame, then waits for one forever. The app's black-picture check also needs 5 s, and only counts while the player is playing, so it is always
+just too late. The cold-start checks need a channel that never played, and the reload needs an empty buffer; about 5 s is ahead.
 
-**Idea for a fix:** after a set time without a first picture, while data keeps coming, open the channel again once, then show the normal
-"Channel Unavailable" card with Retry. Neither `ready/no-picture-card` nor fork PR 92 covers it.
+**The fix** (`NoFirstFrameStallRule`): after 12 s of that, open the channel again once. If there is still no picture, show the "Channel Unavailable" card
+with "This device couldn't decode this stream." and Retry. The card does not retry by itself, like the one in `ready/no-picture-card`: such a feed fails
+the same way each time. It follows the setting for recovering frozen streams.
+
+**Not covered:** HLS channels, Multiview tiles.
 
 **Not tried:** a real TV, a phone, a real channel. Apple and Roku: not checked.

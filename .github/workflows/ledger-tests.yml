@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [group-move, all-channels-order]
+        fix: [stuck-reconnecting]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
