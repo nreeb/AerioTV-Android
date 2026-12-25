@@ -36,6 +36,7 @@ jobs:
           - { item: recommend, ready: recommended-settings, test: DeviceRecommendationsTest }
           - { item: season, ready: mark-season, test: SeasonWatchedTest }
           - { item: place, ready: show-page-focus, test: UpNextIndexTest }
+          - { item: hints, ready: recording-hints, test: RecordHelpTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -126,6 +127,8 @@ jobs:
           - { item: season, ready: mark-season, avd: phone_api34, labels: after }
           - { item: season, ready: mark-season, avd: tv_api34, labels: after }
           - { item: place, ready: show-page-focus, avd: tv_api34 }
+          - { item: hints, ready: recording-hints, avd: phone_api34 }
+          - { item: hints, ready: recording-hints, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

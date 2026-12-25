@@ -654,6 +654,23 @@ def place():
             say(f'  round {r}, column {col}: down {path}, then up {back[1:]}')
     say(f'{LABEL}: Down reached episode 7, the next to watch, {sum(down)} of {len(down)} times; Up came back to {play!r} {sum(up)} of {len(up)} times')
 
+# ---------------------------------------------------------------- hints on how to record (a feature, on both builds)
+
+def hints():
+    """The guide, the help row, the empty DVR tab and the player's controls, on a server account that may record."""
+    add_dispatcharr('sweep: generation'); time.sleep(15); open_app('Live TV', 8094); time.sleep(12)
+    def note(name): shot(f'hints-{name}'); w = words(); say(f'{LABEL} / {name}: words about recording: {[x for x in w if "ecord" in x]}; on screen {w[:40]}')
+    note('1-guide')
+    if tap('How to record', wait=2, need=False): time.sleep(2); note('2-how-to-record'); tap('Got it')
+    if TV: tab('DVR')
+    else: tap('DVR', last=True)
+    time.sleep(6); note('3-dvr')
+    if TV: tab('Live TV'); time.sleep(5); key('DPAD_DOWN', 3); key('DPAD_CENTER'); time.sleep(10); key('DPAD_CENTER'); time.sleep(1)
+    else:
+        tap('Live TV', last=True); time.sleep(5); n = find('Channel 1', 'CH 1', 'Program 1', wait=5)
+        sh(f'input tap {n["x"]} {n["y"]}' if n else f'input tap {W//2} {H//2}'); time.sleep(10); sh(f'input tap {W//2} {H//2}'); time.sleep(1)
+    shot('hints-4-player'); note('4-player')
+
 # ---------------------------------------------------------------- remote focus in the player
 
 def focus():
@@ -722,5 +739,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
