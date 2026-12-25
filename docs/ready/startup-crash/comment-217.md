@@ -1,4 +1,3 @@
-<!-- Draft of a comment for parent pull request 217. Not posted. -->
 I counted how often this happens, on `main` at 75b8ca52 and on the same commit with this change.
 
 Phone emulator, Android 14 (API 34). The app is force-stopped and opened again, with one playlist already added. Both builds took turns over the same install.

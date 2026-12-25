@@ -3,13 +3,14 @@ With "shows" it also has 6 TV shows of 3 seasons with 10 episodes, a trailer and
 With "filler" it has 3000 channels, 1000 of them with a guide of one program an hour. The other 2000 have none, and as
 the real server does, the guide grid makes up blocks of 4 hours for them, titled with the channel name.
 With "versions=<file.mp4>" every movie has two versions, a trailer and a TMDB number, and plays that file.
+"channels=<n>" sets how many channels there are.
 With "viewer" the account is not an admin: channel status answers 403 (/ctl/role?admin=1 changes that). Channels play
 from live.py on port 8092.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=3000 if FILLER else 20; log=[]; T0=time.time()
+PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); log=[]; T0=time.time()
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
 def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=1000 else None,"epg_data_id":i if FILLER and i<=1000 else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))

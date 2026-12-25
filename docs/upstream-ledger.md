@@ -156,7 +156,7 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 
 | Item | Android | Apple | Roku | Note |
 |---|---|---|---|---|
-| Playlist screen start-up crash | A217 open | | | 5 lines. Seen on parent main 2026-12-24 and 25: 3 crashes in 60 cold starts, 0 in 60 with A217 (`docs/ready/startup-crash`). Not posted on A217 yet |
+| Playlist screen start-up crash | A217 open | | | 5 lines. Seen on parent main 2026-12-24 and 25: 3 crashes in 60 cold starts, 0 in 60 with A217 (`docs/ready/startup-crash`). The numbers were posted there 2026-12-25 through the laptop session, with the owner's yes: https://github.com/jonzey231/AerioTV-Android/pull/217#issuecomment-8054648418. Waiting |
 | Movies freeze: silent connection, part the server will not send | A227 open | P159 declined | R35 open | Apple: not reported on that platform, opens new server sessions. A227 on a TV emulator 2026-12-23: frozen over 2 min on the parent, 15.5 s with the branch, which gained a third commit (ends the silent request on each jump). Apple stops the player before each jump, so it does not need that; Roku cannot do it. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-227. The third commit is on EnhancedMain (fork PR 119) |
 | Group order: moving groups on TV, All Channels order | A230 open | P160 open | R33 open | |
 | Live playback session guards | A234 open | P166 open | | several fixes in one. A234: the jump back to the old channel was reproduced on the parent and gone on the branch; its other two faults not tried on a device. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-234 |
