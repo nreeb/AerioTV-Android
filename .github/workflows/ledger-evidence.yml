@@ -35,6 +35,7 @@ jobs:
           - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
           - { item: history, ready: catchup-history, test: GuideStorageTest }
           - { item: infobar, ready: guide-empty-slot-time, test: PlayerProgramTest }
+          - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -131,6 +132,7 @@ jobs:
           - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
           - { item: history, ready: catchup-history, avd: phone_api34, labels: after }
           - { item: infobar, ready: guide-empty-slot-time, avd: tv_api34 }
+          - { item: errors, ready: plain-error-text, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

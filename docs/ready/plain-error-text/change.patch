@@ -1,0 +1,411 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistErrorCopy.kt b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistErrorCopy.kt
+new file mode 100644
+index 00000000..83c4ff50
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistErrorCopy.kt
+@@ -0,0 +1,171 @@
++package com.aeriotv.android.feature.playlist
++
++import com.aeriotv.android.core.network.DispatcharrError
++import com.aeriotv.android.core.network.HeldRouteGate
++import com.aeriotv.android.core.network.PlaylistRevocation
++import com.aeriotv.android.core.network.RateLimitRetry
++import com.aeriotv.android.core.network.XtreamServerError
++import com.aeriotv.android.core.profiles.ProfileSignInHeld
++import com.aeriotv.android.core.profiles.StoredSecrets
++
++/**
++ * What a person reads when loading, refreshing, testing or switching a
++ * playlist fails. The guide and the channel list used to show the thrown
++ * error's own message after `LogSanitizer.redact`, which removes credentials
++ * but leaves the host name and the path in ("HTTP 503 Service Unavailable from
++ * https://tv.example.org/api/..."), so a screenshot of a failed refresh named
++ * the person's server. Every such line now comes from here: a fixed sentence
++ * chosen from the kind of failure, never the error's text. The raw text stays
++ * in the log at the call site.
++ *
++ * One exception, the same one the rest of the app makes: errors the app
++ * itself words for the person (a rejected sign-in, a rate limit, a rejected
++ * key) keep their sentence, and only when it carries no address.
++ *
++ * Pure: no Android and no app singletons, so the JVM tests run it directly.
++ * Wording follows `PlaybackFailureCopy` where the two say the same thing.
++ */
++object PlaylistErrorCopy {
++
++    enum class Kind { UNREACHABLE, TIMEOUT, ACCESS_DENIED, NOT_FOUND, SERVER_ERROR, HTTP_OTHER, BAD_RESPONSE, TOO_LARGE, GENERIC }
++
++    const val UNREACHABLE_TEXT = "AerioTV can't reach your server right now. Check that the server is online."
++    const val TIMEOUT_TEXT = "The server took too long to answer. Try again in a moment."
++    const val BAD_RESPONSE_TEXT = "The server's answer could not be read. Check the playlist in Edit Playlist."
++    const val TOO_LARGE_TEXT = "The playlist is too large for this device's memory."
++    const val GENERIC_TEXT = "Something went wrong. Try again in a moment."
++
++    /** The sentence for [t]: the app's own wording when it has one, else the fixed line for its kind. */
++    fun reason(t: Throwable): String {
++        val chain = chainOf(t)
++        ownWording(chain)?.let { return it }
++        return text(kindOf(chain), httpStatusOf(chain))
++    }
++
++    /** A failed manual refresh (Refresh Playlist, Refresh Everything, pull to refresh). */
++    fun refreshFailed(t: Throwable): String = "Refresh failed: ${reason(t)}"
++
++    /** A form's own lead-in ("Could not connect", "Save failed") with the fixed reason. */
++    fun prefixed(prefix: String, t: Throwable): String = "$prefix: ${reason(t)}"
++
++    /** A failed Test Connection. */
++    fun connectionFailed(t: Throwable): String = "Connection failed: ${reason(t)}"
++
++    /** A failed switch to another playlist with nothing cached to show. */
++    fun switchFailed(t: Throwable): String = "Switch failed: ${reason(t)}"
++
++    /** A saved source that would not load at launch, shown on the add-playlist screen. */
++    fun savedSourceFailed(t: Throwable): String = "Failed to refresh saved source: ${reason(t)}"
++
++    /** A failed guide data refresh; a missing error reads as the generic line. */
++    fun epgRefreshFailed(t: Throwable?): String = "EPG refresh failed: ${t?.let(::reason) ?: GENERIC_TEXT}"
++
++    /** The fixed sentence for [kind]; [httpStatus] fills "(Error N)" where the kind has one. */
++    fun text(kind: Kind, httpStatus: Int? = null): String {
++        val code = httpStatus?.takeIf { it in 100..599 }?.let { " (Error $it)" }.orEmpty()
++        return when (kind) {
++            Kind.UNREACHABLE -> UNREACHABLE_TEXT
++            Kind.TIMEOUT -> TIMEOUT_TEXT
++            Kind.ACCESS_DENIED -> "The server refused the sign-in.$code Check the playlist in Edit Playlist."
++            Kind.NOT_FOUND -> "The server has no playlist at this address.$code Check the playlist in Edit Playlist."
++            Kind.SERVER_ERROR -> "The server reported a problem.$code Try again in a moment."
++            Kind.HTTP_OTHER -> "The server answered with an error.$code"
++            Kind.BAD_RESPONSE -> BAD_RESPONSE_TEXT
++            Kind.TOO_LARGE -> TOO_LARGE_TEXT
++            Kind.GENERIC -> GENERIC_TEXT
++        }
++    }
++
++    /** What kind of failure [t] is, read from its whole cause chain. */
++    fun kindOf(t: Throwable): Kind = kindOf(chainOf(t))
++
++    /**
++     * True when [text] could name a server: a URL, an IP address, a host name
++     * (a.b.tld), host:port, or markup (a tag, not the arrow in "System ->
++     * Users"). Used to refuse even the app's own wording if a name was
++     * interpolated into it.
++     */
++    fun carriesAddress(text: String): Boolean {
++        val lower = text.lowercase()
++        if (lower.contains("://") || lower.contains("www.")) return true
++        if (MARKUP.containsMatchIn(text)) return true
++        return IPV4.containsMatchIn(text) || IPV6.containsMatchIn(text) ||
++            HOSTNAME.containsMatchIn(text) || HOST_PORT.containsMatchIn(text)
++    }
++
++    private fun chainOf(t: Throwable): List<Throwable> = generateSequence(t) { it.cause }.take(12).toList()
++
++    /** Sentences the app wrote for the person; each type's message is fixed copy, not a server's text. */
++    private fun ownWording(chain: List<Throwable>): String? {
++        for (t in chain) {
++            val own = t is DispatcharrError.InvalidCredentials ||
++                t is DispatcharrError.KeyRejected ||
++                t is DispatcharrError.NoApiKey ||
++                t is DispatcharrError.LoginThrottled ||
++                t is DispatcharrError.RateLimited ||
++                t is RateLimitRetry.RateLimitedFinal ||
++                t is StoredSecrets.Refused ||
++                t is HeldRouteGate.Refused ||
++                t is PlaylistRevocation.Refused ||
++                t is ProfileSignInHeld
++            if (!own) continue
++            val message = t.message?.trim().orEmpty()
++            if (message.isNotEmpty() && !carriesAddress(message)) return message
++        }
++        return null
++    }
++
++    private fun kindOf(chain: List<Throwable>): Kind {
++        if (chain.any { it is OutOfMemoryError }) return Kind.TOO_LARGE
++        // An HTTP answer means the server was reached, so it wins over the
++        // transport type that carried it.
++        httpStatusOf(chain)?.let { status ->
++            return when (status) {
++                401, 403 -> Kind.ACCESS_DENIED
++                404, 410 -> Kind.NOT_FOUND
++                in 500..599 -> Kind.SERVER_ERROR
++                else -> Kind.HTTP_OTHER
++            }
++        }
++        for (t in chain) {
++            val name = t.javaClass.name
++            val msg = t.message.orEmpty()
++            when {
++                t is DispatcharrError.Unauthorized || t is DispatcharrError.RefreshExpired ||
++                    t is DispatcharrError.InvalidCredentials -> return Kind.ACCESS_DENIED
++                t is DispatcharrError.NotFound -> return Kind.NOT_FOUND
++                t is DispatcharrError.UnexpectedResponse || t is XtreamServerError -> return Kind.BAD_RESPONSE
++                name.endsWith("SerializationException") || name.endsWith("XmlPullParserException") ||
++                    name.endsWith("JsonDecodingException") -> return Kind.BAD_RESPONSE
++                t is java.net.UnknownHostException || t is java.net.ConnectException ||
++                    t is java.net.NoRouteToHostException || t is javax.net.ssl.SSLException ||
++                    t is java.security.cert.CertificateException ||
++                    name.endsWith("CleartextNotPermittedException") || msg.contains("CLEARTEXT") -> return Kind.UNREACHABLE
++                // Android words a connect timeout "failed to connect to ...",
++                // OkHttp "connect timed out": the server was never reached.
++                t is java.net.SocketTimeoutException ->
++                    return if (msg.contains("connect", ignoreCase = true)) Kind.UNREACHABLE else Kind.TIMEOUT
++                name.endsWith("TimeoutException") || name.endsWith("TimeoutCancellationException") -> return Kind.TIMEOUT
++            }
++        }
++        return Kind.GENERIC
++    }
++
++    /** The status in "HTTP 503 ... from ..." (the fetchers' wording) or Ktor's "invalid: 404 ...". */
++    private fun httpStatusOf(chain: List<Throwable>): Int? {
++        for (t in chain) {
++            val msg = t.message ?: continue
++            val match = HTTP_STATUS.find(msg) ?: KTOR_STATUS.find(msg) ?: continue
++            match.groupValues[1].toIntOrNull()?.takeIf { it in 400..599 }?.let { return it }
++        }
++        return null
++    }
++
++    private val HTTP_STATUS = Regex("""\bHTTP (\d{3})\b""")
++    private val KTOR_STATUS = Regex("""\binvalid: (\d{3})\b""")
++    private val MARKUP = Regex("""<\s*[A-Za-z/!]""")
++    private val IPV4 = Regex("""\b\d{1,3}(\.\d{1,3}){3}\b""")
++    private val IPV6 = Regex("""(?i)\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){3,}\b""")
++    private val HOSTNAME = Regex("""(?i)\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\b""")
++    private val HOST_PORT = Regex("""(?i)\b[a-z0-9-]+:\d{2,5}\b""")
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+index f79137b4..bca08ffe 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+@@ -1010,16 +1010,17 @@ class PlaylistViewModel @Inject constructor(
+                             // the rejected-key prompt shows there once the launch
+                             // gate passes, and its Sign In, Fix Login, or Edit
+                             // Playlist reloads the channels (Apple parity).
+-                            val reason = LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")
+-                            Log.w(TAG, "[AUTH] channel refresh refused: the key is held, no cached channels; main screen with the error state")
++                            val reason = PlaylistErrorCopy.reason(t)
++                            Log.w(TAG, "[AUTH] channel refresh refused: the key is held, no cached channels; main screen with the error state: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
+                             _state.update { it.copy(isLoading = false, error = reason, launchError = reason) }
+                         }
+                         HeldListCopy.LaunchFailed.AddPlaylist -> {
++                            Log.w(TAG, "[STARTUP] saved source refresh failed, nothing cached: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
+                             _state.update {
+                                 it.copy(
+                                     phase = Phase.NeedsUrl,
+                                     isLoading = false,
+-                                    error = "Failed to refresh saved source: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
++                                    error = PlaylistErrorCopy.savedSourceFailed(t),
+                                 )
+                             }
+                         }
+@@ -1388,7 +1389,9 @@ class PlaylistViewModel @Inject constructor(
+             "$prefix: playlist is too large for this device's memory. If this is an " +
+                 "Xtream Codes get.php link, add it with the Xtream Codes source type instead."
+         } else {
+-            "$prefix: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}"
++            // A fixed sentence, never the thrown text: it can name the person's server.
++            Log.w(TAG, "$prefix: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}")
++            PlaylistErrorCopy.prefixed(prefix, t)
+         }
+ 
+     private var epgLoadJob: kotlinx.coroutines.Job? = null
+@@ -2493,7 +2496,7 @@ class PlaylistViewModel @Inject constructor(
+                 },
+                 onFailure = { t ->
+                     Log.w(TAG, "refreshPlaylist failed", t)
+-                    val line = HeldListCopy.refreshFailed(heldHere(active), LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error"))
++                    val line = HeldListCopy.refreshFailed(heldHere(active), PlaylistErrorCopy.reason(t))
+                     _state.update {
+                         it.copy(
+                             isLoading = false,
+@@ -2543,9 +2546,7 @@ class PlaylistViewModel @Inject constructor(
+                         outcome.isSuccess -> ActionStatus.Success(
+                             "EPG updated (${outcome.getOrThrow()} programs)",
+                         )
+-                        else -> ActionStatus.Failure(
+-                            "EPG refresh failed: ${LogSanitizer.redact(outcome.exceptionOrNull()?.message ?: "unknown error")}",
+-                        )
++                        else -> ActionStatus.Failure(PlaylistErrorCopy.epgRefreshFailed(outcome.exceptionOrNull()))
+                     },
+                 )
+             }
+@@ -2612,7 +2613,7 @@ class PlaylistViewModel @Inject constructor(
+                 },
+                 onFailure = { t ->
+                     Log.w(TAG, "refreshEverything failed", t)
+-                    val line = HeldListCopy.refreshFailed(heldHere(active), LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error"))
++                    val line = HeldListCopy.refreshFailed(heldHere(active), PlaylistErrorCopy.reason(t))
+                     _state.update {
+                         it.copy(
+                             isLoading = false,
+@@ -3049,7 +3050,7 @@ class PlaylistViewModel @Inject constructor(
+             },
+             onFailure = { t ->
+                 Log.w(TAG, "refreshDispatcharrSession failed", t)
+-                false to (t.message ?: "Refresh failed.")
++                false to PlaylistErrorCopy.refreshFailed(t)
+             },
+         )
+     }
+@@ -3087,7 +3088,7 @@ class PlaylistViewModel @Inject constructor(
+                             testStatus = ActionStatus.Failure(
+                                 t.rateLimitSeconds()?.let { secs ->
+                                     (t as? RateLimitRetry.RateLimitedFinal)?.message ?: rateLimitedMessage(secs, t.rateLimitReason())
+-                                } ?: "Connection failed: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
++                                } ?: PlaylistErrorCopy.connectionFailed(t),
+                             ),
+                         )
+                     }
+@@ -3355,7 +3356,7 @@ class PlaylistViewModel @Inject constructor(
+                     _state.update {
+                         it.copy(
+                             isLoading = false,
+-                            error = "Switch failed: ${LogSanitizer.redact(t.message ?: t::class.simpleName ?: "unknown error")}",
++                            error = PlaylistErrorCopy.switchFailed(t),
+                         )
+                     }
+                 },
+diff --git a/app/src/test/java/com/aeriotv/android/feature/playlist/PlaylistErrorCopyTest.kt b/app/src/test/java/com/aeriotv/android/feature/playlist/PlaylistErrorCopyTest.kt
+new file mode 100644
+index 00000000..1f2d961b
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/playlist/PlaylistErrorCopyTest.kt
+@@ -0,0 +1,136 @@
++package com.aeriotv.android.feature.playlist
++
++import com.aeriotv.android.core.network.DispatcharrError
++import com.aeriotv.android.core.network.KEY_REJECTED_MESSAGE
++import com.aeriotv.android.core.network.RateLimitRetry
++import com.aeriotv.android.core.network.XtreamServerError
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/**
++ * The lines the guide and the channel list show when a playlist load fails:
++ * fixed sentences by kind of failure, and never the thrown error's own text,
++ * which names the person's server.
++ */
++class PlaylistErrorCopyTest {
++
++    private val host = "tv.example.org"
++    private val url = "https://$host:9191/api/channels/channels/"
++
++    /** Every error shape the load paths throw with an address in its message. */
++    private val leaky: List<Throwable> = listOf(
++        DispatcharrError.Transport("HTTP 503 Service Unavailable from $url"),
++        DispatcharrError.Unauthorized("Dispatcharr rejected the api_key for $url (HTTP 401). Admin probably rotated it."),
++        DispatcharrError.UnexpectedResponse("Unexpected response shape from $url: JsonArray"),
++        DispatcharrError.InvalidCredentials("Sign-in at $url was rejected."),
++        java.net.UnknownHostException("Unable to resolve host \"$host\": No address associated with hostname"),
++        java.net.UnknownHostException("Unable to resolve host \"mediabox\""),
++        java.net.ConnectException("Failed to connect to /192.168.1.50:9191"),
++        java.net.SocketTimeoutException("failed to connect to $host/203.0.113.7 (port 9191) after 15000ms"),
++        java.net.SocketTimeoutException("timeout"),
++        javax.net.ssl.SSLHandshakeException("Certificate for <$host> doesn't match"),
++        IllegalStateException("HTTP 404 Not Found from $url"),
++        IllegalStateException("Client request(GET $url) invalid: 403 Forbidden. Text: \"<html>\""),
++        XtreamServerError("The server returned an error for get_live_streams: banned 203.0.113.7"),
++        RuntimeException("boom at $url", java.io.IOException("mediabox:9191 refused")),
++        OutOfMemoryError("Failed to allocate a 103877413 byte allocation"),
++        RuntimeException(),
++    )
++
++    @Test fun noLineNamesTheServer() {
++        for (t in leaky) {
++            for (line in listOf(
++                PlaylistErrorCopy.reason(t),
++                PlaylistErrorCopy.refreshFailed(t),
++                PlaylistErrorCopy.connectionFailed(t),
++                PlaylistErrorCopy.switchFailed(t),
++                PlaylistErrorCopy.savedSourceFailed(t),
++                PlaylistErrorCopy.epgRefreshFailed(t),
++            )) {
++                assertFalse("$line <- $t", line.contains(host))
++                assertFalse("$line <- $t", line.contains("mediabox"))
++                assertFalse("$line <- $t", line.contains("://"))
++                assertFalse("$line <- $t", line.contains("192.168"))
++                assertFalse("$line <- $t", line.contains("203.0.113"))
++                assertFalse("$line <- $t", line.contains("9191"))
++                assertFalse("$line <- $t", line.contains("allocation"))
++                assertFalse("$line <- $t", line.contains("\u2014"))
++            }
++        }
++    }
++
++    @Test fun eachKindOfFailureHasItsOwnSentence() {
++        assertEquals(PlaylistErrorCopy.Kind.SERVER_ERROR, PlaylistErrorCopy.kindOf(leaky[0]))
++        assertEquals("The server reported a problem. (Error 503) Try again in a moment.", PlaylistErrorCopy.reason(leaky[0]))
++        assertEquals("The server refused the sign-in. (Error 401) Check the playlist in Edit Playlist.", PlaylistErrorCopy.reason(leaky[1]))
++        assertEquals(PlaylistErrorCopy.BAD_RESPONSE_TEXT, PlaylistErrorCopy.reason(leaky[2]))
++        assertEquals(PlaylistErrorCopy.UNREACHABLE_TEXT, PlaylistErrorCopy.reason(leaky[4]))
++        assertEquals(PlaylistErrorCopy.UNREACHABLE_TEXT, PlaylistErrorCopy.reason(leaky[5]))
++        assertEquals(PlaylistErrorCopy.UNREACHABLE_TEXT, PlaylistErrorCopy.reason(leaky[6]))
++        // A connect timeout never reached the server; a read timeout did.
++        assertEquals(PlaylistErrorCopy.UNREACHABLE_TEXT, PlaylistErrorCopy.reason(leaky[7]))
++        assertEquals(PlaylistErrorCopy.TIMEOUT_TEXT, PlaylistErrorCopy.reason(leaky[8]))
++        assertEquals(PlaylistErrorCopy.UNREACHABLE_TEXT, PlaylistErrorCopy.reason(leaky[9]))
++        assertEquals("The server has no playlist at this address. (Error 404) Check the playlist in Edit Playlist.", PlaylistErrorCopy.reason(leaky[10]))
++        assertEquals(PlaylistErrorCopy.Kind.ACCESS_DENIED, PlaylistErrorCopy.kindOf(leaky[11]))
++        assertEquals(PlaylistErrorCopy.BAD_RESPONSE_TEXT, PlaylistErrorCopy.reason(leaky[12]))
++        assertEquals(PlaylistErrorCopy.TOO_LARGE_TEXT, PlaylistErrorCopy.reason(leaky[14]))
++        assertEquals(PlaylistErrorCopy.GENERIC_TEXT, PlaylistErrorCopy.reason(leaky[15]))
++        assertEquals("The server answered with an error. (Error 418)", PlaylistErrorCopy.reason(IllegalStateException("HTTP 418 from somewhere")))
++    }
++
++    @Test fun theCauseChainIsRead() {
++        val wrapped = RuntimeException("load failed", java.net.UnknownHostException("x"))
++        assertEquals(PlaylistErrorCopy.UNREACHABLE_TEXT, PlaylistErrorCopy.reason(wrapped))
++    }
++
++    @Test fun theAppsOwnWordingIsKept() {
++        val signIn = "Invalid username or password. AerioTV uses your Dispatcharr Dashboard password " +
++            "(System -> Users -> Account tab), not your Dispatcharr XC password."
++        assertEquals(signIn, PlaylistErrorCopy.reason(DispatcharrError.InvalidCredentials(signIn)))
++        assertEquals(KEY_REJECTED_MESSAGE, PlaylistErrorCopy.reason(DispatcharrError.KeyRejected()))
++        val limited = RateLimitRetry.RateLimitedFinal(30, null)
++        assertEquals(limited.message, PlaylistErrorCopy.reason(RuntimeException("wrapped", limited)))
++        assertEquals("Refresh failed: $KEY_REJECTED_MESSAGE", PlaylistErrorCopy.refreshFailed(DispatcharrError.KeyRejected()))
++    }
++
++    @Test fun ownWordingWithAnAddressInItIsRefused() {
++        // The type is trusted for its wording, not for what was put into it.
++        assertEquals(
++            "The server refused the sign-in. Check the playlist in Edit Playlist.",
++            PlaylistErrorCopy.reason(leaky[3]),
++        )
++    }
++
++    @Test fun prefixesMatchTheOldLines() {
++        val t = java.net.ConnectException("x")
++        assertTrue(PlaylistErrorCopy.refreshFailed(t).startsWith("Refresh failed: "))
++        assertTrue(PlaylistErrorCopy.connectionFailed(t).startsWith("Connection failed: "))
++        assertTrue(PlaylistErrorCopy.switchFailed(t).startsWith("Switch failed: "))
++        assertTrue(PlaylistErrorCopy.savedSourceFailed(t).startsWith("Failed to refresh saved source: "))
++        assertEquals("EPG refresh failed: ${PlaylistErrorCopy.GENERIC_TEXT}", PlaylistErrorCopy.epgRefreshFailed(null))
++    }
++
++    @Test fun addressesAreRecognized() {
++        assertTrue(PlaylistErrorCopy.carriesAddress("see https://a.example/x"))
++        assertTrue(PlaylistErrorCopy.carriesAddress("at 10.0.0.2 now"))
++        assertTrue(PlaylistErrorCopy.carriesAddress("tv.example.org said no"))
++        assertTrue(PlaylistErrorCopy.carriesAddress("mediabox:9191 refused"))
++        assertTrue(PlaylistErrorCopy.carriesAddress("fe80::1ff:fe23:4567:890a unreachable"))
++        assertTrue(PlaylistErrorCopy.carriesAddress("<html><body>502 Bad Gateway</body></html>"))
++        assertFalse(PlaylistErrorCopy.carriesAddress("Dashboard password (System -> Users -> Account tab)"))
++        assertFalse(PlaylistErrorCopy.carriesAddress(KEY_REJECTED_MESSAGE))
++        assertFalse(PlaylistErrorCopy.carriesAddress("Verify the server is Dispatcharr 0.23.0 or newer."))
++        assertFalse(PlaylistErrorCopy.carriesAddress("Wait 45 seconds and try again."))
++    }
++
++    @Test fun aFormsLineKeepsItsLeadInAndDropsTheThrownText() {
++        val t = java.net.UnknownHostException("Unable to resolve host \"tv.example.net\"")
++        val line = PlaylistErrorCopy.prefixed("Could not connect", t)
++        assertEquals("Could not connect: " + PlaylistErrorCopy.reason(t), line)
++        assertFalse(line.contains("example"))
++        assertFalse(PlaylistErrorCopy.carriesAddress(line))
++    }
++}

@@ -1064,6 +1064,42 @@ def infobar():
         time.sleep(8)
     shot('infobar-2-record'); say(f'{LABEL} / Record: times on it {[x for x in w if mark.search(x)]}; all of it {w}')
 
+def errors():
+    """What the app says when a playlist cannot be loaded: a server name that does not exist, a server that answers 503,
+    and a refresh of a saved playlist while the server answers 503. By touch, so on a phone."""
+    install(); tap('Other source types'); tap('M3U Playlist'); field('Name', 'Test'); first = True
+    words_of_failure = re.compile(r'HTTP \d|esolve|://|localhost|example|rror|can.t reach|ailed|could not|too long', re.I)
+    def note(name):
+        """Waits up to 45 s for a line about the failure; every line that names the server is counted."""
+        end = time.time() + 45; w = []
+        while time.time() < end:
+            w = [x for x in words() if words_of_failure.search(x) and not re.match(r'https?://', x)]
+            if w: break
+            time.sleep(2)
+        shot(f'errors-{name}'); say(f'{LABEL} / {name}: {w or "no line about it, on screen " + repr(words())}; names the server: {"yes" if any(re.search("example|localhost|127.0", x) for x in w) else "no"}')
+    def test(name, url):
+        nonlocal first
+        if not first:
+            for _ in range(3): sh(f'input swipe {W//2} {H*4//10} {W//2} {H*8//10} 300'); time.sleep(.5)
+            e = next((n for n in nodes() if 'EditText' in n['cls'] and '://' in n['text']), None) or stop('the address field is not on screen')
+            sh(f'input tap {e["x"]} {e["y"]}'); time.sleep(1.5); sh('input keyevent 123 ' + '67 ' * 60); time.sleep(1)
+            if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(1)
+        first = False; field('M3U URL', url)
+        for _ in range(5):
+            n = find('Test Connection', wait=1)
+            if n and n['y'] < H * 9 // 10: break
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 300'); time.sleep(1)
+        tap('Test Connection'); note(name)
+    test('1-no-such-server', 'http://tv.example.test/list.m3u')
+    ctl(8092, 'mode?m=down'); test('2-server-answers-503', 'http://localhost:8092/list.m3u'); ctl(8092, 'mode?m=ok')
+    install(); add_playlist(); open_app('Settings'); tap('Settings', last=True); time.sleep(3); tap('Test'); time.sleep(3)
+    ctl(8092, 'mode?m=down')
+    for _ in range(6):
+        n = find('Refresh Playlist', wait=1)
+        if n and n['y'] < H * 85 // 100: break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 300'); time.sleep(1)
+    tap('Refresh Playlist'); note('3-refresh-fails'); ctl(8092, 'mode?m=ok')
+
 def banner():
     """The Channel Preview banner on channels with a guide (odd numbers) and without (even numbers)."""
     install(); add_playlist(); open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('Live TV'); reach('Channel Preview'); key('DPAD_CENTER'); time.sleep(2)
