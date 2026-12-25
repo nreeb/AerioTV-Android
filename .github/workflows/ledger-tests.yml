@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [settings-search]
+        fix: [mark-season]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
