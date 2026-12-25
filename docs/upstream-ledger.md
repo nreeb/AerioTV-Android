@@ -113,6 +113,18 @@ for an answer on 237 and 238. Each pull request then links its issue under "Wher
 | A235, P170 | none | not one issue: many small changes. Part of it could go alone, such as the server name in an error text |
 | Roku R28 to R40 | none | its parent does not ask for issues first |
 
+Compared by script the same day with the parent's rules and with every ready branch. None has a go-ahead: all were opened before the
+rule. All merge clean into the parent's main, and none has guidance or CI files.
+
+- **More than one change:** A190, A226, A229, A234, A235, P166, P170. One change each: A217, A218, A227. Two or more closely related
+  fixes: A207, A230, P142, P158, P160.
+- **The same change offered twice:** A226 holds the filler fix of issue 252 (99 of the 108 lines `ready/guide-filler` adds), and
+  A229 the refused status fix of issue 254 (33 of 50 of `ready/channel-status-refused`). Take them out of the pull requests, or do
+  not send those branches. A push there changes a parent pull request, so the owner decides.
+- **Different changes in the same place,** so whichever goes second needs a small rebase: A190 with `guide-save-plan`,
+  `launch-main-thread` and `library-list-index`; A207 with `mark-season-watched`; A229 with `background-refresh-after-player`; A230 with
+  `launch-main-thread`; P166 with the Apple `bursty-feed-rate`.
+
 ### Logged, waiting for an answer
 
 | Item | Issue | Android branch | Apple | Roku |
