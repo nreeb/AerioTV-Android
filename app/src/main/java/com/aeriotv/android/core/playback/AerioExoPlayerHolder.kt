@@ -2679,7 +2679,8 @@ class AerioExoPlayerHolder @Inject constructor(
             tracer.recover("rebuild url rejected: belongs to another channel")
             return null
         }
-        return fresh
+        // A feed the blackout check picked stays that feed.
+        return com.aeriotv.android.core.playback.blackout.BlackoutPin.recoveryUrl(id, fresh)
     }
 
     /** Developer Force HLS warm join + trough ramp (shared with Multiview tiles). */
@@ -4119,7 +4120,7 @@ class AerioExoPlayerHolder @Inject constructor(
         gapHops = 0
         // The direct URL stays the channel's, so Go Live, a feed end and the
         // failover hooks re-tune the right stream.
-        lastPlayUrl = url
+        lastPlayUrl = com.aeriotv.android.core.playback.blackout.BlackoutPin.resume(channelId, url)
         lastPlayTitle = title
         lastPlaySubtitle = subtitle
         lastPlayArtworkUri = artworkUri
@@ -4268,6 +4269,7 @@ class AerioExoPlayerHolder @Inject constructor(
             isTimeshifting = false
             timeshift.get().onGoLive()
         }
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
         isCatchup = true
         timeshiftErrorRetries = 0
         lastGapKey = null
@@ -4332,6 +4334,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // keep the existing id.
         channelId: String? = null,
     ) {
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.onPrimed(url)
         // Self-heal: a channel tap can land before the persistent window's
         // factory ran, or after destroy() released the instance. Swallowing
         // the call here left the screen dead until the user picked a
@@ -4865,6 +4868,14 @@ class AerioExoPlayerHolder @Inject constructor(
      *  and the mini's 3rd-Back dismiss. Equivalent of MPV's
      *  command("stop"). */
     fun stop() {
+        // Nothing may pick another feed, or this one again, for a closed player.
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
+        stopPipeline()
+    }
+
+    /** The stop itself. A failure that stops the player to show a card keeps the feed
+     *  the blackout check picked. */
+    private fun stopPipeline() {
         // Every user close, cast takeover, TV leave, multiview launch and
         // playlist switch lands here: a pending Channel Unavailable retry must
         // never resurrect a session that was ended. Before the null-player
@@ -5788,7 +5799,7 @@ class AerioExoPlayerHolder @Inject constructor(
         liveFailover.publishServerStatus(null)
         ingestStallStatusShown = false
         _connectionLimit.value = DispatcharrConnectionLimit.STREAM_ENDED
-        stop()
+        stopPipeline()
     }
 
     /**
@@ -5816,7 +5827,7 @@ class AerioExoPlayerHolder @Inject constructor(
         connectionLimitWasCatchup = catchup
         liveFailover.publishServerStatus(null)
         _connectionLimit.value = notice
-        stop()
+        stopPipeline()
         return true
     }
 
@@ -5856,7 +5867,7 @@ class AerioExoPlayerHolder @Inject constructor(
         liveFailover.resetWalk()
         liveFailover.publishServerStatus(null)
         _connectionLimit.value = notice
-        stop()
+        stopPipeline()
         return true
     }
 
@@ -5903,12 +5914,12 @@ class AerioExoPlayerHolder @Inject constructor(
         rateLimitJob?.cancel()
         if (rateLimitRetries >= StreamGate.MAX_AUTO_RETRIES) {
             _connectionLimit.value = StreamGate.finalNotice(wait, rl.reason)
-            stop()
+            stopPipeline()
             return true
         }
         rateLimitRetries++
         _connectionLimit.value = StreamGate.countdownNotice(wait, rl.reason)
-        stop()
+        stopPipeline()
         rateLimitJob = watchdogScope.launch {
             var left = wait
             while (true) {
@@ -6081,7 +6092,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // keeps its hold across the stop, so the hold spans the whole outage.
         retryHoldThroughStop = !wasCatchup && !sessionPaused && retryAttemptInFlight
         try {
-            stop()
+            stopPipeline()
         } finally {
             retryHoldThroughStop = false
         }

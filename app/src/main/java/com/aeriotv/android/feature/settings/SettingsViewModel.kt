@@ -495,6 +495,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { prefs.setAutoRecoverFrozenStreams(value) }
     }
 
+    val autoDetectBlackout: Flow<Boolean> = prefs.autoDetectBlackout
+    fun setAutoDetectBlackout(value: Boolean) {
+        viewModelScope.launch { prefs.setAutoDetectBlackout(value) }
+    }
+
     // Player Info Card elements (App Behaviors, Apple parity). All default true;
     // they gate ONLY the in-player program info card.
     // GH #127: Pop Up Info Card on Channel Change (default on).

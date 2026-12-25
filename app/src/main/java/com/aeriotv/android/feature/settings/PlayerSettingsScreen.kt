@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.CropFree
@@ -118,6 +119,7 @@ fun PlayerSettingsScreen(
     val bufferSize by viewModel.streamBufferSize.collectAsStateWithLifecycle(initialValue = "default")
     val autoRecoverFrozenStreams by viewModel.autoRecoverFrozenStreams
         .collectAsStateWithLifecycle(initialValue = true)
+    val autoDetectBlackout by viewModel.autoDetectBlackout.collectAsStateWithLifecycle(initialValue = false)
     val audioPassthrough by viewModel.audioPassthroughEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     val appleTVChannelFlip by viewModel.appleTVChannelFlip.collectAsStateWithLifecycle(initialValue = true)
@@ -419,6 +421,13 @@ fun PlayerSettingsScreen(
                         leadingIcon = if (isTv) Icons.Filled.Refresh else null,
                         checked = autoRecoverFrozenStreams,
                         onCheckedChange = viewModel::setAutoRecoverFrozenStreams,
+                    )
+                    if (!childRole) SettingsToggleRow(
+                        title = "Auto-Detect Blackouts",
+                        subtitle = "For channels with more than one stream. If the picture stands still for a while, as on a blackout notice, AerioTV tries the other streams and switches only to one that is moving.",
+                        leadingIcon = if (isTv) Icons.Filled.Block else null,
+                        checked = autoDetectBlackout,
+                        onCheckedChange = viewModel::setAutoDetectBlackout,
                     )
                 }
 
