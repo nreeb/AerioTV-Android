@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [channel-status-refused]
+        fix: [settings-search, recommended-settings]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
         working-directory: parent
         run: |
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
-          [ "${{ matrix.fix }}" = none ] || git apply "../fork/docs/ready/${{ matrix.fix }}/fix.patch"
+          [ "${{ matrix.fix }}" = none ] || git apply "$(ls ../fork/docs/ready/${{ matrix.fix }}/{fix,change}.patch 2>/dev/null)"
           ./gradlew --no-daemon --continue :app:test${{ matrix.flavor }}DebugUnitTest
       - name: Count
         if: always()
