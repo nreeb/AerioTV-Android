@@ -13,6 +13,10 @@ The log says "playback stalled: state=2 ... buffered ahead 4529 to 5465 ms, inge
 
 **The feed is made up:** good sound, and every video frame damaged on purpose. How often a real channel does this is not known, and an issue must say so.
 
+**A real case that looks alike:** closed issue 157 on the parent (Shield, 0.5.13). After a stream switch to another codec the app stayed on
+"Reconnecting" for over 13 minutes while the server kept sending. That one is closed; its way in was different. It asked for the same thing: open the
+channel again when nothing moves while bytes keep arriving. An issue for this bug should link to it.
+
 **Cause, by reading `AerioExoPlayerHolder.kt`:** the black-picture check wants the player to be playing, and it is buffering. The reload wants the
 buffer to be nearly empty, and it holds about 5 s. So neither ever acts.
 
