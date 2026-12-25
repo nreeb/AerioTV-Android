@@ -280,13 +280,13 @@ def add_dispatcharr(until='movies sweep: generation'):
             key('DPAD_DOWN')
         else: stop(f'the focus never reached Test Connection, it is on {focused()}')
     else:
-      for _ in range(5):
+      for _ in range(12):
         n = find('Test Connection', wait=1)
         # Half off the bottom of the screen it does not take the tap, so scroll until it is well inside.
         if n and n['y'] < H * 9 // 10:
-            sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(4)
-            if not find('Test Connection', wait=0): break
-        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(2)
+            sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(5)   # a busy emulator can miss a tap, so look again
+            if not find('Test Connection', wait=0) or any(e['path'].startswith('/api/accounts/users/me') for e in json.loads(ctl(8094, 'log'))): break
+        else: sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(2)
     asked_for(8094, '/api/accounts/users/me/'); time.sleep(5); shot('signed-in')
     t0 = time.time()
     for _ in range(20):   # the questions after a first Dispatcharr sign-in, all declined, until the library loads

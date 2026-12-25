@@ -28,7 +28,8 @@ words: `phone.txt`.
 The app crashed twice while starting in that check. It is the known start-up crash of the parent's code (pull request 217,
 `docs/ready/startup-crash`), at the same line and not in this change.
 
-**TV emulator:** waiting in the same run. An emulator has no receiver and one refresh rate, so the display and sound
+**TV emulator** (same run, once). The page opens and has nothing to suggest; its network stays wired, so mobile data could not
+be tried there. In the TV's list its name is cut to "Recommended Sett...". Picture: `tv-page.png`. An emulator has no receiver and one refresh rate, so the display and sound
 suggestions need a real TV.
 
 **Other apps.** Apple's page (71d1d10) covers other settings, because it has no frame rate or passthrough setting:
