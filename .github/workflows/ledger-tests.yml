@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [mark-season]
+        fix: [show-page-focus]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
