@@ -1,0 +1,55 @@
+test app data cleared: Success
+parent episode 6 marked as watched
+  parent marked round 1 button 0: down ['Play S1 E7', 'Season 1', 'E1 | Story 1-1 | 40m'], up ['Play S1 E7']
+  parent marked round 1 button 1: down ['Trailer', 'Season 2', 'E1 | Story 1-1 | 40m'], up ['Play S1 E7']
+  parent marked round 1 button 2: down ['TMDB', 'Season 3', 'E2 | Story 1-2 | 40m'], up ['Season 3', 'TMDB']
+  parent marked round 2 button 0: down ['Play S1 E7', 'Season 1', 'E1 | Story 1-1 | 40m'], up ['Play S1 E7']
+  parent marked round 2 button 1: down ['Trailer', 'Season 2', 'E1 | Story 1-1 | 40m'], up ['Play S1 E7']
+  parent marked round 2 button 2: down ['TMDB', 'Season 3', 'E2 | Story 1-2 | 40m'], up ['Season 3', 'TMDB']
+  parent marked round 3 button 0: down ['Play S1 E7', 'Season 1', 'E1 | Story 1-1 | 40m'], up ['Play S1 E7']
+  parent marked round 3 button 1: down ['Trailer', 'Season 2', 'E1 | Story 1-1 | 40m'], up ['Play S1 E7']
+  parent marked round 3 button 2: down ['TMDB', 'Season 3', 'E2 | Story 1-2 | 40m'], up ['Season 3', 'TMDB']
+parent marked: Play says 'Play S1 E7'; Down reached episode 7: 0 of 9 [1, 1, 2, 1, 1, 2, 1, 1, 2]; Up came back to Play 6 of 9
+player log: ['Trace: [TUNE] press->firstFrame 1573ms ch=Story 1-3 | playUrl=485 open=698 firstByte=879 ready=1625 frame=1573']
+parent after playing: on Resume S1 E3
+STOPPED: page did not open on Play, on 'Refresh channels and guide'
+   [140, 197, 361, 241] 'Continue Watching' '' 
+   [140, 464, 318, 526] 'Show 2' '' 
+   [140, 535, 346, 555] '2001 · S1 E3 · Drama' '' 
+   [346, 534, 422, 561] ' · ★ 5.0' '' 
+   [196, 581, 350, 625] 'Resume S1 E3' '' 
+   [444, 581, 664, 625] 'Play from Beginning' '' 
+   [758, 581, 834, 625] 'Details' '' 
+   [890, 591, 914, 615] '' 'Options' 
+   [140, 685, 297, 729] 'All TV Shows' '' 
+   [311, 685, 324, 729] '6' '' 
+   [364, 693, 392, 721] '' 'Search' 
+   [438, 693, 466, 721] '' 'Sort' 
+   [512, 693, 540, 721] '' 'Filter' 
+   [166, 849, 197, 893] 'All' '' 
+   [261, 849, 331, 893] 'Shows' '' 
+   [611, 58, 699, 102] 'Live TV' '' 
+   [812, 58, 897, 102] 'Movies' '' 
+   [1016, 58, 1134, 102] 'TV Shows' '' 
+   [1248, 58, 1346, 102] 'Settings' '' 
+   [440, 66, 468, 94] '' 'Search' 
+   [326, 28, 430, 132] '' '' FOCUS
+   [363, 65, 393, 95] '' 'Refresh channels and guide' 
+test app data cleared: Success
+features episode 6 marked as watched
+  features marked round 1 button 0: down ['Play S1 E7', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 1 button 1: down ['Trailer', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 1 button 2: down ['TMDB', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 2 button 0: down ['Play S1 E7', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 2 button 1: down ['Trailer', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 2 button 2: down ['TMDB', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 3 button 0: down ['Play S1 E7', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 3 button 1: down ['Trailer', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+  features marked round 3 button 2: down ['TMDB', 'Season 1', 'E7 | Story 1-7 | 40m'], up ['Season 1', 'Play S1 E7']
+features marked: Play says 'Play S1 E7'; Down reached episode 7: 9 of 9 [7, 7, 7, 7, 7, 7, 7, 7, 7]; Up came back to Play 9 of 9
+player log: ['Trace: [TUNE] press->firstFrame 1635ms ch=Story 1-3 | playUrl=463 open=686 firstByte=705 ready=1702 frame=1635']
+features after playing: on Resume S1 E3
+  features unfinished round 1 button 0: down ['Resume S1 E3', 'Season 1', 'E3 | Story 1-3 | 40m'], up ['Season 1', 'Resume S1 E3']
+  features unfinished round 1 button 1: down ['Play from Beginning', 'Season 1', 'E3 | Story 1-3 | 40m'], up ['Season 1', 'Resume S1 E3']
+  features unfinished round 1 button 2: down ['Trailer', 'Season 1', 'E3 | Story 1-3 | 40m'], up ['Season 1', 'Resume S1 E3']
+features unfinished: Play says 'Resume S1 E3'; Down reached episode 3: 3 of 3 [3, 3, 3]; Up came back to Play 3 of 3

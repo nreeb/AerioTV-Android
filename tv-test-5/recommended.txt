@@ -1,0 +1,38 @@
+as it is: ['Playlists', 'Test', 'Live TV', 'Guide, groups, badges, colors', 'Player', 'Info card, rewind, gestures, multiview', 'Movies & TV Shows', 'Library refresh, posters', 'DVR', 'Recordings, buffers, storage', 'Appearance', 'Theme, text size, time format', 'General', 'Startup, refresh, network', 'Recommended Settings', 'Tuned for this TV', 'Remote Control', 'Customize remote buttons', 'Sync', 'Off', 'Developer', 'Debug logging & diagnostics', 'About', '0.5.15 (75)', 'Suggestions for settings that stay on this TV, based on its display, audio output, memory and network. Nothing changes until you apply.', 'SUGGESTIONS', 'Surround Sound Passthrough', 'Off → On  ·  Player > Audio\nYour audio output reports surround formats and 8 channels, which usually means a receiver or soundbar that can decode them itself. This depends on that receiver or soundbar being on when you check.', 'On', 'Checks run when you open this page. Audio checks depend on your receiver or soundbar being on.', 'Apply 1 Change', 'Check Again', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+focus walk: ('Player | Info card, rewind, gestures, multiview', [140, 317, 494, 385])
+player page: ['Playlists', 'Test', 'Live TV', 'Guide, groups, badges, colors', 'Player', 'Info card, rewind, gestures, multiview', 'Movies & TV Shows', 'Library refresh, posters', 'DVR', 'Recordings, buffers, storage', 'Appearance', 'Theme, text size, time format', 'General', 'Startup, refresh, network', 'Recommended Settings', 'Tuned for this TV', 'Remote Control', 'Customize remote buttons', 'Sync', 'Off', 'Developer', 'Debug logging & diagnostics', 'About', '0.5.15 (75)', 'ON-SCREEN DISPLAY', 'Pop Up Info Card on Channel Change', 'Show the channel and program card for a few seconds after a channel change. The card still appears with the player controls.', 'On', 'Info Card', 'All 6', 'RADIO MODE', 'Radio Mode by Default', 'Off', 'Every channel opens in Radio Mode. Long-press a channel and choose Watch to play video.', 'LIVE REWIND', 'Pause & Rewind Live TV', 'Buffer fullscreen live playback on this device', 'Off', 'Buffers the channel you are watching so you can pause and rewind live TV. Uses device storage while you watch; buffered video is removed automatically.', 'PLAYBACK', 'Skip Back', '5s', '10s', '15s', '30s', '60s', 'Skip Forward', '5s', '10s', '15s', '30s', '60s', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+    Playlists | Test
+    Live TV | Guide, groups, badges, colors
+    Player | Info card, rewind, gestures, multiview
+    Movies & TV Shows | Library refresh, posters
+    DVR | Recordings, buffers, storage
+    Appearance | Theme, text size, time format
+    General | Startup, refresh, network
+    Recommended Settings | Tuned for this TV
+    Remote Control | Customize remote buttons
+    Sync | Off
+    Developer | Debug logging & diagnostics
+    About | 0.5.15 (75)
+    About | 0.5.15 (75)
+    About | 0.5.15 (75)
+Buffer Size choices: ['Buffer Size', 'Default', '4 seconds - recommended', 'Large', '8 seconds - unstable connections', 'Extra Large', '16 seconds - very poor networks', 'Buffer Size controls how much stream data is pre-loaded. Larger buffers reduce stuttering on poor connections but add startup delay.']
+  after: ['Buffer Size', 'Extra Large']
+Match Frame Rate choices: ['Match Frame Rate', 'Off', 'Follow System Setting', 'Always']
+  after: ['Off', 'Off', 'Off', 'Off', 'Off', 'Match Frame Rate', 'Off']
+Startup Refresh Rate choices: ['Startup Refresh Rate', 'Off (System Default)', '50 Hz', '59.94 Hz', '60 Hz']
+  startup rate row now: ['Startup Refresh Rate', '50 Hz']
+with values that do not fit: ['SUGGESTIONS', 'Surround Sound Passthrough', 'Off → On  ·  Player > Audio\nYour audio output reports surround formats and 8 channels, which usually means a receiver or soundbar that can decode them itself. This depends on that receiver or soundbar being on when you check.', 'On', 'Checks run when you open this page. Audio checks depend on your receiver or soundbar being on.', 'Apply 1 Change', 'Check Again', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+scrolled: ['About', '0.5.15 (75)', 'Suggestions for settings that stay on this TV, based on its display, audio output, memory and network. Nothing changes until you apply.', 'SUGGESTIONS', 'Surround Sound Passthrough', 'Off → On  ·  Player > Audio\nYour audio output reports surround formats and 8 channels, which usually means a receiver or soundbar that can decode them itself. This depends on that receiver or soundbar being on when you check.', 'On', 'Checks run when you open this page. Audio checks depend on your receiver or soundbar being on.', 'Apply 1 Change', 'Check Again', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+after Check Again: ['SUGGESTIONS', 'Match Frame Rate', "Off → Always  ·  Player > Display\nYour display supports 23.98, 24, 29.97, 30, 59.94, 60 Hz, so matching the stream's frame rate keeps motion smooth. The screen blinks briefly on each switch.", 'On', 'Startup Refresh Rate', '50 Hz → Off (System Default)  ·  Player > Display\nYour display does not offer 50 Hz at this resolution, so the switch at launch cannot happen.', 'On', 'Surround Sound Passthrough', 'Off → On  ·  Player > Audio\nYour audio output reports surround formats and 8 channels, which usually means a receiver or soundbar that can decode them itself. This depends on that receiver or soundbar being on when you check.', 'On', 'Buffer Size', 'Extra Large → Large  ·  Player > Playback\nThis device has 1.4 GB of memory. Large still rides out short drops without crowding the video decoder.', 'On', 'Checks run when you open this page. Audio checks depend on your receiver or soundbar being on.', 'Apply 4 Changes', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+scrolled: []
+Right lands on: Settings
+walk down: ['Settings', 'Playlists | Test', 'Live TV | Guide, groups, b', 'Live TV | Guide, groups, b', 'Player | Info card, rewind', 'Movies & TV Shows | Librar', 'DVR | Recordings, buffers,', 'Appearance | Theme, text s']
+after OK on Appearance | Theme, text s : ['Off', 'Off', 'Off', 'On']
+Left, Down lands on: Recommended Settings | Tuned f
+OK lands on: Startup Refresh Rate | 50 Hz → Off (System Default)  ·  Play
+walk down: ['Startup Refresh Rate | 50 ', 'Surround Sound Passthrough', 'OK: urroun', 'Buffer Size | Extra Large ', 'Apply 3 Changes']
+after OK on Apply 3 Changes : ['Off', 'Applied: Match Frame Rate, Startup Refresh Rate, Buffer Size.', 'Off → On  ·  Player > Audio\nYour audio output reports surround formats and 8 channels, which usually means a receiver or soundbar that can decode them itself. This depends on that receiver or soundbar being on when you check.', 'On', 'Checks run when you open this page. Audio checks depend on your receiver or soundbar being on.', 'Apply 1 Change', 'Check Again']
+Player page after Apply: {'Match Frame Rate': 'Always', 'Startup Refresh Rate': 'Off (System Default)'}
+Surround row: ['Surround Sound Passthrough', 'Sends surround audio, such as 5.1, to your TV, soundbar or receiver untouched so it can decode it.', 'Off']
+Buffer Size row: ['Buffer Size', 'Large']
+Surround row: ['Surround Sound Passthrough', 'Sends surround audio, such as 5.1, to your TV, soundbar or receiver untouched so it can decode it.', 'Off']
