@@ -1,0 +1,9 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / round 1: opened 1 times in 180 s; on screen, with the second it came [(1, ['Buffering...']), (5, []), (8, ['Reconnecting...'])]
+    12-25 22:33:35.202 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 5465ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+before / round 2: opened 1 times in 180 s; on screen, with the second it came [(1, []), (8, ['Reconnecting...'])]
+    12-25 22:36:57.477 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 4788ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+before / round 3: opened 1 times in 180 s; on screen, with the second it came [(1, []), (8, ['Reconnecting...'])]
+    12-25 22:40:23.306 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 4529ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+before: still on Reconnecting after 180 s, with no new try, 3 of 3 times
+finished; crashes while starting: 0
