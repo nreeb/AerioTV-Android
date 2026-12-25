@@ -28,6 +28,9 @@ answer at once. The server is added, then the app is closed and opened three tim
   case was not run. EnhancedMain has the older version of this fix without that message, and it also gives a group
   up on a connect timeout; both should be carried over.
 - Full unit tests, both flavors: 0 failures with the fix, 0 without.
-- Not tried: a real Dispatcharr, a TV, a physical phone, or TV shows (same code, no slow series group made).
+- **Chromecast HD, 2026-12-25** (TV test 4, by the laptop session; `tv-test-4` on the `ledger-evidence` branch; build with all fixes
+  together): first movies after 391 s on parent main and 143 s with the fixes; at the next launch the refresh ran 369 s
+  more, with the fixes not at all. One run per build. Text to post on the issue: `comment-251.md`.
+- Not tried: a real Dispatcharr, a physical phone, or TV shows (same code, no slow series group made).
 - Apple: no counterpart by reading the code, a failed group is set aside after one try and its titles kept.
   Roku: none, it loads a page at a time with a 15 to 30 s limit.

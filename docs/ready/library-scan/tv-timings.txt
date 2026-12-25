@@ -1,0 +1,99 @@
+# Block 1, parent main, app still open from the first load of the library
+parent-main round 1 alone: 449 ms alive 26546
+parent-main round 1 after-All: 3597 ms alive 26546
+parent-main round 2 alone: 457 ms alive 26546
+parent-main round 2 after-All: 3604 ms alive 26546
+parent-main round 3 alone: 453 ms alive 26546
+parent-main round 3 after-All: 3645 ms alive 26546
+parent-main round 4 alone: 475 ms alive 26546
+parent-main round 4 after-All: 3660 ms alive 26546
+parent-main round 5 alone: 462 ms alive 26546
+parent-main round 5 after-All: 3840 ms alive 26546
+parent-main round 6 alone: 418 ms alive 26546
+parent-main round 6 after-All: 3636 ms alive 26546
+parent-main round 7 alone: 1464 ms alive 26546
+parent-main round 7 after-All: 6407 ms alive 26546
+parent-main round 8 alone: 1837 ms alive 26546
+parent-main round 8 after-All: 8915 ms alive 26546
+parent-main round 9 alone: 2124 ms alive 26546
+parent-main round 9 after-All: 9024 ms alive 26546
+parent-main round 10 alone: 1526 ms alive 26546
+parent-main round 10 after-All: 7657 ms alive 26546
+[140,821][360,865] TextView 'Movie 03-0000' '' 
+DONE
+
+# Block 1, library-scan, installed over it and opened afresh
+Success
+Success
+not counted: TotalTime: 5676
+         1798200817.309 29860 29860 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=0
+         1798200817.310 29860 29860 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+         1798200819.694 29860 29860 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+         1798200832.401 29860 29860 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=133200
+         1798200836.079 29860 30002 I OnDemandViewModel: [VOD-CAT] sweep start kind=series playlist=87db3768-c887-4196-a5c5-ca21217eddd5 generation=2 lanes=1 toWalk=1 bac
+         1798200836.701 29860 29860 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+library-scan round 1 alone: 3315 ms alive 29860
+library-scan round 1 after-All: 2398 ms alive 29860
+library-scan round 2 alone: 3045 ms alive 29860
+library-scan round 2 after-All: 2393 ms alive 29860
+library-scan round 3 alone: 3016 ms alive 29860
+library-scan round 3 after-All: 2427 ms alive 29860
+library-scan round 4 alone: 3021 ms alive 29860
+library-scan round 4 after-All: 2387 ms alive 29860
+library-scan round 5 alone: 3048 ms alive 29860
+library-scan round 5 after-All: 2428 ms alive 29860
+library-scan round 6 alone: 3070 ms alive 29860
+library-scan round 6 after-All: 2447 ms alive 29860
+library-scan round 7 alone: 3063 ms alive 29860
+library-scan round 7 after-All: 2405 ms alive 29860
+library-scan round 8 alone: 3045 ms alive 29860
+library-scan round 8 after-All: 2492 ms alive 29860
+library-scan round 9 alone: 3092 ms alive 29860
+library-scan round 9 after-All: 2503 ms alive 29860
+library-scan round 10 alone: 3049 ms alive 29860
+library-scan round 10 after-All: 2483 ms alive 29860
+[140,821][360,865] TextView 'Movie 03-0000' '' 
+DONE
+
+# Block 2, both opened afresh
+Success
+Success
+not counted: TotalTime: 5553
+         1798201622.567 32032 32032 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=0
+         1798201622.568 32032 32032 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+         1798201625.018 32032 32032 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+         1798201637.859 32032 32032 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=133200
+         1798201641.317 32032 32172 I OnDemandViewModel: [VOD-CAT] sweep start kind=series playlist=87db3768-c887-4196-a5c5-ca21217eddd5 generation=3 lanes=1 toWalk=1 bac
+         1798201641.941 32032 32032 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+parent-main block 2 round 1 alone: 3011 ms alive 32032
+parent-main block 2 round 1 after-All: 14311 ms alive 32032
+parent-main block 2 round 2 alone: 3024 ms alive 32032
+parent-main block 2 round 2 after-All: 14318 ms alive 32032
+parent-main block 2 round 3 alone: 3056 ms alive 32032
+parent-main block 2 round 3 after-All: 14360 ms alive 32032
+parent-main block 2 round 4 alone: 3008 ms alive 32032
+parent-main block 2 round 4 after-All: 14395 ms alive 32032
+parent-main block 2 round 5 alone: 3059 ms alive 32032
+parent-main block 2 round 5 after-All: 14371 ms alive 32032
+[140,821][360,865] TextView 'Movie 03-0000' '' 
+Success
+Success
+not counted: TotalTime: 5725
+         1798202314.119  1698  1698 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=0
+         1798202314.120  1698  1698 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+         1798202316.122  1698  1698 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+         1798202329.715  1698  1698 I OnDemandViewModel: [VOD-TAB] library published kind=movies n=133200
+         1798202332.864  1698  1843 I OnDemandViewModel: [VOD-CAT] sweep start kind=series playlist=87db3768-c887-4196-a5c5-ca21217eddd5 generation=4 lanes=1 toWalk=1 bac
+         1798202333.649  1698  1698 I OnDemandViewModel: [VOD-TAB] library published kind=series n=0
+library-scan block 2 round 1 alone: 3331 ms alive 1698
+library-scan block 2 round 1 after-All: 2455 ms alive 1698
+library-scan block 2 round 2 alone: 3056 ms alive 1698
+library-scan block 2 round 2 after-All: 2424 ms alive 1698
+library-scan block 2 round 3 alone: 3047 ms alive 1698
+library-scan block 2 round 3 after-All: 2399 ms alive 1698
+library-scan block 2 round 4 alone: 3017 ms alive 1698
+library-scan block 2 round 4 after-All: 2389 ms alive 1698
+library-scan block 2 round 5 alone: 3066 ms alive 1698
+library-scan block 2 round 5 after-All: 2430 ms alive 1698
+[140,821][360,865] TextView 'Movie 03-0000' '' 
+DONE

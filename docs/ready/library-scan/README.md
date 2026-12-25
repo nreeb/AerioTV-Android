@@ -24,9 +24,13 @@ Middle value, then lowest and highest.
 - The movies are 36 copies of 3,600 loaded ones, put straight into the app's database. The app read them as usual.
 - Size matters. A library of a few thousand movies would not show this.
 - Full unit tests, both flavors: 0 failures (1445 and 1442). Three are new, for the stop itself.
-- Not tried: a TV, a physical phone, a real server, TV Shows (same code), or changing the sort (same path).
-- Related: issue 239, the slow large library. On a Chromecast HD one full read took minutes there, so the wait
-  should be far longer on a TV, but that is not measured. A fix for 239 would shorten this wait too.
+- **Chromecast HD, 2026-12-25** (TV test 3, by the laptop session; `tv-timings.txt`, `tv-before-waiting.png`), 5 tries per
+  case, both builds freshly opened: Group 03 one second after All took **14.4 s** on parent main and **2.4 s** with the fix.
+  By itself 3.0 and 3.1 s. In an earlier block, with the parent's app still open from loading the library, it was 3.8 s
+  after All and 0.5 s alone; why is not known, so the two blocks are not mixed.
+- Text to post on the issue: `comment-253.md`.
+- Not tried: a physical phone, a real server, TV Shows (same code), or changing the sort (same path).
+- Related: issue 239, the slow large library. A fix for 239 would shorten this wait too.
 - EnhancedMain has the weaker check between rows (from `f96d9c4c`). This fix should replace it there.
 - Apple: same kind of wait by reading the code, since all reads share one queue. `fd5a138b` fixes it on the fork and
   was never offered. Roku: none, it loads a page at a time.

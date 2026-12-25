@@ -17,7 +17,8 @@ The Dispatcharr starts went in turns of 10 (`cold-starts-dispatcharr.txt`).
   (`crash-on-parent-main.txt`), are the fault 217 names: `bootstrap()` runs on inside the constructor and `trackPlaylistTask` meets a field that is not set yet.
 - What this does not prove: at 3 in 60, a clean run of 60 can also happen by luck (about 1 in 20). The case for
   the fix is the cause: with 217 that code cannot run until the constructor has finished.
-- Not tried on a TV or a physical phone. The emulator is slow, about 30 s a start; the rate on a real device
+- Chromecast HD, 2026-12-25: 17 more cold starts, 10 on parent main and 7 with all fixes, no crash (`tv-test-4/starts.txt`
+  on the `ledger-evidence` branch). The fault has not been seen on the TV. Not tried on a physical phone. The emulator is slow, about 30 s a start; the rate on a real device
   is not known. Nine earlier starts on an Android 16 emulator did not crash.
 - "before" in the files is the parent's main, "after" is with 217.
 - Seen in the other checks the same day, not part of the count: on the parent's main once more with the M3U playlist,

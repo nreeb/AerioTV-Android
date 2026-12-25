@@ -45,7 +45,7 @@ index 1ff7e994..08666a85 100644
      } else {
 diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/RecordHelp.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/RecordHelp.kt
 new file mode 100644
-index 00000000..c5cf3a42
+index 00000000..6a585f66
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/feature/livetv/RecordHelp.kt
 @@ -0,0 +1,109 @@
@@ -104,7 +104,7 @@ index 00000000..c5cf3a42
 +    /** Under "No Recordings" on the DVR tab. */
 +    fun noRecordings(canRecord: Boolean, toServer: Boolean, isTv: Boolean): String {
 +        if (!canRecord) return "Your account can't schedule recordings."
-+        val hold = if (isTv) "hold Select on" else "press and hold"
++        val hold = if (isTv) "hold OK on" else "press and hold"
 +        val player = if (toServer) (if (isTv) ", or use the Record button in the player" else ", or tap Record in the player") else ""
 +        return "To record, $hold a channel or guide program and choose Record$player."
 +    }
@@ -243,7 +243,7 @@ index c8591a81..3a01de3b 100644
  }
 diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/RecordHelpTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/RecordHelpTest.kt
 new file mode 100644
-index 00000000..10f983e9
+index 00000000..f9e8e176
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/feature/livetv/RecordHelpTest.kt
 @@ -0,0 +1,32 @@
@@ -269,7 +269,7 @@ index 00000000..10f983e9
 +    @Test
 +    fun theTvNamesTheRemote() {
 +        assertEquals(
-+            "To record, hold Select on a channel or guide program and choose Record, or use the Record button in the player.",
++            "To record, hold OK on a channel or guide program and choose Record, or use the Record button in the player.",
 +            RecordHelp.noRecordings(canRecord = true, toServer = true, isTv = true),
 +        )
 +    }

@@ -21,5 +21,6 @@ refresh job that is due. Same steps on both builds. Full output: `before.txt`, `
 - "Background refresh threw ... Job was cancelled" in the killed case, on both builds, is followed by a refresh
   that worked two seconds later. Not looked into.
 - Full unit tests, both flavors: 0 failures with the fix, 0 without.
+- The issue says it is being tested on a real TV. It is not yet: that needs 6.5 hours of idle TV.
 - Not tried: a TV, a physical phone, or waiting a real 6 hours.
 - Apple and Roku: no counterpart, by reading their code. Neither has a background playlist refresh.

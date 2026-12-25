@@ -10,22 +10,38 @@ drive.py scan all <apk-dir> <out>       changing group in a movie library of 130
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
 The app is driven through its own screens (uiautomator) and read through its own log. The emulator's clock
-is moved forward to reach the 6 hour refresh. Results go to <out>/<label>-*.{txt,json,log,png}."""
-import json, re, subprocess, sys, time, urllib.request
+is moved forward to reach the 6 hour refresh. Results go to <out>/<label>-*.{txt,json,log,png}.
+
+LEDGER_PACKAGE names the app to drive, com.aeriotv.android unless set. That is also the name of the app people use, so
+on anything but an emulator the script stops unless another name is set, installs only an APK of that name, and leaves
+the clock and Wi-Fi alone."""
+import json, os, re, subprocess, sys, time, urllib.request, zipfile
 from html import unescape
 
 from feeds import stood_still
 
 ITEM, LABEL, APK, OUT = sys.argv[1:5]
-PKG = 'com.aeriotv.android'
+OWN = 'com.aeriotv.android'   # the app people use; its classes keep this name in a build with another package
+PKG = os.environ.get('LEDGER_PACKAGE') or OWN
 lines = []
 
+def of_package(apk):
+    """Whether the APK's manifest holds PKG as a whole string. Every build holds OWN, in its class names."""
+    try: m = zipfile.ZipFile(apk).read('AndroidManifest.xml')
+    except (OSError, KeyError, zipfile.BadZipFile): return False
+    return PKG.encode() + b'\0' in m or PKG.encode('utf-16-le') + b'\0\0' in m
+
 def adb(*a, timeout=120, text=True):
+    if REAL and a[0] == 'install' and not of_package(a[-1]): sys.exit(f'{a[-1]} is not {PKG}. Not installed on a real device.')
     try: r = subprocess.run(['adb', *a], capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired: return '' if text else b''
     return r.stdout.decode(errors='replace').replace('\r', '') if text else r.stdout
 
 def sh(cmd, **k): return adb('shell', cmd, **k)
+
+REAL = False
+REAL = not (sh('getprop ro.boot.qemu').strip() == '1' or sh('getprop ro.kernel.qemu').strip() == '1' or sh('getprop ro.hardware').strip() in ('ranchu', 'goldfish'))
+if REAL and PKG == OWN: sys.exit(f'Not an emulator, and {OWN} is the app people use. Set LEDGER_PACKAGE to a test build.')
 
 def say(*a):
     s = ' '.join(str(x) for x in a); lines.append(s); print(s, flush=True)
@@ -96,7 +112,7 @@ def field(label, value):
     stop(f'no field under {label}')
 
 def pid(): return sh(f'pidof {PKG}').strip()
-def launch(): sh(f'am start -W -n {PKG}/.MainActivity')
+def launch(): sh(f'am start -W -n {PKG}/{OWN}.MainActivity')
 crashes = 0
 
 def open_app(tab, port=8092):
@@ -118,6 +134,7 @@ def now(): return int(sh('date +%s').strip())
 
 def forward(seconds):
     """Moves the clock. Root where the image allows it, else the system's own time service."""
+    if REAL: stop('the clock is not moved on a real device')
     t = now() + seconds
     sh(f'date @{t}')
     if abs(now() - t) > 60: sh(f'cmd alarm set-time {t}000')
@@ -127,7 +144,7 @@ def forward(seconds):
     if abs(now() - t) > 60: stop('the clock could not be moved: ' + sh(f'cmd alarm set-time {t}000 2>&1')[:300])
 
 def install():
-    sh('settings put global auto_time 0'); adb('root'); time.sleep(3); adb('wait-for-device')
+    if not REAL: sh('settings put global auto_time 0'); adb('root'); time.sleep(3); adb('wait-for-device')
     for p in (8092, 8094): adb('reverse', f'tcp:{p}', f'tcp:{p}')
     adb('uninstall', PKG)
     for _ in range(3):
@@ -257,7 +274,7 @@ def cold():
         sh(f'cmd package compile -m speed -f {PKG}', timeout=400); launch(); time.sleep(60); shot(f'cold-{build}')
         for _ in range(10):
             sh(f'am force-stop {PKG}'); time.sleep(5); adb('logcat', '-c')
-            total = re.search(r'TotalTime: (\d+)', sh(f'am start -W -n {PKG}/.MainActivity')); time.sleep(25)
+            total = re.search(r'TotalTime: (\d+)', sh(f'am start -W -n {PKG}/{OWN}.MainActivity')); time.sleep(25)
             p = pid(); cpu = sh(f'run-as {PKG} cat /proc/{p}/task/{p}/schedstat').split() if p else []; time.sleep(10)
             log = adb('logcat', '-d'); c = adb('logcat', '-b', 'crash', '-d')
             if 'FATAL' in c and PKG in c: crashed[build] += 1; say(f'{build}: crashed while starting'); continue
@@ -642,6 +659,7 @@ def recommend():
     add_dispatcharr('sweep: generation'); time.sleep(15)
     def page(name):
         settings_root(); open_page('Recommended Settings'); time.sleep(3); shot(f'recommend-{name}'); say(f'{LABEL} / {name}: {words()}')
+    if REAL: stop('Wi-Fi is not turned off on a real device')
     page('1-as-it-is'); sh('svc wifi disable'); time.sleep(12)
     say('   network now:', ' '.join(re.findall(r'Transports: (\w+)', sh('dumpsys connectivity'))[:3]) or 'none'); page('2-mobile-data')
     hit = next((w for w in words() if re.match(r'Apply \d+ Change', w)), None)
