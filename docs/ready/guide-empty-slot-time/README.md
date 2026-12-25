@@ -1,6 +1,6 @@
 # The Channel Preview banner counts down an empty guide slot
 
-**Bug 13.** Branch `ready/guide-empty-slot-time`, cut from the parent's main 75b8ca52, one commit with its test. Not logged.
+**Bug 13.** Branch `ready/guide-empty-slot-time`, cut from the parent's main 75b8ca52, two commits with their tests. Not logged.
 
 **What was seen.** In the owner's own app (a fork build) on a Chromecast HD, once, 2026-12-25, just after opening: "1440 h 13 min left" on a slot
 shown as 10:30 to 10:45. The real program came about a minute later. Not reproduced since, and no picture.
@@ -12,7 +12,14 @@ guide does that; the banner does not look at it. By this, a channel that never h
 
 **The change.** The banner shows no times for an empty slot. The rest stays.
 
-**Emulator.** `drive.py banner`: every other channel has no guide, Channel Preview layout, 24 steps on each build. **Not run yet.**
+**Emulator.** `drive.py banner`: every other channel has no guide, Channel Preview layout, 24 steps on each build.
+
+| TV emulator, Android 14, 2026-12-25, run 51823345153 | Parent's build | With the fix |
+|---|---|---|
+| Steps where the banner counts down more than 3 hours | 24 of 24 ("1440 h 2 min left" beside "7:30 - 7:45") | 0 of 24, no times shown |
+
+No channel had a guide in that run, by a gap in the test, so it does not show that real programs keep their times. A repeat with a guide on
+every other channel is in the queue.
 
 **Other apps.** Apple TV should not have it: an empty row there is not a program, and the banner is only given real ones (read, not run). Roku: not checked.
 

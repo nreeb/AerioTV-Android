@@ -235,13 +235,16 @@ def reopen():
     for l in adb('logcat', '-d').splitlines():
         if '[REFRESH] resume' in l: say('   ', short(l))
 
-def add_playlist():
+def add_playlist(guide=False):
+    """With [guide] the made-up guide too: the app does not read its address from the playlist."""
     tap('Other source types'); tap('M3U Playlist')
     field('Name', 'Test'); field('M3U URL', 'http://127.0.0.1:8092/list.m3u')
+    if guide: field('EPG URL (Optional)', 'http://127.0.0.1:8092/guide.xml')
     for _ in range(4):
         if tap('Test Connection', wait=1, need=False): break
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
     asked_for(8092, '/list.m3u'); time.sleep(20); shot('playlist-added')
+    if guide: asked_for(8092, '/guide.xml'); time.sleep(20)
 
 def refresh():
     install(); add_playlist()
@@ -1145,18 +1148,20 @@ def errors():
 
 def banner():
     """The Channel Preview banner on channels with a guide (odd numbers) and without (even numbers)."""
-    install(); add_playlist(); open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('Live TV'); reach('Channel Preview'); key('DPAD_CENTER'); time.sleep(2)
-    open_app('Live TV'); time.sleep(12); wrong = []
+    install(); add_playlist(guide=True); open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('Live TV'); reach('Channel Preview'); key('DPAD_CENTER'); time.sleep(2)
+    open_app('Live TV'); time.sleep(12); wrong = []; real = bare = 0
     for r in range(3):
         for n in range(1, 9):
             if focused()[1] is None and r == 0 and n == 1: key('DPAD_DOWN')
             time.sleep(1.2); w = words(); top = [x for x in w if re.search(r'min left|\d - \d|m - \d', x)]; name = next((x for x in w if re.fullmatch(r'Channel \d+', x)), '?')
             if r == 0 and n < 5: shot(f'banner-step-{n}')
+            real += any('Program' in x or 'filler' in x for x in w[:4]) and bool(top); bare += name in w[:2] and not top
             say(f'{LABEL} / round {r + 1}, step {n}: banner words {w[:6]}; times {top}')
             if any(int((re.search(r'(\d+) h', x) or [0, 0])[1]) >= 3 for x in top if 'left' in x): wrong.append((r + 1, n, top))
             key('DPAD_DOWN')
         open_app('Live TV'); time.sleep(12)
-    say(f'{LABEL}: "left" of 3 hours or more in {len(wrong)} of 24 steps, no program is longer than 1 hour: {wrong}')
+    say(f'{LABEL}: "left" of 3 hours or more in {len(wrong)} of 24 steps, no program is longer than 1 hour: {wrong}; a real program with its times in {real} steps, no times at all in {bare}')
+    if not real: stop('no channel showed a real program, so the guide did not load')
 
 {'choices': choices, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

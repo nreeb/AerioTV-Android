@@ -39,6 +39,7 @@ jobs:
           - { item: stuck, ready: no-picture-card }
           - { item: history, ready: catchup-history, test: GuideStorageTest }
           - { item: infobar, ready: guide-empty-slot-time, test: PlayerProgramTest }
+          - { item: banner, ready: guide-empty-slot-time, test: PlayerProgramTest }
           - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
     env:
       ITEM: ${{ matrix.item }}
@@ -140,6 +141,7 @@ jobs:
           - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
           - { item: history, ready: catchup-history, avd: phone_api34, labels: after }
           - { item: infobar, ready: guide-empty-slot-time, avd: tv_api34 }
+          - { item: banner, ready: guide-empty-slot-time, avd: tv_api34 }
           - { item: errors, ready: plain-error-text, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
