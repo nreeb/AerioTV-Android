@@ -1,0 +1,456 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt b/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt
+index 888e8eda..afe1d07d 100644
+--- a/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt
++++ b/app/src/main/java/com/aeriotv/android/core/network/DispatcharrClient.kt
+@@ -16,6 +16,7 @@ import io.ktor.client.engine.okhttp.OkHttp
+ import io.ktor.client.plugins.HttpTimeout
+ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+ import okhttp3.Dispatcher
+ import okhttp3.OkHttpClient
+@@ -160,7 +161,15 @@ class DispatcharrClient @Inject constructor() {
+         coerceInputValues = true
+     }
+ 
+-    private val client = HttpClient(OkHttp) {
++    /** Lazy, and first built off the main thread: Ktor's plugins go through Kotlin reflection, 0.15 to
++     *  0.2 s on a Chromecast HD while profiled, and this class is injected before the first frame. */
++    private val client by lazy { newClient() }
++
++    init {
++        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { runCatching { client } }
++    }
++
++    private fun newClient() = HttpClient(OkHttp) {
+         installSanitizedLogging()
+         // 429 pause and (later) the rejected-key gate: DispatcharrRequestGate.
+         install(DispatcharrGatePlugin)
+@@ -212,13 +221,15 @@ class DispatcharrClient @Inject constructor() {
+      * hangs when both `followRedirects = false` and the HttpRedirect plugin
+      * are configured, so we drop down to OkHttp directly for this one call.
+      */
+-    private val noRedirectOkHttp: OkHttpClient = OkHttpClient.Builder()
+-        .addInterceptor(HeldRouteGate.interceptor)
+-        .followRedirects(false)
+-        .followSslRedirects(false)
+-        .connectTimeout(15, TimeUnit.SECONDS)
+-        .readTimeout(30, TimeUnit.SECONDS)
+-        .build()
++    private val noRedirectOkHttp: OkHttpClient by lazy {
++        OkHttpClient.Builder()
++            .addInterceptor(HeldRouteGate.interceptor)
++            .followRedirects(false)
++            .followSslRedirects(false)
++            .connectTimeout(15, TimeUnit.SECONDS)
++            .readTimeout(30, TimeUnit.SECONDS)
++            .build()
++    }
+ 
+     /**
+      * POST /api/accounts/token/ - exchanges admin username + password for a JWT pair.
+diff --git a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+index 7c07dda3..37feb0fa 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+@@ -359,23 +359,17 @@ fun ChannelListScreen(
+     // Program search (Logan 2026-11-01): phones and tablets also match
+     // program titles from the loaded guide map; TV keeps its Search tab.
+     val searchEpg = if (isTv) null else state.epgByChannel
+-    val liveSearch by androidx.compose.runtime.produceState(
+-        initialValue = com.aeriotv.android.feature.livetv.computeLiveSearch(
+-            state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
+-            allGroupsRaw, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
+-        ),
++    val liveSearch by com.aeriotv.android.feature.livetv.produceOffMain(
+         state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
+         allGroupsRaw, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
+-    ) {
+         // Per-keystroke search with a short debounce: a newer keystroke
+-        // restarts this producer and cancels the pending pass.
+-        if (state.searchQuery.isNotBlank()) kotlinx.coroutines.delay(com.aeriotv.android.feature.livetv.LIVE_SEARCH_DEBOUNCE_MS)
+-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+-            com.aeriotv.android.feature.livetv.computeLiveSearch(
+-                state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
+-                allGroupsRaw, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
+-            )
+-        }
++        // restarts the producer and cancels the pending pass.
++        debounceMs = if (state.searchQuery.isNotBlank()) com.aeriotv.android.feature.livetv.LIVE_SEARCH_DEBOUNCE_MS else 0L,
++    ) {
++        com.aeriotv.android.feature.livetv.computeLiveSearch(
++            state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
++            allGroupsRaw, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
++        )
+     }
+     val filtered = liveSearch.channels
+     // The half-folded player's Guide panel follows this order (active group
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/ChannelSortKeys.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/ChannelSortKeys.kt
+new file mode 100644
+index 00000000..589cbccd
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/ChannelSortKeys.kt
+@@ -0,0 +1,29 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.core.data.M3UChannel
++import java.lang.ref.WeakReference
++
++/**
++ * The lowercased name and parsed number of each channel, by position in the list. They cost more
++ * than the sort that uses them, and a launch sorts the same list several times as settings load.
++ * Kept for the last list only, compared by reference.
++ */
++internal class ChannelSortKeys private constructor(channels: List<M3UChannel>) {
++    val names: Array<String>
++    val numbers: DoubleArray
++    private val source = WeakReference(channels)
++
++    init {
++        val list = channels.toTypedArray()
++        names = Array(list.size) { list[it].name.lowercase() }
++        numbers = DoubleArray(list.size) { list[it].channelNumber?.toDoubleOrNull() ?: Double.MAX_VALUE }
++    }
++
++    companion object {
++        @Volatile
++        private var last: ChannelSortKeys? = null
++
++        fun of(channels: List<M3UChannel>): ChannelSortKeys =
++            last?.takeIf { it.source.get() === channels } ?: ChannelSortKeys(channels).also { last = it }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/DisplayChannels.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/DisplayChannels.kt
+index ed9e042e..aa1ee020 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/DisplayChannels.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/DisplayChannels.kt
+@@ -168,8 +168,9 @@ private fun computeDisplayChannelsUncached(
+     } else {
+         emptyMap()
+     }
+-    return split(channels.asSequence()
+-        .filter { ch ->
++    val keys = ChannelSortKeys.of(channels)
++    return split(channels.asSequence().withIndex()
++        .filter { (_, ch) ->
+             when {
+                 collectionSelected -> collectionMembers?.contains(ch.id) ?: true
+                 selectedGroup == PlaylistViewModel.FAVORITES_GROUP -> ch.id in favoriteIds
+@@ -179,13 +180,13 @@ private fun computeDisplayChannelsUncached(
+                 else -> ch.groupTitle !in hiddenGroups
+             }
+         }
+-        .filter { keep(it) }
+-        .map { ch ->
++        .filter { (_, ch) -> keep(ch) }
++        .map { (i, ch) ->
+             DisplaySortKey(
+                 channel = ch,
+                 rank = if (clusterByGroup) groupRankIndex[ch.groupTitle] ?: Int.MAX_VALUE else 0,
+-                nameLower = ch.name.lowercase(),
+-                number = ch.channelNumber?.toDoubleOrNull() ?: Double.MAX_VALUE,
++                nameLower = keys.names[i],
++                number = keys.numbers[i],
+                 favorite = ch.id in favoriteIds,
+             )
+         }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/ProduceOffMain.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/ProduceOffMain.kt
+new file mode 100644
+index 00000000..bb7a012e
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/ProduceOffMain.kt
+@@ -0,0 +1,25 @@
++package com.aeriotv.android.feature.livetv
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.State
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.withContext
++
++/**
++ * [compute] on the main thread once, for the first frame, then on a background thread each time
++ * [inputs] change; the previous value stays up meanwhile.
++ *
++ * Do not write `produceState(initialValue = compute(), ...)` instead: an argument is worked out on
++ * every recomposition, so each change of input ran the whole computation on the main thread first.
++ */
++@Composable
++internal fun <T> produceOffMain(vararg inputs: Any?, debounceMs: Long = 0L, compute: () -> T): State<T> {
++    val first = remember { compute() }
++    return produceState(first, *inputs) {
++        if (debounceMs > 0) delay(debounceMs)
++        value = withContext(Dispatchers.Default) { compute() }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+index 12aba3eb..619779d7 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+@@ -362,21 +362,17 @@ fun GuideScreen(
+     }
+     // Program search (Logan 2026-11-01): phones and tablets also match
+     // program titles from the loaded guide map; TV keeps its Search tab.
+-    val guideSearch by produceState(
+-        initialValue = com.aeriotv.android.feature.livetv.computeLiveSearch(
+-            state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
+-            allGroupNames, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
+-        ),
++    val guideSearch by com.aeriotv.android.feature.livetv.produceOffMain(
+         state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
+         allGroupNames, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
++        // Per-keystroke search with a short debounce: a newer keystroke
++        // restarts the producer and cancels the pending pass.
++        debounceMs = if (state.searchQuery.isNotBlank()) com.aeriotv.android.feature.livetv.LIVE_SEARCH_DEBOUNCE_MS else 0L,
+     ) {
+-        if (state.searchQuery.isNotBlank()) kotlinx.coroutines.delay(com.aeriotv.android.feature.livetv.LIVE_SEARCH_DEBOUNCE_MS)
+-        value = withContext(Dispatchers.Default) {
+-            com.aeriotv.android.feature.livetv.computeLiveSearch(
+-                state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
+-                allGroupNames, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
+-            )
+-        }
++        com.aeriotv.android.feature.livetv.computeLiveSearch(
++            state.channels, state.selectedGroup, state.searchQuery, state.sortMode,
++            allGroupNames, groupSortMode, effectiveHidden, favoriteIds, collections, recentChannelIds,
++        )
+     }
+     val groupedChannels = guideSearch.channels
+     // The half-folded player's Guide panel follows this order (active group
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/HiddenWindowRestart.kt b/app/src/main/java/com/aeriotv/android/feature/player/HiddenWindowRestart.kt
+new file mode 100644
+index 00000000..a8f67216
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/player/HiddenWindowRestart.kt
+@@ -0,0 +1,22 @@
++package com.aeriotv.android.feature.player
++
++import androidx.lifecycle.Lifecycle
++
++/**
++ * Tells a real return from the background from the launch itself. A lifecycle observer is sent the
++ * events it missed as soon as it is added, so every launch delivers ON_START too; taking that one
++ * for a return built the hidden player view twice inside the first frame.
++ */
++internal class HiddenWindowRestart {
++    private var stopped = false
++
++    /** True when the activity window came back while the player was hidden, so its view must be rebuilt. */
++    fun needsNewView(event: Lifecycle.Event, hidden: Boolean): Boolean = when (event) {
++        Lifecycle.Event.ON_STOP -> {
++            stopped = true
++            false
++        }
++        Lifecycle.Event.ON_START -> (stopped && hidden).also { stopped = false }
++        else -> false
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt b/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt
+index 67cd5706..1f59d610 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PersistentExoWindow.kt
+@@ -326,10 +326,9 @@ fun BoxScope.PersistentExoWindow(
+     val lifecycleOwner = LocalLifecycleOwner.current
+     var surfaceEpoch by remember { mutableIntStateOf(0) }
+     DisposableEffect(lifecycleOwner) {
++        val restart = HiddenWindowRestart()
+         val observer = LifecycleEventObserver { _, event ->
+-            if (event == Lifecycle.Event.ON_START &&
+-                state.mode.value == ExoWindowState.Mode.Hidden
+-            ) {
++            if (restart.needsNewView(event, hidden = state.mode.value == ExoWindowState.Mode.Hidden)) {
+                 surfaceEpoch++
+                 Log.i(TAG, "window restarted while Hidden; recreating PlayerView (epoch=$surfaceEpoch)")
+             }
+@@ -498,7 +497,8 @@ fun BoxScope.PersistentExoWindow(
+             factory = { ctx ->
+                 Log.i(TAG, "PersistentExoWindow factory: building PlayerView + binding player")
+                 val player = holder.acquireOrCreate(ctx)
+-                PlayerView(ctx).apply {
++                (android.view.LayoutInflater.from(ctx)
++                    .inflate(com.aeriotv.android.R.layout.persistent_player_view, null) as PlayerView).apply {
+                     layoutParams = ViewGroup.LayoutParams(
+                         ViewGroup.LayoutParams.MATCH_PARENT,
+                         ViewGroup.LayoutParams.MATCH_PARENT,
+@@ -523,8 +523,7 @@ fun BoxScope.PersistentExoWindow(
+                     isFocusable = false
+                     isFocusableInTouchMode = false
+                     descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+-                    // Surface mode is set via the bundled layout
+-                    // exo_player_view.xml's surface_type=surface_view default.
++                    // Surface mode is set in persistent_player_view.xml.
+                     setPlayer(player)
+                     // Seamless content frame-rate matching (UHD judder fix).
+                     // Requests a refresh-rate match on THIS SurfaceView's Surface
+diff --git a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+index f79137b4..2c09a476 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+@@ -871,6 +871,8 @@ class PlaylistViewModel @Inject constructor(
+             com.aeriotv.android.core.app.LaunchWorkHold.awaitPinPad("cached channels")
+             val cachedChannels = runCatching { repository.loadCachedChannels(saved.id) }
+                 .getOrDefault(emptyList())
++            // The guide sorts this list while it draws: have the costly part ready.
++            withContext(Dispatchers.Default) { com.aeriotv.android.feature.livetv.ChannelSortKeys.of(cachedChannels) }
+             // A pad that opened during the read: hold the paint until it closes.
+             com.aeriotv.android.core.app.LaunchWorkHold.awaitPinPad("cached channel paint")
+             val hasChannelCache = cachedChannels.isNotEmpty()
+diff --git a/app/src/main/res/layout/persistent_player_content.xml b/app/src/main/res/layout/persistent_player_content.xml
+new file mode 100644
+index 00000000..f78dad62
+--- /dev/null
++++ b/app/src/main/res/layout/persistent_player_content.xml
+@@ -0,0 +1,48 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Media3's exo_player_view.xml without its controls, spinner and error text, which the app draws
++     itself. With exo_controller_placeholder present, PlayerView builds the full control bar even
++     when use_controller is false, and this view is built inside the first frame of every launch. -->
++<merge xmlns:android="http://schemas.android.com/apk/res/android">
++
++    <androidx.media3.ui.AspectRatioFrameLayout
++        android:id="@id/exo_content_frame"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:layout_gravity="center">
++
++        <View
++            android:id="@id/exo_shutter"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:background="@android:color/black" />
++
++        <ImageView
++            android:id="@id/exo_image"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:contentDescription="@null"
++            android:scaleType="fitXY" />
++
++        <ImageView
++            android:id="@id/exo_artwork"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:contentDescription="@null"
++            android:scaleType="fitXY" />
++
++        <androidx.media3.ui.SubtitleView
++            android:id="@id/exo_subtitles"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent" />
++    </androidx.media3.ui.AspectRatioFrameLayout>
++
++    <FrameLayout
++        android:id="@id/exo_ad_overlay"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent" />
++
++    <FrameLayout
++        android:id="@id/exo_overlay"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent" />
++</merge>
+diff --git a/app/src/main/res/layout/persistent_player_view.xml b/app/src/main/res/layout/persistent_player_view.xml
+new file mode 100644
+index 00000000..eb927f4a
+--- /dev/null
++++ b/app/src/main/res/layout/persistent_player_view.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- The live player's view. Inflated rather than PlayerView(ctx) because the inner layout can only
++     be chosen in XML: see persistent_player_content.xml. -->
++<androidx.media3.ui.PlayerView
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    app:player_layout_id="@layout/persistent_player_content"
++    app:surface_type="surface_view"
++    app:use_controller="false" />
+diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/ChannelSortKeysTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/ChannelSortKeysTest.kt
+new file mode 100644
+index 00000000..cdec8a13
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/livetv/ChannelSortKeysTest.kt
+@@ -0,0 +1,40 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.core.data.M3UChannel
++import com.aeriotv.android.feature.playlist.PlaylistViewModel
++import com.aeriotv.android.feature.playlist.SortMode
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotSame
++import org.junit.Assert.assertSame
++import org.junit.Test
++
++class ChannelSortKeysTest {
++    private fun ch(name: String, number: String?, group: String = "G") =
++        M3UChannel(id = name, name = name, url = "http://x/$name", channelNumber = number, groupTitle = group)
++
++    private val channels = listOf(
++        ch("delta", "10"), ch("Hidden", "1", group = "H"), ch("Bravo", "9.5"), ch("alpha", null), ch("Charlie", "x"),
++    )
++
++    private fun order(list: List<M3UChannel>, sort: SortMode, favorites: Set<String> = emptySet()) =
++        computeDisplayChannels(
++            list, PlaylistViewModel.ALL_GROUPS, "", sort, listOf("G", "H"), GroupSortMode.Default,
++            hiddenGroups = setOf("H"), favoriteIds = favorites, collections = emptyList(),
++        ).map { it.name }
++
++    @Test
++    fun `keys stay with their channel when a hidden group is left out`() {
++        assertEquals(listOf("Bravo", "delta", "alpha", "Charlie"), order(channels, SortMode.ByNumber))
++        assertEquals(listOf("alpha", "Bravo", "Charlie", "delta"), order(channels, SortMode.ByName))
++        assertEquals(listOf("delta", "Bravo", "alpha", "Charlie"), order(channels, SortMode.FavoritesFirst, setOf("delta")))
++    }
++
++    @Test
++    fun `the same list reuses its keys and a new list gets its own`() {
++        val first = ChannelSortKeys.of(channels)
++        assertSame(first, ChannelSortKeys.of(channels))
++        val renumbered = channels.map { if (it.name == "delta") it.copy(channelNumber = "2") else it }
++        assertNotSame(first, ChannelSortKeys.of(renumbered))
++        assertEquals("delta", order(renumbered, SortMode.ByNumber).first())
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/player/HiddenWindowRestartTest.kt b/app/src/test/java/com/aeriotv/android/feature/player/HiddenWindowRestartTest.kt
+new file mode 100644
+index 00000000..ad76cabb
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/player/HiddenWindowRestartTest.kt
+@@ -0,0 +1,33 @@
++package com.aeriotv.android.feature.player
++
++import androidx.lifecycle.Lifecycle.Event
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class HiddenWindowRestartTest {
++    private val restart = HiddenWindowRestart()
++
++    @Test
++    fun `the start sent at launch does not rebuild the view`() {
++        assertFalse(restart.needsNewView(Event.ON_CREATE, hidden = true))
++        assertFalse(restart.needsNewView(Event.ON_START, hidden = true))
++        assertFalse(restart.needsNewView(Event.ON_RESUME, hidden = true))
++    }
++
++    @Test
++    fun `every return from the background while hidden rebuilds it`() {
++        restart.needsNewView(Event.ON_START, hidden = true)
++        repeat(2) {
++            assertFalse(restart.needsNewView(Event.ON_STOP, hidden = true))
++            assertTrue(restart.needsNewView(Event.ON_START, hidden = true))
++        }
++    }
++
++    @Test
++    fun `a visible player keeps its view, and that return is not remembered`() {
++        restart.needsNewView(Event.ON_STOP, hidden = false)
++        assertFalse(restart.needsNewView(Event.ON_START, hidden = false))
++        assertFalse(restart.needsNewView(Event.ON_START, hidden = true))
++    }
++}

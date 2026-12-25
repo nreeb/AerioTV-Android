@@ -46,7 +46,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: [parent-main, bursty-streams, slow-movie-group, guide-save, library-scan]
+        # patches: files under docs/ready, put on the parent's commit in this order. The two focus builds log their timing.
+        include:
+          - { item: parent-main, patches: '' }
+          - { item: library-scan, patches: library-scan/fix }
+          - { item: remote-fixes, patches: show-page-rows/fix channel-number-digits/fix show-season-on-reopen/fix }
+          - { item: launch-main-thread, patches: launch-main-thread/fix }
+          - { item: focus-before, patches: player-focus-wait/measure-before }
+          - { item: focus-after, patches: player-focus-wait/fix player-focus-wait/measure-after }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,13 +77,12 @@ jobs:
         working-directory: parent
         run: |
           mkdir -p ~/.android ../out; cp ../key/debug.keystore ~/.android/debug.keystore
-          p=../fork/docs/ready/${{ matrix.item }}/fix.patch
-          if [ ${{ matrix.item }} != parent-main ]; then git apply --index "$p"; fi
+          for p in ${{ matrix.patches }}; do git apply --3way --index ../fork/docs/ready/$p.patch; done
           # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
           sed -i 's/^\( *\)applicationId = "com.aeriotv.android"/\1applicationId = "com.aeriotv.android.ledger"/' app/build.gradle.kts
           sed -i 's|<string name="app_name">AerioTV</string>|<string name="app_name">AerioTV Test</string>|' app/src/main/res/values/strings.xml
-          git diff | tee ../out/${{ matrix.item }}-changes.txt
+          git diff HEAD | tee ../out/${{ matrix.item }}-changes.txt
           ./gradlew --no-daemon :app:assemblePlayPerf
           cp app/build/outputs/apk/play/perf/*.apk ../out/${{ matrix.item }}.apk
           a=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1); "$a" dump packagename ../out/${{ matrix.item }}.apk | tee ../out/${{ matrix.item }}-package.txt

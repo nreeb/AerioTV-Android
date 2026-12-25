@@ -31,7 +31,7 @@ jobs:
       matrix:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
         include:
-          - { item: reopen, ready: show-season-on-reopen, test: ActiveSeasonTest, avd: tv_api34 }
+          - { item: focus, ready: player-focus-wait, test: '', avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -68,13 +68,19 @@ jobs:
           # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
           apk=app/build/outputs/apk/github/debug/app-github-debug.apk
+          # Timing logs for a check that needs them, in the test builds only.
+          m=../fork/docs/ready/$READY/measure
+          if [ -f $m-before.patch ]; then git apply $m-before.patch; fi
           ./gradlew --no-daemon :app:assembleGithubDebug
           git status --short | tee ../apks/parent-changes.txt
           cp $apk ../apks/before-$ITEM.apk
+          if [ -f $m-before.patch ]; then git apply -R $m-before.patch; fi
           git apply --index ../fork/docs/ready/$READY/fix.patch
+          if [ -f $m-after.patch ]; then git apply $m-after.patch; fi
           ./gradlew --no-daemon :app:assembleGithubDebug ${TEST:+:app:testGithubDebugUnitTest --tests "*$TEST"}
           cp $apk ../apks/after-$ITEM.apk
           if [ -n "$TEST" ]; then cp app/build/test-results/testGithubDebugUnitTest/*"$TEST".xml ../apks/; fi
+          if [ -f $m-after.patch ]; then git apply -R $m-after.patch; fi
           git apply --index -R ../fork/docs/ready/$READY/fix.patch
           if [ -f ../fork/docs/ready/$READY/between-rows.patch ]; then
             git apply --index ../fork/docs/ready/$READY/between-rows.patch
@@ -102,7 +108,7 @@ jobs:
       matrix:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
         include:
-          - { item: reopen, ready: show-season-on-reopen, test: ActiveSeasonTest, avd: tv_api34 }
+          - { item: focus, ready: player-focus-wait, test: '', avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

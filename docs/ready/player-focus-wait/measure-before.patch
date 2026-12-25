@@ -1,0 +1,35 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+index 8de81fe3..753d0eae 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+@@ -265,6 +265,7 @@ fun PlayerChromeOverlay(
+     val pauseFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+     LaunchedEffect(chromeVisible, connectionIssue) {
+         if (chromeVisible) {
++            val ledgerT0 = System.nanoTime()
+             kotlinx.coroutines.delay(100)
+             // During a connection issue the Retry pill is the primary action,
+             // so land focus there; otherwise the center Pause pill (Logan
+@@ -279,6 +280,7 @@ fun PlayerChromeOverlay(
+                     else -> closeFocus.requestFocus()
+                 }
+             }
++            android.util.Log.i("LedgerFocus", "controls after ${(System.nanoTime() - ledgerT0) / 1_000_000} ms")
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 6c1fe73e..53b6825f 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -2327,8 +2327,10 @@ fun PlayerScreen(
+     // instead of being swallowed by a stale focus target.
+     LaunchedEffect(chromeVisible, isTvForm) {
+         if (isTvForm && !chromeVisible) {
++            val ledgerT0 = System.nanoTime()
+             delay(100)
+             runCatching { playbackFocus.requestFocus() }
++            android.util.Log.i("LedgerFocus", "picture after ${(System.nanoTime() - ledgerT0) / 1_000_000} ms")
+         }
+     }
+ 
