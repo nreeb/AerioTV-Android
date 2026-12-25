@@ -1,4 +1,4 @@
-<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/252 -->
 **Title:** [Bug]: Made-up programs are stored for channels without a guide, and fill the database
 
 **App Version:** 0.5.15 (main at 75b8ca52)

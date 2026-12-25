@@ -1,7 +1,6 @@
 # TV show page: Up and Down go to the season being shown
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/show-page-rows` on the fork). Not logged
-with the parent. Backlog bug 5.
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/show-page-rows` on the fork). Logged 2026-12-25: [issue 249](https://github.com/jonzey231/AerioTV-Android/issues/249). Backlog bug 5.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 2026-12-25. A made-up show with 3 seasons of 10
 episodes, Season 1 being shown. One press of Up or Down on the remote, 3 rounds, the page opened afresh each time.

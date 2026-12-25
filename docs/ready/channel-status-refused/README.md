@@ -1,7 +1,6 @@
 # The app keeps asking for channel status the account cannot read
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-status-refused`, on the fork). Not logged with the
-parent. Backlog bug 6. Wait for the answer on A229 first, which holds the same fix with others.
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-status-refused`, on the fork). Logged 2026-12-25: [issue 254](https://github.com/jonzey231/AerioTV-Android/issues/254). Backlog bug 6.
 
 Phone emulator on the self-hosted runner, Android 14 (API 34), 2026-12-25, run 51718110212. A made-up Dispatcharr that
 allows channel status to administrators only, as the real one does. One channel played for 150 s, once per case.

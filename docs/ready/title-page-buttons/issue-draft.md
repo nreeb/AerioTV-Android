@@ -1,4 +1,4 @@
-<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/247 -->
 **Title:** [Bug]: The last button on a movie's page is empty on Android TV
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -26,6 +26,6 @@ width.
 
 **Testing:** Reproduced on an Android TV emulator, with a made-up server. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
 
-**Apple app:** Apple TV puts the same buttons on one row, from reading its code. I will fix it there as well.
+**Apple app:** Not affected, from reading its code. Its buttons keep their full width and run past the text beside them.
 
 I have a fix ready if you want it.

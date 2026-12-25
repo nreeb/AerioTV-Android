@@ -1,4 +1,4 @@
-<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/251 -->
 **Title:** [Bug]: One movie group the server does not answer holds up the whole movie library for minutes
 
 **App Version:** 0.5.15 (main at 75b8ca52)

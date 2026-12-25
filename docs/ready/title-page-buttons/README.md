@@ -1,7 +1,6 @@
 # The last button on the TV title page is an empty shape
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/title-page-buttons`, on the fork). Not logged with the
-parent. Backlog bug 12.
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/title-page-buttons`, on the fork). Logged 2026-12-25: [issue 247](https://github.com/jonzey231/AerioTV-Android/issues/247). Backlog bug 12.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 1920x1080, 2026-12-25, run 51723985478. A made-up movie
 with two versions, a trailer and a TMDB number, played for a minute and opened again. Each build was looked at three
@@ -21,4 +20,5 @@ times: before playing, partly watched, and after the app was opened again.
 - Not shown either: the second line, since five buttons fit on one with the full width.
 - Full unit tests, both flavors: 0 failures (1442 and 1439). No new test, it is layout only.
 - Not tried: a physical TV, a real server, larger text.
-- Apple TV: the same single line, 960 pt wide (read, not measured). Roku has none of these buttons (read).
+- Apple TV: not affected. Its button text is never squeezed (`fixedSize`), so a long row runs past the 960 pt text column
+  into the empty half of the page (read 2026-12-25, not measured). Roku has none of these buttons (read).

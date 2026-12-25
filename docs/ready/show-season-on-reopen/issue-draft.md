@@ -1,4 +1,4 @@
-<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/248 -->
 **Title:** [Bug]: A TV show opens on season 1 when a later season is being watched
 
 **App Version:** 0.5.15 (main at 75b8ca52)

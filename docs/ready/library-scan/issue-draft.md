@@ -1,4 +1,4 @@
-<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/253 -->
 **Title:** [Bug]: Picking a movie group shows the previous group's movies until the old library read ends
 
 **App Version:** 0.5.15 (main at 75b8ca52)

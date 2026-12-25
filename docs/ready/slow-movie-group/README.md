@@ -1,6 +1,6 @@
 # One silent movie group holds up the whole movie library
 
-Branch `ready/slow-movie-group`, one commit on parent main 75b8ca52. Not logged with the parent.
+Branch `ready/slow-movie-group`, one commit on parent main 75b8ca52. Logged 2026-12-25: [issue 251](https://github.com/jonzey231/AerioTV-Android/issues/251).
 
 Phone emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24, one run per build. A made-up
 Dispatcharr with 12 movie groups of 300 titles: groups 1 and 2 take the request and never answer, the other 10
