@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [channel-status-refused, guide-filler]
+        fix: [title-page-buttons]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

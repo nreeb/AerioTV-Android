@@ -2,13 +2,14 @@
 With "shows" it also has 6 TV shows of 3 seasons with 10 episodes, a trailer and a TMDB number each.
 With "filler" it has 3000 channels, 1000 of them with a guide of one program an hour. The other 2000 have none, and as
 the real server does, the guide grid makes up blocks of 4 hours for them, titled with the channel name.
+With "versions=<file.mp4>" every movie has two versions, a trailer and a TMDB number, and plays that file.
 With "viewer" the account is not an admin: channel status answers 403 (/ctl/role?admin=1 changes that). Channels play
 from live.py on port 8092.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
-import json,sys,time
+import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; ADMIN='viewer' not in sys.argv; C=3000 if FILLER else 20; log=[]; T0=time.time()
+PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=3000 if FILLER else 20; log=[]; T0=time.time()
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
 def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=1000 else None,"epg_data_id":i if FILLER and i<=1000 else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
@@ -24,7 +25,18 @@ def grid(a,b):
             if t+14400>a: o.append({"id":f"dummy-standard-{i}-{t//14400}","start_time":iso(t),"end_time":iso(t+14400),"title":f"Channel {i}","sub_title":None,"description":f"Channel {i} - made-up text for a channel without a guide.","tvg_id":f"00000000-0000-4000-8000-{i:012d}"})
     return o
 def movie(g,k):
-    i=g*100000+k; return {"id":i,"uuid":f"00000000-0000-4000-9000-{i:012d}","name":f"Movie {g:02d}-{k:04d} (2001)","description":"Made-up test data.","year":2001,"rating":"5.0","genre":"Drama","duration_secs":5400,"tmdb_id":None,"imdb_id":None,"logo":None,"custom_properties":None}
+    i=g*100000+k; return {"id":i,"uuid":f"00000000-0000-4000-9000-{i:012d}","name":f"Movie {g:02d}-{k:04d} (2001)","description":"Made-up test data.","year":2001,"rating":"5.0","genre":"Drama","duration_secs":5400,"tmdb_id":str(800000+i) if FILM else None,"imdb_id":None,"logo":None,"custom_properties":None}
+def film(s):
+    """The movie file, whole or the part asked for."""
+    size=os.path.getsize(FILM); m=re.match(r'bytes=(\d+)-(\d*)',s.headers.get('Range') or ''); a=int(m[1]) if m else 0; b=min(int(m[2]),size-1) if m and m[2] else size-1
+    s.send_response(206 if m else 200); s.send_header('Content-Type','video/mp4'); s.send_header('Accept-Ranges','bytes'); s.send_header('Content-Length',str(b-a+1))
+    if m: s.send_header('Content-Range',f'bytes {a}-{b}/{size}')
+    s.end_headers()
+    if s.command=='HEAD': return
+    with open(FILM,'rb') as f:
+        f.seek(a); left=b-a+1
+        while left>0:
+            d=f.read(min(65536,left)); s.wfile.write(d); left-=len(d)
 def show(i): return {"id":i,"uuid":f"00000000-0000-4000-a000-{i:012d}","name":f"Show {i}","description":"Made-up test data.","year":2001,"rating":"5.0","genre":"Drama","tmdb_id":str(900000+i),"imdb_id":None,"logo":None,"custom_properties":{"category_id":900,"youtube_trailer":"aaaaaaaaaaa"}}
 def episode(i,se,ep): return {"id":i*1000+se*100+ep,"uuid":f"00000000-0000-4000-b000-{i*1000+se*100+ep:012d}","name":f"Story {se}-{ep}","title":f"Story {se}-{ep}","season_number":se,"episode_number":ep,"description":"Made-up test data.","duration_secs":2400,"custom_properties":None}
 class H(BaseHTTPRequestHandler):
@@ -60,6 +72,13 @@ class H(BaseHTTPRequestHandler):
                 if not ADMIN: e['refused']=True; return s.r(403,{"detail":"You do not have permission to perform this action."})
                 n=int(p.rstrip('/')[-12:]) if p.rstrip('/')[-1].isdigit() else 0; return s.r(200,{"channel_id":p.split('/')[-1],"state":"active","stream_id":n,"url":f"http://127.0.0.1:8092/live/{n}.ts","clients":[]} if n else {"channels":[]})
             if p=='/api/vod/categories/': return s.r(200,[{"id":g,"name":f"Group {g:02d}","category_type":"movie","m3u_accounts":[{"category":g,"m3u_account":1,"enabled":True}]} for g in range(1,G+1)]+([{"id":900,"name":"Shows","category_type":"series","m3u_accounts":[{"category":900,"m3u_account":1,"enabled":True}]}] if SHOWS else []))
+            if FILM and p.startswith('/api/vod/movies/') and p.count('/')==6:
+                w=p.split('/'); i=int(w[4])
+                if w[5]=='providers': return s.r(200,[{"id":i*10+n,"stream_id":str(i*10+n),"container_extension":"mp4","quality_info":None,"m3u_account":{"id":n,"name":f"Provider {n}"}} for n in (1,2)])
+                return s.r(200,{**movie(i//100000,i%100000),"youtube_trailer":"aaaaaaaaaaa"})
+            if FILM and p.startswith('/proxy/vod/'):
+                if '/vod_' in p: return film(s)
+                s.send_response(301); s.send_header('Location',p.rstrip('/')+'/vod_1'); s.send_header('Content-Length','0'); s.end_headers(); return
             if p=='/api/vod/movies/':
                 pg=int(q.get('page',1)); n=int(q.get('page_size',100)); cat=q.get('category')
                 if not cat: return s.r(200,{"count":G*M,"next":None,"previous":None,"results":[movie(1,k) for k in range(min(n,M))]})

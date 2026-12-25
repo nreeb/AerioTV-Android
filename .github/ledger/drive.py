@@ -471,6 +471,45 @@ def filler():
     open_app('Live TV', 8094); time.sleep(20); shot('filler-guide')
     APK = f'{apks}/after-filler.apk'; add_dispatcharr(); settle('new install')
 
+# ---------------------------------------------------------------- buttons on a movie's page on a TV
+
+def buttons():
+    """Opens a movie with two versions, a trailer and a TMDB number: not started, partly watched, and with a version picked."""
+    add_dispatcharr('sweep: generation'); time.sleep(20); want = ('Play', 'Resume', 'Play from Beginning', 'Version', 'Trailer', 'TMDB')
+    def page(name):
+        open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(8); movie(name)
+    def movie(name):
+        t = next((n['text'] or n['desc'] for n in nodes() if 'Movie 01-0001' in n['text'] + n['desc']), None)
+        if not t: stop('the movie is not on screen')
+        tap(t); time.sleep(7)
+        if not find('Trailer', wait=2): key('DPAD_CENTER'); time.sleep(7)
+        for _ in range(4):
+            if focused()[0].split(' ')[0] in ('Play', 'Resume'): break
+            key('DPAD_UP')
+        else: stop(f'could not reach Play, on {focused()}')
+        look(name)
+    def look(name):
+        shot(f'buttons-{name}'); seen = [n['text'] for n in nodes() if any(n['text'] == w or (w == 'Version' and n['text'].startswith('Version: ')) for w in want)]
+        walk = []
+        for _ in range(7):
+            w, b = focused()
+            if walk and walk[-1][1] == b: break
+            walk.append((w, b)); key('DPAD_RIGHT')
+        shot(f'buttons-{name}-end')
+        say(f'{LABEL} / {name}: buttons with words: {seen}'); say('   moving right with the remote:', '; '.join(f'{w!r} {b[2] - b[0]}x{b[3] - b[1]} px at {b[0]},{b[1]}' for w, b in walk if b))
+        for _ in range(8): key('DPAD_LEFT')
+    page('not-started')
+    key('DPAD_CENTER'); time.sleep(60); shot('buttons-playing'); key('HOME'); time.sleep(4)
+    say('   saved:', sql('SELECT positionMs, durationMs, isFinished FROM watch_progress') or 'nothing')
+    page('partly-watched')
+    for _ in range(6):
+        if focused()[0].startswith('Version'): break
+        key('DPAD_RIGHT')
+    else: stop(f'could not reach Version, on {focused()}')
+    key('DPAD_CENTER'); time.sleep(3); shot('buttons-versions')
+    tap(next((n['text'] for n in nodes() if n['text'].startswith('Provider 1')), 'Provider 1')); time.sleep(2)
+    page('version-picked')
+
 # ---------------------------------------------------------------- remote focus in the player
 
 def focus():
@@ -539,5 +578,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'filler': filler, 'digits': digits}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
