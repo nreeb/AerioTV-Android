@@ -1,0 +1,900 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+index 5aa2e35a..f5bede00 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+@@ -3679,6 +3679,8 @@ private fun SettingsTabContent(
+                 MoviesAndTvShowsSettingsScreen(onBack = { nav.pop() })
+             SettingsSection.Appearance -> AppearanceSettingsScreen(onBack = { nav.pop() })
+             SettingsSection.General -> GeneralSettingsScreen(onBack = { nav.pop() })
++            SettingsSection.RecommendedSettings ->
++                com.aeriotv.android.feature.settings.recommend.RecommendedSettingsScreen(onBack = { nav.pop() })
+             SettingsSection.RemoteControl ->
+                 com.aeriotv.android.feature.settings.RemoteControlSettingsScreen(
+                     onBack = { nav.pop() },
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt
+index 988a8502..5969d11e 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt
+@@ -661,7 +661,7 @@ private fun SettingsTvRail(
+                         Triple(
+                             SettingsRoute.Section(section),
+                             section.title,
+-                            settingsSectionSubtitle(section, syncEnabled),
++                            settingsSectionSubtitle(section, syncEnabled, isTv = true),
+                         ),
+                     )
+                 }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt
+index fb67e385..324bed86 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt
+@@ -156,6 +156,8 @@ private fun allSettingsSections(
+         sections = buildList {
+             add(SettingsSection.Appearance)
+             add(SettingsSection.General)
++            // Suggestions for this device's own (never synced) settings.
++            add(SettingsSection.RecommendedSettings)
+             // Remote Control initiative: TV form factors only.
+             if (isTv) add(SettingsSection.RemoteControl)
+             add(SettingsSection.Sync)
+@@ -192,6 +194,7 @@ fun settingsRouteForDeepLinkPage(
+     "dvr" -> SettingsRoute.Section(SettingsSection.DvrSettings)
+     "appearance" -> SettingsRoute.Section(SettingsSection.Appearance)
+     "general" -> SettingsRoute.Section(SettingsSection.General)
++    "recommended" -> SettingsRoute.Section(SettingsSection.RecommendedSettings)
+     "remote" -> SettingsRoute.Section(SettingsSection.RemoteControl)
+     "sync" -> SettingsRoute.Section(SettingsSection.Sync)
+     "updates" -> SettingsRoute.Section(SettingsSection.AppUpdates)
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt
+index 799a15d7..6c493b90 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt
+@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
+ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+ import androidx.compose.material.icons.filled.Add
+ import androidx.compose.material.icons.filled.AddCircle
++import androidx.compose.material.icons.filled.AutoFixHigh
+ import androidx.compose.material.icons.filled.Build
+ import androidx.compose.material.icons.filled.Cloud
+ import androidx.compose.material.icons.filled.ContentCopy
+@@ -882,7 +883,7 @@ private fun SectionNavRow(
+     // groupRowFocus was noticeably weaker on TV).
+     SettingsNavRow(
+         title = section.title,
+-        subtitle = subtitleOverride ?: settingsSectionSubtitle(section, syncEnabled),
++        subtitle = subtitleOverride ?: settingsSectionSubtitle(section, syncEnabled, rememberIsTvDevice()),
+         icon = section.icon,
+         onClick = onClick,
+     )
+@@ -1328,6 +1329,12 @@ enum class SettingsSection(
+         subtitle = "Startup, refresh, network",
+         icon = Icons.Filled.Tune,
+     ),
++    RecommendedSettings(
++        // Subtitle from [settingsSectionSubtitle]: "this TV" on a TV.
++        title = "Recommended Settings",
++        subtitle = "Tuned for this device",
++        icon = Icons.Filled.AutoFixHigh,
++    ),
+     RemoteControl(
+         title = "Remote Control",
+         subtitle = "Customize remote buttons",
+@@ -1364,8 +1371,9 @@ enum class SettingsSection(
+  * rail. Everything but Sync uses its static enum subtitle; Sync reports whether
+  * Drive sync is currently on.
+  */
+-fun settingsSectionSubtitle(section: SettingsSection, syncEnabled: String): String? =
++fun settingsSectionSubtitle(section: SettingsSection, syncEnabled: String, isTv: Boolean = false): String? =
+     when (section) {
++        SettingsSection.RecommendedSettings -> if (isTv) "Tuned for this TV" else section.subtitle
+         // The provider label: Off, Google Drive, or Dispatcharr.
+         SettingsSection.Sync -> syncEnabled
+         // Apple shows AboutInfo.version, "1.8.40 (123)", under About on every
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt
+new file mode 100644
+index 00000000..5d27ea2e
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceProfileReader.kt
+@@ -0,0 +1,90 @@
++// DeviceProfileReader.kt
++//
++// Reads the facts DeviceRecommendations works from. Every read is guarded:
++// a box that throws or reports nothing leaves that field null, and a null
++// field never produces a suggestion.
++
++package com.aeriotv.android.feature.settings.recommend
++
++import android.app.ActivityManager
++import android.content.Context
++import android.hardware.display.DisplayManager
++import android.net.ConnectivityManager
++import android.net.NetworkCapabilities
++import android.os.Build
++import android.view.Display
++import androidx.media3.common.C
++import androidx.media3.exoplayer.audio.AudioCapabilities
++
++object DeviceProfileReader {
++
++    fun read(context: Context, isTv: Boolean): DeviceProfile {
++        val app = context.applicationContext
++        val am = app.getSystemService(ActivityManager::class.java)
++        val memInfo = runCatching {
++            ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
++        }.getOrNull()
++        val audio = runCatching {
++            @Suppress("DEPRECATION")
++            AudioCapabilities.getCapabilities(app)
++        }.getOrNull()
++        val (network, rssi) = readNetwork(app)
++        return DeviceProfile(
++            isTv = isTv,
++            totalRamMb = memInfo?.totalMem?.takeIf { it > 0 }?.let { it / (1024L * 1024L) },
++            isLowRamDevice = runCatching { am?.isLowRamDevice }.getOrNull(),
++            refreshRatesAtCurrentResolution = readRefreshRates(app),
++            systemFrameRateMatching = readSystemMatching(app),
++            hdmiSurroundBitstream = audio?.let {
++                it.supportsEncoding(C.ENCODING_AC3) || it.supportsEncoding(C.ENCODING_E_AC3)
++            },
++            maxOutputChannels = audio?.maxChannelCount?.takeIf { it > 0 },
++            network = network,
++            wifiRssiDbm = rssi,
++        )
++    }
++
++    private fun readRefreshRates(context: Context): List<Float>? = runCatching {
++        val dm = context.getSystemService(DisplayManager::class.java) ?: return null
++        val display = dm.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
++        val current = display.mode
++        display.supportedModes
++            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
++            .map { kotlin.math.round(it.refreshRate * 100f) / 100f }
++            .distinct()
++            .sorted()
++            .takeIf { it.isNotEmpty() }
++    }.getOrNull()
++
++    private fun readSystemMatching(context: Context): SystemFrameRateMatching? {
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
++        return runCatching {
++            val dm = context.getSystemService(DisplayManager::class.java) ?: return null
++            when (dm.matchContentFrameRateUserPreference) {
++                DisplayManager.MATCH_CONTENT_FRAMERATE_NEVER -> SystemFrameRateMatching.Never
++                DisplayManager.MATCH_CONTENT_FRAMERATE_SEAMLESSS_ONLY -> SystemFrameRateMatching.SeamlessOnly
++                DisplayManager.MATCH_CONTENT_FRAMERATE_ALWAYS -> SystemFrameRateMatching.Always
++                else -> null
++            }
++        }.getOrNull()
++    }
++
++    private fun readNetwork(context: Context): Pair<NetworkKind?, Int?> = runCatching {
++        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null to null
++        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return null to null
++        val kind = when {
++            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> NetworkKind.Ethernet
++            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkKind.WiFi
++            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkKind.Cellular
++            else -> NetworkKind.Other
++        }
++        // signalStrength is the Wi-Fi RSSI on API 29+; Integer.MIN_VALUE
++        // (SIGNAL_STRENGTH_UNSPECIFIED) means the platform did not say.
++        val rssi = if (kind == NetworkKind.WiFi && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
++            caps.signalStrength.takeIf { it != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED && it < 0 }
++        } else {
++            null
++        }
++        kind to rssi
++    }.getOrElse { null to null }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceRecommendations.kt b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceRecommendations.kt
+new file mode 100644
+index 00000000..eabecab5
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/DeviceRecommendations.kt
+@@ -0,0 +1,315 @@
++// DeviceRecommendations.kt
++//
++// Settings > Recommended Settings: suggestions for the settings that stay on
++// this device (never synced to Drive or Dispatcharr), worked out from what the
++// device reports about its display, audio output, memory and network.
++//
++// Pure on purpose (no Android types): the rules are the part worth testing,
++// and they are written to be conservative. A signal the device could not
++// report is null, and a null signal never produces a suggestion for the
++// setting that depends on it. Nothing here changes a setting; the screen
++// applies only what the user ticks.
++
++package com.aeriotv.android.feature.settings.recommend
++
++import com.aeriotv.android.core.preferences.MatchFrameRateMode
++
++/** What the device reports about itself. Null means "could not tell". */
++data class DeviceProfile(
++    val isTv: Boolean,
++    /** Total RAM in MB. */
++    val totalRamMb: Long?,
++    /** The OS flags this as a low-RAM device. */
++    val isLowRamDevice: Boolean?,
++    /**
++     * Distinct refresh rates the display offers at its current resolution,
++     * rounded to 2 decimals (for example 23.98, 50.0, 59.94, 60.0).
++     */
++    val refreshRatesAtCurrentResolution: List<Float>?,
++    /** Android's own Match content frame rate setting (API 31+). */
++    val systemFrameRateMatching: SystemFrameRateMatching?,
++    /** The HDMI sink decodes AC-3 or E-AC-3 bitstreams. */
++    val hdmiSurroundBitstream: Boolean?,
++    /** Largest PCM channel count the audio output reports. */
++    val maxOutputChannels: Int?,
++    val network: NetworkKind?,
++    /** Wi-Fi RSSI in dBm when on Wi-Fi. */
++    val wifiRssiDbm: Int?,
++)
++
++enum class SystemFrameRateMatching { Never, SeamlessOnly, Always }
++
++enum class NetworkKind { Ethernet, WiFi, Cellular, Other }
++
++/** The current values of the device-local settings the rules look at. */
++data class DeviceLocalSettings(
++    val matchFrameRateMode: MatchFrameRateMode,
++    /** "off" | "50" | "59.94" | "60". */
++    val startupRefreshRate: String,
++    val audioPassthrough: Boolean,
++    /** "default" | "large" | "xlarge" (unknown ids read as default). */
++    val streamBufferSize: String,
++    val networkTimeoutSecs: Double,
++    val maxRetries: Int,
++)
++
++/** One setting change to apply. */
++sealed interface RecommendedChange {
++    data class MatchFrameRate(val mode: MatchFrameRateMode) : RecommendedChange
++    data class StartupRefreshRate(val value: String) : RecommendedChange
++    data class AudioPassthrough(val enabled: Boolean) : RecommendedChange
++    data class StreamBufferSize(val id: String) : RecommendedChange
++    data class NetworkTimeout(val seconds: Double) : RecommendedChange
++    data class MaxRetries(val count: Int) : RecommendedChange
++}
++
++data class SettingRecommendation(
++    /** Stable id, also the LazyColumn key. */
++    val id: String,
++    val title: String,
++    /** Where the setting lives, for "Player > Display". */
++    val location: String,
++    val currentLabel: String,
++    val recommendedLabel: String,
++    val reason: String,
++    val change: RecommendedChange,
++)
++
++object DeviceRecommendations {
++
++    /** Weak Wi-Fi: at or below this RSSI streams tend to stall. */
++    const val WEAK_WIFI_RSSI_DBM = -70
++
++    /** Below this much RAM the Extra Large buffer competes with the decoder. */
++    const val LOW_RAM_MB = 2_048L
++
++    /** Timeout suggested on a weak connection (seconds). */
++    const val WEAK_NETWORK_TIMEOUT_SECS = 20.0
++
++    /** Retries suggested on a weak connection. */
++    const val WEAK_NETWORK_RETRIES = 3
++
++    fun recommend(device: DeviceProfile, current: DeviceLocalSettings): List<SettingRecommendation> = buildList {
++        frameRate(device, current)?.let(::add)
++        startupRate(device, current)?.let(::add)
++        passthrough(device, current)?.let(::add)
++        buffer(device, current)?.let(::add)
++        timeout(device, current)?.let(::add)
++        retries(device, current)?.let(::add)
++    }
++
++    // MARK: Display (TV only, as the settings themselves are)
++
++    private fun frameRate(device: DeviceProfile, current: DeviceLocalSettings): SettingRecommendation? {
++        if (!device.isTv) return null
++        val rates = device.refreshRatesAtCurrentResolution ?: return null
++        val canSwitch = rates.distinctRateFamilies() > 1
++        val mode = current.matchFrameRateMode
++        return when {
++            // One refresh rate: every switch request is a no-op handshake.
++            !canSwitch && mode == MatchFrameRateMode.ALWAYS -> rec(
++                id = "matchFrameRate",
++                title = "Match Frame Rate",
++                location = "Player > Display",
++                current = mode.label(),
++                recommended = MatchFrameRateMode.OFF.label(),
++                reason = "Your display offers only one refresh rate at this resolution, so switching has nothing to switch to.",
++                change = RecommendedChange.MatchFrameRate(MatchFrameRateMode.OFF),
++            )
++            // The display can switch, but Android's own setting is Never, so
++            // Follow System Setting never asks for a switch.
++            canSwitch && mode != MatchFrameRateMode.ALWAYS &&
++                (mode == MatchFrameRateMode.OFF || device.systemFrameRateMatching == SystemFrameRateMatching.Never) -> rec(
++                id = "matchFrameRate",
++                title = "Match Frame Rate",
++                location = "Player > Display",
++                current = mode.label(),
++                recommended = MatchFrameRateMode.ALWAYS.label(),
++                reason = "Your display supports ${rates.describe()}, so matching the stream's frame rate keeps motion smooth. " +
++                    (if (mode == MatchFrameRateMode.SYSTEM) "Android's own Match content frame rate setting is off, so Follow System Setting never switches. " else "") +
++                    "The screen blinks briefly on each switch.",
++                change = RecommendedChange.MatchFrameRate(MatchFrameRateMode.ALWAYS),
++            )
++            else -> null
++        }
++    }
++
++    private fun startupRate(device: DeviceProfile, current: DeviceLocalSettings): SettingRecommendation? {
++        if (!device.isTv) return null
++        val rates = device.refreshRatesAtCurrentResolution ?: return null
++        val wanted = current.startupRefreshRate.toFloatOrNull() ?: return null
++        if (rates.any { kotlin.math.abs(it - wanted) < 0.05f }) return null
++        return rec(
++            id = "startupRefreshRate",
++            title = "Startup Refresh Rate",
++            location = "Player > Display",
++            current = "${current.startupRefreshRate} Hz",
++            recommended = "Off (System Default)",
++            reason = "Your display does not offer ${current.startupRefreshRate} Hz at this resolution, so the switch at launch cannot happen.",
++            change = RecommendedChange.StartupRefreshRate("off"),
++        )
++    }
++
++    // MARK: Audio
++
++    private fun passthrough(device: DeviceProfile, current: DeviceLocalSettings): SettingRecommendation? {
++        val bitstream = device.hdmiSurroundBitstream ?: return null
++        val channels = device.maxOutputChannels
++        return when {
++            current.audioPassthrough && !bitstream -> rec(
++                id = "audioPassthrough",
++                title = "Surround Sound Passthrough",
++                location = "Player > Audio",
++                current = "On",
++                recommended = "Off",
++                reason = "The connected output does not report surround formats (AC-3 or E-AC-3), so passthrough can leave channels silent. " +
++                    "This depends on your receiver or soundbar being on when you check.",
++                change = RecommendedChange.AudioPassthrough(false),
++            )
++            // Only with a multichannel sink (a receiver or soundbar; TV
++            // speakers report 2 channels), because passthrough to a TV can
++            // drift out of lip sync.
++            !current.audioPassthrough && bitstream && channels != null && channels >= 6 -> rec(
++                id = "audioPassthrough",
++                title = "Surround Sound Passthrough",
++                location = "Player > Audio",
++                current = "Off",
++                recommended = "On",
++                reason = "Your audio output reports surround formats and $channels channels, which usually means a receiver or soundbar that can decode them itself. " +
++                    "This depends on that receiver or soundbar being on when you check.",
++                change = RecommendedChange.AudioPassthrough(true),
++            )
++            else -> null
++        }
++    }
++
++    // MARK: Network and memory
++
++    private fun weakNetwork(device: DeviceProfile): Boolean? = when (device.network) {
++        null -> null
++        NetworkKind.Ethernet -> false
++        NetworkKind.Cellular -> true
++        NetworkKind.WiFi -> device.wifiRssiDbm?.let { it <= WEAK_WIFI_RSSI_DBM }
++        NetworkKind.Other -> null
++    }
++
++    private fun lowRam(device: DeviceProfile): Boolean? = when {
++        device.isLowRamDevice == true -> true
++        device.totalRamMb != null -> device.totalRamMb < LOW_RAM_MB
++        device.isLowRamDevice == false -> false
++        else -> null
++    }
++
++    private fun buffer(device: DeviceProfile, current: DeviceLocalSettings): SettingRecommendation? {
++        val id = current.streamBufferSize.takeIf { it in BUFFER_LABELS } ?: "default"
++        val weak = weakNetwork(device)
++        val low = lowRam(device)
++        val target = when {
++            // Memory first: a 16 s buffer of a high-bitrate stream on a small
++            // box competes with the decoder.
++            low == true && id == "xlarge" -> "large"
++            weak == true && id == "default" && low != true -> "large"
++            weak == false && device.network == NetworkKind.Ethernet && id == "xlarge" -> "default"
++            else -> null
++        } ?: return null
++        val reason = when {
++            low == true && id == "xlarge" ->
++                "This device has " +
++                    (device.totalRamMb?.let { "%.1f GB of".format(java.util.Locale.US, it / 1024.0) } ?: "little") +
++                    " memory. Large still rides out short drops without crowding the video decoder."
++            weak == true ->
++                "Your connection is ${device.networkLabel()}. A larger buffer rides out short drops at the cost of a slightly slower start."
++            else ->
++                "You're on a wired connection, which rarely drops, so Default starts channels faster."
++        }
++        return rec(
++            id = "bufferSize",
++            title = "Buffer Size",
++            location = "Player > Playback",
++            current = BUFFER_LABELS.getValue(id),
++            recommended = BUFFER_LABELS.getValue(target),
++            reason = reason,
++            change = RecommendedChange.StreamBufferSize(target),
++        )
++    }
++
++    private fun timeout(device: DeviceProfile, current: DeviceLocalSettings): SettingRecommendation? {
++        if (weakNetwork(device) != true) return null
++        if (current.networkTimeoutSecs >= WEAK_NETWORK_TIMEOUT_SECS) return null
++        return rec(
++            id = "networkTimeout",
++            title = "Request Timeout",
++            location = "General > Network",
++            current = "${current.networkTimeoutSecs.toInt()} seconds",
++            recommended = "${WEAK_NETWORK_TIMEOUT_SECS.toInt()} seconds",
++            reason = "Your connection is ${device.networkLabel()}, so slow server replies are more likely to be cut off early.",
++            change = RecommendedChange.NetworkTimeout(WEAK_NETWORK_TIMEOUT_SECS),
++        )
++    }
++
++    private fun retries(device: DeviceProfile, current: DeviceLocalSettings): SettingRecommendation? {
++        if (weakNetwork(device) != true) return null
++        if (current.maxRetries >= WEAK_NETWORK_RETRIES) return null
++        return rec(
++            id = "maxRetries",
++            title = "Max Retries",
++            location = "General > Network",
++            current = current.maxRetries.toString(),
++            recommended = WEAK_NETWORK_RETRIES.toString(),
++            reason = "Your connection is ${device.networkLabel()}; retrying a failed request a few times avoids errors from brief drops.",
++            change = RecommendedChange.MaxRetries(WEAK_NETWORK_RETRIES),
++        )
++    }
++
++    // MARK: Helpers
++
++    private val BUFFER_LABELS = mapOf(
++        "default" to "Default",
++        "large" to "Large",
++        "xlarge" to "Extra Large",
++    )
++
++    private fun MatchFrameRateMode.label(): String = when (this) {
++        MatchFrameRateMode.OFF -> "Off"
++        MatchFrameRateMode.SYSTEM -> "Follow System Setting"
++        MatchFrameRateMode.ALWAYS -> "Always"
++    }
++
++    /**
++     * Rates within a family are the same cadence (59.94 and 60, 23.976 and
++     * 24): switching between them is not what makes motion smooth, so a
++     * display has to offer two FAMILIES (24, 25/50, 30/60) to count.
++     */
++    private fun List<Float>.distinctRateFamilies(): Int =
++        map { rate ->
++            when {
++                rate < 24.5f -> 24
++                rate < 26f -> 25
++                rate < 31f -> 30
++                rate < 51f -> 50
++                rate < 61f -> 60
++                else -> kotlin.math.round(rate).toInt()
++            }
++        }.map { if (it == 25) 50 else if (it == 30) 60 else it }.distinct().size
++
++    private fun List<Float>.describe(): String =
++        sorted().map { r -> if (r % 1f == 0f) "${r.toInt()}" else "%.2f".format(java.util.Locale.US, r).trimEnd('0').trimEnd('.') }
++            .distinct().joinToString(separator = ", ", postfix = " Hz")
++
++    private fun DeviceProfile.networkLabel(): String = when (network) {
++        NetworkKind.Cellular -> "mobile data"
++        NetworkKind.WiFi -> "weak Wi-Fi" + (wifiRssiDbm?.let { " ($it dBm)" } ?: "")
++        NetworkKind.Ethernet -> "wired"
++        else -> "unknown"
++    }
++
++    private fun rec(
++        id: String,
++        title: String,
++        location: String,
++        current: String,
++        recommended: String,
++        reason: String,
++        change: RecommendedChange,
++    ) = SettingRecommendation(id, title, location, current, recommended, reason, change)
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsScreen.kt
+new file mode 100644
+index 00000000..a77f2081
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsScreen.kt
+@@ -0,0 +1,240 @@
++// RecommendedSettingsScreen.kt
++//
++// Settings > Recommended Settings. Lists the suggestions DeviceRecommendations
++// makes for this device, each with a checkbox (all ticked), the current and
++// recommended values and the reason, then Apply Selected. Nothing changes
++// until the user applies.
++
++package com.aeriotv.android.feature.settings.recommend
++
++import android.content.Context
++import android.content.res.Configuration
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.AutoFixHigh
++import androidx.compose.material.icons.filled.Refresh
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import androidx.lifecycle.viewModelScope
++import com.aeriotv.android.core.preferences.AppPreferences
++import com.aeriotv.android.ui.adaptive.LocalTabBarBottomInset
++import com.aeriotv.android.ui.scale.subtext
++import com.aeriotv.android.ui.settings.SettingsActionRow
++import com.aeriotv.android.ui.settings.SettingsDetailTopBar
++import com.aeriotv.android.ui.settings.SettingsSection
++import com.aeriotv.android.ui.settings.SettingsSubPageHost
++import com.aeriotv.android.ui.settings.SettingsToggleRow
++import com.aeriotv.android.ui.settings.rememberIsTvDevice
++import com.aeriotv.android.ui.settings.settingsFormWidth
++import com.aeriotv.android.ui.settings.settingsPaneTopEdge
++import com.aeriotv.android.ui.settings.settingsRowValueStyle
++import dagger.hilt.android.lifecycle.HiltViewModel
++import dagger.hilt.android.qualifiers.ApplicationContext
++import javax.inject.Inject
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.flow.update
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++
++data class RecommendedSettingsUiState(
++    val loading: Boolean = true,
++    val recommendations: List<SettingRecommendation> = emptyList(),
++    /** Ids the user has unticked. */
++    val unchecked: Set<String> = emptySet(),
++    /** Titles applied by the last Apply Selected, for the confirmation line. */
++    val lastApplied: List<String> = emptyList(),
++)
++
++@HiltViewModel
++class RecommendedSettingsViewModel @Inject constructor(
++    private val prefs: AppPreferences,
++    @ApplicationContext private val context: Context,
++) : ViewModel() {
++
++    private val _state = MutableStateFlow(RecommendedSettingsUiState())
++    val state: StateFlow<RecommendedSettingsUiState> = _state.asStateFlow()
++
++    init {
++        refresh(keepApplied = false)
++    }
++
++    fun refresh(keepApplied: Boolean = false) {
++        viewModelScope.launch {
++            val recs = withContext(Dispatchers.Default) {
++                val isTv = (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
++                    Configuration.UI_MODE_TYPE_TELEVISION
++                DeviceRecommendations.recommend(DeviceProfileReader.read(context, isTv), currentSettings())
++            }
++            _state.update {
++                it.copy(
++                    loading = false,
++                    recommendations = recs,
++                    unchecked = emptySet(),
++                    lastApplied = if (keepApplied) it.lastApplied else emptyList(),
++                )
++            }
++        }
++    }
++
++    fun setChecked(id: String, checked: Boolean) {
++        _state.update { it.copy(unchecked = if (checked) it.unchecked - id else it.unchecked + id) }
++    }
++
++    fun applySelected() {
++        val s = _state.value
++        val picked = s.recommendations.filter { it.id !in s.unchecked }
++        if (picked.isEmpty()) return
++        viewModelScope.launch {
++            picked.forEach { apply(it.change) }
++            _state.update { it.copy(lastApplied = picked.map { r -> r.title }) }
++            // Re-check: what was applied drops off the list.
++            refresh(keepApplied = true)
++        }
++    }
++
++    private suspend fun currentSettings() = DeviceLocalSettings(
++        matchFrameRateMode = prefs.matchFrameRateMode.first(),
++        startupRefreshRate = prefs.startupRefreshRate.first(),
++        audioPassthrough = prefs.audioPassthroughEnabled.first(),
++        streamBufferSize = prefs.streamBufferSize.first(),
++        networkTimeoutSecs = prefs.networkTimeoutSecs.first(),
++        maxRetries = prefs.maxRetries.first(),
++    )
++
++    private suspend fun apply(change: RecommendedChange) = when (change) {
++        is RecommendedChange.MatchFrameRate -> prefs.setMatchFrameRateMode(change.mode)
++        is RecommendedChange.StartupRefreshRate -> prefs.setStartupRefreshRate(change.value)
++        is RecommendedChange.AudioPassthrough -> prefs.setAudioPassthroughEnabled(change.enabled)
++        is RecommendedChange.StreamBufferSize -> prefs.setStreamBufferSize(change.id)
++        is RecommendedChange.NetworkTimeout -> prefs.setNetworkTimeoutSecs(change.seconds)
++        is RecommendedChange.MaxRetries -> prefs.setMaxRetries(change.count)
++    }
++}
++
++/** "Current → Recommended" plus where the setting lives. */
++internal fun SettingRecommendation.summaryLine(): String =
++    "$currentLabel \u2192 $recommendedLabel  \u00B7  $location"
++
++@Composable
++fun RecommendedSettingsScreen(
++    onBack: () -> Unit,
++    viewModel: RecommendedSettingsViewModel = hiltViewModel(),
++) {
++    val isTv = rememberIsTvDevice()
++    val state by viewModel.state.collectAsStateWithLifecycle()
++    val deviceWord = if (isTv) "TV" else "device"
++
++    SettingsSubPageHost {
++        Column(modifier = Modifier.fillMaxSize()) {
++            SettingsDetailTopBar(title = "Recommended Settings", onBack = onBack)
++            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
++                val list = rememberLazyListState()
++                LazyColumn(
++                    state = list,
++                    modifier = Modifier.settingsFormWidth().fillMaxSize().settingsPaneTopEdge(list),
++                    contentPadding = PaddingValues(
++                        start = 16.dp,
++                        end = 16.dp,
++                        top = 12.dp,
++                        bottom = LocalTabBarBottomInset.current,
++                    ),
++                    verticalArrangement = Arrangement.spacedBy(
++                        com.aeriotv.android.ui.settings.settingsSectionSpacing(
++                            com.aeriotv.android.ui.settings.SettingsCardMetrics.sectionSpacing,
++                        ),
++                    ),
++                ) {
++                    item("intro") {
++                        Text(
++                            text = "Suggestions for settings that stay on this $deviceWord, based on its display, " +
++                                "audio output, memory and network. Nothing changes until you apply.",
++                            style = settingsRowValueStyle().subtext(),
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                            modifier = Modifier.padding(horizontal = 4.dp),
++                        )
++                    }
++                    if (state.lastApplied.isNotEmpty()) item("applied") {
++                        Text(
++                            text = "Applied: ${state.lastApplied.joinToString()}.",
++                            style = settingsRowValueStyle(),
++                            color = MaterialTheme.colorScheme.primary,
++                            modifier = Modifier.padding(horizontal = 4.dp),
++                        )
++                    }
++                    when {
++                        state.loading -> Unit
++                        state.recommendations.isEmpty() -> item("empty") {
++                            Text(
++                                text = "This $deviceWord already uses the recommended settings.",
++                                style = settingsRowValueStyle(),
++                                color = MaterialTheme.colorScheme.onBackground,
++                                textAlign = TextAlign.Center,
++                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
++                            )
++                        }
++                        else -> {
++                            item("list") {
++                                SettingsSection(
++                                    header = "Suggestions",
++                                    footer = "Checks run when you open this page. Audio checks depend on your " +
++                                        "receiver or soundbar being on.",
++                                ) {
++                                    state.recommendations.forEach { rec ->
++                                        SettingsToggleRow(
++                                            title = rec.title,
++                                            subtitle = rec.summaryLine() + "\n" + rec.reason,
++                                            checked = rec.id !in state.unchecked,
++                                            onCheckedChange = { viewModel.setChecked(rec.id, it) },
++                                        )
++                                    }
++                                }
++                            }
++                            item("apply") {
++                                val count = state.recommendations.count { it.id !in state.unchecked }
++                                SettingsSection(header = "") {
++                                    SettingsActionRow(
++                                        label = if (count == 1) "Apply 1 Change" else "Apply $count Changes",
++                                        leadingIcon = Icons.Filled.AutoFixHigh,
++                                        onClick = viewModel::applySelected,
++                                        enabled = count > 0,
++                                    )
++                                }
++                            }
++                        }
++                    }
++                    if (!state.loading) item("recheck") {
++                        SettingsSection(header = "") {
++                            SettingsActionRow(
++                                label = "Check Again",
++                                leadingIcon = Icons.Filled.Refresh,
++                                onClick = { viewModel.refresh(keepApplied = false) },
++                            )
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/settings/recommend/DeviceRecommendationsTest.kt b/app/src/test/java/com/aeriotv/android/feature/settings/recommend/DeviceRecommendationsTest.kt
+new file mode 100644
+index 00000000..77b9c6ae
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/settings/recommend/DeviceRecommendationsTest.kt
+@@ -0,0 +1,139 @@
++package com.aeriotv.android.feature.settings.recommend
++
++import com.aeriotv.android.core.preferences.MatchFrameRateMode
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/**
++ * Recommended Settings rules: only suggest a change when the device clearly
++ * says so, and never on a signal it could not report.
++ */
++class DeviceRecommendationsTest {
++
++    private val unknownTv = DeviceProfile(
++        isTv = true,
++        totalRamMb = null,
++        isLowRamDevice = null,
++        refreshRatesAtCurrentResolution = null,
++        systemFrameRateMatching = null,
++        hdmiSurroundBitstream = null,
++        maxOutputChannels = null,
++        network = null,
++        wifiRssiDbm = null,
++    )
++
++    private val defaults = DeviceLocalSettings(
++        matchFrameRateMode = MatchFrameRateMode.SYSTEM,
++        startupRefreshRate = "off",
++        audioPassthrough = false,
++        streamBufferSize = "default",
++        networkTimeoutSecs = 15.0,
++        maxRetries = 3,
++    )
++
++    private fun recs(device: DeviceProfile, current: DeviceLocalSettings = defaults) =
++        DeviceRecommendations.recommend(device, current).associateBy { it.id }
++
++    @Test fun nothingIsSuggestedWhenTheDeviceReportsNothing() {
++        assertTrue(DeviceRecommendations.recommend(unknownTv, defaults).isEmpty())
++    }
++
++    @Test fun frameRateMatchingTurnsOnWhenTheDisplayCanSwitchButAndroidWillNot() {
++        val tv = unknownTv.copy(
++            refreshRatesAtCurrentResolution = listOf(23.98f, 50f, 59.94f, 60f),
++            systemFrameRateMatching = SystemFrameRateMatching.Never,
++        )
++        val rec = recs(tv)["matchFrameRate"]!!
++        assertEquals(RecommendedChange.MatchFrameRate(MatchFrameRateMode.ALWAYS), rec.change)
++    }
++
++    @Test fun followSystemIsLeftAloneWhenAndroidAlreadyMatches() {
++        val tv = unknownTv.copy(
++            refreshRatesAtCurrentResolution = listOf(24f, 50f, 60f),
++            systemFrameRateMatching = SystemFrameRateMatching.Always,
++        )
++        assertNull(recs(tv)["matchFrameRate"])
++    }
++
++    @Test fun ratesInOneFamilyDoNotCountAsSwitchable() {
++        // 59.94 and 60 are the same cadence: Always only adds a handshake.
++        val tv = unknownTv.copy(refreshRatesAtCurrentResolution = listOf(59.94f, 60f))
++        val rec = recs(tv, defaults.copy(matchFrameRateMode = MatchFrameRateMode.ALWAYS))["matchFrameRate"]!!
++        assertEquals(RecommendedChange.MatchFrameRate(MatchFrameRateMode.OFF), rec.change)
++    }
++
++    @Test fun displaySettingsAreNeverSuggestedOnAPhone() {
++        val phone = unknownTv.copy(
++            isTv = false,
++            refreshRatesAtCurrentResolution = listOf(60f),
++            systemFrameRateMatching = SystemFrameRateMatching.Never,
++        )
++        val r = recs(phone, defaults.copy(matchFrameRateMode = MatchFrameRateMode.ALWAYS, startupRefreshRate = "50"))
++        assertNull(r["matchFrameRate"])
++        assertNull(r["startupRefreshRate"])
++    }
++
++    @Test fun anUnsupportedStartupRateIsTurnedOff() {
++        val tv = unknownTv.copy(refreshRatesAtCurrentResolution = listOf(59.94f, 60f))
++        assertEquals(
++            RecommendedChange.StartupRefreshRate("off"),
++            recs(tv, defaults.copy(startupRefreshRate = "50"))["startupRefreshRate"]!!.change,
++        )
++        assertNull(recs(tv, defaults.copy(startupRefreshRate = "60"))["startupRefreshRate"])
++    }
++
++    @Test fun passthroughOffWhenTheOutputHasNoSurround() {
++        val tv = unknownTv.copy(hdmiSurroundBitstream = false, maxOutputChannels = 2)
++        assertEquals(
++            RecommendedChange.AudioPassthrough(false),
++            recs(tv, defaults.copy(audioPassthrough = true))["audioPassthrough"]!!.change,
++        )
++    }
++
++    @Test fun passthroughOnOnlyForAMultichannelReceiver() {
++        // TV speakers over ARC: surround formats but 2 channels. Left alone
++        // because passthrough to a TV can drift out of lip sync.
++        assertNull(recs(unknownTv.copy(hdmiSurroundBitstream = true, maxOutputChannels = 2))["audioPassthrough"])
++        val avr = unknownTv.copy(hdmiSurroundBitstream = true, maxOutputChannels = 8)
++        assertEquals(RecommendedChange.AudioPassthrough(true), recs(avr)["audioPassthrough"]!!.change)
++        assertTrue(recs(avr)["audioPassthrough"]!!.reason.contains("being on"))
++    }
++
++    @Test fun weakWifiRaisesBufferTimeoutAndRetries() {
++        val weak = unknownTv.copy(network = NetworkKind.WiFi, wifiRssiDbm = -78, totalRamMb = 4096)
++        val r = recs(weak, defaults.copy(networkTimeoutSecs = 10.0, maxRetries = 1))
++        assertEquals(RecommendedChange.StreamBufferSize("large"), r["bufferSize"]!!.change)
++        assertEquals(RecommendedChange.NetworkTimeout(20.0), r["networkTimeout"]!!.change)
++        assertEquals(RecommendedChange.MaxRetries(3), r["maxRetries"]!!.change)
++    }
++
++    @Test fun wifiWithUnknownSignalChangesNothing() {
++        val wifi = unknownTv.copy(network = NetworkKind.WiFi, wifiRssiDbm = null)
++        assertTrue(recs(wifi, defaults.copy(networkTimeoutSecs = 5.0, maxRetries = 0)).isEmpty())
++    }
++
++    @Test fun ethernetBringsExtraLargeBackToDefault() {
++        val wired = unknownTv.copy(network = NetworkKind.Ethernet, totalRamMb = 4096)
++        assertEquals(
++            RecommendedChange.StreamBufferSize("default"),
++            recs(wired, defaults.copy(streamBufferSize = "xlarge"))["bufferSize"]!!.change,
++        )
++    }
++
++    @Test fun lowMemoryStepsExtraLargeDownAndNeverRaisesTheBuffer() {
++        val small = unknownTv.copy(totalRamMb = 1536, network = NetworkKind.WiFi, wifiRssiDbm = -80)
++        assertEquals(
++            RecommendedChange.StreamBufferSize("large"),
++            recs(small, defaults.copy(streamBufferSize = "xlarge"))["bufferSize"]!!.change,
++        )
++        assertNull(recs(small)["bufferSize"])
++    }
++
++    @Test fun settingsAlreadyAtTheRecommendationProduceNothing() {
++        val weak = unknownTv.copy(network = NetworkKind.Cellular, totalRamMb = 4096)
++        val r = recs(weak, defaults.copy(streamBufferSize = "large", networkTimeoutSecs = 30.0, maxRetries = 5))
++        assertTrue(r.isEmpty())
++    }
++}

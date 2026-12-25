@@ -1,0 +1,47 @@
+both: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+  Name: typed 'Test', the field has 'Tes'; again
+before start 1: opened after 43 s
+before start 2: opened after 38 s
+before start 3: opened after 27 s
+before start 4: opened after 32 s
+before start 5: opened after 31 s
+before start 6: opened after 33 s
+before start 7: opened after 30 s
+before start 8: opened after 29 s
+before start 9: opened after 28 s
+before start 10: opened after 33 s
+so far: {"before": {"opened": 10}}
+after start 1: opened after 33 s
+after start 2: opened after 29 s
+after start 3: opened after 33 s
+after start 4: opened after 27 s
+after start 5: opened after 30 s
+after start 6: opened after 29 s
+after start 7: opened after 30 s
+after start 8: opened after 28 s
+after start 9: opened after 31 s
+after start 10: opened after 26 s
+so far: {"before": {"opened": 10}, "after": {"opened": 10}}
+before start 11: opened after 30 s
+before start 12: opened after 29 s
+before start 13: opened after 30 s
+before start 14: opened after 30 s
+before start 15: crashed after 13 s
+before start 16: opened after 28 s
+before start 17: opened after 29 s
+before start 18: opened after 37 s
+before start 19: opened after 36 s
+before start 20: opened after 28 s
+so far: {"before": {"opened": 19, "crashed": 1}, "after": {"opened": 10}}
+after start 11: opened after 31 s
+after start 12: opened after 26 s
+after start 13: opened after 30 s
+after start 14: opened after 30 s
+after start 15: opened after 31 s
+after start 16: opened after 25 s
+after start 17: opened after 31 s
+after start 18: opened after 29 s
+after start 19: opened after 31 s
+after start 20: opened after 30 s
+so far: {"before": {"opened": 19, "crashed": 1}, "after": {"opened": 20}}
+finished; crashes while starting: 0

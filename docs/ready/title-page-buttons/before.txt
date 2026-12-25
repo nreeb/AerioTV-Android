@@ -1,0 +1,8 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / not-started: buttons with words: ['Version: Auto', 'Trailer', 'TMDB', 'Play']
+   moving right with the remote: 'Play' 138x100 px at 133,540; 'Version: Auto' 240x100 px at 275,540; 'Trailer' 163x100 px at 519,540; 'TMDB' 156x100 px at 688,540
+before / partly-watched: buttons with words: ['Play from Beginning', 'Version: Auto', 'Trailer', 'Resume']
+   moving right with the remote: 'Resume' 177x100 px at 133,540; 'Play from Beginning' 316x100 px at 313,540; 'Version: Auto' 240x100 px at 630,540; 'Trailer' 163x100 px at 874,540; 'no words' 100x100 px at 1021,540
+before / version-picked: buttons with words: ['Play from Beginning', 'Version: Auto', 'Trailer', 'Resume']
+   moving right with the remote: 'Resume' 177x100 px at 133,540; 'Play from Beginning' 316x100 px at 313,540; 'Version: Auto' 240x100 px at 630,540; 'Trailer' 163x100 px at 874,540; 'no words' 100x100 px at 1021,540
+finished; crashes while starting: 0

@@ -1,0 +1,761 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+index 5aa2e35a..fb0c1b93 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+@@ -3543,6 +3543,8 @@ private fun SettingsTabContent(
+             },
+             onOpenLicenses = { nav.push(SettingsRoute.Licenses) },
+             onOpenManageProfiles = { nav.push(SettingsRoute.ManageProfiles) },
++            // The pane hosts carry Search in their sidebar / rail.
++            onOpenSearch = if (twoPane) null else ({ nav.push(SettingsRoute.Search) }),
+             viewModel = playlistVm,
+         )
+         is SettingsRoute.About -> SettingsScreen(
+@@ -3563,6 +3565,8 @@ private fun SettingsTabContent(
+             },
+             onOpenLicenses = { nav.push(SettingsRoute.Licenses) },
+             onOpenManageProfiles = { nav.push(SettingsRoute.ManageProfiles) },
++            // The pane hosts carry Search in their sidebar / rail.
++            onOpenSearch = if (twoPane) null else ({ nav.push(SettingsRoute.Search) }),
+             viewModel = playlistVm,
+         )
+         is SettingsRoute.AddPlaylist -> when (val st = r.step) {
+@@ -3661,6 +3665,33 @@ private fun SettingsTabContent(
+         is SettingsRoute.AddMoreCategories -> AddMoreCategoriesScreen(onBack = { nav.pop() })
+         is SettingsRoute.ManageProfiles ->
+             com.aeriotv.android.feature.settings.ManageProfilesPage(onBack = { nav.pop() })
++        is SettingsRoute.Search -> com.aeriotv.android.feature.settings.search.SettingsSearchScreen(
++            onBack = { nav.pop() },
++            autoFocus = !twoPane,
++            pageVisible = { target ->
++                target !is SettingsRoute.Section ||
++                    visibleSettingsSections(isTv = isTvDevice, updaterEnabled = updaterEnabled, role = activeRole)
++                        .any { g -> target.section in g.sections }
++            },
++            onOpen = { target ->
++                if (twoPane) {
++                    // Same as a deep link: a page a pane can hold becomes the
++                    // selection, and the TV rail moves focus into it.
++                    nav.popToRoot()
++                    if (target.isPaneBaseline) {
++                        selection = target
++                    } else {
++                        selection = SettingsRoute.Playlists
++                        nav.push(target)
++                    }
++                    deepLinkPaneFocus++
++                } else {
++                    // Replace Search with the page, so Back returns to the root.
++                    nav.pop()
++                    nav.push(target)
++                }
++            },
++        )
+         is SettingsRoute.SyncCategories ->
+             com.aeriotv.android.feature.settings.SyncCategoriesScreen(onBack = { nav.pop() })
+         is SettingsRoute.LogViewer -> com.aeriotv.android.feature.settings.LogViewerScreen(
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt
+index 988a8502..28fa92d4 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsHost.kt
+@@ -86,6 +86,7 @@ import androidx.compose.material.icons.filled.LocalMovies
+ import androidx.compose.material.icons.filled.SmartDisplay
+ import androidx.compose.material.icons.filled.Tv
+ import androidx.compose.material.icons.filled.Layers
++import androidx.compose.material.icons.filled.Search
+ import androidx.compose.ui.layout.positionInWindow
+ 
+ /**
+@@ -292,6 +293,17 @@ private fun SettingsSidebar(
+                 modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 10.dp),
+             )
+         }
++        item("search") {
++            SettingsNavRow(
++                title = "Search",
++                subtitle = null,
++                icon = Icons.Filled.Search,
++                onClick = { onSelect(SettingsRoute.Search) },
++                selected = selection is SettingsRoute.Search,
++                trailingChevron = false,
++                flat = true,
++            )
++        }
+         // Canon order: Playlists first, then the section groups (About is the
+         // last row of the closing group). A Child has no Playlists row and
+         // gets Manage Profiles at the bottom instead (phase 2b).
+@@ -516,6 +528,15 @@ fun SettingsTvRailHost(
+         // One frame for the new pane content to compose before aiming at it.
+         kotlinx.coroutines.delay(RailSelectDebounceMs)
+         com.aeriotv.android.ui.tv.TvFocusTrace.settingsRequest("detailFocus", "deeplink", detailFocus)
++        // A search result opens from the pane itself: the page it leaves still fades out, and focus
++        // that landed on it falls to the tab pill once it is gone. Aim again until focus is inside
++        // the pane after the fade.
++        repeat(20) { i ->
++            kotlinx.coroutines.delay(50)
++            val faded = (i + 1) * 50 > SettingsPaneCrossfadeMs + 100
++            if (detailHasFocus && faded) return@LaunchedEffect
++            if (!detailHasFocus) com.aeriotv.android.ui.tv.TvFocusTrace.settingsRequest("detailFocus", "deeplink (try ${i + 2})", detailFocus)
++        }
+     }
+ 
+     // Back in the pane returns focus to the rail instead of leaving Settings.
+@@ -653,6 +674,7 @@ private fun SettingsTvRail(
+     val railChild = railRole == com.aeriotv.android.core.profiles.ProfileRole.Child
+     val rows = remember(sections, activePlaylistName, syncEnabled, railChild) {
+         buildList {
++            add(Triple(SettingsRoute.Search as SettingsRoute, "Search", null as String?))
+             // Phase 2b: a Child has no Playlists row; Manage Profiles closes the rail.
+             if (!railChild) add(Triple(SettingsRoute.Playlists as SettingsRoute, "Playlists", activePlaylistName))
+             sections.forEach { group ->
+@@ -795,6 +817,7 @@ private fun tvRailIcon(route: SettingsRoute): androidx.compose.ui.graphics.vecto
+     SettingsRoute.Section(SettingsSection.Developer) -> Icons.Filled.BugReport
+     SettingsRoute.Section(SettingsSection.About), SettingsRoute.About -> Icons.Filled.Info
+     SettingsRoute.ManageProfiles -> Icons.Filled.ManageAccounts
++    SettingsRoute.Search -> Icons.Filled.Search
+     else -> settingsRouteIcon(route)
+ }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt
+index fb67e385..5bec6884 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsRoute.kt
+@@ -81,6 +81,12 @@ sealed interface SettingsRoute {
+      * Admin profile's PIN before it shows the profile list.
+      */
+     data object ManageProfiles : SettingsRoute
++
++    /**
++     * Search Settings. Pushed from the phone root's search row; the first
++     * entry in the tablet sidebar and the TV rail, where it is a pane.
++     */
++    data object Search : SettingsRoute
+ }
+ 
+ /**
+@@ -92,7 +98,9 @@ fun SettingsRoute?.allowedFor(role: com.aeriotv.android.core.profiles.ProfileRol
+     if (role != com.aeriotv.android.core.profiles.ProfileRole.Child) return true
+     return when (this) {
+         null, SettingsRoute.Root, SettingsRoute.About, SettingsRoute.Licenses,
+-        SettingsRoute.ManageProfiles, SettingsRoute.AddMoreCategories -> true
++        SettingsRoute.ManageProfiles, SettingsRoute.AddMoreCategories,
++        // Results are filtered by the same rule, so a Child finds only its pages.
++        SettingsRoute.Search -> true
+         is SettingsRoute.Section -> com.aeriotv.android.core.profiles.RoleRules.sectionVisible(role, section.name)
+         else -> false
+     }
+@@ -106,7 +114,8 @@ val SettingsRoute.isPaneBaseline: Boolean
+     get() = this is SettingsRoute.Playlists ||
+         this is SettingsRoute.Section ||
+         this is SettingsRoute.About ||
+-        this is SettingsRoute.ManageProfiles
++        this is SettingsRoute.ManageProfiles ||
++        this is SettingsRoute.Search
+ 
+ // MARK: - Frozen section canon
+ //
+@@ -192,6 +201,7 @@ fun settingsRouteForDeepLinkPage(
+     "dvr" -> SettingsRoute.Section(SettingsSection.DvrSettings)
+     "appearance" -> SettingsRoute.Section(SettingsSection.Appearance)
+     "general" -> SettingsRoute.Section(SettingsSection.General)
++    "search" -> SettingsRoute.Search
+     "remote" -> SettingsRoute.Section(SettingsSection.RemoteControl)
+     "sync" -> SettingsRoute.Section(SettingsSection.Sync)
+     "updates" -> SettingsRoute.Section(SettingsSection.AppUpdates)
+@@ -303,6 +313,7 @@ class SettingsNavState(initial: List<SettingsRoute> = emptyList()) {
+             is SettingsRoute.Licenses -> "licenses"
+             is SettingsRoute.SyncCategories -> "synccategories"
+             is SettingsRoute.ManageProfiles -> "manageprofiles"
++            is SettingsRoute.Search -> "search"
+         }
+ }
+ 
+@@ -330,6 +341,7 @@ internal fun encodeSettingsRoute(route: SettingsRoute): String = when (route) {
+     is SettingsRoute.Licenses -> "licenses"
+     is SettingsRoute.SyncCategories -> "synccategories"
+     is SettingsRoute.ManageProfiles -> "manageprofiles"
++    is SettingsRoute.Search -> "search"
+ }
+ 
+ internal fun decodeSettingsRoute(raw: String): SettingsRoute? = when {
+@@ -338,6 +350,7 @@ internal fun decodeSettingsRoute(raw: String): SettingsRoute? = when {
+     raw == "licenses" -> SettingsRoute.Licenses
+     raw == "synccategories" -> SettingsRoute.SyncCategories
+     raw == "manageprofiles" -> SettingsRoute.ManageProfiles
++    raw == "search" -> SettingsRoute.Search
+     raw == "playlists" -> SettingsRoute.Playlists
+     raw == "log" -> SettingsRoute.LogViewer
+     raw == "addmore" -> SettingsRoute.AddMoreCategories
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt
+index 799a15d7..f52adbe8 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsScreen.kt
+@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
+ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+ import androidx.compose.material.icons.filled.Add
+ import androidx.compose.material.icons.filled.AddCircle
++import androidx.compose.material.icons.filled.Search
+ import androidx.compose.material.icons.filled.Build
+ import androidx.compose.material.icons.filled.Cloud
+ import androidx.compose.material.icons.filled.ContentCopy
+@@ -156,6 +157,9 @@ fun SettingsScreen(
+     onOpenLicenses: () -> Unit = {},
+     /** Phase 2b: the Child profile's Manage Profiles row (Admin PIN gate). */
+     onOpenManageProfiles: () -> Unit = {},
++    /** The search row at the top of the stacked root; null hides it (pane hosts
++     *  carry Search in their sidebar / rail instead). */
++    onOpenSearch: (() -> Unit)? = null,
+     viewModel: PlaylistViewModel = hiltViewModel(),
+     // Phase B3: the two-pane hosts render the Playlists and About blocks as
+     // detail panes. Rather than duplicate either block (and risk the copy
+@@ -282,6 +286,11 @@ fun SettingsScreen(
+             ),
+             verticalArrangement = Arrangement.spacedBy(com.aeriotv.android.ui.settings.settingsSectionSpacing(com.aeriotv.android.ui.settings.SettingsCardMetrics.sectionSpacing)),
+         ) {
++            // MARK: Search
++            if (fullRoot && onOpenSearch != null) item("search") {
++                SettingsSearchRow(onClick = onOpenSearch)
++            }
++
+             // MARK: Set up a TV banner
+             //
+             // Phones and tablets: the TV the dock card offers (one shared
+@@ -888,6 +897,41 @@ private fun SectionNavRow(
+     )
+ }
+ 
++// MARK: - Search row
++
++/**
++ * The root's search entry: reads as a search field, opens Search Settings
++ * (which owns the real field and its keyboard).
++ */
++@Composable
++private fun SettingsSearchRow(onClick: () -> Unit) {
++    var focused by remember { mutableStateOf(false) }
++    Row(
++        modifier = Modifier
++            .fillMaxWidth()
++            .clip(RoundedCornerShape(com.aeriotv.android.ui.settings.SettingsCardMetrics.rowCorner))
++            .background(com.aeriotv.android.ui.settings.settingsCardFill())
++            .onFocusChanged { focused = it.isFocused }
++            .groupRowFocus(focused)
++            .clickable(onClick = onClick)
++            .padding(horizontal = com.aeriotv.android.ui.settings.settingsRowInsetH(), vertical = 12.dp),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        Icon(
++            imageVector = Icons.Filled.Search,
++            contentDescription = null,
++            tint = MaterialTheme.colorScheme.onSurfaceVariant,
++            modifier = Modifier.size(20.dp),
++        )
++        Spacer(Modifier.size(10.dp))
++        Text(
++            text = "Search settings",
++            style = settingsRowValueStyle().subtext(),
++            color = MaterialTheme.colorScheme.onSurfaceVariant,
++        )
++    }
++}
++
+ // MARK: - Set up another device
+ 
+ /** Extra space above the headerless Set up another device card on the root (touch). */
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/search/SettingsSearchIndex.kt b/app/src/main/java/com/aeriotv/android/feature/settings/search/SettingsSearchIndex.kt
+new file mode 100644
+index 00000000..4f4614b0
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/search/SettingsSearchIndex.kt
+@@ -0,0 +1,259 @@
++// SettingsSearchIndex.kt
++//
++// The Settings search index: every settings page and the rows on it, with a
++// few synonyms people actually type ("refresh rate", "surround", "dark").
++// Hand-maintained like the section canon in SettingsRoute.kt: a new row on a
++// page should get an entry here too. Pure, so the ranking is unit tested.
++
++package com.aeriotv.android.feature.settings.search
++
++import com.aeriotv.android.feature.settings.SettingsRoute
++import com.aeriotv.android.feature.settings.SettingsSection
++
++/** Which form factors show a row. */
++enum class SearchPlatform { Any, Tv, Touch }
++
++data class SettingsSearchEntry(
++    val title: String,
++    /** The page it lives on, shown under the title ("Player > Display"). */
++    val location: String,
++    val target: SettingsRoute,
++    val keywords: List<String> = emptyList(),
++    val platform: SearchPlatform = SearchPlatform.Any,
++    /** True for the page itself, so "Player" lists the page above its rows. */
++    val isPage: Boolean = false,
++) {
++    /** Stable LazyColumn key. */
++    val key: String get() = "$location/$title"
++}
++
++object SettingsSearchIndex {
++
++    private fun page(section: SettingsSection, vararg keywords: String, platform: SearchPlatform = SearchPlatform.Any) =
++        SettingsSearchEntry(
++            title = section.title,
++            location = "Settings",
++            target = SettingsRoute.Section(section),
++            keywords = keywords.toList(),
++            platform = platform,
++            isPage = true,
++        )
++
++    private fun row(
++        section: SettingsSection,
++        group: String,
++        title: String,
++        vararg keywords: String,
++        platform: SearchPlatform = SearchPlatform.Any,
++    ) = SettingsSearchEntry(
++        title = title,
++        location = if (group.isEmpty()) section.title else "${section.title} > $group",
++        target = SettingsRoute.Section(section),
++        keywords = keywords.toList(),
++        platform = platform,
++    )
++
++    private val LIVE = SettingsSection.LiveTV
++    private val PLAYER = SettingsSection.Player
++    private val MOVIES = SettingsSection.MoviesAndTvShows
++    private val DVR = SettingsSection.DvrSettings
++    private val LOOK = SettingsSection.Appearance
++    private val GENERAL = SettingsSection.General
++    private val REMOTE = SettingsSection.RemoteControl
++    private val SYNC = SettingsSection.Sync
++    private val UPDATES = SettingsSection.AppUpdates
++    private val DEV = SettingsSection.Developer
++
++    val entries: List<SettingsSearchEntry> = listOf(
++        // Pages
++        SettingsSearchEntry("Playlists", "Settings", SettingsRoute.Playlists, listOf("server", "source", "m3u", "xtream", "dispatcharr", "add playlist", "provider"), isPage = true),
++        page(LIVE, "guide", "epg", "channels"),
++        page(PLAYER, "playback", "video"),
++        page(MOVIES, "vod", "series", "library", "tmdb"),
++        page(DVR, "recording", "record"),
++        page(LOOK, "theme", "look"),
++        page(GENERAL, "startup", "network"),
++        page(REMOTE, "buttons", "keys", platform = SearchPlatform.Tv),
++        page(SYNC, "backup", "drive", "google", "cloud"),
++        page(UPDATES, "upgrade", "version", "release"),
++        page(DEV, "debug", "logs", "diagnostics"),
++        SettingsSearchEntry("About", "Settings", SettingsRoute.About, listOf("version", "licenses", "report an issue", "website", "what's new"), isPage = true),
++
++        // On each playlist's own page, so these open the list of playlists.
++        SettingsSearchEntry("Guide Days", "Playlists > your playlist", SettingsRoute.Playlists, listOf("epg", "days of guide")),
++        SettingsSearchEntry("Catch-Up Time Offset", "Playlists > your playlist", SettingsRoute.Playlists, listOf("catch up", "archive", "time shift")),
++        SettingsSearchEntry("Refresh Everything", "Playlists > your playlist", SettingsRoute.Playlists, listOf("reload", "epg", "guide")),
++        SettingsSearchEntry("Ask who is watching at launch", "Playlists > your playlist", SettingsRoute.Playlists, listOf("profile", "who is watching"), SearchPlatform.Tv),
++
++        // Live TV
++        row(LIVE, "Guide Presentation", "Guide View", "program info", platform = SearchPlatform.Touch),
++        row(LIVE, "Guide Presentation", "List View", "program info", "channel list", platform = SearchPlatform.Touch),
++        row(LIVE, "List view", "Default Live TV View", "start view", "guide or list", platform = SearchPlatform.Touch),
++        row(LIVE, "Guide Presentation", "Program Info Button", "info", platform = SearchPlatform.Touch),
++        row(LIVE, "Guide Layout", "Channel Preview", "banner", "layout", "basic", platform = SearchPlatform.Tv),
++        row(LIVE, "Group Selection", "Group Selection", "categories", "groups"),
++        row(LIVE, "Group Selection", "Swipe from Left Edge Opens Sidebar", "gesture", "sidebar", platform = SearchPlatform.Touch),
++        row(LIVE, "Guide Presentation", "Show Channel Logos", "logo", "icons"),
++        row(LIVE, "Guide Presentation", "Logo Size", "bigger", "smaller"),
++        row(LIVE, "Guide Presentation", "Show Channel Numbers", "number"),
++        row(LIVE, "Guide Presentation", "Show Channel Names", "name"),
++        row(LIVE, "Guide Presentation", "Show Program Subtitles", "episode title"),
++        row(LIVE, "List view", "Rounded List Logos and Artwork", "corners", "round", platform = SearchPlatform.Touch),
++        row(LIVE, "Guide Presentation", "Rounded Guide Logos", "corners", "round"),
++        row(LIVE, "Guide Presentation", "Rounded Program Cells", "corners", "round"),
++        row(LIVE, "Badges", "Show Program Badges", "live", "new", "pills", "tags"),
++        row(LIVE, "Badges", "Badge Types", "live", "new", "premiere"),
++        row(LIVE, "Colors", "Color Programs by Category", "category colors", "tint", "sports", "movies"),
++        row(LIVE, "Colors", "Add More Categories", "category", "palette", platform = SearchPlatform.Touch),
++        row(LIVE, "Recently Watched", "Clear Recently Watched", "history", "clear"),
++        row(LIVE, "Display Scale", "Display Scale", "zoom", "size", "bigger", "smaller"),
++
++        // Player
++        row(PLAYER, "On-Screen Display", "Info Card", "overlay", "channel info"),
++        row(PLAYER, "On-Screen Display", "Pop Up Info Card on Channel Change", "overlay", "zap"),
++        row(PLAYER, "Live Rewind", "Pause & Rewind Live TV", "timeshift", "time shift", "pause live", "rewind"),
++        row(PLAYER, "Live Rewind", "Rewind Up To", "timeshift", "depth"),
++        row(PLAYER, "Live Rewind", "Keep Recent Channels Live", "timeshift"),
++        row(PLAYER, "Live Rewind", "Channels to Keep", "timeshift", "recent channels"),
++        row(PLAYER, "Playback", "Skip Back", "seek", "seconds", "rewind"),
++        row(PLAYER, "Playback", "Skip Forward", "seek", "seconds"),
++        row(PLAYER, "Playback", "Skip Without Controls", "skip", "seek", "forward", "back"),
++        row(PLAYER, "Playback", "Buffer Size", "buffering", "stutter", "cache"),
++        row(PLAYER, "Playback", "Auto-Recover Frozen Streams", "freeze", "frozen", "stall", "reload"),
++        row(PLAYER, "Audio", "Surround Sound Passthrough", "5.1", "dolby", "ac3", "eac3", "receiver", "soundbar", "audio"),
++        row(PLAYER, "Gestures", "Up / Down Channel Change", "swipe", "flip", "zap"),
++        row(PLAYER, "Gestures", "Edge Slide for Brightness", "brightness", "gesture", platform = SearchPlatform.Touch),
++        row(PLAYER, "Gestures", "Edge Slide for Volume", "volume", "gesture", platform = SearchPlatform.Touch),
++        row(PLAYER, "Multiview", "Audio Focus Indicator", "multiview", "multi view", "pip"),
++        row(PLAYER, "Multiview", "Padding Between Tiles", "multiview", "gap"),
++        row(PLAYER, "Multiview", "Tile Corners", "multiview", "round", "square"),
++        row(PLAYER, "Multiview", "Show Channel Logos", "multiview", "tiles", "logo"),
++        row(PLAYER, "Multiview", "Logo Position", "multiview", "logo"),
++        row(PLAYER, "Multiview", "Logo Size", "multiview", "logo"),
++        row(PLAYER, "Multiview", "Show Subtitles", "add to multiview", "episode title"),
++        row(PLAYER, "Multiview", "Show Descriptions", "add to multiview"),
++        row(PLAYER, "Radio Mode", "Radio Mode by Default", "audio only", "radio"),
++        row(PLAYER, "Display", "Match Content Resolution", "resolution", "upscale", "4k", "1080p", platform = SearchPlatform.Tv),
++        row(PLAYER, "Display", "Match Frame Rate", "refresh rate", "hz", "judder", "24p", "afr", platform = SearchPlatform.Tv),
++        row(PLAYER, "Display", "Startup Refresh Rate", "refresh rate", "hz", "50hz", "60hz", platform = SearchPlatform.Tv),
++
++        // Movies & TV Shows
++        row(MOVIES, "The Movie Database", "Use TMDB for Movies and TV Shows", "tmdb", "posters", "artwork", "metadata"),
++        row(MOVIES, "The Movie Database", "TMDB API Key", "tmdb", "key"),
++        row(MOVIES, "", "Refresh Library", "vod", "update library"),
++        row(MOVIES, "Display Scale", "Display Scale", "zoom", "size", "posters"),
++
++        // DVR
++        row(DVR, "Default Recording Buffers", "Start Early (Pre-Roll)", "padding", "pre roll", "before"),
++        row(DVR, "Default Recording Buffers", "End Late (Post-Roll)", "padding", "post roll", "after", "overtime"),
++        row(DVR, "Recording Destination", "Default Destination", "server", "local", "where"),
++        row(DVR, "Local Storage", "Local Storage", "maximum", "limit", "space", "disk"),
++        row(DVR, "Behavior", "Keep Device Awake", "sleep", "wake lock", "battery"),
++        row(DVR, "Storage Location", "Storage Location", "folder", "sd card", "usb", "disk"),
++        row(DVR, "Danger Zone", "Delete All Local Recordings", "remove", "clear", "storage"),
++
++        // Appearance
++        row(LOOK, "Color Theme", "Color Theme", "theme", "colors"),
++        row(LOOK, "Light and Dark Mode", "Mode", "dark mode", "light mode", "night", "true black", "oled"),
++        row(LOOK, "Accent", "Accent Color", "accent", "highlight"),
++        row(LOOK, "Text Size", "Text Size", "font", "bigger", "smaller", "accessibility"),
++        row(LOOK, "Subtext Size", "Subtext Size", "font", "small text"),
++        row(LOOK, "Text Contrast", "Text Contrast", "readability", "accessibility"),
++        row(LOOK, "Time Format", "Time Format", "24 hour", "12 hour", "clock"),
++
++        // General
++        row(GENERAL, "Startup", "Default Landing Tab", "start tab", "home", "launch"),
++        row(GENERAL, "Startup", "Skip Loading Screen", "launch", "splash"),
++        row(GENERAL, "Startup", "Resume Last Channel", "launch", "last channel", "mini player"),
++        row(GENERAL, "Startup", "Auto-Rotate", "orientation", "landscape", "portrait", platform = SearchPlatform.Touch),
++        row(GENERAL, "Refresh", "Background Refresh", "epg", "update", "playlist", "schedule"),
++        row(GENERAL, "Refresh", "Interval", "refresh", "hours"),
++        row(GENERAL, "Refresh", "Schedule", "refresh", "time of day"),
++        row(GENERAL, "Network", "Request Timeout", "timeout", "slow", "connection"),
++        row(GENERAL, "Network", "Max Retries", "retry", "connection"),
++
++        // Remote Control (TV)
++        row(REMOTE, "While Watching", "While Watching", "buttons", platform = SearchPlatform.Tv),
++        row(REMOTE, "In the TV Guide", "In the TV Guide", "buttons", platform = SearchPlatform.Tv),
++        row(REMOTE, "Play Channels In", "Play Channels In", "full screen", "mini player", platform = SearchPlatform.Tv),
++        row(REMOTE, "Learned Buttons", "Learned Buttons", "custom", platform = SearchPlatform.Tv),
++        row(REMOTE, "On-Screen Hints", "Show Remote Hints", "hints", platform = SearchPlatform.Tv),
++        row(REMOTE, "On-Screen Hints", "Exit Prompt Starts on Exit", "exit", "back", platform = SearchPlatform.Tv),
++
++        // Sync
++        row(SYNC, "Google Drive", "Drive Sync", "google", "backup", "cloud"),
++        row(SYNC, "Dispatcharr Sync", "Sync Now", "backup"),
++        row(SYNC, "Google Drive", "Push to Drive", "upload", "backup"),
++        row(SYNC, "Google Drive", "Pull from Drive", "download", "restore"),
++        row(SYNC, "Dispatcharr Sync", "Dispatcharr Sync", "server sync"),
++        row(SYNC, "Dispatcharr Sync", "Push to Dispatcharr", "upload"),
++        row(SYNC, "Dispatcharr Sync", "Pull from Dispatcharr", "download", "restore"),
++        row(SYNC, "Dispatcharr Sync", "Push to both", "upload", "backup"),
++        row(SYNC, "Sync Categories", "Sync Categories", "what syncs"),
++        row(SYNC, "Google Drive", "Clear Drive Data", "delete", "remove"),
++
++        // Updates
++        row(UPDATES, "", "Check for Updates", "upgrade", "new version"),
++
++        // Developer
++        row(DEV, "Logging", "Debug Logging", "logs", "debug"),
++        row(DEV, "Log File", "View Log File", "logs"),
++        row(DEV, "Log File", "Share Log File", "logs", "send", "export"),
++        row(DEV, "Log File", "Delete All Logs", "logs", "clear"),
++        row(DEV, "Streams", "Force HLS", "hls", "stream"),
++        row(DEV, "Cast", "Transcode Video to HEVC (Test)", "chromecast", "cast", "hevc"),
++        row(DEV, "Cast", "H.264 Transcode Profile", "chromecast", "cast"),
++    )
++
++    /**
++     * Entries matching [query], best first. Empty for a blank query.
++     *
++     * Ranking: title starts with the query, then a word in the title starts
++     * with it, then the title contains it, then a keyword or the page name
++     * matches. Every word of a multi-word query must match somewhere.
++     */
++    fun search(
++        query: String,
++        isTv: Boolean,
++        visible: (SettingsRoute) -> Boolean = { true },
++        entries: List<SettingsSearchEntry> = this.entries,
++    ): List<SettingsSearchEntry> {
++        val q = query.trim().lowercase()
++        if (q.isEmpty()) return emptyList()
++        val words = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
++        return entries.asSequence()
++            .filter {
++                when (it.platform) {
++                    SearchPlatform.Any -> true
++                    SearchPlatform.Tv -> isTv
++                    SearchPlatform.Touch -> !isTv
++                }
++            }
++            .filter { visible(it.target) }
++            .mapNotNull { e -> score(e, q, words)?.let { e to it } }
++            .sortedWith(compareBy<Pair<SettingsSearchEntry, Int>> { it.second }
++                .thenBy { if (it.first.isPage) 0 else 1 }
++                .thenBy { it.first.title.length })
++            .map { it.first }
++            .distinctBy { it.key }
++            .toList()
++    }
++
++    /** Lower is better; null means no match. */
++    private fun score(e: SettingsSearchEntry, q: String, words: List<String>): Int? {
++        val title = e.title.lowercase()
++        val haystack = buildString {
++            append(title).append(' ').append(e.location.lowercase())
++            e.keywords.forEach { append(' ').append(it.lowercase()) }
++        }
++        if (words.any { it !in haystack }) return null
++        val titleWords = title.split(Regex("[^a-z0-9.]+"))
++        return when {
++            title.startsWith(q) -> 0
++            titleWords.any { it.startsWith(q) } -> 1
++            title.contains(q) -> 2
++            e.keywords.any { it.lowercase().startsWith(q) } -> 3
++            else -> 4
++        }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/search/SettingsSearchScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/search/SettingsSearchScreen.kt
+new file mode 100644
+index 00000000..4188a4c3
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/search/SettingsSearchScreen.kt
+@@ -0,0 +1,138 @@
++// SettingsSearchScreen.kt
++//
++// Settings > Search. A field at the top, results below; picking a result
++// opens the page that setting lives on. On a phone it is pushed from the
++// search row at the top of the Settings root; on a tablet and Android TV it
++// is the first entry in the sidebar / rail.
++
++package com.aeriotv.android.feature.settings.search
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.foundation.text.KeyboardActions
++import androidx.compose.foundation.text.KeyboardOptions
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.Search
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.focus.FocusRequester
++import androidx.compose.ui.focus.focusRequester
++import androidx.compose.ui.platform.LocalSoftwareKeyboardController
++import androidx.compose.ui.text.input.ImeAction
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.aeriotv.android.feature.settings.SettingsRoute
++import com.aeriotv.android.feature.settings.allowedFor
++import com.aeriotv.android.ui.adaptive.LocalTabBarBottomInset
++import com.aeriotv.android.ui.scale.subtext
++import com.aeriotv.android.ui.settings.SettingsCard
++import com.aeriotv.android.ui.settings.SettingsDetailTopBar
++import com.aeriotv.android.ui.settings.SettingsNavRow
++import com.aeriotv.android.ui.settings.SettingsTextField
++import com.aeriotv.android.ui.settings.rememberIsTvDevice
++import com.aeriotv.android.ui.settings.settingsFormWidth
++import com.aeriotv.android.ui.settings.settingsPaneTopEdge
++import com.aeriotv.android.ui.settings.settingsRowValueStyle
++
++@Composable
++fun SettingsSearchScreen(
++    onBack: () -> Unit,
++    onOpen: (SettingsRoute) -> Unit,
++    /** Which pages this device shows (updater channel, form factor). */
++    pageVisible: (SettingsRoute) -> Boolean = { true },
++    /** Phone: the field takes focus and raises the keyboard on open. */
++    autoFocus: Boolean = false,
++) {
++    val isTv = rememberIsTvDevice()
++    val role by com.aeriotv.android.core.profiles.ProfileRoles.active.collectAsStateWithLifecycle()
++    var query by rememberSaveable { mutableStateOf("") }
++    val results = remember(query, isTv, role) {
++        SettingsSearchIndex.search(query, isTv, visible = { it.allowedFor(role) && pageVisible(it) })
++    }
++    val keyboard = LocalSoftwareKeyboardController.current
++    val fieldFocus = remember { FocusRequester() }
++    if (autoFocus && !isTv) {
++        LaunchedEffect(Unit) { runCatching { fieldFocus.requestFocus() } }
++    }
++
++    Column(modifier = Modifier.fillMaxSize()) {
++        SettingsDetailTopBar(title = "Search Settings", onBack = onBack)
++        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
++            val list = rememberLazyListState()
++            LazyColumn(
++                state = list,
++                modifier = Modifier.settingsFormWidth().fillMaxSize().settingsPaneTopEdge(list),
++                contentPadding = PaddingValues(
++                    start = 16.dp,
++                    end = 16.dp,
++                    top = 12.dp,
++                    bottom = LocalTabBarBottomInset.current,
++                ),
++                verticalArrangement = Arrangement.spacedBy(12.dp),
++            ) {
++                item("field") {
++                    SettingsTextField(
++                        label = "Search",
++                        value = query,
++                        onValueChange = { query = it },
++                        placeholder = "Try \u201Cbuffer\u201D, \u201Crefresh rate\u201D or \u201Ctheme\u201D",
++                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
++                        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
++                        modifier = Modifier.focusRequester(fieldFocus),
++                    )
++                }
++                when {
++                    query.isBlank() -> item("hint") {
++                        Text(
++                            text = "Search every setting by name or by what it does.",
++                            style = settingsRowValueStyle().subtext(),
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                            modifier = Modifier.padding(horizontal = 4.dp),
++                        )
++                    }
++                    results.isEmpty() -> item("none") {
++                        Text(
++                            text = "No settings match \u201C${query.trim()}\u201D.",
++                            style = settingsRowValueStyle(),
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                            textAlign = TextAlign.Center,
++                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
++                        )
++                    }
++                    else -> item("results") {
++                        SettingsCard {
++                            results.forEach { entry ->
++                                SettingsNavRow(
++                                    title = entry.title,
++                                    subtitle = entry.location,
++                                    icon = Icons.Filled.Search,
++                                    onClick = {
++                                        keyboard?.hide()
++                                        onOpen(entry.target)
++                                    },
++                                )
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/ui/settings/SettingsTextField.kt b/app/src/main/java/com/aeriotv/android/ui/settings/SettingsTextField.kt
+index 17c9f607..ef184714 100644
+--- a/app/src/main/java/com/aeriotv/android/ui/settings/SettingsTextField.kt
++++ b/app/src/main/java/com/aeriotv/android/ui/settings/SettingsTextField.kt
+@@ -63,6 +63,7 @@ fun SettingsTextField(
+     secureLabel: String = "value",
+     enabled: Boolean = true,
+     keyboardOptions: KeyboardOptions = aerioTextFieldKeyboardOptions(),
++    keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
+ ) {
+     // Owned here rather than by the caller: every secure field in Settings
+     // wants exactly this behavior, and the reveal state must never outlive the
+@@ -102,6 +103,7 @@ fun SettingsTextField(
+                 null
+             },
+             keyboardOptions = keyboardOptions,
++            keyboardActions = keyboardActions,
+             colors = settingsTextFieldColors(),
+             modifier = Modifier
+                 .fillMaxWidth()
+diff --git a/app/src/test/java/com/aeriotv/android/feature/settings/search/SettingsSearchIndexTest.kt b/app/src/test/java/com/aeriotv/android/feature/settings/search/SettingsSearchIndexTest.kt
+new file mode 100644
+index 00000000..2fc58656
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/settings/search/SettingsSearchIndexTest.kt
+@@ -0,0 +1,62 @@
++package com.aeriotv.android.feature.settings.search
++
++import com.aeriotv.android.feature.settings.SettingsRoute
++import com.aeriotv.android.feature.settings.SettingsSection
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class SettingsSearchIndexTest {
++
++    private fun titles(q: String, isTv: Boolean = false) =
++        SettingsSearchIndex.search(q, isTv).map { it.title }
++
++    @Test fun blankQueryReturnsNothing() {
++        assertTrue(SettingsSearchIndex.search("   ", isTv = false).isEmpty())
++    }
++
++    @Test fun titlePrefixRanksFirstAndIsCaseInsensitive() {
++        assertEquals("Buffer Size", titles("BUFF").first())
++    }
++
++    @Test fun keywordsFindSettingsByWhatTheyDo() {
++        assertTrue("Surround Sound Passthrough" in titles("dolby"))
++        assertTrue("Mode" in titles("dark mode"))
++    }
++
++    @Test fun everyWordMustMatch() {
++        assertTrue(titles("buffer theme").isEmpty())
++    }
++
++    @Test fun tvOnlyRowsAreHiddenOnTouchAndTouchOnlyRowsOnTv() {
++        assertTrue("Match Frame Rate" !in titles("frame rate", isTv = false))
++        assertTrue("Match Frame Rate" in titles("frame rate", isTv = true))
++        assertTrue("Edge Slide for Brightness" !in titles("brightness", isTv = true))
++        assertTrue("Default Live TV View" !in titles("default live", isTv = true))
++        assertTrue("Channel Preview" !in titles("preview", isTv = false))
++    }
++
++    @Test fun aPageRanksAboveItsRowsOnATie() {
++        val r = SettingsSearchIndex.search("player", isTv = false)
++        assertEquals(SettingsRoute.Section(SettingsSection.Player), r.first().target)
++        assertTrue(r.first().isPage)
++    }
++
++    @Test fun hiddenPagesAreFilteredOut() {
++        val r = SettingsSearchIndex.search(
++            "debug",
++            isTv = false,
++            visible = { it != SettingsRoute.Section(SettingsSection.Developer) },
++        )
++        assertTrue(r.none { it.target == SettingsRoute.Section(SettingsSection.Developer) })
++    }
++
++    @Test fun aPlaylistsOwnSettingsOpenTheListOfPlaylists() {
++        assertEquals(SettingsRoute.Playlists, SettingsSearchIndex.search("guide days", isTv = false).first().target)
++    }
++
++    @Test fun keysAreUnique() {
++        val keys = SettingsSearchIndex.entries.map { it.key }
++        assertEquals(keys.size, keys.toSet().size)
++    }
++}

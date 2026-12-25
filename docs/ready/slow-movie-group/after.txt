@@ -1,0 +1,22 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after: signed in; the library began to load within 8 s
+after / first-load: library refresh ended after 160 s, first movies stored after 125 s; requests to the 2 silent groups: 2, waited 120 s in all
+    12-24 17:04:42.487 I OnDemandViewModel: [VOD] movies sweep: generation 1 (new), 12 lanes, 12 to walk, background=false
+    12-24 17:05:42.866 W OnDemandViewModel: VOD movies lane='Group 01' page timed out; set aside for this refresh: HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> 
+    12-24 17:05:42.883 I OnDemandViewModel: [VOD-CAT] lane='Group 01' timed out; set aside for this refresh (titles kept)
+    12-24 17:06:43.223 W OnDemandViewModel: VOD movies lane='Group 02' page timed out; set aside for this refresh: HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> 
+    12-24 17:06:43.236 I OnDemandViewModel: [VOD-CAT] lane='Group 02' timed out; set aside for this refresh (titles kept)
+    12-24 17:07:22.771 I OnDemandViewModel: [VOD] movies sweep: generation 1 complete, 3000 rows written this run, 0 stale removed, 2 lanes given up
+    12-24 17:07:22.796 I OnDemandViewModel: [VOD-CAT] sweep complete kind=movies playlist=28b3cd12-26c4-4916-99a6-e322959dda4e written=3000 stored movies=3000 series=0 staleRemoved=0 lanesGivenUp=2
+    12-24 17:07:22.946 I OnDemandViewModel: [VOD] change probe baseline after movies sweep: 3600/100000
+after / launch1: no library refresh needed, no new movies stored; requests to the 2 silent groups: 0, waited 0 s in all
+    12-24 17:07:58.014 I OnDemandViewModel: [VOD-CACHE] launch cadence: movies=fresh series=stale
+    12-24 17:08:02.355 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=false series=true
+after / launch2: no library refresh needed, no new movies stored; requests to the 2 silent groups: 0, waited 0 s in all
+    12-24 17:17:08.046 I OnDemandViewModel: [VOD-CACHE] launch cadence: movies=fresh series=stale
+    12-24 17:17:08.057 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=false series=true
+  crashed while starting (crash 1 so far), opened again
+after / launch3: no library refresh needed, no new movies stored; requests to the 2 silent groups: 0, waited 0 s in all
+    12-24 17:26:17.976 I OnDemandViewModel: [VOD-CACHE] launch cadence: movies=fresh series=stale
+    12-24 17:26:20.898 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=false series=true
+finished; crashes while starting: 1

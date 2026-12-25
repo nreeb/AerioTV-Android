@@ -1,0 +1,526 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/db/dao/WatchProgressDao.kt b/app/src/main/java/com/aeriotv/android/core/data/db/dao/WatchProgressDao.kt
+index 59eca0ad..7d91a29f 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/db/dao/WatchProgressDao.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/db/dao/WatchProgressDao.kt
+@@ -15,6 +15,17 @@ interface WatchProgressDao {
+     @Insert(onConflict = OnConflictStrategy.REPLACE)
+     suspend fun upsert(entity: WatchProgressEntity)
+ 
++    @Insert(onConflict = OnConflictStrategy.REPLACE)
++    suspend fun upsertAll(entities: List<WatchProgressEntity>)
++
++    /** At most [MAX_IDS] ids. */
++    @Query("SELECT * FROM watch_progress WHERE videoId IN (:videoIds) AND profileScope = :scope")
++    suspend fun rowsIn(videoIds: List<String>, scope: String): List<WatchProgressEntity>
++
++    /** At most [MAX_IDS] ids. */
++    @Query("DELETE FROM watch_progress WHERE videoId IN (:videoIds) AND profileScope = :scope")
++    suspend fun deleteAllIn(videoIds: List<String>, scope: String)
++
+     @Query("SELECT * FROM watch_progress WHERE videoId = :videoId AND profileScope = :scope LIMIT 1")
+     suspend fun getOnceIn(videoId: String, scope: String): WatchProgressEntity?
+     suspend fun getOnce(videoId: String): WatchProgressEntity? = getOnceIn(videoId, ProfileScope.current())
+@@ -48,4 +59,9 @@ interface WatchProgressDao {
+     @Query("DELETE FROM watch_progress WHERE profileScope = :scope")
+     suspend fun deleteScope(scope: String)
+     suspend fun clear() = deleteScope(ProfileScope.current())
++
++    companion object {
++        /** Older SQLite takes 999 values in one statement. */
++        const val MAX_IDS = 900
++    }
+ }
+diff --git a/app/src/main/java/com/aeriotv/android/core/sync/SyncStamps.kt b/app/src/main/java/com/aeriotv/android/core/sync/SyncStamps.kt
+index 582b9988..10bb23a0 100644
+--- a/app/src/main/java/com/aeriotv/android/core/sync/SyncStamps.kt
++++ b/app/src/main/java/com/aeriotv/android/core/sync/SyncStamps.kt
+@@ -88,6 +88,14 @@ object SyncStamps {
+         save("removed", cat)
+     }
+ 
++    /** [removed] for many at once, saved once. */
++    fun removed(cat: Cat, ids: Collection<String>, at: Long = now()) {
++        if (ids.isEmpty() || !recordable()) return
++        val map = map("removed", cat)
++        ids.forEach { map[it] = at }
++        save("removed", cat)
++    }
++
+     /** [id] changed locally (default profile only); clears any tombstone it had. */
+     fun touched(cat: Cat, id: String, at: Long = now()) {
+         if (!recordable()) return
+diff --git a/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt b/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt
+index c791b919..8de1f223 100644
+--- a/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt
++++ b/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt
+@@ -16,6 +16,8 @@ import com.aeriotv.android.core.data.db.dao.PlaylistDao
+ import com.aeriotv.android.core.data.db.dao.WatchProgressDao
+ import com.aeriotv.android.core.data.db.entity.ChannelSnapshotEntity
+ import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++import com.aeriotv.android.feature.watchprogress.recentTitles
++import com.aeriotv.android.feature.watchprogress.recentWindow
+ import com.aeriotv.android.core.preferences.AppPreferences
+ import dagger.hilt.android.qualifiers.ApplicationContext
+ import kotlinx.coroutines.CoroutineScope
+@@ -86,8 +88,8 @@ class HomeChannelsPublisher @Inject constructor(
+                 playlistDao.observeActive(),
+                 appPreferences.recentChannelIds,
+                 favoriteChannelDao.observeAll(),
+-                watchProgressDao.observeRecent(WATCH_NEXT_LIMIT * 2)
+-                    .map { rows -> rows.filter { it.vodType != "recording" } },
++                watchProgressDao.observeRecent(recentWindow(WATCH_NEXT_LIMIT * 2))
++                    .map { rows -> recentTitles(rows, WATCH_NEXT_LIMIT * 2).filter { it.vodType != "recording" } },
+             ) { playlists, recents, favorites, progress ->
+                 PublishInputs(
+                     activePlaylistId = playlists.firstOrNull()?.id,
+@@ -113,7 +115,7 @@ class HomeChannelsPublisher @Inject constructor(
+             activePlaylistId = playlistDao.firstActive()?.id,
+             recentIds = emptyList(),
+             favoriteIds = favoriteChannelDao.allOnce().map { it.channelId },
+-            progress = watchProgressDao.allOnce().take(WATCH_NEXT_LIMIT * 2),
++            progress = recentTitles(watchProgressDao.allOnce(), WATCH_NEXT_LIMIT * 2),
+         )
+         runCatching { publish(inputs) }
+             .onFailure { android.util.Log.w(TAG, "publishNow failed", it) }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeasonMarking.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeasonMarking.kt
+new file mode 100644
+index 00000000..f3a12422
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeasonMarking.kt
+@@ -0,0 +1,27 @@
++package com.aeriotv.android.feature.ondemand
++
++import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++import com.aeriotv.android.core.network.DispatcharrVODEpisode
++import com.aeriotv.android.feature.watchprogress.SeasonEpisode
++
++/** The rules behind "Mark Season 1 as Watched" and "Mark Season 1 as Unwatched". */
++object SeasonMarking {
++    /** Unwatched is offered only once every episode is watched; a part-watched season can be finished. */
++    fun allWatched(episodes: List<DispatcharrVODEpisode>, progress: Map<String, WatchProgressEntity>): Boolean =
++        episodes.isNotEmpty() && episodes.all { progress[it.uuid]?.isFinished == true }
++
++    fun label(season: Int, allWatched: Boolean): String =
++        "Mark Season $season as " + if (allWatched) "Unwatched" else "Watched"
++
++    fun episodes(episodes: List<DispatcharrVODEpisode>, progress: Map<String, WatchProgressEntity>): List<SeasonEpisode> =
++        episodes.map {
++            SeasonEpisode(
++                videoId = it.uuid,
++                title = it.displayName,
++                posterUrl = it.stillImageUrl,
++                seasonNumber = it.seasonNumber ?: 0,
++                episodeNumber = it.episodeNumber ?: 0,
++                watched = progress[it.uuid]?.isFinished == true,
++            )
++        }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt
+index f91f5193..52e3ad51 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt
+@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
++import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -403,6 +404,27 @@ fun SeriesDetailScreen(
+         )
+     }
+ 
++    // Long press on a season. A show with one season has no season button, so its episodes' menu
++    // carries the same row.
++    val seasonWatched: (Int) -> Boolean = { season ->
++        SeasonMarking.allWatched(seasons[season].orEmpty(), progressByEpisode)
++    }
++    val markSeason: (Int, Boolean) -> Unit = { season, watched ->
++        watchVm.setSeasonWatched(
++            seriesId.toString(), SeasonMarking.episodes(seasons[season].orEmpty(), progressByEpisode), watched,
++        )
++    }
++    val seasonMenuGuard = rememberTvMenuGuard()
++    var seasonMenu by remember { mutableStateOf<Int?>(null) }
++    var confirmUnwatched by remember { mutableStateOf<Int?>(null) }
++    var episodeMenu by remember { mutableStateOf<DispatcharrVODEpisode?>(null) }
++    val seasonAction: (Int) -> TvMenuAction = { season ->
++        val watched = seasonWatched(season)
++        TvMenuAction(SeasonMarking.label(season, watched)) {
++            if (watched) confirmUnwatched = season else markSeason(season, true)
++        }
++    }
++
+     val isTv = rememberLiveTvFormFactor().isTv
+     val edgeInset = if (isTv) TV_DETAIL_INSET else 16.dp
+ 
+@@ -662,6 +684,7 @@ fun SeriesDetailScreen(
+                             seasons = seasons.keys.toList(),
+                             selected = selectedSeason,
+                             onSelect = { selectedSeason = it },
++                            onLongPress = { seasonMenuGuard.arm(); seasonMenu = it },
+                             edgeInset = edgeInset,
+                             isTv = isTv,
+                         )
+@@ -726,6 +749,7 @@ fun SeriesDetailScreen(
+                                     progress = progressByEpisode[ep.uuid],
+                                     onClick = { playEpisode(ep, false) },
+                                     onToggleWatched = { toggleWatched(ep) },
++                                    menuExtras = if (seasons.size == 1) listOf(seasonAction(selectedSeason)) else emptyList(),
+                                     modifier = Modifier.onFocusChanged {
+                                         if (it.isFocused) peopleEpisodeNumber = ep.episodeNumber
+                                     },
+@@ -742,6 +766,7 @@ fun SeriesDetailScreen(
+                             progress = progressByEpisode[ep.uuid],
+                             isTv = false,
+                             onClick = { playEpisode(ep, false) },
++                            onLongClick = { episodeMenu = ep },
+                             modifier = Modifier
+                                 .padding(horizontal = 12.dp)
+                                 .then(
+@@ -869,6 +894,42 @@ fun SeriesDetailScreen(
+             )
+         }
+ 
++        seasonMenu?.let { season ->
++            TvActionMenuDialog(
++                title = "Season $season",
++                actions = listOf(seasonAction(season)),
++                guard = seasonMenuGuard,
++                onDismiss = { seasonMenu = null },
++            )
++        }
++
++        // It clears where every episode was left off, so it is asked first.
++        confirmUnwatched?.let { season ->
++            TvActionMenuDialog(
++                title = "Clear all Season $season progress?",
++                actions = listOf(
++                    TvMenuAction("Mark as Unwatched", destructive = true) { markSeason(season, false) },
++                ),
++                guard = rememberTvMenuGuard(),
++                onDismiss = { confirmUnwatched = null },
++                focusCancel = true,
++            )
++        }
++
++        // Phone: an episode's long press (the TV cards open their own).
++        episodeMenu?.let { ep ->
++            val watched = progressByEpisode[ep.uuid]?.isFinished == true
++            TvActionMenuDialog(
++                title = episodeTitle(ep),
++                actions = listOfNotNull(
++                    TvMenuAction(if (watched) "Mark as Unwatched" else "Mark as Watched") { toggleWatched(ep) },
++                    if (seasons.size == 1) seasonAction(selectedSeason) else null,
++                ),
++                guard = rememberTvMenuGuard(),
++                onDismiss = { episodeMenu = null },
++            )
++        }
++
+         trailerMenuUrl?.let { url ->
+             // Guard never armed: this menu opens from a short press, and the
+             // rows' own OK latch already ignores the opening press's release.
+@@ -1387,6 +1448,7 @@ private fun SeasonPicker(
+     seasons: List<Int>,
+     selected: Int,
+     onSelect: (Int) -> Unit,
++    onLongPress: (Int) -> Unit,
+     edgeInset: androidx.compose.ui.unit.Dp = 16.dp,
+     isTv: Boolean = false,
+     modifier: Modifier = Modifier,
+@@ -1406,6 +1468,7 @@ private fun SeasonPicker(
+                     label = "Season $season",
+                     selected = isSelected,
+                     onClick = { onSelect(season) },
++                    onLongClick = { onLongPress(season) },
+                 )
+                 return@items
+             }
+@@ -1414,7 +1477,11 @@ private fun SeasonPicker(
+                     .clip(RoundedCornerShape(50))
+                     // Phone: iOS unselected pill sits on the elevated background.
+                     .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+-                    .clickable { onSelect(season) }
++                    .combinedClickable(
++                        onLongClickLabel = "Season options",
++                        onLongClick = { onLongPress(season) },
++                        onClick = { onSelect(season) },
++                    )
+                     .padding(horizontal = 14.dp, vertical = 7.dp),
+             ) {
+                 // Phone: always "Season N" (iOS VODDetailView 1557); selected
+@@ -1443,6 +1510,7 @@ private fun EpisodeRow(
+     title: String,
+     stillUrl: String?,
+     onClick: () -> Unit,
++    onLongClick: () -> Unit,
+     modifier: Modifier = Modifier,
+     // Phone: watch-progress chrome (iOS TVEpisodeRowButton 2467-2508).
+     progress: com.aeriotv.android.core.data.db.entity.WatchProgressEntity? = null,
+@@ -1465,7 +1533,11 @@ private fun EpisodeRow(
+                 color = if (focused) Color.White else Color.Transparent,
+                 shape = RoundedCornerShape(10.dp),
+             )
+-            .clickable(onClick = onClick)
++            .combinedClickable(
++                onLongClickLabel = "Episode options",
++                onLongClick = onLongClick,
++                onClick = onClick,
++            )
+             // Phone: 4 + the call site's 12 = 16 horizontal, 10 vertical
+             // (iOS VODDetailView 2519).
+             .padding(horizontal = 4.dp, vertical = if (isTv) 6.dp else 10.dp),
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt
+index 717a1a8e..150418ef 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt
+@@ -4,6 +4,7 @@ import android.util.Log
+ import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
+ import com.aeriotv.android.core.network.DispatcharrVODEpisode
+ import com.aeriotv.android.feature.watchprogress.WatchProgressViewModel
++import com.aeriotv.android.feature.watchprogress.newestEpisodeRow
+ 
+ /**
+  * The episode a series' primary Play button launches, plus the label that
+@@ -37,7 +38,7 @@ fun seriesTarget(
+         compareBy({ it.seasonNumber ?: 0 }, { it.episodeNumber ?: Int.MAX_VALUE }),
+     )
+     if (ordered.isEmpty()) return null
+-    val newest = progress.maxByOrNull { it.updatedAt }
++    val newest = newestEpisodeRow(progress)
+     val index = newest?.let { row -> ordered.indexOfFirst { it.uuid == row.videoId } } ?: -1
+     if (newest != null && index >= 0) {
+         if (!newest.isFinished) {
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/VodDetailTvParts.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/VodDetailTvParts.kt
+index 5d508b88..40171f58 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/ondemand/VodDetailTvParts.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/VodDetailTvParts.kt
+@@ -156,6 +156,8 @@ internal fun TvEpisodeCard(
+     onClick: () -> Unit,
+     onToggleWatched: () -> Unit,
+     modifier: Modifier = Modifier,
++    /** More rows under "Mark as Watched" in the long-press menu. */
++    menuExtras: List<TvMenuAction> = emptyList(),
+ ) {
+     val interaction = remember { MutableInteractionSource() }
+     val focused by interaction.collectIsFocusedAsState()
+@@ -278,7 +280,7 @@ internal fun TvEpisodeCard(
+             title = title,
+             actions = listOf(
+                 TvMenuAction(if (watched) "Mark as Unwatched" else "Mark as Watched") { onToggleWatched() },
+-            ),
++            ) + menuExtras,
+             guard = guard,
+             onDismiss = { menuOpen = false },
+         )
+diff --git a/app/src/main/java/com/aeriotv/android/feature/watchprogress/SeasonWatched.kt b/app/src/main/java/com/aeriotv/android/feature/watchprogress/SeasonWatched.kt
+new file mode 100644
+index 00000000..2c0876d6
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/watchprogress/SeasonWatched.kt
+@@ -0,0 +1,65 @@
++package com.aeriotv.android.feature.watchprogress
++
++import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++
++/** One episode of a season being marked, as its page shows it. */
++class SeasonEpisode(
++    val videoId: String,
++    val title: String,
++    val posterUrl: String?,
++    val seasonNumber: Int,
++    val episodeNumber: Int,
++    /** Shown as watched now. */
++    val watched: Boolean,
++)
++
++/** The finished row of an episode marked as watched, on top of the [existing] one if there is any. */
++fun finishedRow(
++    episode: SeasonEpisode,
++    seriesId: String?,
++    existing: WatchProgressEntity?,
++    playlistId: String?,
++    now: Long,
++): WatchProgressEntity {
++    val duration = existing?.durationMs?.takeIf { it > 0L } ?: 0L
++    return (existing ?: WatchProgressEntity(
++        videoId = episode.videoId,
++        title = episode.title,
++        posterUrl = episode.posterUrl,
++        positionMs = 0L,
++        durationMs = 0L,
++        updatedAt = now,
++        playlistId = playlistId,
++    )).copy(
++        title = episode.title,
++        posterUrl = episode.posterUrl ?: existing?.posterUrl,
++        positionMs = duration,
++        durationMs = duration,
++        updatedAt = now,
++        vodType = "episode",
++        seriesId = seriesId ?: existing?.seriesId,
++        seasonNumber = episode.seasonNumber,
++        episodeNumber = episode.episodeNumber,
++        isFinished = true,
++    )
++}
++
++/** The row to go on from. A season marked as watched gives its episodes one time: the last of them counts. */
++fun newestEpisodeRow(progress: List<WatchProgressEntity>): WatchProgressEntity? =
++    progress.maxWithOrNull(compareBy({ it.updatedAt }, { it.seasonNumber }, { it.episodeNumber }))
++
++/**
++ * The newest [limit] of [rows] (newest first), counting only the newest finished episode of a
++ * series. Marking a season as watched finishes every episode at once, which would otherwise fill
++ * the window and push other titles out of Continue Watching.
++ */
++fun recentTitles(rows: List<WatchProgressEntity>, limit: Int): List<WatchProgressEntity> {
++    val finishedSeries = HashSet<String>()
++    return rows.asSequence()
++        .filter { !it.isFinished || it.vodType != "episode" || it.seriesId == null || finishedSeries.add(it.seriesId) }
++        .take(limit)
++        .toList()
++}
++
++/** How many rows to read for [recentTitles], so several marked seasons still leave room. */
++fun recentWindow(limit: Int): Int = limit + 300
+diff --git a/app/src/main/java/com/aeriotv/android/feature/watchprogress/WatchProgressViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/watchprogress/WatchProgressViewModel.kt
+index 85c12adb..24216084 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/watchprogress/WatchProgressViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/watchprogress/WatchProgressViewModel.kt
+@@ -9,6 +9,7 @@ import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
+ import dagger.hilt.android.lifecycle.HiltViewModel
+ import javax.inject.Inject
+ import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.launch
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.builtins.ListSerializer
+@@ -73,29 +74,30 @@ class WatchProgressViewModel @Inject constructor(
+             }
+             val now = System.currentTimeMillis()
+             val existing = dao.getOnce(videoId)
+-            val duration = existing?.durationMs?.takeIf { it > 0L } ?: 0L
+-            dao.upsert(
+-                (existing ?: WatchProgressEntity(
+-                    videoId = videoId,
+-                    title = title,
+-                    posterUrl = posterUrl,
+-                    positionMs = 0L,
+-                    durationMs = 0L,
+-                    updatedAt = now,
+-                    playlistId = playlistDao.firstActive()?.id,
+-                )).copy(
+-                    title = title,
+-                    posterUrl = posterUrl ?: existing?.posterUrl,
+-                    positionMs = duration,
+-                    durationMs = duration,
+-                    updatedAt = now,
+-                    vodType = "episode",
+-                    seriesId = seriesId ?: existing?.seriesId,
+-                    seasonNumber = seasonNumber,
+-                    episodeNumber = episodeNumber,
+-                    isFinished = true,
+-                ),
+-            )
++            val episode = SeasonEpisode(videoId, title, posterUrl, seasonNumber, episodeNumber, watched = false)
++            dao.upsert(finishedRow(episode, seriesId, existing, playlistDao.firstActive()?.id, now))
++        }
++    }
++
++    /**
++     * [setEpisodeWatched] for every episode of a season: one write. Episodes already watched keep their own date.
++     */
++    fun setSeasonWatched(seriesId: String, episodes: List<SeasonEpisode>, watched: Boolean) {
++        if (episodes.isEmpty()) return
++        val scope = com.aeriotv.android.core.profiles.ProfileScope.current()
++        viewModelScope.launch {
++            if (!watched) {
++                val ids = episodes.map { it.videoId }
++                ids.chunked(WatchProgressDao.MAX_IDS).forEach { dao.deleteAllIn(it, scope) }
++                com.aeriotv.android.core.sync.SyncStamps.removed(com.aeriotv.android.core.sync.SyncStamps.Cat.WatchProgress, ids)
++                return@launch
++            }
++            val change = episodes.filterNot { it.watched }.ifEmpty { return@launch }
++            val existing = change.map { it.videoId }.chunked(WatchProgressDao.MAX_IDS)
++                .flatMap { dao.rowsIn(it, scope) }.associateBy { it.videoId }
++            val now = System.currentTimeMillis()
++            val playlistId = playlistDao.firstActive()?.id
++            dao.upsertAll(change.map { finishedRow(it, seriesId, existing[it.videoId], playlistId, now).copy(profileScope = scope) })
+         }
+     }
+ 
+@@ -106,7 +108,8 @@ class WatchProgressViewModel @Inject constructor(
+      * completed" heuristic that hides finished items is applied at the UI
+      * site, not in the DAO query.
+      */
+-    fun observeRecent(limit: Int = 20): Flow<List<WatchProgressEntity>> = dao.observeRecent(limit)
++    fun observeRecent(limit: Int = 20): Flow<List<WatchProgressEntity>> =
++        dao.observeRecent(recentWindow(limit)).map { recentTitles(it, limit) }
+ 
+     suspend fun get(videoId: String): WatchProgressEntity? = dao.getOnce(videoId)
+ 
+diff --git a/app/src/test/java/com/aeriotv/android/feature/watchprogress/SeasonWatchedTest.kt b/app/src/test/java/com/aeriotv/android/feature/watchprogress/SeasonWatchedTest.kt
+new file mode 100644
+index 00000000..1b226695
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/watchprogress/SeasonWatchedTest.kt
+@@ -0,0 +1,56 @@
++package com.aeriotv.android.feature.watchprogress
++
++import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++import com.aeriotv.android.core.network.DispatcharrVODEpisode
++import com.aeriotv.android.feature.ondemand.SeasonMarking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** The rules behind marking a whole season. */
++class SeasonWatchedTest {
++    private fun row(id: String, at: Long, finished: Boolean, episode: Int, series: String? = "77", season: Int = 1) =
++        WatchProgressEntity(
++            id, "T", null, 5, 100, at, vodType = if (series == null) "movie" else "episode", seriesId = series,
++            seasonNumber = season, episodeNumber = episode, isFinished = finished,
++        )
++
++    private fun episode(n: Int) = DispatcharrVODEpisode(id = n, uuid = "ep-$n", seasonNumber = 1, episodeNumber = n)
++
++    @Test fun aMarkedEpisodeIsFinishedAndKeepsWhatWasKnown() {
++        val old = row("ep-2", at = 20, finished = false, episode = 2).copy(playlistId = "p1", posterUrl = "old")
++        val marked = finishedRow(SeasonEpisode("ep-2", "E2", null, 1, 2, false), "77", old, "p2", now = 99)
++        assertTrue(marked.isFinished)
++        assertEquals(listOf(100L, 100L, 99L), listOf(marked.positionMs, marked.durationMs, marked.updatedAt))
++        assertEquals(listOf("p1", "old", "77"), listOf(marked.playlistId, marked.posterUrl, marked.seriesId))
++        val fresh = finishedRow(SeasonEpisode("ep-3", "E3", null, 1, 3, false), "77", null, "p2", now = 99)
++        assertEquals(listOf("p2", "episode", "77"), listOf(fresh.playlistId, fresh.vodType, fresh.seriesId))
++        assertTrue(fresh.isFinished)
++    }
++
++    @Test fun theLastEpisodeOfAMarkedSeasonIsTheOneToGoOnFrom() {
++        val season = listOf(2, 3, 1).map { row("ep-$it", 100, true, it) }
++        assertEquals("ep-3", newestEpisodeRow(season)?.videoId)
++        assertEquals("later", newestEpisodeRow(season + row("later", 101, false, 1))?.videoId)
++        assertEquals(null, newestEpisodeRow(emptyList()))
++    }
++
++    @Test fun aMarkedSeasonDoesNotPushOthersOutOfRecents() {
++        val season = (1..60).map { row("ep-$it", 100, true, it) }
++        val rows = season + row("m", 50, false, 0, series = null) + row("other", 40, false, 1, series = "78")
++        assertEquals(listOf("ep-1", "m", "other"), recentTitles(rows, 30).map { it.videoId })
++        assertEquals(listOf("ep-1", "m"), recentTitles(rows, 2).map { it.videoId })
++    }
++
++    @Test fun unwatchedIsOfferedOnlyForAFullyWatchedSeason() {
++        val episodes = listOf(episode(1), episode(2))
++        val one = mapOf("ep-1" to row("ep-1", 1, true, 1))
++        assertFalse(SeasonMarking.allWatched(episodes, one))
++        assertTrue(SeasonMarking.allWatched(episodes, one + ("ep-2" to row("ep-2", 1, true, 2))))
++        assertFalse(SeasonMarking.allWatched(emptyList(), one))
++        assertEquals(listOf(true, false), SeasonMarking.episodes(episodes, one).map { it.watched })
++        assertEquals("Mark Season 2 as Watched", SeasonMarking.label(2, false))
++        assertEquals("Mark Season 2 as Unwatched", SeasonMarking.label(2, true))
++    }
++}

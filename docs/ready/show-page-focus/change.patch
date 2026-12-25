@@ -1,0 +1,367 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt
+index f91f5193..6f88843d 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesDetailScreen.kt
+@@ -96,6 +96,9 @@ import com.aeriotv.android.feature.movies.tmdbSearchTitle
+ import com.aeriotv.android.feature.watchprogress.UpNextEntry
+ import com.aeriotv.android.feature.watchprogress.WatchProgressViewModel
+ import com.aeriotv.android.ui.tv.tvFocusScale
++import com.aeriotv.android.ui.tv.TvFocusRow
++import com.aeriotv.android.ui.tv.TvKeepEntryOnScreen
++import com.aeriotv.android.ui.tv.tvFocusRow
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.launch
+ import androidx.compose.material.icons.filled.Replay
+@@ -284,20 +287,11 @@ fun SeriesDetailScreen(
+     // Target episode + button label (Apple tvSeriesTarget, VODDetailView 731-751).
+     val target = remember(episodes, episodeProgress) { seriesTarget(episodes, episodeProgress) }
+ 
+-    // Apple seats the season that holds the resume target (seatSelectedSeason,
+-    // VODDetailView 904-911) rather than defaulting to the first non-special.
+-    var selectedSeason by remember(seasons.keys) {
+-        mutableStateOf(seasons.keys.firstOrNull { it != 0 } ?: seasons.keys.firstOrNull() ?: 0)
+-    }
+-    var seasonSeated by remember(seriesId) { mutableStateOf(false) }
+-    LaunchedEffect(target?.episode?.uuid, seasons.keys) {
+-        val season = target?.episode?.seasonNumber ?: return@LaunchedEffect
+-        if (!seasonSeated && seasons.containsKey(season)) {
+-            selectedSeason = season
+-            seasonSeated = true
+-        }
+-    }
+-
++    // The season that holds the resume target (Apple seatSelectedSeason, VODDetailView 904-911). It
++    // follows the target until a season is picked: the watch history starts out empty, and when the
++    // episodes are already in memory the page is drawn before it arrives.
++    var pickedSeason by remember(seriesId) { mutableStateOf<Int?>(null) }
++    val selectedSeason = activeSeason(seasons.keys, pickedSeason, target?.episode?.seasonNumber)
+     val episodesInSeason = remember(seasons, selectedSeason) {
+         seasons[selectedSeason]
+             ?.sortedBy { it.episodeNumber ?: Int.MAX_VALUE }
+@@ -392,6 +386,8 @@ fun SeriesDetailScreen(
+     }
+ 
+     val toggleWatched: (DispatcharrVODEpisode) -> Unit = { ep ->
++        // This can move the target to another season; the list must not change under the finger.
++        pickedSeason = selectedSeason
+         watchVm.setEpisodeWatched(
+             videoId = ep.uuid,
+             title = ep.displayName,
+@@ -496,6 +492,27 @@ fun SeriesDetailScreen(
+         }
+     }
+ 
++    // TV: Up and Down step through these rows one at a time.
++    val heroRow = remember(seriesId) { TvFocusRow(entry = firstActionFocus) }
++    val seasonRow = remember(seriesId) { TvFocusRow() }
++    val episodeRow = remember(seriesId) { TvFocusRow() }
++    val castRow = remember(seriesId) { TvFocusRow() }
++    val relatedRow = remember(seriesId) { TvFocusRow() }
++    val seasonRowShown = seasonRow.takeIf { seasons.size > 1 }
++    val episodeRowShown = episodeRow.takeIf { episodes.isNotEmpty() }
++    val castRowShown = castRow.takeIf { castCrewPeople.isNotEmpty() }
++    // Down into the strip lands on the episode to watch next; Up from the cast returns to the card
++    // that was left.
++    var lastEpisodeId by remember(seriesId) { mutableStateOf<Int?>(null) }
++    val entryIndex = remember(episodesInSeason, episodeProgress) {
++        upNextIndex(episodesInSeason, episodeProgress) ?: 0
++    }
++    val entryEpisodeId = episodesInSeason.getOrNull(entryIndex)?.id
++    var aboveStrip by remember(seriesId) { mutableStateOf(true) }
++    val stripState = rememberLazyListState()
++    // Never while the strip itself is in use: marking a card watched moves the entry.
++    TvKeepEntryOnScreen(stripState, entryIndex, enabled = isTv && aboveStrip, selectedSeason, episodesInSeason.size)
++
+     Box(modifier = Modifier.fillMaxSize()) {
+         if (series == null) {
+             Box(
+@@ -535,6 +552,9 @@ fun SeriesDetailScreen(
+                         val genreToken = (tmdb?.genres ?: info?.effectiveGenre ?: series.genre)
+                             ?.split(',', '/', '|')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+                         TvDetailHero(
++                            modifier = Modifier
++                                .onFocusChanged { if (it.hasFocus) aboveStrip = true }
++                                .tvFocusRow(heroRow, down = seasonRowShown ?: episodeRowShown),
+                             artUrl = tmdbHeroArt ?: info?.backdropUrl ?: tmdbPosterArt ?: series.posterUrl ?: tmdbPosterUrl,
+                             // tvOS shows VODDisplayItem.displayName, which
+                             // drops every trailing "(YYYY)" group
+@@ -661,9 +681,17 @@ fun SeriesDetailScreen(
+                         SeasonPicker(
+                             seasons = seasons.keys.toList(),
+                             selected = selectedSeason,
+-                            onSelect = { selectedSeason = it },
++                            onSelect = { pickedSeason = it },
+                             edgeInset = edgeInset,
+                             isTv = isTv,
++                            entry = seasonRow.entry,
++                            modifier = if (isTv) {
++                                Modifier
++                                    .onFocusChanged { if (it.hasFocus) aboveStrip = true }
++                                    .tvFocusRow(seasonRow, up = heroRow, down = episodeRowShown)
++                            } else {
++                                Modifier
++                            },
+                         )
+                         Spacer(Modifier.height(8.dp))
+                     }
+@@ -711,6 +739,10 @@ fun SeriesDetailScreen(
+                     // and 36 pt vertical headroom for the focus scale.
+                     item(key = "episode-strip") {
+                         LazyRow(
++                            state = stripState,
++                            modifier = Modifier
++                                .onFocusChanged { if (it.hasFocus) aboveStrip = false }
++                                .tvFocusRow(episodeRow, up = seasonRowShown ?: heroRow, down = castRowShown),
+                             contentPadding = PaddingValues(horizontal = edgeInset, vertical = 18.dp),
+                             horizontalArrangement = Arrangement.spacedBy(16.dp),
+                         ) {
+@@ -726,9 +758,15 @@ fun SeriesDetailScreen(
+                                     progress = progressByEpisode[ep.uuid],
+                                     onClick = { playEpisode(ep, false) },
+                                     onToggleWatched = { toggleWatched(ep) },
+-                                    modifier = Modifier.onFocusChanged {
+-                                        if (it.isFocused) peopleEpisodeNumber = ep.episodeNumber
+-                                    },
++                                    modifier = Modifier
++                                        .then(if (ep.id == entryEpisodeId) Modifier.focusRequester(episodeRow.entry) else Modifier)
++                                        .then(if (ep.id == lastEpisodeId) Modifier.focusRequester(episodeRow.back) else Modifier)
++                                        .onFocusChanged {
++                                            if (it.isFocused) {
++                                                peopleEpisodeNumber = ep.episodeNumber
++                                                lastEpisodeId = ep.id
++                                            }
++                                        },
+                                 )
+                             }
+                         }
+@@ -769,6 +807,7 @@ fun SeriesDetailScreen(
+                             isTv = true,
+                             profileUrl = viewModel::tmdbProfileImageUrl,
+                             onPersonClick = { bioPerson = it },
++                            modifier = Modifier.tvFocusRow(castRow, up = episodeRowShown),
+                         )
+                     }
+                 }
+@@ -823,6 +862,7 @@ fun SeriesDetailScreen(
+                                     item.movieUuid?.let(onOpenMovie) ?: item.seriesId?.let(onOpenSeries)
+                                 },
+                                 onToggleWatchlist = { watchlistVm.toggle(it) },
++                                modifier = Modifier.tvFocusRow(relatedRow, up = castRowShown ?: episodeRowShown),
+                             )
+                         } else {
+                             RelatedSection(items = relatedItems, onOpenMovie = onOpenMovie, onOpenSeries = onOpenSeries)
+@@ -1390,8 +1430,14 @@ private fun SeasonPicker(
+     edgeInset: androidx.compose.ui.unit.Dp = 16.dp,
+     isTv: Boolean = false,
+     modifier: Modifier = Modifier,
++    /** On the selected season (TV). */
++    entry: FocusRequester = remember { FocusRequester() },
+ ) {
++    val rowState = rememberLazyListState()
++    // A show resumed in a late season opens with that pill off the end of the row.
++    TvKeepEntryOnScreen(rowState, seasons.indexOf(selected), enabled = isTv, seasons)
+     LazyRow(
++        state = rowState,
+         modifier = modifier.fillMaxWidth(),
+         contentPadding = PaddingValues(horizontal = edgeInset),
+         horizontalArrangement = Arrangement.spacedBy(8.dp),
+@@ -1406,6 +1452,7 @@ private fun SeasonPicker(
+                     label = "Season $season",
+                     selected = isSelected,
+                     onClick = { onSelect(season) },
++                    modifier = if (isSelected) Modifier.focusRequester(entry) else Modifier,
+                 )
+                 return@items
+             }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt
+index 717a1a8e..a2fc14a8 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/SeriesTarget.kt
+@@ -60,6 +60,29 @@ fun seriesTarget(
+         }
+ }
+ 
++/**
++ * Where the episode strip is entered: the episode after the one of [episodes] watched last, or that
++ * one while it is unfinished, whatever is unwatched before it. Episodes marked together share one
++ * time, and the furthest of them counts. The last episode stands when nothing follows it. Null
++ * when none has been watched.
++ */
++internal fun upNextIndex(episodes: List<DispatcharrVODEpisode>, progress: List<WatchProgressEntity>): Int? {
++    val rows = progress.associateBy { it.videoId }
++    val newest = episodes.indices
++        .filter { episodes[it].uuid in rows }
++        .maxWithOrNull(compareBy({ rows.getValue(episodes[it].uuid).updatedAt }, { it })) ?: return null
++    val finished = rows.getValue(episodes[newest].uuid).isFinished
++    return if (finished) (newest + 1).coerceAtMost(episodes.lastIndex) else newest
++}
++
++/** The season a series page shows: the one picked, else the one being watched, else the first that is not Specials. */
++internal fun activeSeason(seasons: Set<Int>, picked: Int?, watching: Int?): Int =
++    picked?.takeIf { it in seasons }
++        ?: watching?.takeIf { it in seasons }
++        ?: seasons.firstOrNull { it != 0 }
++        ?: seasons.firstOrNull()
++        ?: 0
++
+ /** Proves which row (if any) the hero / detail label came from. */
+ private fun logTarget(seriesId: String?, target: SeriesTarget, reason: String) {
+     Log.i(
+diff --git a/app/src/main/java/com/aeriotv/android/ui/tv/TvRowFocus.kt b/app/src/main/java/com/aeriotv/android/ui/tv/TvRowFocus.kt
+new file mode 100644
+index 00000000..27c52aed
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/ui/tv/TvRowFocus.kt
+@@ -0,0 +1,74 @@
++package com.aeriotv.android.ui.tv
++
++import androidx.compose.foundation.focusGroup
++import androidx.compose.foundation.lazy.LazyListState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.focus.FocusDirection
++import androidx.compose.ui.focus.FocusRequester
++import androidx.compose.ui.focus.focusProperties
++import androidx.compose.ui.focus.focusRequester
++
++/**
++ * One row of a page of stacked rows. [entry] goes on the item the row should be entered at. [back]
++ * is for coming up from the row below, when that should land somewhere else.
++ */
++class TvFocusRow(val entry: FocusRequester = FocusRequester()) {
++    val back = FocusRequester()
++    internal val group = FocusRequester()
++
++    internal fun enterItem(direction: FocusDirection): Boolean =
++        (direction == FocusDirection.Up && back.tryRequest()) || entry.tryRequest()
++
++    /** The entry item when it is there, else whatever the row starts with. */
++    internal fun enter(direction: FocusDirection) {
++        if (!enterItem(direction)) group.tryRequest()
++    }
++}
++
++/**
++ * Makes D-pad Up and Down go to the neighbouring row, whatever the column.
++ *
++ * Compose's own search prefers something straight below (or above) the focused item, so a short row
++ * is skipped when it does not reach that far across: Down from the third button of a show's page
++ * passed the season pills for the episode cards. [up] and [down] name the neighbours; null leaves
++ * that direction to the normal search. So does a neighbour that is not on screen (its request
++ * fails), which is why this redirects on exit instead of setting `up` / `down`: those swallow the
++ * key when the target is detached.
++ */
++fun Modifier.tvFocusRow(row: TvFocusRow, up: TvFocusRow? = null, down: TvFocusRow? = null): Modifier = this
++    .focusRequester(row.group)
++    // focusProperties must precede focusGroup to apply to the group.
++    .focusProperties {
++        // Up and Down only: a direct request for another item in the row must still get that item.
++        onEnter = {
++            if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
++                row.enterItem(requestedFocusDirection)
++            }
++        }
++        onExit = {
++            when (requestedFocusDirection) {
++                FocusDirection.Up -> up?.enter(FocusDirection.Up)
++                FocusDirection.Down -> down?.enter(FocusDirection.Down)
++                else -> Unit
++            }
++        }
++    }
++    .focusGroup()
++
++/** Scrolls [index] on screen when it is not: an item that is not composed cannot take focus. */
++@Composable
++fun TvKeepEntryOnScreen(state: LazyListState, index: Int, enabled: Boolean, vararg keys: Any?) {
++    LaunchedEffect(index, enabled, *keys) {
++        if (!enabled || index < 0) return@LaunchedEffect
++        val info = state.layoutInfo
++        val fullyShown = info.visibleItemsInfo.any {
++            it.index == index && it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset
++        }
++        if (!fullyShown) state.scrollToItem(index)
++    }
++}
++
++/** A requester that is attached to nothing throws; here that only means "no such item". */
++private fun FocusRequester.tryRequest(): Boolean = runCatching { requestFocus() }.getOrDefault(false)
+diff --git a/app/src/test/java/com/aeriotv/android/feature/ondemand/ActiveSeasonTest.kt b/app/src/test/java/com/aeriotv/android/feature/ondemand/ActiveSeasonTest.kt
+new file mode 100644
+index 00000000..bdae4d62
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/ondemand/ActiveSeasonTest.kt
+@@ -0,0 +1,28 @@
++package com.aeriotv.android.feature.ondemand
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class ActiveSeasonTest {
++    private val seasons = linkedSetOf(0, 1, 2, 3)
++
++    @Test
++    fun `the first season shows until the watch history arrives, then the one being watched`() {
++        assertEquals(1, activeSeason(seasons, picked = null, watching = 1))
++        assertEquals(3, activeSeason(seasons, picked = null, watching = 3))
++    }
++
++    @Test
++    fun `a picked season stays when the watch history changes`() {
++        assertEquals(2, activeSeason(seasons, picked = 2, watching = 1))
++        assertEquals(2, activeSeason(seasons, picked = 2, watching = 3))
++    }
++
++    @Test
++    fun `a season the show does not have is passed over`() {
++        assertEquals(3, activeSeason(seasons, picked = 9, watching = 3))
++        assertEquals(1, activeSeason(seasons, picked = null, watching = 9))
++        assertEquals(0, activeSeason(setOf(0), picked = null, watching = null))
++        assertEquals(0, activeSeason(emptySet(), picked = null, watching = null))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/ondemand/UpNextIndexTest.kt b/app/src/test/java/com/aeriotv/android/feature/ondemand/UpNextIndexTest.kt
+new file mode 100644
+index 00000000..b77fc65b
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/ondemand/UpNextIndexTest.kt
+@@ -0,0 +1,38 @@
++package com.aeriotv.android.feature.ondemand
++
++import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++import com.aeriotv.android.core.network.DispatcharrVODEpisode
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++/** The episode the TV remote lands on when it goes down into a season. */
++class UpNextIndexTest {
++    private fun ep(n: Int) = DispatcharrVODEpisode(id = n, uuid = "e$n", seasonNumber = 1, episodeNumber = n)
++
++    private fun row(n: Int, at: Long, finished: Boolean = true, position: Long = 0) = WatchProgressEntity(
++        "e$n", "", posterUrl = null, positionMs = position, durationMs = 9_000, updatedAt = at, isFinished = finished,
++    )
++
++    /** The episode number, of six. */
++    private fun entered(vararg rows: WatchProgressEntity) = upNextIndex((1..6).map(::ep), rows.toList())?.plus(1)
++
++    @Test
++    fun `it is the one after the last watched, not the first unwatched`() {
++        assertEquals("nothing watched", null, entered())
++        assertEquals("unwatched ones before it", 5, entered(row(4, 90), row(1, 50)))
++        assertEquals("went back to an earlier one", 2, entered(row(4, 50), row(1, 90)))
++    }
++
++    @Test
++    fun `an unfinished one is entered itself`() {
++        assertEquals(4, entered(row(4, 90, finished = false, position = 1_000), row(3, 50)))
++        assertEquals("the next one already queued", 5, entered(row(4, 90), row(5, 91, finished = false)))
++    }
++
++    @Test
++    fun `the edges`() {
++        assertEquals("marked together", 4, entered(row(1, 50), row(3, 50), row(2, 50)))
++        assertEquals("nothing after it", 6, entered(row(6, 50)))
++        assertEquals("another season's row", 3, entered(row(2, 10), row(99, 90)))
++    }
++}

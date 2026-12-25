@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: fork owner <noreply@github.com>
+Date: Sat, 19 Dec 2026 18:28:55 -0500
+Subject: [PATCH] Start the playlist screen's first load after its constructor
+ finishes, so it cannot crash on fields not yet set
+
+bootstrap() is called from init, before properties declared further down
+the class (playlistTasks, repaintMutex, ...) are set. When its first IO
+hop finished before the coroutine suspended, it carried on inside the
+constructor and trackPlaylistTask read a null playlistTasks: a cold-start
+NullPointerException. Slow or busy devices lose that race; API 34
+emulators lost it on most starts. Launching on Dispatchers.Main posts the
+body, so it runs one main-thread tick later, after construction.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../aeriotv/android/feature/playlist/PlaylistViewModel.kt   | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+index f79137b4..bd6e628d 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+@@ -825,7 +825,11 @@ class PlaylistViewModel @Inject constructor(
+     }
+ 
+     private fun bootstrap() {
+-        viewModelScope.launch {
++        // Dispatched, not immediate: bootstrap() is called from init, before the fields declared
++        // below it (playlistTasks, repaintMutex, ...) exist. When the IO steps at the top finished
++        // before withContext checked back, the body ran on inside the constructor and
++        // trackPlaylistTask hit a null playlistTasks (seen on a slow emulator).
++        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+             // Reclaim download temps orphaned by a process death mid fetch,
+             // before anything else. Cheap (one cacheDir listing) and it is the
+             // only thing that recovers space a force-stopped download leaves
+-- 
+2.43.0
+

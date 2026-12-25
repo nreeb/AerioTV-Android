@@ -1,0 +1,281 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/remote/RemoteControlHints.kt b/app/src/main/java/com/aeriotv/android/core/remote/RemoteControlHints.kt
+index 32161a2a..40bd46a7 100644
+--- a/app/src/main/java/com/aeriotv/android/core/remote/RemoteControlHints.kt
++++ b/app/src/main/java/com/aeriotv/android/core/remote/RemoteControlHints.kt
+@@ -210,7 +210,17 @@ object RemoteControlHints {
+         /** Radio Mode on the guide (Apple TV parity): Play/Pause switches to
+          *  video and hold Right or Back twice stops, as the banner's two buttons. */
+         radioActive: Boolean = false,
++        /** Record is offered here: lead with it, since nothing else on the
++         *  guide says that holding Select reaches it. */
++        canRecord: Boolean = false,
+     ): List<RemoteHint> = buildList {
++        val okLong = map.guideAction(RemoteSlot.OK_LONG, sidebarGroups)
++        // The mini player's own pairs need the room (see the end of this list).
++        if (canRecord && !miniActive &&
++            (okLong == GuideRemoteAction.PROGRAM_MENU || okLong == GuideRemoteAction.PROGRAM_INFO)
++        ) {
++            add(RemoteHint(slotLabel(RemoteSlot.OK_LONG), "Record"))
++        }
+         // Select plays by default, so only a remapped Select is worth a pair;
+         // the arrows and their holds are advertised whenever they do something
+         // other than move focus (truthful to the map, Settings > Remote Control).
+diff --git a/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt b/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt
+index 1ff7e994..08666a85 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt
+@@ -420,7 +420,17 @@ fun DvrMediaTabContent(
+             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                 Text("No Recordings", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+                 Spacer(Modifier.height(6.dp))
+-                Text("Record a program from the guide or Live TV.", fontSize = 13.sp.subtext(), color = MaterialTheme.colorScheme.onSurfaceVariant)
++                Text(
++                    text = com.aeriotv.android.feature.livetv.RecordHelp.noRecordings(
++                        canRecord = canManageDvr,
++                        toServer = com.aeriotv.android.ui.LocalCanRecordToServer.current,
++                        isTv = com.aeriotv.android.ui.settings.rememberIsTvDevice(),
++                    ),
++                    fontSize = 13.sp.subtext(),
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
++                    modifier = Modifier.padding(horizontal = 32.dp),
++                )
+             }
+         }
+     } else {
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/RecordHelp.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/RecordHelp.kt
+new file mode 100644
+index 00000000..c5cf3a42
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/RecordHelp.kt
+@@ -0,0 +1,109 @@
++package com.aeriotv.android.feature.livetv
++
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.FiberManualRecord
++import androidx.compose.material3.AlertDialog
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++
++/**
++ * How to record, in words. Only ways this playlist offers are named: with a server that records,
++ * a later program can be scheduled and the player has a Record button. Without one, a program that
++ * is on now is recorded to this device from the guide or the channel list.
++ */
++object RecordHelp {
++    fun ways(toServer: Boolean): List<Pair<String, String>> = buildList {
++        add("A show that is on now" to "Press and hold it in the guide, then choose Record from Now. You don't need to open the channel.")
++        add(
++            "A future show" to if (toServer) {
++                "Scroll the guide to the show, press and hold it, then choose Record."
++            } else {
++                "This playlist can't schedule ahead. Record the show once it is on."
++            },
++        )
++        add("From the channel list" to "Press and hold a channel, then choose Record from Now.")
++        if (toServer) add("While watching" to "Show the player controls and tap Record.")
++        add("Your recordings" to "Find, stop or delete them on the DVR tab.")
++    }
++
++    /** Under "No Recordings" on the DVR tab. */
++    fun noRecordings(canRecord: Boolean, toServer: Boolean, isTv: Boolean): String {
++        if (!canRecord) return "Your account can't schedule recordings."
++        val hold = if (isTv) "hold Select on" else "press and hold"
++        val player = if (toServer) (if (isTv) ", or use the Record button in the player" else ", or tap Record in the player") else ""
++        return "To record, $hold a channel or guide program and choose Record$player."
++    }
++}
++
++/** Phone and tablet guide: a "How to record" row that opens [RecordHelp.ways]. */
++@Composable
++fun RecordHelpRow(toServer: Boolean, modifier: Modifier = Modifier) {
++    var open by rememberSaveable { mutableStateOf(false) }
++    Row(
++        modifier = modifier
++            .fillMaxWidth()
++            .clickable { open = true }
++            .heightIn(min = 36.dp)
++            .padding(horizontal = 16.dp),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        Icon(
++            imageVector = Icons.Filled.FiberManualRecord,
++            contentDescription = null,
++            tint = Color(0xFFFF4757),
++            modifier = Modifier.size(12.dp),
++        )
++        Spacer(Modifier.width(8.dp))
++        Text(
++            text = "How to record",
++            style = MaterialTheme.typography.labelLarge,
++            color = MaterialTheme.colorScheme.primary,
++        )
++    }
++    if (!open) return
++    AlertDialog(
++        onDismissRequest = { open = false },
++        title = { Text("How to record") },
++        text = {
++            Column(
++                modifier = Modifier.verticalScroll(rememberScrollState()),
++                verticalArrangement = Arrangement.spacedBy(12.dp),
++            ) {
++                RecordHelp.ways(toServer).forEach { (title, body) -> RecordHelpItem(title, body) }
++            }
++        },
++        confirmButton = { TextButton(onClick = { open = false }) { Text("Got it") } },
++    )
++}
++
++@Composable
++private fun RecordHelpItem(title: String, body: String) {
++    Column {
++        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
++        Text(body, style = MaterialTheme.typography.bodyMedium)
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+index 12aba3eb..d21a0377 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+@@ -1446,6 +1446,11 @@ fun GuideScreen(
+                 )
+             }
+         }
++        // Phones and tablets: say on the guide itself how to record. TV says
++        // it in the remote hint strip (MainScaffold).
++        if (!isTv && dvrCanRecord) {
++            com.aeriotv.android.feature.livetv.RecordHelpRow(toServer = canRecordToServer)
++        }
+         if (previewMode) {
+             val topNav = com.aeriotv.android.feature.main.LocalTvTopNavFocusRequester.current
+             val pillsShown = !sidebarGroupMode && !favoritesOnly
+diff --git a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+index 5aa2e35a..950611e3 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+@@ -1426,6 +1426,7 @@ fun MainScaffold(
+                                     miniActive = miniActive,
+                                     radioActive = com.aeriotv.android.feature.player.RadioMode.state
+                                         .collectAsStateWithLifecycle().value != null,
++                                    canRecord = com.aeriotv.android.ui.LocalDvrAccess.current == "manage",
+                                 ),
+                             modifier = Modifier.widthIn(max = stripMaxWidth),
+                         )
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+index 8de81fe3..e5245190 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+@@ -763,6 +763,28 @@ fun PlayerChromeOverlay(
+                     .navigationBarsPadding()
+                     .padding(horizontal = 18.dp, vertical = 24.dp),
+             ) {
++                // Labeled Record button: the More menu alone left recording
++                // hard to find. It sits in this band because the top bar has
++                // no room left on a narrow phone.
++                if (canRecord && !catchupMode) {
++                    androidx.compose.material3.FilledTonalButton(
++                        onClick = { recordCurrent() },
++                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
++                            containerColor = Color.White.copy(alpha = 0.16f),
++                            contentColor = Color.White,
++                        ),
++                        modifier = Modifier.align(Alignment.End),
++                    ) {
++                        Icon(
++                            imageVector = Icons.Filled.FiberManualRecord,
++                            contentDescription = null,
++                            tint = Color(0xFFFF4757),
++                        )
++                        Spacer(Modifier.width(8.dp))
++                        Text("Record")
++                    }
++                    Spacer(Modifier.height(8.dp))
++                }
+                 // Resolution / frame rate readout (tablets, and phones in
+                 // landscape): the TV band's badge, right-aligned above the
+                 // progress row and scaled to the touch chrome.
+diff --git a/app/src/test/java/com/aeriotv/android/core/remote/RemoteControlBackSlotsTest.kt b/app/src/test/java/com/aeriotv/android/core/remote/RemoteControlBackSlotsTest.kt
+index c8591a81..3a01de3b 100644
+--- a/app/src/test/java/com/aeriotv/android/core/remote/RemoteControlBackSlotsTest.kt
++++ b/app/src/test/java/com/aeriotv/android/core/remote/RemoteControlBackSlotsTest.kt
+@@ -56,4 +56,17 @@ class RemoteControlBackSlotsTest {
+         assertTrue(RemoteHint("Back", "Top channel") in hints)
+         assertTrue(RemoteHint("Hold Back", "Now") in hints)
+     }
++
++    @Test
++    fun guideHintsLeadWithRecordWhereItIsOffered() {
++        val record = RemoteHint("Hold OK", "Record")
++        val map = RemoteControlMap()
++        fun hints(canRecord: Boolean, mini: Boolean = false, m: RemoteControlMap = map) =
++            RemoteControlHints.guideStripHints(m, sidebarGroups = true, miniActive = mini, canRecord = canRecord)
++        assertEquals(record, hints(canRecord = true).first())
++        assertFalse(record in hints(canRecord = false))
++        assertFalse("the mini player needs the room", record in hints(canRecord = true, mini = true))
++        val moved = RemoteControlMap(preset = RemotePreset.CUSTOM, guide = mapOf(RemoteSlot.OK_LONG to GuideRemoteAction.JUMP_TO_NOW))
++        assertFalse("Hold OK does something else", record in hints(canRecord = true, m = moved))
++    }
+ }
+diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/RecordHelpTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/RecordHelpTest.kt
+new file mode 100644
+index 00000000..10f983e9
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/livetv/RecordHelpTest.kt
+@@ -0,0 +1,32 @@
++package com.aeriotv.android.feature.livetv
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** Only ways to record that the playlist offers are named. */
++class RecordHelpTest {
++    @Test
++    fun aPlaylistWithoutAServerThatRecordsNamesNoPlayerButtonAndNoSchedule() {
++        val titles = RecordHelp.ways(toServer = false).map { it.first }
++        assertFalse("While watching" in titles)
++        assertTrue(RecordHelp.ways(toServer = false).any { "can't schedule ahead" in it.second })
++        assertTrue("While watching" in RecordHelp.ways(toServer = true).map { it.first })
++        assertFalse("player" in RecordHelp.noRecordings(canRecord = true, toServer = false, isTv = false))
++        assertTrue("player" in RecordHelp.noRecordings(canRecord = true, toServer = true, isTv = false))
++    }
++
++    @Test
++    fun theTvNamesTheRemote() {
++        assertEquals(
++            "To record, hold Select on a channel or guide program and choose Record, or use the Record button in the player.",
++            RecordHelp.noRecordings(canRecord = true, toServer = true, isTv = true),
++        )
++    }
++
++    @Test
++    fun anAccountThatMayNotRecordIsToldSo() {
++        assertEquals("Your account can't schedule recordings.", RecordHelp.noRecordings(canRecord = false, toServer = false, isTv = true))
++    }
++}

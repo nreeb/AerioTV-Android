@@ -1,0 +1,4 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+  Name: typed 'Test', the field has 'Tes'; again
+before / new install: 753000 programs stored, 252000 of them filler; database 533 MB; no more changes after 934 s
+before / second start: 753000 programs stored, 264000 of them filler; database 451 MB; no more changes after 35 s

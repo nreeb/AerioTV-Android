@@ -1,0 +1,24 @@
+# Channel numbers above 9999 can be typed on the remote
+
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-number-digits` on the fork). Not
+logged with the parent. Backlog bug 10.
+
+TV emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24. A made-up M3U playlist with a channel 1241
+and a channel 12417. The number is typed with the digit keys, then OK. "Plays" is the channel the app asked the
+server for. Full output: `before.txt`, `after.txt`.
+
+| Typed | Where | Parent main | With the fix |
+|---|---|---|---|
+| 12417 | Guide | **channel 1241**, 3 of 3 | channel 12417, 3 of 3 |
+| 12417 | Player | **channel 1241**, 2 of 2 | channel 12417, 2 of 2 |
+| 1241 | Guide | channel 1241, 3 of 3 | channel 1241, 3 of 3 |
+| 1241 | Player | channel 1241, 2 of 2 | channel 1241, 2 of 2 |
+
+- On screen: the number stops at 1241 (`before-typed-12417.png`, and `after-typed-12417.png` with the fix).
+- Cause: `MAX_DIGITS = 4` in `ChannelNumberEntry.kt`. Further digits are dropped without a word. The fix allows 6.
+- The first round in the player is left out for both builds. The channel did not change there, for either number.
+  The app clears a typed number after 6 s, and the check most likely spent them on a screenshot before it pressed OK.
+- Not reproduced: "No channel 1241", which should show when no channel has the first four digits. Read only.
+- Full unit tests, both flavors: 0 failures (1445 and 1442). Three are new.
+- Not tried: a real TV or remote, a real server, numbers with a decimal point.
+- Apple: the same limit of 4, by reading. Needs the same change. Roku has no typed channel numbers.

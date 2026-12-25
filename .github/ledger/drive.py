@@ -1,0 +1,790 @@
+"""Before/after check of a ledger item on the emulator, on the app as built: nothing is added to it.
+
+drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
+drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
+drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
+drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
+drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
+drive.py digits <label> <apk> <out>     a five digit channel number typed on the TV remote (port 8092)
+drive.py scan all <apk-dir> <out>       changing group in a movie library of 130,000 titles (port 8094)
+drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
+
+The app is driven through its own screens (uiautomator) and read through its own log. The emulator's clock
+is moved forward to reach the 6 hour refresh. Results go to <out>/<label>-*.{txt,json,log,png}."""
+import json, re, subprocess, sys, time, urllib.request
+from html import unescape
+
+from feeds import stood_still
+
+ITEM, LABEL, APK, OUT = sys.argv[1:5]
+PKG = 'com.aeriotv.android'
+lines = []
+
+def adb(*a, timeout=120, text=True):
+    try: r = subprocess.run(['adb', *a], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired: return '' if text else b''
+    return r.stdout.decode(errors='replace').replace('\r', '') if text else r.stdout
+
+def sh(cmd, **k): return adb('shell', cmd, **k)
+
+def say(*a):
+    s = ' '.join(str(x) for x in a); lines.append(s); print(s, flush=True)
+    open(f'{OUT}/{LABEL}-{ITEM}.txt', 'w').write('\n'.join(lines) + '\n')
+
+def ctl(port, path):
+    with urllib.request.urlopen(f'http://127.0.0.1:{port}/ctl/{path}', timeout=10) as r: return r.read().decode()
+
+def shot(name):
+    b = adb('exec-out', 'screencap', '-p', text=False)
+    if b: open(f'{OUT}/{LABEL}-{name}.png', 'wb').write(b)
+
+def nodes():
+    for _ in range(4):
+        sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x = adb('exec-out', 'cat', '/sdcard/u.xml')
+        if '<node' in x: break
+        time.sleep(1)
+    out = []
+    for m in re.finditer(r'<node ([^>]*)>', x):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m[1])); b = [int(v) for v in re.findall(r'-?\d+', a.get('bounds', ''))]
+        if len(b) == 4: out.append({'text': unescape(a.get('text', '')), 'desc': unescape(a.get('content-desc', '')), 'cls': a.get('class', ''), 'focused': a.get('focused') == 'true', 'x': (b[0]+b[2])//2, 'y': (b[1]+b[3])//2})
+    return out
+
+def stop(why):
+    say('STOPPED:', why); shot(f'{ITEM}-stopped')
+    for n in nodes():
+        if n['text'] or n['desc'] or 'EditText' in n['cls']: say('  ', n['x'], n['y'], n['cls'].split('.')[-1], repr(n['text'][:90]), repr(n['desc'][:60]))
+    open(f'{OUT}/{LABEL}-{ITEM}-stopped.log', 'w').write(adb('logcat', '-d')); sys.exit(1)
+
+def find(*names, wait=20, last=False):
+    end = time.time() + wait
+    while True:
+        ns = nodes()
+        for q in names:
+            hit = [n for n in ns if q in (n['text'], n['desc'])]
+            if hit: return hit[-1 if last else 0]
+        if time.time() > end: return None
+        time.sleep(1)
+
+def tap(*names, wait=20, need=True, last=False):
+    n = find(*names, wait=wait, last=last)
+    if not n:
+        if need: stop(f'{names} not on screen')
+        return False
+    sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(1.5); return True
+
+TV = 'leanback' in sh('pm list features')
+W, H = (int(v) for v in re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
+
+def field(label, value):
+    """Types into the text field under [label], scrolling the form until it is on screen."""
+    for _ in range(6):
+        ns = nodes(); lab = [n for n in ns if n['text'] == label]
+        ed = [n for n in ns if 'EditText' in n['cls'] and lab and n['y'] > lab[0]['y']]
+        if ed:
+            e = min(ed, key=lambda n: n['y']); sh(f'input tap {e["x"]} {e["y"]}'); time.sleep(2)
+            for _ in range(5):   # a busy emulator drops typed characters, so read the field back
+                for i in range(0, len(value), 4): sh(f"input text '{value[i:i+4]}'"); time.sleep(.4)
+                time.sleep(1.5); got = next((n['text'] for n in nodes() if 'EditText' in n['cls'] and n['focused']), None)
+                if got == value or (got and len(got) == len(value) and not got.strip('\u2022*')):
+                    # Back hides the keyboard, but where none is up (the TV) it leaves the form.
+                    if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4')
+                    time.sleep(1.5); return
+                say(f'  {label}: typed {value!r}, the field has {got!r}; again')
+                sh('input keyevent 123 ' + '67 ' * 60); time.sleep(1.5)
+            stop(f'could not type into {label}')
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*45//100} 400'); time.sleep(1)
+    stop(f'no field under {label}')
+
+def pid(): return sh(f'pidof {PKG}').strip()
+def launch(): sh(f'am start -W -n {PKG}/.MainActivity')
+crashes = 0
+
+def open_app(tab, port=8092):
+    """Cold start until [tab] is on screen; returns when it was opened. The parent's main sometimes crashes while
+    starting (its pull request 217): that is saved and counted, and the app is opened again."""
+    global crashes
+    for _ in range(8):
+        sh(f'am force-stop {PKG}'); ctl(port, 'reset'); adb('logcat', '-c'); t0 = time.time(); launch()
+        while time.time() - t0 < 120:
+            c = adb('logcat', '-b', 'crash', '-d')
+            if 'FATAL' in c and PKG in c: break
+            if find(tab, wait=0): return t0
+            time.sleep(1)
+        else: stop(f'{tab} did not come up')
+        crashes += 1; say(f'  crashed while starting (crash {crashes} so far), opened again'); open(f'{OUT}/{LABEL}-{ITEM}-startup-crash-{crashes}.txt', 'w').write(c)
+    stop('crashed on every start')
+
+def now(): return int(sh('date +%s').strip())
+
+def forward(seconds):
+    """Moves the clock. Root where the image allows it, else the system's own time service."""
+    t = now() + seconds
+    sh(f'date @{t}')
+    if abs(now() - t) > 60: sh(f'cmd alarm set-time {t}000')
+    if abs(now() - t) > 60:
+        up = int(float(sh('cat /proc/uptime').split()[0]) * 1000)
+        sh(f'cmd time_detector set_time_state_for_tests --elapsed_realtime {up} --unix_epoch_time {t}000 --user_should_confirm_time false')
+    if abs(now() - t) > 60: stop('the clock could not be moved: ' + sh(f'cmd alarm set-time {t}000 2>&1')[:300])
+
+def install():
+    sh('settings put global auto_time 0'); adb('root'); time.sleep(3); adb('wait-for-device')
+    for p in (8092, 8094): adb('reverse', f'tcp:{p}', f'tcp:{p}')
+    adb('uninstall', PKG)
+    for _ in range(3):
+        if 'Success' in adb('install', '-g', APK, timeout=400): break
+        time.sleep(10)
+    else: stop('the APK did not install')
+    sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
+    for _ in range(18):
+        m = re.search(r'([\d.]+)% TOTAL', sh('dumpsys cpuinfo'))
+        if m and float(m[1]) < 50: break
+        time.sleep(10)
+    adb('logcat', '-G', '16M'); adb('logcat', '-c'); launch()
+    say(f'{LABEL}: {sh("getprop ro.product.model").strip()}, Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), {W}x{H}, root: {"yes" if "uid=0" in sh("id") else "no"}')
+    # The TV's tab bar does not answer to touch, so there the server is added from the welcome screen.
+    if TV: tap('Connect a Server', wait=60); time.sleep(2); shot('tv-server-types')
+    else: tap('Skip for now', wait=60); tap('Settings', last=True); tap('Add Playlist')
+
+def asked_for(port, path):
+    """Waits until the app has asked the made-up server for [path], which says the form was sent."""
+    for _ in range(30):
+        if any(e['path'] == path for e in json.loads(ctl(port, 'log'))): return
+        time.sleep(2)
+    stop(f'the app never asked for {path}')
+
+def app_log(tag, since=''): return [l for l in adb('logcat', '-d', '-s', tag).splitlines() if tag in l and since in l]
+def short(l): return re.sub(r'^(\S+ \S+)\s+\d+\s+\d+ (\w) ', r'\1 \2 ', l)[:230]
+
+# ---------------------------------------------------------------- background refresh
+
+def job():
+    """WorkManager's current job for this app, and the namespace flag where the system has one."""
+    d = sh('dumpsys jobscheduler'); ids = [int(m[1]) for m in re.finditer(r'JobStatus\{[^}]*?u0a\d+/(\d+)[^}]*' + re.escape(PKG) + r'/androidx', d)]
+    if not ids: ids = [int(m) for m in re.findall(r'JOB (?:@?[\w.]+:)?#?(?:@?[\w.]+:)?u0a\d+/(\d+):[^\n]*' + re.escape(PKG) + r'/androidx', d)]
+    return max(ids) if ids else None
+
+def play_channel(n):
+    tap('Live TV', last=True); time.sleep(3)
+    if not tap(f'Channel {n}', need=False): tap(f'Channel {n} v2', f'Channel {n} v3', f'Channel {n} v4')
+    time.sleep(12)
+
+def four_refreshes(how):
+    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3)
+    if how in ('watched', 'playing'):
+        c = next((n for n in nodes() if re.match(r'Channel 2( v\d+)?$', n['text'])), None)
+        if not c: stop('no Channel 2 to play')
+        sh(f'input tap {c["x"]} {c["y"]}'); time.sleep(12); shot(f'{how}-1-playing')
+    if how == 'watched':
+        # The controls hide before a screen dump finds Close, so its place at the top left is tapped blind.
+        for i in range(8):
+            if 'state=PLAYING' not in sh('dumpsys media_session'): break
+            if i < 5: sh(f'input tap {W//2} {H*62//100}; sleep 0.5; input tap {W//12} {H*95//1000}'); time.sleep(3 + i)
+            else: sh('input keyevent 4'); time.sleep(3); tap('Close', wait=4, need=False)
+        time.sleep(2); shot(f'{how}-2-stopped')
+        if 'state=PLAYING' in sh('dumpsys media_session'): stop('playback did not stop')
+    if how != 'playing': sh('input keyevent 3')
+    time.sleep(3); ctl(8092, 'reset'); ctl(8092, 'change'); adb('logcat', '-c'); p0 = pid(); ran = 0
+    for _ in range(4):
+        forward(6*3600 + 300)
+        if how == 'killed': sh(f'am kill {PKG}'); time.sleep(1.5)
+        j = job()
+        if j is None: say('  no refresh job is scheduled'); continue
+        r = sh(f'cmd jobscheduler run -f -n androidx.work.systemjobscheduler {PKG} {j} 2>&1')
+        if 'unning job' not in r: r = sh(f'cmd jobscheduler run -f {PKG} {j} 2>&1')
+        ran += 'unning job' in r
+        if 'unning job' not in r: say('  job run said:', r.strip()[:160])
+        time.sleep(8)
+    log = json.loads(ctl(8092, 'log')); got = [l for l in app_log('PlaylistRefreshWorker')]
+    open(f'{OUT}/{LABEL}-{how}.json', 'w').write(json.dumps(log, indent=1))
+    open(f'{OUT}/{LABEL}-{how}.log', 'w').write('\n'.join(got) + '\n')
+    ok = sum('Background refresh OK' in l or 'EPG cache is fresh' in l for l in got); held = sum('deferring background refresh' in l for l in got)
+    say(f'{LABEL} / {how}: refresh times {ran}, refreshed {ok}, put off {held}, playlist downloads {sum(e["path"] == "/list.m3u" for e in log)}, same process {"yes" if p0 == pid() else "no"}')
+    for l in got: say('   ', short(l))
+    if how == 'playing': shot('playing-2-after'); say('    still playing:', 'state=PLAYING' in sh('dumpsys media_session'))
+
+def reopen():
+    ctl(8092, 'reset'); ctl(8092, 'delay?s=8'); adb('logcat', '-c'); launch(); time.sleep(3); shot('reopened-1-at-once'); time.sleep(15); shot('reopened-2-later'); ctl(8092, 'delay?s=0')
+    for l in adb('logcat', '-d').splitlines():
+        if '[REFRESH] resume' in l: say('   ', short(l))
+
+def add_playlist():
+    tap('Other source types'); tap('M3U Playlist')
+    field('Name', 'Test'); field('M3U URL', 'http://127.0.0.1:8092/list.m3u')
+    for _ in range(4):
+        if tap('Test Connection', wait=1, need=False): break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
+    asked_for(8092, '/list.m3u'); time.sleep(20); shot('playlist-added')
+
+def refresh():
+    install(); add_playlist()
+    four_refreshes('opened'); four_refreshes('watched'); reopen(); four_refreshes('killed')
+    if LABEL != 'before': four_refreshes('playing')
+
+# ---------------------------------------------------------------- crash while starting
+
+def cold_starts(build, n, tally):
+    """Puts [build] over the installed one, keeping the playlist, and opens the app cold n times."""
+    if 'Success' not in adb('install', '-r', '-g', f'{APKS}/{build}-startup.apk', timeout=400): stop(f'{build} did not install over the other build')
+    sh(f'cmd package compile -m speed -f {PKG}', timeout=400); launch(); time.sleep(40)
+    for i in range(n):
+        sh(f'am force-stop {PKG}'); time.sleep(1); adb('logcat', '-c'); t0 = time.time(); launch(); end = None
+        while time.time() - t0 < 90 and not end:
+            c = adb('logcat', '-b', 'crash', '-d')
+            if 'FATAL' in c and PKG in c: end = 'crashed'
+            elif find('Live TV', wait=0): end = 'opened'
+            else: time.sleep(1)
+        end = end or 'neither'; t = tally.setdefault(build, {}); t[end] = t.get(end, 0) + 1
+        if end != 'opened': shot(f'{build}-{end}-{t[end]}'); open(f'{OUT}/{build}-{end}-{t[end]}.txt', 'w').write(c)
+        say(f'{build} start {sum(t.values())}: {end} after {time.time() - t0:.0f} s')
+
+def startup():
+    global APK, APKS
+    APKS = APK; APK = f'{APKS}/before-startup.apk'; tally = {}
+    # With a Dispatcharr playlist the crash is far more common than with an M3U one, so fewer starts tell more.
+    add_dispatcharr()
+    for build, n in (('before', 10), ('after', 10), ('before', 10), ('after', 10)): cold_starts(build, n, tally); say('so far:', json.dumps(tally))
+
+# ---------------------------------------------------------------- work on the main thread at start
+
+def cold():
+    """Cold starts of both builds in turn, ten at a time, on one saved playlist of 7800 channels. Nothing reads the
+    screen while a start is timed. [main] is the processor time of the app's main thread 25 s after the start."""
+    global APK
+    apks = APK; APK = f'{apks}/before-cold.apk'; got = {'before': [], 'after': []}; crashed = {'before': 0, 'after': 0}
+    add_dispatcharr('sweep: generation'); time.sleep(120)
+    for build in ('before', 'after', 'before', 'after'):
+        if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-cold.apk', timeout=400): stop(f'{build} did not install over the other build')
+        sh(f'cmd package compile -m speed -f {PKG}', timeout=400); launch(); time.sleep(60); shot(f'cold-{build}')
+        for _ in range(10):
+            sh(f'am force-stop {PKG}'); time.sleep(5); adb('logcat', '-c')
+            total = re.search(r'TotalTime: (\d+)', sh(f'am start -W -n {PKG}/.MainActivity')); time.sleep(25)
+            p = pid(); cpu = sh(f'run-as {PKG} cat /proc/{p}/task/{p}/schedstat').split() if p else []; time.sleep(10)
+            log = adb('logcat', '-d'); c = adb('logcat', '-b', 'crash', '-d')
+            if 'FATAL' in c and PKG in c: crashed[build] += 1; say(f'{build}: crashed while starting'); continue
+            launched = next((short(l) for l in log.splitlines() if '[LAUNCH]' in l), 'no [LAUNCH] line')
+            # Only the app's own lines: other processes report skipped frames too.
+            skipped = [int(m[1]) for l in log.splitlines() for m in [re.search(r'Skipped (\d+) frames', l)] if m and f' {p} ' in l]
+            chan = re.search(r'channels \+(\d+)ms', launched); one = {'TotalTime': int(total[1]) if total else None, 'main': int(cpu[0]) // 10**6 if cpu and cpu[0].isdigit() else None, 'channels': int(chan[1]) if chan else None, 'skipped': sum(skipped)}
+            got[build].append(one); say(f'{build} start {len(got[build])}: {one} skipped {skipped}; {launched}')
+    for build, runs in got.items():
+        for k in ('TotalTime', 'main', 'channels', 'skipped'):
+            v = sorted(x[k] for x in runs if x[k] is not None)
+            say(f'{build} / {k}: middle {v[len(v) // 2] if v else None}, {v[0] if v else None} to {v[-1] if v else None}, {len(v)} starts, {crashed[build]} crashed')
+
+# ---------------------------------------------------------------- movie library
+
+def slow_requests():
+    return [e for e in json.loads(ctl(8094, 'log')) if e.get('slow')]
+
+def watch(name, t0, limit):
+    """Follows the movie library refresh from t0 until it ends, and writes down what it cost."""
+    end = first = None; shots = [30, 120]
+    while time.time() - t0 < limit:
+        time.sleep(3); log = app_log('OnDemandViewModel'); t = time.time() - t0
+        if not first and any('page written kind=movies' in l for l in log): first = t
+        if shots and t > shots[0]: shot(f'{name}-{shots.pop(0)}s')
+        if any('movies sweep: generation' in l and (' complete' in l or 'left open' in l) for l in log): end = t; break
+        if t > 60 and any('gate=skipped' in l for l in log): break
+    time.sleep(3); shot(f'{name}-end'); log = app_log('OnDemandViewModel'); sl = slow_requests()
+    open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(l for l in log if '[VOD' in l or 'page' in l) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8094, 'log'))
+    begun = any('movies sweep: generation' in l and 'to walk' in l for l in log)
+    say(f'{LABEL} / {name}: ' + (f'library refresh ended after {end:.0f} s' if end else f'refresh still running after {limit} s' if begun else 'no library refresh needed') + (f', first movies stored after {first:.0f} s' if first else ', no new movies stored') + f'; requests to the {SLOW} silent groups: {len(sl)}, waited {sum(e.get("gone", e["t"]) - e["t"] for e in sl):.0f} s in all')
+    for l in log:
+        if re.search(r'movies sweep:|sweep (in)?complete|launch cadence|background sweep:|timed out;|page failed', l): say('   ', short(l))
+
+def one_launch(k, limit):
+    t0 = open_app('Movies', 8094); tap('Movies', last=True); watch(f'launch{k}', t0, limit)
+
+SLOW = 2
+def add_dispatcharr(until='movies sweep: generation'):
+    """Signs in to the made-up Dispatcharr and returns when the movie library has begun to load."""
+    install(); ctl(8094, 'reset')   # so what the build before asked for does not count
+    tap('Enter details', 'Continue with Dispatcharr')
+    field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); tap('API Key', wait=5, need=False)
+    field('Admin API Key', 'testkey')
+    if TV:   # the form scrolls back to whatever has the focus, so go there with the remote
+        for _ in range(12):
+            if 'Test Connection' in focused()[0]: key('DPAD_CENTER'); break
+            key('DPAD_DOWN')
+        else: stop(f'the focus never reached Test Connection, it is on {focused()}')
+    else:
+      for _ in range(12):
+        n = find('Test Connection', wait=1)
+        # Half off the bottom of the screen it does not take the tap, so scroll until it is well inside.
+        if n and n['y'] < H * 9 // 10:
+            sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(5)   # a busy emulator can miss a tap, so look again
+            if not find('Test Connection', wait=0) or any(e['path'].startswith('/api/accounts/users/me') for e in json.loads(ctl(8094, 'log'))): break
+        else: sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(2)
+    asked_for(8094, '/api/accounts/users/me/'); time.sleep(5); shot('signed-in')
+    t0 = time.time()
+    for _ in range(20):   # the questions after a first Dispatcharr sign-in, all declined, until the library loads
+        if any(until in l for l in app_log('OnDemandViewModel')): break
+        tap('Not Now', 'Skip', 'Not now', 'Skip for now', 'Continue', wait=0, need=False); time.sleep(3)
+    else: stop('the library never started to load')
+    return time.time() - t0
+
+def library():
+    took = add_dispatcharr()
+    say(f'{LABEL}: signed in; the library began to load within {took:.0f} s'); watch('first-load', time.time(), 540)
+    for k in range(1, 4): one_launch(k, 540)
+
+# ---------------------------------------------------------------- scans nobody waits for
+
+def sql(q): return adb('shell', f'run-as {PKG} sqlite3 databases/aerio.db "{q}" 2>&1', timeout=600).strip()
+
+def published(n, since, limit=120):
+    """Device time at which the app says it shows a library of n titles, after [since]."""
+    end = time.time() + limit
+    while time.time() < end:
+        for l in adb('logcat', '-d', '-v', 'epoch', '-s', 'OnDemandViewModel').splitlines():
+            m = re.match(r'\s*([\d.]+) .*library published kind=movies n=(\d+)', l)
+            if m and int(m[2]) == n and float(m[1]) > since: return float(m[1])
+        time.sleep(.5)
+    stop(f'a library of {n} titles never showed')
+
+def scan():
+    global APK
+    apks = APK; APK = f'{apks}/before-scan.apk'
+    add_dispatcharr(); watch('first-load', time.time(), 300)
+    sh('input keyevent 3'); time.sleep(3); sh(f'am force-stop {PKG}'); time.sleep(2)
+    cols = 'playlistKey,kind,itemKey,title,sortKey,bucket,year,rating,ratingValue,posterUrl,category,tmdbId,normTitle,cleanTitle,artKey,payload,generation'
+    pick = cols.replace('itemKey', "itemKey||'-'||n", 1).replace('sortKey', "lower(hex(randomblob(6)))||sortKey", 1)
+    say('  copying titles:', sql(f"WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<36) INSERT INTO vod_title({cols}) SELECT {pick} FROM vod_title, c WHERE kind='m'") or 'done')
+    total, group = (int(sql(f"SELECT count(*) FROM vod_title WHERE kind='m'{w}")) for w in ('', " AND category='Group 03'"))
+    say(f'{total} movies in the library, {group} in Group 03')
+    if total < 100000: stop('the library was not filled')
+    alone, behind = 'Group 03 alone', 'Group 03 one second after All'; got = {}
+    for build in ('before', 'between', 'after', 'before', 'between', 'after'):
+        if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-scan.apk', timeout=400): stop(f'{build} did not install')
+        sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
+        open_app('Movies', 8094); tap('Movies', last=True); time.sleep(25)
+        ns = nodes(); at = {q: next((n for n in ns if n['text'] == q), None) for q in ('All', 'Group 01', 'Group 02', 'Group 03')}
+        if not all(at.values()): stop('the group row is not on screen')
+        t = lambda q: f'input tap {at[q]["x"]} {at[q]["y"]}'
+        for r in range(5):
+            for name in (alone, behind):
+                sh(t('Group 02')); time.sleep(10); adb('logcat', '-c')
+                out = sh((t('All') + '; sleep 1; ' if name == behind else '') + t('Group 03') + '; date +%s.%N')
+                if name == behind and build == 'before' and r == 0: time.sleep(1.5); shot(f'{build}-waiting')
+                t0 = float(out.split()[-1]); got.setdefault((build, name), []).append(published(group, t0 - .5) - t0); time.sleep(3)
+    for (build, name), v in got.items(): say(f'{build} / {name}: shown after (ms, from the tap on Group 03) ' + ', '.join(f'{x * 1000:.0f}' for x in v) + f'; middle {sorted(v)[len(v) // 2] * 1000:.0f}')
+
+# ---------------------------------------------------------------- bursty live channels
+
+def uneven(name, channel, seconds):
+    """Plays a channel of live.py for [seconds] and adds up, from the app's own log, how often and how long the picture stood still."""
+    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3); ctl(8092, 'feeds'); adb('logcat', '-c')
+    if not tap(f'Channel {channel}', need=False): stop(f'no Channel {channel}')
+    t0 = time.time(); shots = [40, seconds - 20]
+    while time.time() - t0 < seconds:
+        time.sleep(5)
+        if shots and time.time() - t0 > shots[0]: shot(f'{name}-{shots.pop(0)}s')
+    raw = adb('logcat', '-d', '-v', 'epoch').splitlines()
+    log = [l for l in raw if re.search(r'\[(STALL|HOLDBACK|FEED|TUNE|RECOVER|FAILOVER|PERF)\]|econnect', l)]
+    open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(log) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8092, 'log'))
+    frozen = stood_still(log)
+    n = lambda q: sum(q in l for l in log)
+    first = re.search(r'press->firstFrame (\d+)ms', '\n'.join(log))
+    asks = sum(e['path'] == f'/live/{channel}.ts' for e in json.loads(ctl(8092, 'log')))
+    if not n('press->firstFrame') and not n('[PERF]'): stop(f'{name}: no picture in the log')
+    say(f'{LABEL} / {name}: {seconds} s watched, stalls {n("[STALL] at")}, picture standing still {frozen:.0f} s in all, holds {n("resume gate armed")}, holds skipped as too slow {n("resume gate skipped")}, stalls ignored as too slow {n("feed below real time")}, stream requests {asks}, first picture after {first[1] if first else "?"} ms')
+    for l in log:
+        if re.search(r'\[STALL\] (at|recovered)|\[HOLDBACK\]', l): say('   ', re.sub(r'^\s*([\d.]+)\s+\d+\s+\d+ (\w) ', lambda m: f'{float(m[1]) - float(log[0].split()[0]):6.1f} {m[2]} ', l)[:260])
+
+def bursty():
+    """The app keeps what it learned about a feed per channel, so every pair of plays has a channel of its own. Each
+    channel is played twice: first with nothing learned, then again with whatever that build learned from the first."""
+    global APK, LABEL
+    apks = APK; APK = f'{apks}/before-bursty.apk'; install(); add_playlist()
+    for run, (build, channel) in enumerate((('before', 2), ('after', 3), ('after', 5), ('before', 6), ('before', 7), ('after', 8))):
+        if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-bursty.apk', timeout=400): stop(f'{build} did not install')
+        sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
+        for play in ('first', 'second'): uneven(f'run{run // 2 + 1}-{build}-{play}', channel, 310)
+
+# ---------------------------------------------------------------- rows of a TV show page
+
+def focused():
+    """The words on the thing that has the remote's focus, and where it is."""
+    for _ in range(4):
+        sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x = adb('exec-out', 'cat', '/sdcard/u.xml')
+        if '<node' in x: break
+        time.sleep(1)
+    ns = []
+    for m in re.finditer(r'<node ([^>]*)>', x):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', m[1])); b = [int(v) for v in re.findall(r'-?\d+', a.get('bounds', ''))]
+        if len(b) == 4: ns.append((a, b))
+    hit = [n for n in ns if n[0].get('focused') == 'true']
+    if not hit: return 'nothing', None
+    f = min(hit, key=lambda n: (n[1][2] - n[1][0]) * (n[1][3] - n[1][1]))[1]
+    words = [unescape(a.get('text') or a.get('content-desc') or '') for a, b in ns if b[0] >= f[0] - 2 and b[1] >= f[1] - 2 and b[2] <= f[2] + 2 and b[3] <= f[3] + 2]
+    return ' '.join(dict.fromkeys(w for w in words if w))[:60] or 'no words', f
+
+def tab(name):
+    """Opens a tab with the remote: up to the tab bar, then sideways until the name has the focus."""
+    for _ in range(8):
+        w, b = focused()
+        if b and b[3] < 200: break
+        key('DPAD_UP')
+    for _ in range(12):
+        w, b = focused(); n = find(name, wait=3)
+        if not n: stop(f'no {name} tab')
+        if b and b[3] < 200 and b[0] <= n['x'] <= b[2]: key('DPAD_CENTER'); time.sleep(3); return
+        key('DPAD_LEFT' if b and n['x'] < (b[0] + b[2]) / 2 else 'DPAD_RIGHT')
+    stop(f'the focus never reached the {name} tab, it is on {focused()}')
+
+def key(name, n=1):
+    for _ in range(n): sh(f'input keyevent {name}'); time.sleep(.8)
+
+def rows():
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    t0 = open_app('TV Shows', 8094); time.sleep(5); tab('TV Shows'); time.sleep(8); shot('rows-shows')
+    def page():
+        """Opens the show afresh, with the focus on Play as the app puts it there."""
+        if not find('Show 1', wait=2): key('BACK'); time.sleep(2)
+        tap('Show 1'); time.sleep(7)
+        for _ in range(3):
+            w, _b = focused()
+            if w.startswith('Play'): return
+            if w.startswith('Details') or 'Show 1' in w: key('DPAD_CENTER'); time.sleep(5)
+            else: key('DPAD_UP')
+        shot('rows-page'); say('  page opened with focus on', repr(focused()[0]))
+    page(); shot('rows-page'); say(f'{LABEL}: buttons, seasons and episodes on the page:', ', '.join(n['text'] for n in nodes() if n['text'])[:400])
+    down = []; up = []
+    for rnd in (1, 2, 3):
+        for i in range(3):
+            page(); key('DPAD_RIGHT', i); a, ab = focused(); key('DPAD_DOWN'); b, bb = focused(); down.append((a, b))
+            if rnd == 1: shot(f'rows-down-from-{i + 1}')
+            say(f'{LABEL} / round {rnd}: Down from {a!r} at {ab} goes to {b!r} at {bb}')
+        for i in range(5):
+            page(); key('DPAD_DOWN', 2); key('DPAD_RIGHT', i); a, ab = focused(); key('DPAD_UP'); b, bb = focused(); up.append((a, b))
+            if rnd == 1: shot(f'rows-up-from-{i + 1}')
+            say(f'{LABEL} / round {rnd}: Up from {a!r} at {ab} goes to {b!r} at {bb}')
+    say(f'{LABEL}: the season being shown is Season 1. Down from a button reached it {sum(b == "Season 1" for a, b in down)} of {len(down)} times; Up from an episode reached it {sum(b == "Season 1" for a, b in up)} of {len(up)} times')
+
+# ---------------------------------------------------------------- channel status an account may not read
+
+def status():
+    """Plays one channel for 150 s with an account that is not an admin, and counts what the app asks for."""
+    add_dispatcharr(); time.sleep(20)
+    def play(name):
+        open_app('Live TV', 8094); tap('Live TV', last=True); time.sleep(8); ctl(8094, 'reset'); adb('logcat', '-c'); tap('Channel 3'); time.sleep(150); shot(f'status-{name}')
+        e = json.loads(ctl(8094, 'log')); n = lambda q: sum(x['path'].startswith(q) for x in e); raw = adb('logcat', '-d').splitlines()
+        open(f'{OUT}/{LABEL}-status-{name}.json', 'w').write(json.dumps(e)); open(f'{OUT}/{LABEL}-status-{name}.log', 'w').write('\n'.join(l for l in raw if re.search(r'Dispatcharr|RefusedStatus|AUTH', l)) + '\n')
+        say(f'{LABEL} / {name}: 150 s of one channel; status requests {n("/proxy/ts/status")}, refused {sum(bool(x.get("refused")) for x in e)}, key checks {n("/api/core/version")}, warnings to enter a new key {sum("enter a new key" in l for l in raw)}, times the channel was opened {n("/proxy/ts/stream")}')
+    play('not-an-admin'); ctl(8094, 'role?admin=1'); play('admin'); ctl(8094, 'role?admin=0')
+
+# ---------------------------------------------------------------- guide filler for channels without a guide
+
+def filler():
+    """Loads the guide of 3000 channels, 2000 of them without one, on each build, and counts what is stored."""
+    global APK, LABEL
+    apks = APK
+    def stored():
+        total, made = (int(sql(f'SELECT count(*) FROM epg_programme{w}') or 0) for w in ('', " WHERE dispatcharrProgramId IS NULL AND endMillis - startMillis = 14400000"))
+        size = sum(int(x) for x in re.findall(r'^(\d+)$', sh(f'run-as {PKG} stat -c %s databases/aerio.db databases/aerio.db-wal'), re.M)); return total, made, size
+    def settle(name, limit=900):
+        """Waits until the number of stored rows has stood still for a minute and a half."""
+        t0 = time.time(); last = None; since = t0
+        while time.time() - t0 < limit:
+            time.sleep(15); now = stored()
+            if now[:2] != last: last = now[:2]; since = time.time()
+            elif now[0] and time.time() - since > 90: break
+        total, made, size = stored(); say(f'{LABEL} / {name}: {total} programs stored, {made} of them filler; database {size / 1048576:.0f} MB; no more changes after {since - t0:.0f} s')
+    LABEL = 'before'; APK = f'{apks}/before-filler.apk'; add_dispatcharr(); settle('new install'); open_app('Live TV', 8094); time.sleep(20); shot('filler-guide'); settle('second start')
+    LABEL = 'after'
+    if 'Success' not in adb('install', '-r', '-g', f'{apks}/after-filler.apk', timeout=400): stop('the fix did not install over it')
+    adb('logcat', '-c'); launch(); time.sleep(120); settle('put over the old one')
+    for l in app_log('PlaylistRepo'):
+        if 'filler' in l: say('   ', short(l))
+    open_app('Live TV', 8094); time.sleep(20); shot('filler-guide')
+    APK = f'{apks}/after-filler.apk'; add_dispatcharr(); settle('new install')
+
+def nameless():
+    """The TV guide with 4 channels that have a guide and 16 that have none."""
+    add_dispatcharr(); time.sleep(60); open_app('Live TV', 8094); time.sleep(30); shot('nameless-1-guide'); say(f'{LABEL} / guide: {words()[:60]}')
+    for _ in range(4): key('DPAD_DOWN')
+    time.sleep(2); shot('nameless-2-on-a-channel-without-a-guide'); say(f'{LABEL} / focus on {focused()}')
+    key('DPAD_RIGHT', 2); time.sleep(3); shot('nameless-3-moved-right'); say(f'{LABEL} / moved right twice, focus on {focused()}')
+
+# ---------------------------------------------------------------- buttons on a movie's page on a TV
+
+def buttons():
+    """Opens a movie with two versions, a trailer and a TMDB number: not started, partly watched, and with a version picked."""
+    add_dispatcharr('sweep: generation'); time.sleep(20); want = ('Play', 'Resume', 'Play from Beginning', 'Version', 'Trailer', 'TMDB')
+    def page(name):
+        open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(8); movie(name)
+    def movie(name):
+        t = next((n['text'] or n['desc'] for n in nodes() if 'Movie 01-0001' in n['text'] + n['desc']), None)
+        if not t: stop('the movie is not on screen')
+        # A movie that has been started is in the large card, where only Details opens its page.
+        tap('Details' if find('Continue Watching', wait=1) else t); time.sleep(7)
+        if not find('Trailer', wait=2): key('DPAD_CENTER'); time.sleep(7)
+        for _ in range(4):
+            if focused()[0].split(' ')[0] in ('Play', 'Resume'): break
+            key('DPAD_UP')
+        else: stop(f'could not reach Play, on {focused()}')
+        look(name)
+    def look(name):
+        shot(f'buttons-{name}'); seen = [n['text'] for n in nodes() if any(n['text'] == w or (w == 'Version' and n['text'].startswith('Version: ')) for w in want)]
+        walk = []
+        for _ in range(7):
+            w, b = focused()
+            if walk and walk[-1][1] == b: break
+            walk.append((w, b)); key('DPAD_RIGHT')
+        shot(f'buttons-{name}-end')
+        say(f'{LABEL} / {name}: buttons with words: {seen}'); say('   moving right with the remote:', '; '.join(f'{w!r} {b[2] - b[0]}x{b[3] - b[1]} px at {b[0]},{b[1]}' for w, b in walk if b))
+        for _ in range(8): key('DPAD_LEFT')
+    page('not-started')
+    key('DPAD_CENTER'); time.sleep(60); shot('buttons-playing'); key('HOME'); time.sleep(4)
+    page('partly-watched')
+    for _ in range(6):
+        if focused()[0].startswith('Version'): break
+        key('DPAD_RIGHT')
+    else: stop(f'could not reach Version, on {focused()}')
+    key('DPAD_CENTER'); time.sleep(3); shot('buttons-versions')
+    tap(next((n['text'] for n in nodes() if n['text'].startswith('Provider 1')), 'Provider 1')); time.sleep(2)
+    page('version-picked')
+
+# ---------------------------------------------------------------- two new settings pages (features, so on the new build only)
+
+def settings_root():
+    open_app('Settings', 8094); time.sleep(4)
+    if TV: tab('Settings')
+    else: tap('Settings', last=True)
+    time.sleep(3)
+
+def words(): return [n['text'] for n in nodes() if n['text']]
+
+def reach(name, way='DPAD_DOWN', n=25):
+    """Moves the remote's focus until [name] has it."""
+    for _ in range(n):
+        if name in focused()[0]: return
+        key(way)
+    stop(f'the focus never reached {name}, it is on {focused()}')
+
+def open_page(name):
+    """Opens a page from the settings list: with the remote on a TV, by touch elsewhere."""
+    if TV: reach(name); key('DPAD_CENTER'); time.sleep(2); return
+    for _ in range(8):
+        if find(name, wait=1): break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+    tap(name); time.sleep(3)
+
+def search():
+    """Types five searches, writes down what is found, and opens the first result of each."""
+    add_dispatcharr('sweep: generation'); time.sleep(15); settings_root(); shot('search-1-root'); say(f'{LABEL}: on the settings page: {words()[:12]}')
+    for q, want in (('buffer', 'Buffer Size'), ('dolby', 'Surround Sound Passthrough'), ('dark mode', 'Mode'), ('padding', 'Padding Between Tiles'), ('frame', 'Match Frame Rate' if TV else None), ('zzz', None)):
+        settings_root(); open_page('Search' if TV else 'Search settings')
+        e = next((n for n in nodes() if 'EditText' in n['cls']), None)
+        if not e: stop('no search field')
+        sh(f'input tap {e["x"]} {e["y"]}'); time.sleep(2); sh("input text '" + q.replace(' ', '%s') + "'"); time.sleep(2)
+        if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(1.5)
+        got = words(); shot('search-2-' + q.replace(' ', '-')); say(f'{LABEL}: searched {q!r}, expected {want!r}: {"found" if want in got else "not there"}; on screen {got}')
+        if want and want in got:
+            if TV: reach(want); key('DPAD_CENTER')
+            else: tap(want)
+            time.sleep(4); shot('search-3-' + q.replace(' ', '-') + '-opened'); say(f'   opened: {words()[:14]}' + (f'; the remote is on {focused()[0]!r}' if TV else ''))
+
+def recommend():
+    """The page as the emulator is, then with mobile data as its only network, then again after Apply."""
+    add_dispatcharr('sweep: generation'); time.sleep(15)
+    def page(name):
+        settings_root(); open_page('Recommended Settings'); time.sleep(3); shot(f'recommend-{name}'); say(f'{LABEL} / {name}: {words()}')
+    page('1-as-it-is'); sh('svc wifi disable'); time.sleep(12)
+    say('   network now:', ' '.join(re.findall(r'Transports: (\w+)', sh('dumpsys connectivity'))[:3]) or 'none'); page('2-mobile-data')
+    hit = next((w for w in words() if re.match(r'Apply \d+ Change', w)), None)
+    if hit:
+        if TV: reach(hit); key('DPAD_CENTER')
+        else:
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 400'); time.sleep(1); tap(hit)
+        time.sleep(4); shot('recommend-3-applied'); say(f'{LABEL} / after {hit!r}: {words()}'); page('4-opened-again')
+    else: say('   nothing was suggested')
+    settings_root(); open_page('General'); shot('recommend-5-general'); say(f'{LABEL} / General: {words()}'); sh('svc wifi enable')
+
+# ---------------------------------------------------------------- a whole season marked (a feature, so on the new build only)
+
+def season():
+    """Marks season 1 of a show, opens the app again, takes it back (Cancel first), then a show with one season."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def shows():
+        open_app('TV Shows', 8094); time.sleep(5)
+        if TV: tab('TV Shows')
+        else: tap('TV Shows', last=True)
+        time.sleep(8)
+    def opened(show):
+        for _ in range(4):
+            if find(show, wait=2): break
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+        tap(show); time.sleep(6)
+        if find('Continue Watching', wait=1): tap('Details', need=False); time.sleep(6)   # the large card's title opens nothing
+        if not play(): key('DPAD_CENTER'); time.sleep(6)
+    def play(): return next((w for w in words() if re.match(r'(Play|Resume) S', w)), None)
+    def hold(name):
+        """A long press on [name]: with the remote on a TV, with a finger elsewhere."""
+        if TV:
+            for _ in range(6):   # the remote starts at the top of the page or on the row it was left on
+                if any(focused()[0].startswith(x) for x in ('Season', 'E1 ', 'E1')) or name in focused()[0]: break
+                key('DPAD_DOWN')
+            for way in ['DPAD_LEFT'] * 3 + ['DPAD_RIGHT'] * 3:
+                if name in focused()[0]: break
+                key(way)
+            if name not in focused()[0]: stop(f'the focus never reached {name}, it is on {focused()}')
+            sh('input keyevent --longpress DPAD_CENTER')
+        else:
+            for _ in range(5):
+                if find(name, wait=1): break
+                sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+            n = find(name) or stop(f'no {name}'); sh(f'input swipe {n["x"]} {n["y"]} {n["x"]} {n["y"]} 1200')
+        time.sleep(2)
+    def choose(name):
+        if TV:
+            for way in ['DPAD_DOWN'] * 3 + ['DPAD_UP'] * 3:   # the question opens on Cancel, the lower of the two
+                if name in focused()[0]: break
+                key(way)
+            reach(name, n=1); key('DPAD_CENTER')
+        else: tap(name)
+        time.sleep(3)
+    def note(name): shot(f'season-{name}'); say(f'{LABEL} / {name}: the button says {play()!r}; on screen {words()[:30]}')
+    shows(); opened('Show 1'); note('1-opened')
+    hold('Season 1'); note('2-menu'); choose('Mark Season 1 as Watched'); note('3-marked')
+    shows(); opened('Show 1'); note('4-app-opened-again')
+    hold('Season 1'); choose('Mark Season 1 as Unwatched'); note('5-asked'); choose('Cancel'); note('6-cancelled')
+    hold('Season 1'); choose('Mark Season 1 as Unwatched'); choose('Mark as Unwatched')
+    if not TV: tap('Season 1'); time.sleep(2)   # a phone is on season 2 by now
+    note('7-unwatched')
+    shows(); opened('Show 6'); note('8-one-season'); hold('Story 1-1' if TV else 'E1 · Story 1-1'); note('9-its-episode-menu'); choose('Mark Season 1 as Watched'); note('10-marked')
+
+# ---------------------------------------------------------------- the remote lands on what comes next (a feature, on both builds)
+
+def place():
+    """Episode 6 of season 1 marked as watched; then Down from each button and Up again, three times over."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def page():
+        open_app('TV Shows', 8094); time.sleep(5); tab('TV Shows'); time.sleep(8); tap('Show 1'); time.sleep(7)
+        if find('Continue Watching', wait=1): tap('Details', need=False); time.sleep(6)   # the large card's title opens nothing
+        for _ in range(4):
+            w = focused()[0]
+            if re.match(r'(Play|Resume) S', w): return
+            if 'Show 1' in w or w.startswith('Details'): key('DPAD_CENTER'); time.sleep(6)
+            else: key('DPAD_UP')
+        stop(f'the page did not open on Play, on {focused()}')
+    page(); shot('place-1-opened')
+    for _ in range(4):
+        if 'Story' in focused()[0]: break
+        key('DPAD_DOWN')
+    for _ in range(9):
+        if 'Story 1-6' in focused()[0]: break
+        m = re.search(r'Story 1-(\d+)', focused()[0]); key('DPAD_LEFT' if m and int(m[1]) > 6 else 'DPAD_RIGHT')
+    else: stop(f'could not reach episode 6, on {focused()}')
+    sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); tap('Mark as Watched'); time.sleep(3); shot('place-2-marked')
+    down = []; up = []
+    for r in range(1, 4):
+        for col in range(3):
+            page(); play = focused()[0]
+            for _ in range(col): key('DPAD_RIGHT')
+            start = focused()[0]; path = [start]
+            for _ in range(3):
+                key('DPAD_DOWN'); path.append(focused()[0])
+                if 'Story' in path[-1]: break
+            got = path[-1]; down.append('Story 1-7' in got)
+            if r == 1: shot(f'place-3-down-from-{col}')
+            back = [got]
+            for _ in range(3):
+                key('DPAD_UP'); back.append(focused()[0])
+                if not re.search('Story|Season', back[-1]): break
+            up.append(back[-1] == play)
+            if r == 1: shot(f'place-4-up-from-{col}')
+            say(f'  round {r}, column {col}: down {path}, then up {back[1:]}')
+    say(f'{LABEL}: Down reached episode 7, the next to watch, {sum(down)} of {len(down)} times; Up came back to {play!r} {sum(up)} of {len(up)} times')
+
+# ---------------------------------------------------------------- hints on how to record (a feature, on both builds)
+
+def hints():
+    """The guide, the help row, the empty DVR tab and the player's controls, on a server account that may record."""
+    # The app has a DVR tab only once there is a recording, and keeps it while it runs. So one is there at first.
+    ctl(8094, 'recordings?n=1'); add_dispatcharr('sweep: generation'); time.sleep(15); open_app('Live TV', 8094); time.sleep(12)
+    def note(name): shot(f'hints-{name}'); w = words(); say(f'{LABEL} / {name}: words about recording: {[x for x in w if "ecord" in x]}; on screen {w[:40]}')
+    if tap('Show Guide', wait=2, need=False): time.sleep(5)   # a phone opens on the channel list
+    note('1-guide')
+    if tap('How to record', wait=2, need=False): time.sleep(2); note('2-how-to-record'); tap('Got it')
+    if TV: tab('DVR')
+    else: tap('DVR', last=True)
+    time.sleep(6); note('3-dvr-one-recording'); ctl(8094, 'recordings?n=0'); time.sleep(75); note('3-dvr-empty')   # the tab looks again every 30 s
+    if TV: tab('Live TV'); time.sleep(5); key('DPAD_DOWN', 3); key('DPAD_CENTER'); time.sleep(10); key('DPAD_CENTER'); time.sleep(1)
+    else:
+        tap('Live TV', last=True); time.sleep(5); tap('Show List', wait=2, need=False); time.sleep(3); n = find('Channel 1', 'CH 1', 'Program 1', wait=5)
+        sh(f'input tap {n["x"]} {n["y"]}' if n else f'input tap {W//2} {H//2}'); time.sleep(10); sh(f'input tap {W//2} {H//2}'); time.sleep(1)
+    shot('hints-4-player'); note('4-player')
+
+# ---------------------------------------------------------------- remote focus in the player
+
+def focus():
+    """Opens and closes the player's controls twenty times. The builds log how long the remote's focus took to move.
+    They hide by themselves after a few seconds. Back would open the mini player instead."""
+    install(); add_playlist(); open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed('5'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(20)
+    if not played(): stop('no channel is playing')
+    ms = lambda: [(m[1], int(m[2])) for l in app_log('LedgerFocus') for m in [re.search(r'(controls|picture) after (\d+) ms', l)] if m]
+    say(f'{LABEL}: while the channel started: {ms()}'); got = {'controls': [], 'picture': []}
+    adb('logcat', '-c'); key('DPAD_CENTER'); time.sleep(.5); shot('focus-controls'); time.sleep(12); shot('focus-picture'); say(f'{LABEL} / one press, then left alone: {ms()}')
+    for r in range(1, 21):
+        adb('logcat', '-c'); key('DPAD_CENTER'); time.sleep(11); one = ms(); say(f'{LABEL} / round {r}: {one}')
+        if [k for k, v in one] != ['controls', 'picture']: say('  not one opening and one closing, so this round does not count'); shot(f'focus-round{r}'); time.sleep(8); continue
+        for k, v in one: got[k].append(v)
+    shot('focus-end')
+    for k, v in got.items(): say(f'{LABEL} / {k}: {len(v)} of 20 rounds, middle {sorted(v)[len(v) // 2] if v else None} ms, {min(v, default=None)} to {max(v, default=None)} ms')
+
+# ---------------------------------------------------------------- a TV show opened again
+
+def reopen():
+    """Marks season 2 episode 1 as watched, so episode 2 is next, then opens the show cold and twice more."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def shows(): open_app('TV Shows', 8094); time.sleep(5); tab('TV Shows'); time.sleep(8)
+    def opened(name):
+        tap('Show 1'); time.sleep(6); words = [n['text'] for n in nodes()]
+        if not any(re.match(r'Story \d-', w) for w in words): key('DPAD_CENTER'); time.sleep(6); words = [n['text'] for n in nodes()]
+        season = next((w[6] for w in words if re.match(r'Story \d-', w)), 'none'); play = next((w for w in words if re.match(r'(Play|Resume) S', w)), 'none')
+        shot(f'reopen-{name}'); say(f'{LABEL} / {name}: season {season} is shown, the button says {play!r}'); return season
+    shows(); opened('before-marking')
+    for _ in range(5):   # after a tap nothing has the focus, and the first press only gives it to a button
+        if focused()[0].startswith('Season'): break
+        key('DPAD_DOWN')
+    else: stop(f'could not reach the seasons, on {focused()}')
+    for _ in range(4):
+        if focused()[0] == 'Season 2': break
+        key('DPAD_RIGHT')
+    else: stop(f'could not reach Season 2, on {focused()}')
+    key('DPAD_CENTER'); time.sleep(2); key('DPAD_DOWN'); ep = focused()[0]
+    if 'Story 2-' not in ep: stop(f'not on an episode of season 2, on {ep}')
+    say('  marking', repr(ep)); sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); shot('reopen-menu')
+    tap('Mark as Watched'); time.sleep(3); shot('reopen-marked')
+    got = {'cold': [], 'again': []}
+    for r in range(1, 5):
+        shows(); got['cold'].append(opened(f'round{r}-cold'))
+        for k in (1, 2):
+            key('BACK'); time.sleep(3); got['again'].append(opened(f'round{r}-again{k}'))
+    for k, v in got.items(): say(f'{LABEL}: opened {k}: season 2 shown {v.count("2")} of {len(v)} times {v}')
+
+# ---------------------------------------------------------------- channel numbers typed on the remote
+
+def typed(number): sh('; '.join(f'input keyevent KEYCODE_{d}' for d in number))
+
+def played():
+    """The channel the app asked the made-up server for last."""
+    p = [e['path'] for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/live/')]
+    return {'/live/11.ts': 'Channel 11 (number 1241)', '/live/12.ts': 'Channel 12 (number 12417)'}.get(p[-1], p[-1]) if p else 'nothing'
+
+def digits():
+    install(); add_playlist(); open_app('Live TV'); time.sleep(8); shot('digits-guide')
+    for r in range(1, 4):
+        for number in ('1241', '12417'):
+            open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(number); time.sleep(.7)
+            if r == 1: shot(f'digits-typed-{number}')
+            key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(12); a = played()
+            typed('5'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(8); b = played()
+            # A typed number clears itself after a few seconds, so the screenshot gets an entry of its own.
+            if r == 1: typed(number); time.sleep(.7); shot(f'digits-player-{number}'); time.sleep(7)
+            typed(number); time.sleep(.7)
+            key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
+
+{'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+say(f'finished; crashes while starting: {crashes}')

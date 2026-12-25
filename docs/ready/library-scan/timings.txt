@@ -1,0 +1,16 @@
+all: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+  Name: typed 'Test', the field has 'Tes'; again
+all / first-load: library refresh ended after 59 s, first movies stored after 3 s; requests to the 2 silent groups: 0, waited 0 s in all
+    12-24 19:43:27.512 I OnDemandViewModel: [VOD] movies sweep: generation 1 (new), 12 lanes, 12 to walk, background=false
+    12-24 19:44:31.510 I OnDemandViewModel: [VOD] movies sweep: generation 1 complete, 3600 rows written this run, 0 stale removed, 0 lanes given up
+    12-24 19:44:31.519 I OnDemandViewModel: [VOD-CAT] sweep complete kind=movies playlist=0c565e9b-16fc-4ac7-b0db-1b55c194b76e written=3600 stored movies=3600 series=0 staleRemoved=0 lanesGivenUp=0
+    12-24 19:44:31.637 I OnDemandViewModel: [VOD] change probe baseline after movies sweep: 3600/100000
+  copying titles: done
+133200 movies in the library, 11100 in Group 03
+before / Group 03 alone: shown after (ms, from the tap on Group 03) 10975, 1745, 2717, 2185, 2175, 2454, 2161, 2214, 1783, 2115; middle 2185
+before / Group 03 one second after All: shown after (ms, from the tap on Group 03) 6907, 6843, 5429, 5886, 6227, 8453, 6735, 6235, 5173, 6125; middle 6235
+between / Group 03 alone: shown after (ms, from the tap on Group 03) 3084, 2436, 2550, 2564, 2912, 2110, 1892, 2640, 2222, 2321; middle 2550
+between / Group 03 one second after All: shown after (ms, from the tap on Group 03) 3647, 4184, 3441, 3232, 3721, 3687, 3697, 3861, 3996, 4106; middle 3721
+after / Group 03 alone: shown after (ms, from the tap on Group 03) 1954, 2426, 3221, 3025, 1988, 2139, 2322, 3021, 2279, 2588; middle 2426
+after / Group 03 one second after All: shown after (ms, from the tap on Group 03) 2980, 2188, 2574, 2454, 2810, 2080, 2233, 2545, 2855, 1919; middle 2545
+finished; crashes while starting: 0

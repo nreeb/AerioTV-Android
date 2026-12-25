@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: NR <you@example.com>
+Date: Wed, 23 Dec 2026 08:56:35 -0500
+Subject: [PATCH] Guide save: keep the span delete on the channel index
+
+mergeForPlaylist deletes each channel's present and future in groups of
+channels that share a time span. With two or more channels in the IN list
+SQLite chose the (playlistId, endMillis, startMillis) index and scanned every
+row the playlist owns, once per delete: 5,607 deletes over 63,000 rows. A
+unary plus on endMillis pins the query to the channel index without changing
+what it deletes. Saving a 7,894-channel guide went from 15.2 s to 1.1 s in a
+test on a PC.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ .../aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt  | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt b/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
+index d2373871..22aebedd 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
+@@ -187,9 +187,16 @@ interface EpgProgrammeDao {
+      *  [deleteCoveredWindowForChannels], which deletes everything from
+      *  `fromMillis` onward and is therefore only correct for a feed that
+      *  covers a channel's whole present and future. */
++    // The unary plus on endMillis is a planner hint, not a change of meaning: it stops
++    // SQLite choosing (playlistId, endMillis, startMillis) for this delete. With one
++    // channel in the IN list it already seeks the channel index, but with two or more
++    // it switches to a scan of every row the playlist owns that ends after `from`,
++    // once per delete. A grid whose channels split into thousands of small span
++    // groups then costs groups x table rows: 5,607 deletes over 63k rows took 32 s.
++    // Pinned to the channel index it is a seek per channel.
+     @Query(
+         "DELETE FROM epg_programme WHERE playlistId = :playlistId " +
+-            "AND endMillis > :fromMillis AND startMillis < :toMillis " +
++            "AND +endMillis > :fromMillis AND startMillis < :toMillis " +
+             "AND channelId IN (:channelIds)"
+     )
+     suspend fun deleteCoveredSpanForChannels(
+-- 
+2.43.0
+

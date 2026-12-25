@@ -1,0 +1,84 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/FocusWhenAttached.kt b/app/src/main/java/com/aeriotv/android/feature/player/FocusWhenAttached.kt
+new file mode 100644
+index 00000000..a447c3c0
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/player/FocusWhenAttached.kt
+@@ -0,0 +1,20 @@
++package com.aeriotv.android.feature.player
++
++import androidx.compose.runtime.withFrameNanos
++import androidx.compose.ui.focus.FocusDirection
++import androidx.compose.ui.focus.FocusRequester
++
++/**
++ * Focuses on the first frame the target exists, in place of a fixed 100 ms wait, so the remote
++ * lands sooner after the controls change. The plain requestFocus() only logs a warning when the
++ * node is not attached yet, so this uses the overload that reports success and retries frame by
++ * frame. After [MAX_FOCUS_FRAMES] it gives up, as a single early request did before.
++ */
++internal suspend fun FocusRequester.requestFocusWhenAttached() {
++    repeat(MAX_FOCUS_FRAMES) {
++        withFrameNanos { }
++        if (runCatching { requestFocus(FocusDirection.Enter) }.getOrDefault(false)) return
++    }
++}
++
++private const val MAX_FOCUS_FRAMES = 12
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+index 8de81fe3..2424d9e0 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+@@ -265,20 +265,17 @@ fun PlayerChromeOverlay(
+     val pauseFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+     LaunchedEffect(chromeVisible, connectionIssue) {
+         if (chromeVisible) {
+-            kotlinx.coroutines.delay(100)
+             // During a connection issue the Retry pill is the primary action,
+             // so land focus there; otherwise the center Pause pill (Logan
+             // 2026-09-11). The TV row always renders Pause (Rewind / Forward
+             // grey out without a rolling buffer, they never vanish), so Pause
+             // is the target whether or not Live Rewind is buffering: gating it
+             // on the buffer sent every reveal with Live Rewind off to Options.
+-            runCatching {
+-                when {
+-                    connectionIssue && isTv -> retryFocus.requestFocus()
+-                    isTv -> pauseFocus.requestFocus()
+-                    else -> closeFocus.requestFocus()
+-                }
+-            }
++            when {
++                connectionIssue && isTv -> retryFocus
++                isTv -> pauseFocus
++                else -> closeFocus
++            }.requestFocusWhenAttached()
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 6c1fe73e..649d96d9 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -2327,8 +2327,7 @@ fun PlayerScreen(
+     // instead of being swallowed by a stale focus target.
+     LaunchedEffect(chromeVisible, isTvForm) {
+         if (isTvForm && !chromeVisible) {
+-            delay(100)
+-            runCatching { playbackFocus.requestFocus() }
++            playbackFocus.requestFocusWhenAttached()
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
+index 885564da..364bc30c 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
+@@ -1911,8 +1911,7 @@ fun VODPlayerScreen(
+         // toggle) so key events keep routing through the transport handler.
+         if (isTvForm) {
+             LaunchedEffect(chromeVisible, exoPlayer) {
+-                delay(100)
+-                runCatching { playbackFocus.requestFocus() }
++                playbackFocus.requestFocusWhenAttached()
+             }
+             // Drive the default transport zone off chrome visibility (Archie
+             // spec default focus). When chrome SHOWS (initial 4s auto-reveal or

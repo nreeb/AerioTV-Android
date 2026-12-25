@@ -1,0 +1,29 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / opened: refresh times 4, refreshed 4, put off 0, playlist downloads 4, same process yes
+    12-27 23:13:36.345 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-28 05:18:51.305 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-28 11:23:58.130 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-28 17:29:09.544 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+after / watched: refresh times 4, refreshed 4, put off 0, playlist downloads 4, same process yes
+    12-28 23:35:43.971 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-29 05:40:56.620 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-29 11:46:07.297 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-29 17:51:17.792 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+after / killed: refresh times 4, refreshed 4, put off 0, playlist downloads 4, same process no
+    12-29 23:57:40.107 W PlaylistRefreshWorker: Background refresh threw
+    12-29 23:57:40.107 W PlaylistRefreshWorker: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@fa5b3c
+    12-29 23:57:41.158 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-30 06:02:56.138 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-30 12:08:02.638 W PlaylistRefreshWorker: Background refresh threw
+    12-30 12:08:02.638 W PlaylistRefreshWorker: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@6919f27
+    12-30 12:08:04.279 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+    12-30 18:13:13.690 W PlaylistRefreshWorker: Background refresh threw
+    12-30 18:13:13.690 W PlaylistRefreshWorker: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@9a8d5d4
+    12-30 18:13:14.979 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+after / playing: refresh times 4, refreshed 0, put off 4, playlist downloads 0, same process yes
+    12-31 00:19:55.061 I PlaylistRefreshWorker: Playback active; deferring background refresh
+    12-31 06:25:13.867 I PlaylistRefreshWorker: Playback active; deferring background refresh
+    12-31 12:30:32.497 I PlaylistRefreshWorker: Playback active; deferring background refresh
+    12-31 18:35:54.855 I PlaylistRefreshWorker: Playback active; deferring background refresh
+    still playing: True
+finished; crashes while starting: 0

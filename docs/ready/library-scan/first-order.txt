@@ -1,0 +1,2 @@
+before / one group, then All: shown after (ms, from the last tap) 6740, 5002, 4654, 6041, 4521, 6101, 4298, 6363; middle 6041
+before / three groups quickly, then All: shown after (ms, from the last tap) 7415, 5304, 5550, 5963, 6677, 6537, 5797, 6759; middle 6537

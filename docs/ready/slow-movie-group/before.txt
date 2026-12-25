@@ -1,0 +1,46 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+  Name: typed 'Test', the field has 'T'; again
+  Name: typed 'Test', the field has 'Te'; again
+before: signed in; the library began to load within 19 s
+before / first-load: library refresh ended after 404 s, first movies stored after 364 s; requests to the 2 silent groups: 6, waited 359 s in all
+    12-24 16:30:41.371 I OnDemandViewModel: [VOD] movies sweep: generation 1 (new), 12 lanes, 12 to walk, background=false
+    12-24 16:31:42.516 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 1 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:32:43.591 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 2 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:33:46.679 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 3 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:34:47.054 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 1 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:35:48.123 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 2 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:36:51.188 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 3 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:37:31.548 W OnDemandViewModel: [VOD] movies sweep: generation 1 left open (2 lanes unfinished, aborted=false); the next sweep resumes them
+    12-24 16:37:31.554 W OnDemandViewModel: [VOD-CAT] sweep incomplete kind=movies written=3000 openLanes=2 stored=3000; positions saved for resume
+  crashed while starting (crash 1 so far), opened again
+  crashed while starting (crash 2 so far), opened again
+  crashed while starting (crash 3 so far), opened again
+before / launch1: library refresh ended after 404 s, no new movies stored; requests to the 2 silent groups: 6, waited 360 s in all
+    12-24 16:38:43.472 I OnDemandViewModel: [VOD-CACHE] launch cadence: movies=stale series=stale
+    12-24 16:38:43.478 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=true series=true
+    12-24 16:38:45.046 I OnDemandViewModel: [VOD] movies sweep: generation 1 (resumed), 12 lanes, 2 to walk, background=true
+    12-24 16:39:45.746 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 1 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:40:46.792 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 2 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:41:49.861 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 3 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:42:50.436 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 1 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:43:51.527 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 2 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:44:54.591 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 3 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:44:54.611 W OnDemandViewModel: [VOD] movies sweep: generation 1 left open (2 lanes unfinished, aborted=false); the next sweep resumes them
+    12-24 16:44:54.623 W OnDemandViewModel: [VOD-CAT] sweep incomplete kind=movies written=0 openLanes=2 stored=3000; positions saved for resume
+before / launch2: library refresh ended after 405 s, no new movies stored; requests to the 2 silent groups: 6, waited 360 s in all
+    12-24 16:45:31.165 I OnDemandViewModel: [VOD-CACHE] launch cadence: movies=stale series=stale
+    12-24 16:45:34.456 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=true series=true
+    12-24 16:45:35.299 I OnDemandViewModel: [VOD] movies sweep: generation 1 (resumed), 12 lanes, 2 to walk, background=true
+    12-24 16:46:36.198 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 1 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:47:37.291 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 2 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:48:40.370 W OnDemandViewModel: VOD movies lane='Group 01' page failed (attempt 3 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:49:41.001 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 1 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:50:42.114 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 2 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:51:45.169 W OnDemandViewModel: VOD movies lane='Group 02' page failed (attempt 3 of 3): HttpRequestTimeoutException: Request timeout has expired [url=http://<host>/api/vod/movies/?page_size=100&category=<v> request_timeou
+    12-24 16:51:45.216 I OnDemandViewModel: [VOD] movies sweep: generation 1 complete, 0 rows written this run, 0 stale removed, 2 lanes given up
+    12-24 16:51:45.235 I OnDemandViewModel: [VOD-CAT] sweep complete kind=movies playlist=d043621e-b2b2-4775-83d8-ec58023cd4d4 written=0 stored movies=3000 series=0 staleRemoved=0 lanesGivenUp=2
+    12-24 16:51:45.753 I OnDemandViewModel: [VOD] change probe baseline after movies sweep: 3600/100000
+before / launch3: no library refresh needed, no new movies stored; requests to the 2 silent groups: 0, waited 0 s in all
+    12-24 16:52:21.844 I OnDemandViewModel: [VOD-CACHE] launch cadence: movies=fresh series=stale
+    12-24 16:52:23.633 I OnDemandViewModel: [VOD] background sweep: gate=cadence movies=false series=true
+finished; crashes while starting: 3

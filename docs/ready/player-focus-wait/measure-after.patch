@@ -1,0 +1,32 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+index 2424d9e0..ab52bf0f 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+@@ -271,11 +271,13 @@ fun PlayerChromeOverlay(
+             // grey out without a rolling buffer, they never vanish), so Pause
+             // is the target whether or not Live Rewind is buffering: gating it
+             // on the buffer sent every reveal with Live Rewind off to Options.
++            val ledgerT0 = System.nanoTime()
+             when {
+                 connectionIssue && isTv -> retryFocus
+                 isTv -> pauseFocus
+                 else -> closeFocus
+             }.requestFocusWhenAttached()
++            android.util.Log.i("LedgerFocus", "controls after ${(System.nanoTime() - ledgerT0) / 1_000_000} ms")
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 649d96d9..d2e9de49 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -2327,7 +2327,9 @@ fun PlayerScreen(
+     // instead of being swallowed by a stale focus target.
+     LaunchedEffect(chromeVisible, isTvForm) {
+         if (isTvForm && !chromeVisible) {
++            val ledgerT0 = System.nanoTime()
+             playbackFocus.requestFocusWhenAttached()
++            android.util.Log.i("LedgerFocus", "picture after ${(System.nanoTime() - ledgerT0) / 1_000_000} ms")
+         }
+     }
+ 

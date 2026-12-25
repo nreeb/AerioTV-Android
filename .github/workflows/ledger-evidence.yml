@@ -1,0 +1,146 @@
+# Before and after evidence for a ledger item, on the self-hosted emulator runner: the parent project's own
+# commit against the same commit with docs/ready/<item>/fix.patch, same steps, made-up servers on loopback.
+#
+# Fork only. Runs by hand, and on pushes to the work branch below (only the fork's owner can push). It never
+# runs for pull requests, so code from other forks cannot reach the runner.
+name: Ledger evidence
+
+on:
+  push:
+    branches: [claude/practical-carson-lkcpeg]
+    paths: ['.github/ledger/**', '.github/workflows/ledger-evidence.yml', 'docs/ready/**/fix.patch']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledger-evidence
+  cancel-in-progress: false
+
+env:
+  PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
+
+jobs:
+  build:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
+        # labels: "after" for a feature, which the parent's own build has nothing to show for.
+        include:
+          - { item: hints, ready: recording-hints, test: RecordHelpTest }
+          - { item: season, ready: mark-season, test: SeasonWatchedTest }
+    env:
+      ITEM: ${{ matrix.item }}
+      READY: ${{ matrix.ready }}
+      TEST: ${{ matrix.test }}
+      AVD: ${{ matrix.avd }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fork
+      - uses: actions/cache@v4
+        id: apks
+        with:
+          path: apks
+          key: ledger-apks-${{ env.PARENT }}-${{ matrix.item }}-${{ hashFiles(format('fork/docs/ready/{0}/*.patch', matrix.ready)) }}-1
+      - uses: actions/checkout@v4
+        if: steps.apks.outputs.cache-hit != 'true'
+        with:
+          repository: jonzey231/AerioTV-Android
+          ref: ${{ env.PARENT }}
+          path: parent
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: steps.apks.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.apks.outputs.cache-hit != 'true'
+      - name: Build the parent's commit, then the fix on top of it with its test
+        if: steps.apks.outputs.cache-hit != 'true'
+        working-directory: parent
+        run: |
+          mkdir -p ../apks
+          # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
+          sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          apk=app/build/outputs/apk/github/debug/app-github-debug.apk
+          # Timing logs for a check that needs them, in the test builds only.
+          m=../fork/docs/ready/$READY/measure
+          FIX=../fork/docs/ready/$READY/fix.patch; [ -f $FIX ] || FIX=../fork/docs/ready/$READY/change.patch   # a feature's
+          if [ -f $m-before.patch ]; then git apply $m-before.patch; fi
+          ./gradlew --no-daemon :app:assembleGithubDebug
+          git status --short | tee ../apks/parent-changes.txt
+          cp $apk ../apks/before-$ITEM.apk
+          if [ -f $m-before.patch ]; then git apply -R $m-before.patch; fi
+          # Taking the timing logs out again leaves the files the same but newer, which git apply --index refuses.
+          git update-index -q --refresh || true
+          git apply --index $FIX
+          if [ -f $m-after.patch ]; then git apply $m-after.patch; fi
+          ./gradlew --no-daemon :app:assembleGithubDebug ${TEST:+:app:testGithubDebugUnitTest --tests "*$TEST"}
+          cp $apk ../apks/after-$ITEM.apk
+          if [ -n "$TEST" ]; then cp app/build/test-results/testGithubDebugUnitTest/*"$TEST".xml ../apks/; fi
+          if [ -f $m-after.patch ]; then git apply -R $m-after.patch; fi
+          git update-index -q --refresh || true
+          git apply --index -R $FIX
+          if [ -f ../fork/docs/ready/$READY/between-rows.patch ]; then
+            git apply --index ../fork/docs/ready/$READY/between-rows.patch
+            ./gradlew --no-daemon :app:assembleGithubDebug; cp $apk ../apks/between-$ITEM.apk
+          fi
+      - name: Made-up video for the live channels
+        if: steps.apks.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 2 -c:v libx264 -profile:v baseline -bf 0 -g 60 \
+            -x264-params slices=1:scenecut=0 -b:v 300k -bsf:v h264_mp4toannexb -f h264 apks/clip.h264
+          # A quarter of an hour, because the app offers Resume only with more than 5 minutes left.
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -t 900 -c:v libx264 -profile:v baseline -b:v 100k -movflags +faststart apks/movie.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks-${{ matrix.item }}
+          path: apks
+          retention-days: 3
+
+  evidence:
+    needs: build
+    runs-on: [self-hosted, Linux, X64, android-emulator]
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
+        # labels: "after" for a feature, which the parent's own build has nothing to show for.
+        include:
+          - { item: hints, ready: recording-hints, avd: phone_api34 }
+          - { item: hints, ready: recording-hints, avd: tv_api34 }
+          - { item: season, ready: mark-season, avd: phone_api34, labels: after }
+    env:
+      ITEM: ${{ matrix.item }}
+      READY: ${{ matrix.ready }}
+      LABELS: ${{ matrix.labels || 'before after' }}
+      AVD: ${{ matrix.avd }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks-${{ matrix.item }}
+          path: apk
+      - name: Same steps on the parent's build and on the fix
+        run: bash .github/ledger/run.sh $ITEM $AVD apk out/${{ matrix.item }}-${{ matrix.avd }}
+      - name: Shut down emulator and clean up
+        if: always()
+        run: bash .github/scripts/emulator-cleanup.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.item }}-${{ matrix.avd }}
+          path: out/${{ matrix.item }}-${{ matrix.avd }}
+          retention-days: 14

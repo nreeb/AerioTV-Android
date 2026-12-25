@@ -1,0 +1,24 @@
+# The last button on the TV title page is an empty shape
+
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/title-page-buttons`, local). Not logged with the
+parent. Backlog bug 12.
+
+TV emulator on the self-hosted runner, Android 14 (API 34), 1920x1080, 2026-12-25, run 51723985478. A made-up movie
+with two versions, a trailer and a TMDB number, played for a minute and opened again. Each build was looked at three
+times: before playing, partly watched, and after the app was opened again.
+
+| Partly watched movie | Parent main | With this fix |
+|---|---|---|
+| Fifth button | **empty, no icon or words**, 100 px wide | "TMDB", 156 px wide |
+| Seen | 2 of 2 times | 2 of 2 times |
+
+- `before.png` and `after.png`: the remote is on that button.
+- Before playing there are four buttons and they fit on both builds, so the fault needs a movie that was started.
+- Cause: the buttons share a line of 480 dp and need about 530. Next to it more than half the screen is empty.
+- The fix gives the buttons the full width and lets them go on to a second line. The text above keeps its width.
+- By reading: a longer version name takes more room, so Trailer would lose its words too. Not shown: the version I picked
+  was back to Auto after the app was opened again.
+- Not shown either: the second line, since five buttons fit on one with the full width.
+- Full unit tests, both flavors: 0 failures (1442 and 1439). No new test, it is layout only.
+- Not tried: a physical TV, a real server, larger text.
+- Apple TV: the same single line, 960 pt wide (read, not measured). Roku has none of these buttons (read).
