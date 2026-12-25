@@ -22,9 +22,12 @@ channel again when nothing moves while bytes keep arriving. An issue for this bu
 without a frame, then waits for one forever. The app's black-picture check also needs 5 s, and only counts while the player is playing, so it is always
 just too late. The cold-start checks need a channel that never played, and the reload needs an empty buffer; about 5 s is ahead.
 
-**The fix** (`NoFirstFrameStallRule`): after 12 s of that, open the channel again once. If there is still no picture, show the "Channel Unavailable" card
-with "This device couldn't decode this stream." and Retry. The card does not retry by itself, like the one in `ready/no-picture-card`: such a feed fails
-the same way each time. It follows the setting for recovering frozen streams.
+**The fix** (`NoFirstFrameStallRule`): after 12 s of that, open the channel again once. If there is still no picture, show the usual "Channel
+Unavailable" card, with its countdown of 5 s and Retry. It follows the setting for recovering frozen streams.
+
+**Review, 2026-12-25.** A first version had a card without a countdown. The mini player and the Radio Mode sheet read "no countdown" as "Reconnecting...",
+and Radio Mode chosen from that card would have stayed silent, so the usual card is used. Also changed then: a pause no longer counts as waiting, a
+rebuilt player does not get a second reload, and the card no longer says that the device is at fault, which the app cannot know.
 
 **Not covered:** HLS channels, Multiview tiles.
 

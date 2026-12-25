@@ -1,17 +1,19 @@
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
-index 77206071..6b54be9a 100644
+index 77206071..a31b6676 100644
 --- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
-@@ -1814,6 +1814,8 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -1814,6 +1814,10 @@ class AerioExoPlayerHolder @Inject constructor(
      // (fresh codec + fresh surface binding via the playerInstance flow).
      private var videoFrameRendered = false
      private var noFrameHealAttempts = 0
 +    /** The one reload of [NoFirstFrameStallRule] ran on this tune. */
 +    private var noFirstFrameReloadSpent = false
++    /** When the player began to wait (BUFFERING, meant to play), or 0. */
++    private var bufferingSinceMs = 0L
      private var streamPrimedAtMs = 0L
      // GH #178 (Z Fold 5, 2026-12-09): a tune while the app is in the
      // background (activity stopped, PiP denied, screen off) has no surface,
-@@ -3101,6 +3103,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -3101,6 +3105,7 @@ class AerioExoPlayerHolder @Inject constructor(
          override fun onRenderedFirstFrame() {
              videoFrameRendered = true
              noFrameHealAttempts = 0
@@ -19,7 +21,20 @@ index 77206071..6b54be9a 100644
              // Playing again: the next rate-limit wait gets the full retry budget.
              rateLimitRetries = 0
              rateLimitKey = null
-@@ -5314,6 +5317,44 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -5141,6 +5146,12 @@ class AerioExoPlayerHolder @Inject constructor(
+                 } else {
+                     stallRunningSinceMs = 0L
+                 }
++                // A pause does not count as waiting for a picture.
++                if (!p.playWhenReady || p.playbackState != Player.STATE_BUFFERING) {
++                    bufferingSinceMs = 0L
++                } else if (bufferingSinceMs == 0L) {
++                    bufferingSinceMs = now
++                }
+                 val playheadFrozen = StallOverlayPolicy.isPlayheadFrozen(
+                     now, playheadAdvanced, stallProbeAdvanceAtMs, stallRunningSinceMs,
+                 )
+@@ -5314,6 +5325,44 @@ class AerioExoPlayerHolder @Inject constructor(
                  ) {
                      continue
                  }
@@ -39,7 +54,7 @@ index 77206071..6b54be9a 100644
 +                            !p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO),
 +                        surfaceVisible = surfaceLiveSinceMs != 0L,
 +                        switching = inSwitchWindow(),
-+                        stuckMs = now - maxOf(stallProbeAdvanceAtMs, surfaceLiveSinceMs),
++                        stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
 +                        bufferAheadMs = bufferAheadNowMs,
 +                        reloadSpent = noFirstFrameReloadSpent,
 +                    )
@@ -56,45 +71,31 @@ index 77206071..6b54be9a 100644
 +                                "${bufferAheadNowMs}ms buffered ch=$currentChannelId; surfacing unavailable",
 +                        )
 +                        tracer.recover("no first frame after a reload; surfacing unavailable")
-+                        publishFailure(FailureCategory.DECODE_FAILED, null, "No first video frame after a reload")
-+                        markStreamUnavailable(autoRetry = NoFirstFrameStallRule.CARD_AUTO_RETRIES)
++                        publishFailure(FailureCategory.GENERIC, null, "No first video frame after a reload")
++                        markStreamUnavailable()
 +                        continue
 +                    }
 +                }
                  // Black-screen net. Runs before the position check because an
                  // advancing audio position is exactly what masks this failure.
                  // videoFormat != null excludes radio/audio-only feeds; the
-@@ -6033,7 +6074,7 @@ class AerioExoPlayerHolder @Inject constructor(
-      *  produced no bytes even after a reconnect. Flag it so the player UI shows
-      *  "Channel unavailable" (instead of an endless black screen) and stop the
-      *  dead connection. A fresh [playUrl] (channel flip / re-tap) clears it. */
--    private fun markStreamUnavailable() {
-+    private fun markStreamUnavailable(autoRetry: Boolean = true) {
-         // Preserve the replay URL BEFORE stop() nulls lastPlayUrl, so the
-         // overlay's countdown + Retry can actually re-tune (and recover when
-         // the server returns). Prefer whatever fresh URL a rebuild hook would
-@@ -6079,7 +6120,7 @@ class AerioExoPlayerHolder @Inject constructor(
-         // stop() cancels any pending retry (it is also the user's close), so
-         // the countdown is armed after it. A failed retry attempt that re-arms
-         // keeps its hold across the stop, so the hold spans the whole outage.
--        retryHoldThroughStop = !wasCatchup && !sessionPaused && retryAttemptInFlight
-+        retryHoldThroughStop = !wasCatchup && !sessionPaused && autoRetry && retryAttemptInFlight
-         try {
-             stop()
-         } finally {
-@@ -6091,6 +6132,11 @@ class AerioExoPlayerHolder @Inject constructor(
-             Log.i(TAG, "[UNAVAILABLE] auto-retry not armed: playback was paused from the media session")
-             return
-         }
-+        if (!autoRetry) {
-+            // The card's Retry Now and a media session Play still retry.
-+            Log.i(TAG, "[UNAVAILABLE] auto-retry not armed: the failure repeats on every tune ($reason)")
-+            return
-+        }
-         armUnavailableRetry(reason)
+@@ -6108,6 +6157,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         val art = lastPlayArtworkUri
+         val chan = currentChannelId
+         val attempts = noFrameHealAttempts
++        val reloadSpent = noFirstFrameReloadSpent
+         destroy()
+         // GH #107: a recreate that keeps the OLD SurfaceView re-binds the fresh
+         // codec to the same (possibly dead) native window. Ask the persistent
+@@ -6120,6 +6170,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         // escalation ladder and the screen's channel identity.
+         currentChannelId = chan
+         noFrameHealAttempts = attempts
++        noFirstFrameReloadSpent = reloadSpent
      }
  
-@@ -6157,6 +6203,7 @@ class AerioExoPlayerHolder @Inject constructor(
+     /** GH #8 audio self-heal: full teardown + rebuild (acquireOrCreate now
+@@ -6157,6 +6208,7 @@ class AerioExoPlayerHolder @Inject constructor(
          videoFrameRendered = false
          resetAudioOnly()
          noFrameHealAttempts = 0
@@ -104,10 +105,10 @@ index 77206071..6b54be9a 100644
          stoppingFirstAtMs = 0L
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
 new file mode 100644
-index 00000000..ea4eb6af
+index 00000000..aa07cad5
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,77 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
@@ -130,7 +131,9 @@ index 00000000..ea4eb6af
 + *  - the stale reload needs silence and an empty buffer.
 + * The viewer kept "Reconnecting..." over black, 4 of 4 runs of up to 180 s.
 + *
-+ * The rule: one same-url reload, then the unavailable card.
++ * The rule: one same-url reload, then the unavailable card with its usual
++ * countdown, like every other recovery in the holder. A feed that is repaired
++ * at its source comes back by itself that way.
 + *
 + * What it leaves alone: a tune that has shown a picture, a buffer that is
 + * still low (the network's problem), a running stream switch (the new source
@@ -142,7 +145,7 @@ index 00000000..ea4eb6af
 +    enum class Step { NONE, RELOAD, UNAVAILABLE }
 +
 +    /**
-+     * How long the playhead must have stood still. Longer than the 10 s that
++     * How long the player must have waited. Longer than the 10 s that
 +     * the largest learned start gate takes to fill at the speed of the
 +     * stream, so a deliberate refill is over first. By now the viewer has
 +     * been without a picture for about 17 s.
@@ -154,20 +157,12 @@ index 00000000..ea4eb6af
 +    const val MIN_BUFFER_AHEAD_MS = AerioExoPlayerHolder.STALL_BUFFER_AHEAD_MS
 +
 +    /**
-+     * Whether the card counts down to an automatic retry. It does not: a feed
-+     * this device cannot decode fails the same way on every tune, so each lap
-+     * would open the channel twice and play its sound over black for 5 s. The
-+     * card waits for Retry or a channel change.
-+     */
-+    const val CARD_AUTO_RETRIES = false
-+
-+    /**
 +     * @param reachedSteadyPlayback the tune has been READY and playing.
 +     * @param firstFrameRendered a picture (or, on radio, sound) was shown.
 +     * @param videoExpected a video format is known and video is not turned off.
 +     * @param surfaceVisible there is a surface to paint on.
 +     * @param switching a stream switch is still settling.
-+     * @param stuckMs time since the playhead last moved, or since a surface
++     * @param stuckMs time in BUFFERING while meant to play, or since a surface
 +     *  arrived when that is later.
 +     * @param bufferAheadMs bufferedPosition minus currentPosition.
 +     * @param reloadSpent the one reload already ran on this tune.
@@ -193,20 +188,19 @@ index 00000000..ea4eb6af
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
 new file mode 100644
-index 00000000..ebbd3cf2
+index 00000000..d6bb10ca
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,61 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
 +import com.aeriotv.android.core.playback.NoFirstFrameStallRule.Step
 +import org.junit.Assert.assertEquals
-+import org.junit.Assert.assertFalse
 +import org.junit.Test
 +
 +class NoFirstFrameStallRuleTest {
-+    /** The stuck channel of 2026-12-25, 12 s after the playhead stopped. */
++    /** The stuck channel of 2026-12-25, after 12 s of waiting. */
 +    private fun decide(
 +        state: Int = Player.STATE_BUFFERING,
 +        playWhenReady: Boolean = true,
@@ -258,6 +252,4 @@ index 00000000..ebbd3cf2
 +        assertEquals(Step.NONE, decide(switching = true))
 +        assertEquals(Step.NONE, decide(switching = true, reloadSpent = true))
 +    }
-+
-+    @Test fun theCardDoesNotTuneByItself() = assertFalse(NoFirstFrameStallRule.CARD_AUTO_RETRIES)
 +}

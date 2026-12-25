@@ -1089,7 +1089,7 @@ def stuck():
     def watch(n, seconds):
         open_app('Live TV'); time.sleep(10); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); t0 = time.time(); seen = []
         while time.time() - t0 < seconds:
-            w = [x for x in words() if re.search(r"econnecting|uffering|navailable|^Retry|couldn't decode", x)]
+            w = [x for x in words() if re.search(r"econnecting|uffering|navailable|^Retry|couldn't be played", x)]
             if not seen or seen[-1][1] != w: seen.append((round(time.time() - t0), w))
             time.sleep(3)
         return seen
@@ -1097,13 +1097,15 @@ def stuck():
         for l in adb('logcat', '-d').splitlines():
             if re.search(r'\[(STALL|BLACKSCREEN|RECOVER|UNAVAILABLE|NO-DATA|MPV-RELOAD)\]', l): say('   ', short(l))
     for r in (1, 2, 3):
-        seen = watch(21, 90); shot(f'stuck-{r}'); n = opened(21); last = seen[-1][1]
-        held += n == 1 and any('Reconnecting' in x for x in last); card += any('navailable' in x for x in last)
-        say(f'{LABEL} / round {r}: opened {n} times in 90 s; on screen, with the second it came {seen}'); log()
-    say(f'{LABEL}: still on Reconnecting after 90 s, with no new try, {held} of 3 times; ended in the card {card} of 3 times')
-    if card:
-        before = opened(21); adb('logcat', '-c'); time.sleep(20); alone = opened(21) - before; key('DPAD_CENTER'); time.sleep(6)
-        say(f'{LABEL} / the card: opened again by itself {alone} times in 20 s, and {opened(21) - before - alone} times after OK on it; on screen {words()[:12]}'); shot('stuck-retry'); log()
+        seen = watch(21, 90); shot(f'stuck-{r}'); n = opened(21); came = next((t for t, w in seen if any('navailable' in x for x in w)), None)
+        held += n == 1 and any('Reconnecting' in x for x in seen[-1][1]); card += came is not None
+        say(f'{LABEL} / round {r}: opened {n} times in 90 s; on screen, with the second it came {seen}; the card came after {came} s'); log()
+    say(f'{LABEL}: still on Reconnecting after 90 s, with no new try, {held} of 3 times; the card came {card} of 3 times')
+    if card:   # it counts down 5 s and tries again; OK is quicker than that
+        t0 = time.time(); adb('logcat', '-c')
+        while time.time() - t0 < 80 and not any('Retrying in' in w for w in words()): pass
+        shot('stuck-card'); seen = words(); before = opened(21); key('DPAD_CENTER'); time.sleep(3)
+        say(f'{LABEL} / the card says {seen[:12]}; opened {opened(21) - before} times within 3 s of OK on it'); log()
     seen = watch(23, 60); shot('stuck-whole'); say(f'{LABEL} / the undamaged feed: opened {opened(23)} times in 60 s; on screen {seen}'); log()
 
 def rail():
