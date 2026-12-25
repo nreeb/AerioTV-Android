@@ -33,6 +33,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
+          - { item: groups, ready: group-move, test: AllChannelsOrderTest }
           - { item: history, ready: catchup-history, test: GuideStorageTest }
           - { item: infobar, ready: guide-empty-slot-time, test: PlayerProgramTest }
           - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
@@ -129,6 +130,7 @@ jobs:
         include:
           - { item: blackout, ready: blackout-check, avd: phone_api34, labels: after }
           - { item: blackout, ready: blackout-check, avd: tv_api34, labels: after }
+          - { item: groups, ready: group-move, avd: tv_api34 }
           - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
           - { item: history, ready: catchup-history, avd: phone_api34, labels: after }
           - { item: infobar, ready: guide-empty-slot-time, avd: tv_api34 }

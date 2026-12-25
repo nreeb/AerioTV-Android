@@ -968,17 +968,24 @@ def groups():
     def state(name):
         ns = nodes(); r = next((n for n in ns if n['text'] == name), None)
         return next((n['text'] for n in ns if r and abs(n['y'] - r['y']) < 20 and n['text'] in ('On', 'Off', 'Moving')), 'not found')
-    def guide(): open_app('Live TV'); time.sleep(12)
+    def panel():
+        """The guide of a TV with its Groups panel open, which is behind a held Left; returns the first channels on the guide."""
+        open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2); rows = [n['desc'] for n in nodes() if re.match(r'[\d.]+, Channel', n['desc'])]
+        for _ in range(3):
+            sh('input keyevent --longpress KEYCODE_DPAD_LEFT'); time.sleep(2)
+            if find('Groups', wait=1): return rows
+        stop('Hold Left did not open the Groups panel')
     def shown(): w = words(); return [g for g in ('News', 'Sports', 'Films', 'Kids', 'Music') if g in w]
-    guide(); shot('groups-0-guide'); say(f'{LABEL}: groups on the guide at first {shown()}'); off = gone = 0
+    first = panel(); shot('groups-0-panel'); say(f'{LABEL}: groups at first {shown()}; the guide starts with {first}'); off = gone = 0
     for r, name in enumerate(('Sports', 'Kids', 'Music'), 1):
         n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
         sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach(name); a = state(name)
-        sh('input keyevent --longpress DPAD_CENTER'); time.sleep(1.5); b = state(name); shot(f'groups-{r}-moving')
+        sh('input keyevent --longpress KEYCODE_DPAD_CENTER'); time.sleep(1.5); b = state(name); shot(f'groups-{r}-moving')
+        if b != 'Moving': stop(f'{name} was not picked up, it says {b}')
         key('DPAD_UP'); c = state(name); key('DPAD_CENTER'); time.sleep(1); d = state(name); shot(f'groups-{r}-put-down')
-        key('BACK'); time.sleep(6); shot(f'groups-{r}-guide'); left = shown(); off += d == 'Off'; gone += name not in left
-        say(f'{LABEL} / {name}: before {a}, picked up {b}, moved up {c}, put down with OK {d}; groups on the guide then {left}')
-    guide(); shot('groups-4-opened-again'); say(f'{LABEL}: put down and Off {off} of 3, gone from the guide {gone} of 3; after opening the app again {shown()}')
+        key('BACK'); time.sleep(4); first = panel(); shot(f'groups-{r}-panel'); left = shown(); off += d == 'Off'; gone += name not in left
+        say(f'{LABEL} / {name}: before {a}, picked up {b}, moved up {c}, put down with OK {d}; groups then {left}; All Channels starts with {first}')
+    say(f'{LABEL}: put down and Off {off} of 3, gone from the groups {gone} of 3')
 
 def stale():
     """A channel the server puts off with 429, closed while the app counts down. Nothing should start after that."""
