@@ -13,6 +13,9 @@ elif [ "$item" = buttons ]; then python3 "$here/disp.py" 8094 2 0 20 "versions=$
 elif [ "$item" = hints ]; then
   python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
   python3 "$here/disp.py" 8094 2 0 20 > "$out/server.log" 2>&1 &
+elif [ "$item" = blackout ]; then
+  python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
+  python3 "$here/disp.py" 8094 2 0 20 viewer feeds > "$out/server.log" 2>&1 &
 elif [ "$item" = status ]; then
   python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
   python3 "$here/disp.py" 8094 2 0 20 viewer > "$out/server.log" 2>&1 &

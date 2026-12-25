@@ -1,6 +1,6 @@
 # Background refresh is put off while nothing is playing
 
-Branch `ready/background-refresh-after-player`, one commit on parent main 75b8ca52. Not logged with the parent.
+Branch `ready/background-refresh-after-player`, one commit on parent main 75b8ca52. Logged 2026-12-25: [issue 250](https://github.com/jonzey231/AerioTV-Android/issues/250).
 
 Phone emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24, one made-up M3U playlist of 40
 channels. The clock is moved on 6 hours and 5 minutes four times, and each time the system is told to run the

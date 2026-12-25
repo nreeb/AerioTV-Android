@@ -1013,13 +1013,10 @@ class AppPreferences @Inject constructor(
         store.data.first()[KEY_AUTO_RECOVER_FROZEN_STREAMS.s()] ?: true
 
     /**
-     * Auto-detect blackouts: on a channel with two or more feeds, watch the
-     * picture while it plays and walk the other feeds on its own when it freezes
-     * on a blackout notice (or stays frozen with none, then only onto a moving
-     * feed); see BlackoutAutoWatch. Off by default: it adds one small feed-list
-     * request per tune and a few small frame grabs every 10 seconds.
-     * The player menu's "Blackout detected" button works whatever this says.
-     * Device-local, NOT synced.
+     * Auto-Detect Blackouts: try a channel's other streams when the picture stands still,
+     * and switch only to one that moves; see BlackoutAutoWatch. Off by default, because it
+     * looks at the picture every ten seconds. The player menu's "Blackout detected" button
+     * works whatever this says. Device-local, NOT synced.
      */
     val autoDetectBlackout: Flow<Boolean> =
         scopedData.map { it[KEY_AUTO_DETECT_BLACKOUT.s()] ?: false }

@@ -35,9 +35,6 @@ class LumaFrame(val width: Int, val height: Int, val luma: ByteArray) {
 
 /** Why a feed was called a blackout. */
 enum class BlackoutReason {
-    /** The still picture reads like a blackout / unavailable notice. */
-    NOTICE_TEXT,
-
     /** The still picture matches the blackout screen we started from. */
     SAME_AS_BLACKOUT,
 
@@ -73,12 +70,11 @@ object BlackoutJudge {
     const val STILL_MAX_DIFF = 1.5
 
     /**
-     * Looser limit, used only together with blackout WORDS or a match against a
-     * known slate. TSN's region slate has a slowly drifting background: measured
-     * 2026-12-20 on the real feed, consecutive grabs differed by 0.0 to 1.73, so
-     * one pair in four broke [STILL_MAX_DIFF] and the slate read as live. A
-     * moving game is far above this (4.4 measured), and the words or the slate
-     * match still have to agree before anything is skipped.
+     * Looser limit, used only together with a match against the
+     * blackout screen the viewer started from. Some notices have a slowly drifting
+     * background: on one real feed consecutive grabs differed by 0.0 to 1.73, so
+     * one pair in four broke [STILL_MAX_DIFF] and the notice read as live. A
+     * moving game is far above this (4.4 measured).
      */
     const val NEAR_STILL_MAX_DIFF = 3.0
 
@@ -107,7 +103,7 @@ object BlackoutJudge {
     fun isStill(frames: List<LumaFrame>): Boolean = quietWithin(frames, STILL_MAX_DIFF)
 
     /** True when every consecutive pair is within [NEAR_STILL_MAX_DIFF]: still, or
-     *  a slate whose background drifts. Worth reading for blackout words. */
+     *  a slate whose background drifts. */
     fun isNearlyStill(frames: List<LumaFrame>): Boolean = quietWithin(frames, NEAR_STILL_MAX_DIFF)
 
     private fun quietWithin(frames: List<LumaFrame>, limit: Double): Boolean {
@@ -120,27 +116,19 @@ object BlackoutJudge {
 
     /**
      * Judge [frames] (a few grabs, about a second apart, from one feed).
-     *
-     * [noticeText] is what a text reader found on the picture; it is only worth
-     * reading when [isNearlyStill] is true, so callers pass null otherwise.
-     * [reference] is a frame of the blackout screen the viewer started from
-     * (the manual flow: "this is the same screen again").
+     * [reference] is a frame of the blackout screen the viewer started from.
      */
     fun judge(
         frames: List<LumaFrame>,
-        noticeText: String?,
-        reference: LumaFrame?,
+        reference: LumaFrame,
     ): FrameVerdict {
         if (frames.size < 2) return FrameVerdict.Unreadable
         if (!isNearlyStill(frames)) return FrameVerdict.Live
         val first = frames.first()
-        if (BlackoutText.looksLikeBlackout(noticeText)) {
-            return FrameVerdict.Blackout(BlackoutReason.NOTICE_TEXT)
-        }
-        if (reference != null && meanAbsDiff(first, reference) <= SAME_SLATE_MAX_DIFF) {
+        if (meanAbsDiff(first, reference) <= SAME_SLATE_MAX_DIFF) {
             return FrameVerdict.Blackout(BlackoutReason.SAME_AS_BLACKOUT)
         }
-        // Nearly but not truly still, with no words and no slate match: a slow
+        // Nearly but not truly still, with no slate match: a slow
         // live shot. Only a truly still picture goes on to blank / unknown.
         if (!isStill(frames)) return FrameVerdict.Live
         if (first.mean() <= BLANK_MAX_MEAN && first.spread() <= BLANK_MAX_SPREAD) {

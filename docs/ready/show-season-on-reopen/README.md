@@ -1,7 +1,6 @@
 # A TV show opens on the season being watched
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/show-season-on-reopen` on the fork). Not
-logged with the parent. Backlog bug 11.
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/show-season-on-reopen` on the fork). Logged 2026-12-25: [issue 248](https://github.com/jonzey231/AerioTV-Android/issues/248). Backlog bug 11.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 2026-12-25. A made-up Dispatcharr show with 3 seasons
 of 10 episodes. Season 2 episode 1 is marked as watched with a long press, so episode 2 is next. Then the show is

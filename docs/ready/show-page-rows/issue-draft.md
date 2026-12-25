@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/249 -->
 **Title:** [Bug]: On a TV show page, Up from an episode lands on the wrong season or skips the seasons
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -25,4 +25,8 @@ reached Season 1. Down from Trailer and TMDB lands on Season 2 and Season 3.
 **A possible fix:** name the row above and below for the remote, so Up and Down go to the season being shown. With
 that all 24 presses reached Season 1.
 
-I have it ready if you want it. Not tried on a real TV.
+**Testing:** Reproduced on an Android TV emulator. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
+
+**Apple app:** I will check the Apple TV app for the same and fix it there as well.
+
+I have a fix ready if you want it.

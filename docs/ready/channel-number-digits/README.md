@@ -1,7 +1,6 @@
 # Channel numbers above 9999 can be typed on the remote
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-number-digits` on the fork). Not
-logged with the parent. Backlog bug 10.
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-number-digits` on the fork). Logged 2026-12-25: [issue 246](https://github.com/jonzey231/AerioTV-Android/issues/246). Backlog bug 10.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24. A made-up M3U playlist with a channel 1241
 and a channel 12417. The number is typed with the digit keys, then OK. "Plays" is the channel the app asked the
@@ -21,4 +20,5 @@ server for. Full output: `before.txt`, `after.txt`.
 - Not reproduced: "No channel 1241", which should show when no channel has the first four digits. Read only.
 - Full unit tests, both flavors: 0 failures (1445 and 1442). Three are new.
 - Not tried: a real TV or remote, a real server, numbers with a decimal point.
-- Apple: the same limit of 4, by reading. Needs the same change. Roku has no typed channel numbers.
+- Apple: also stops at 4, by reading, but drops the first digit, so 12417 becomes 2417. Fix on the Apple fork, branch
+  `ready/channel-number-digits`. Roku has no typed channel numbers.

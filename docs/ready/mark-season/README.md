@@ -1,6 +1,6 @@
 # Mark a whole season as watched (feature request)
 
-Not logged. Branch `ready/mark-season-watched`, local, cut from the parent's main at 75b8ca52; the change is
+Not logged. Branch `ready/mark-season-watched`, on the fork, cut from the parent's main at 75b8ca52; the change is
 `change.patch`. Taken from `1a4b91c3` without its media server parts.
 
 **What it does.**

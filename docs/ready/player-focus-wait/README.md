@@ -1,7 +1,6 @@
 # The remote waits 100 ms before it can use the player's controls
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/player-focus-wait`, local). Not logged with the
-parent. Backlog bug 8. It was one small part of A231 (declined), and is offered alone here.
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/player-focus-wait`, on the fork). Logged 2026-12-25: [issue 255](https://github.com/jonzey231/AerioTV-Android/issues/255). Backlog bug 8. It was one small part of A231 (declined), and is offered alone here.
 
 When the player's controls show or hide, the code waits a fixed 100 ms before it moves the remote's focus. The fix moves
 it on the first frame the target exists, and tries again for up to 12 frames.

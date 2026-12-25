@@ -1,6 +1,6 @@
 # Search Settings (feature request)
 
-Not logged. Branch `ready/settings-search`, local, cut from the parent's main at 75b8ca52; the change is `change.patch`.
+Not logged. Branch `ready/settings-search`, on the fork, cut from the parent's main at 75b8ca52; the change is `change.patch`.
 
 **What it does.** A search row at the top of the phone's Settings page, and the first entry in the tablet's and TV's
 list. It finds pages and settings by name and by common words for them ("dolby" finds Surround Sound Passthrough). A

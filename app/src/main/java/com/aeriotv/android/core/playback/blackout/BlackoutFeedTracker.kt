@@ -4,7 +4,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Remembers which of a channel's feeds were found blacked out, so a second press
- * (or the automatic check on the next tune) does not walk the same dead feeds
+ * (or the automatic check) does not walk the same dead feeds
  * again. A blackout ends with the game, so every mark expires after [ttlMs].
  *
  * In memory on purpose: marks are a few hours of convenience, not state worth

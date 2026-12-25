@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. May fit better as a note on 239. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/253 -->
 **Title:** [Bug]: Picking a movie group shows the previous group's movies until the old library read ends
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -24,4 +24,8 @@ the new one. Until then the new group is marked as picked and the grid shows oth
 **A possible fix:** `buildLibrary` can pass a `CancellationSignal` to the query and cancel it when the pick changes.
 With that the same steps took 2.5 s.
 
-I have it ready with a test if you want it. Not tried on a TV, a physical phone or a real server.
+**Testing:** Reproduced on a phone emulator. The test on a real TV (Chromecast HD) is running now and shows the same wait. I will add the result here.
+
+**Apple app:** It has the same kind of wait, from reading its code. I will fix it there as well.
+
+I have a fix with a test ready if you want it.

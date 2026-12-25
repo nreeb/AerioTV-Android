@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/246 -->
 **Title:** [Bug]: A channel number above 9999 cannot be typed on the TV remote
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -24,5 +24,8 @@ channel has the first four digits as its number, that one plays instead.
 **A possible fix:** raise `MAX_DIGITS` in `ChannelNumberEntry.kt` from 4 to 6. With that channel 12417 played 5 of 5
 times, and 1241 still worked.
 
-I have it ready with a test if you want it. Not tried on a real TV. From reading the code, the Apple app has the same
-limit.
+**Testing:** Reproduced on an Android TV emulator. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
+
+**Apple app:** It stops at 4 digits too, from reading its code, but drops the first one, so 12417 becomes 2417. I will fix it there as well.
+
+I have a fix with a test ready if you want it.

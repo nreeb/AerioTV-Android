@@ -1,21 +1,44 @@
-# Blackout check (feature request): needs a decision first
+# Blackout check (feature request)
 
-Nothing built for the parent yet. The fork's version is in EnhancedMain (fork PRs 32 and 50). A208 and P143 were
-answered "ask first", with two objections: a text recognition library, and a stream address the app does not use.
+Built for the parent, not asked for yet: the fork owner chose "build it, ask later" on 2026-12-25. The parent answered
+A208 and P143 "ask first", with two objections: a text recognition library, and a stream address the app does not use.
 
-**What goes when both are dropped** (read in our code and in Dispatcharr 0.35.1, 2026-12-25):
+**What it does.** The player menu gets "Blackout detected" on Dispatcharr channels with two or more streams. One press
+plays the other streams in turn, compares each picture with the notice on screen, and stops at the first that differs.
+If all show the notice, it goes back and says so. It works without administrator rights and does not switch other viewers.
 
-- The address `/proxy/ts/stream/<stream hash>` plays one feed for one viewer. It is the only way for an account that is
-  not an administrator: `change_stream` and `next_stream` are administrator only.
-- The library reads "not available in your region" off the picture. Without it the app cannot tell a blackout notice
-  from any other still picture, so the automatic check goes.
+**By itself.** With Auto-Detect Blackouts on (Player settings, off by default) the player looks at the picture every ten
+seconds. A picture that stays the same for about 20 seconds, or about a minute if its background drifts, starts the same
+check. It then switches only to a stream whose picture moves, else it returns to the one before. The fork owner asked for
+this on 2026-12-25.
 
-**What can be asked for**
+**Branch.** `ready/blackout-check`, one commit on parent main 75b8ca52, about 1,400 lines with 36 tests. The fork owner agreed on 2026-12-25 that it
+is pushed to the fork once its tests and emulator runs pass.
 
-| | What people get | Cost |
-|---|---|---|
-| A. Ask first, with both parts explained | The full feature, if they accept the address or the library | No work until they answer |
-| B. Administrators only | "Blackout detected" goes through the feeds with the app's own Switch Stream until the picture changes | Every viewer of that channel is switched too. Little more than Switch Stream by hand |
-| C. Do not ask | Stays in the fork | None |
+**Left out, compared with the fork's first version (PRs 32 and 50).** EnhancedMain has this version since fork PR 125, at the
+fork owner's wish:
 
-Suggested: A, as a question and without code. B helps few people and changes the channel for others.
+| | Why |
+|---|---|
+| Text recognition library | The parent objected. Without it a notice looks like any other still picture, so the automatic check waits longer and takes only a moving stream |
+| The test with real broadcaster pictures | Not ours to hand over |
+
+**What stays open.** It still needs `/proxy/ts/stream/<stream hash>`, the second objection. There is no other way without
+administrator rights: `change_stream` and `next_stream` are administrator only (read in Dispatcharr 0.35.1).
+
+**Limits, by reading**
+
+- A second notice that looks different counts as a program. Pressing again goes on from there.
+- The automatic check also starts on a still picture that is no notice, such as a card before a program. If nothing
+  moves on the other streams, it comes back, and looks again after ten minutes.
+- Each stream tried is a new connection to the provider. With only one allowed, a stream can be refused and is skipped.
+- The stream list is read each time a Dispatcharr channel starts: two small requests more per channel change.
+
+**Corrected on the way.** The first version assumed a channel plays its first stream. If the server had already moved to
+another one, the first was ruled out without being tried. Now it is tried last.
+
+**Checked so far.** The 36 tests of the rules pass in the cloud session, on a small stand-in for JUnit. On the
+fork's real pictures of a drifting notice the automatic check starts at the seventh look. The app has not
+been built with it yet. The build, the parent's full tests and the emulator steps (`run.sh blackout`) are next.
+
+**Apple.** P143 has the same two objections. Not looked at for this pack.

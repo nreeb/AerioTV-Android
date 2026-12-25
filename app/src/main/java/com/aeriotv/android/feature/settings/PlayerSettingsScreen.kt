@@ -426,7 +426,7 @@ fun PlayerSettingsScreen(
                     // the player menu's "Blackout detected" button always works.
                     SettingsToggleRow(
                         title = "Auto-Detect Blackouts",
-                        subtitle = "On a channel with more than one feed, AerioTV keeps an eye on the picture while you watch. If it freezes on a blackout or \"not available\" notice, AerioTV tries the other feeds for you. If it is frozen with no readable notice, AerioTV switches only to a feed that is playing. A moving picture is never changed.",
+                        subtitle = "For channels with more than one stream. If the picture stands still for a while, as on a blackout notice, AerioTV tries the other streams and switches only to one that is moving.",
                         checked = autoDetectBlackout,
                         onCheckedChange = viewModel::setAutoDetectBlackout,
                     )

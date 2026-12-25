@@ -1,6 +1,6 @@
 # Say on screen how to record (feature request)
 
-Not logged. Branch `ready/recording-hints`, local, cut from the parent's main at 75b8ca52; the change is `change.patch`.
+Not logged. Branch `ready/recording-hints`, on the fork, cut from the parent's main at 75b8ca52; the change is `change.patch`.
 
 **Why A204 was declined, and what is different.** It showed Record where the parent hides it on purpose. Read in the
 parent's code:

@@ -1,5 +1,7 @@
 # Start-up crash (parent pull request 217, open)
 
+Logged 2026-12-25: [issue 245](https://github.com/jonzey231/AerioTV-Android/issues/245).
+
 Phone emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24. One M3U playlist of 40 made-up
 channels. The app is force-stopped and opened again, waiting for the Live TV tab or a crash. Both builds go
 over the same install, in turns of 20 (`cold-starts.txt`).

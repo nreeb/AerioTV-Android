@@ -21,23 +21,7 @@ class BlackoutJudgeTest {
 
     @Test fun movingPictureIsLive() {
         val frames = listOf(moving(0), moving(1), moving(2))
-        assertEquals(FrameVerdict.Live, BlackoutJudge.judge(frames, null, null))
-    }
-
-    @Test fun movingPictureIsNeverReadForText() {
-        // Even if a live frame carried the word, motion wins: a game graphic
-        // saying "unavailable" must not skip real programming.
-        val frames = listOf(moving(0), moving(1), moving(2))
-        assertEquals(FrameVerdict.Live, BlackoutJudge.judge(frames, "player unavailable", null))
-    }
-
-    @Test fun stillPictureWithNoticeTextIsBlackout() {
-        val slate = flat(40, noise = 1, seed = 0)
-        val frames = listOf(slate, flat(40, noise = 1, seed = 1), flat(40, noise = 1, seed = 2))
-        assertEquals(
-            FrameVerdict.Blackout(BlackoutReason.NOTICE_TEXT),
-            BlackoutJudge.judge(frames, "This program is not available in your region", null),
-        )
+        assertEquals(FrameVerdict.Live, BlackoutJudge.judge(frames, flat(200)))
     }
 
     @Test fun stillPictureMatchingTheStartingBlackoutIsBlackout() {
@@ -45,7 +29,7 @@ class BlackoutJudgeTest {
         val frames = listOf(flat(42, noise = 1, seed = 1), flat(42, noise = 1, seed = 2))
         assertEquals(
             FrameVerdict.Blackout(BlackoutReason.SAME_AS_BLACKOUT),
-            BlackoutJudge.judge(frames, null, reference),
+            BlackoutJudge.judge(frames, reference),
         )
     }
 
@@ -53,25 +37,25 @@ class BlackoutJudgeTest {
         val frames = listOf(flat(2), flat(2), flat(2))
         assertEquals(
             FrameVerdict.Blackout(BlackoutReason.BLANK),
-            BlackoutJudge.judge(frames, null, null),
+            BlackoutJudge.judge(frames, flat(200)),
         )
     }
 
     @Test fun stillBrightPictureWithNoClueIsPlayable() {
         // A pre-game card: still, bright, no notice words, unlike the blackout.
         val frames = listOf(flat(180), flat(180), flat(180))
-        assertEquals(FrameVerdict.StillUnknown, BlackoutJudge.judge(frames, null, flat(40)))
+        assertEquals(FrameVerdict.StillUnknown, BlackoutJudge.judge(frames, flat(40)))
     }
 
     @Test fun differentStillPictureIsNotTheSameSlate() {
         val reference = flat(40)
         val frames = listOf(flat(150), flat(150))
-        assertEquals(FrameVerdict.StillUnknown, BlackoutJudge.judge(frames, "", reference))
+        assertEquals(FrameVerdict.StillUnknown, BlackoutJudge.judge(frames, reference))
     }
 
     @Test fun fewerThanTwoFramesIsUnreadable() {
-        assertEquals(FrameVerdict.Unreadable, BlackoutJudge.judge(listOf(flat(40)), null, null))
-        assertEquals(FrameVerdict.Unreadable, BlackoutJudge.judge(emptyList(), null, null))
+        assertEquals(FrameVerdict.Unreadable, BlackoutJudge.judge(listOf(flat(40)), flat(200)))
+        assertEquals(FrameVerdict.Unreadable, BlackoutJudge.judge(emptyList(), flat(200)))
     }
 
     @Test fun stillnessNeedsEveryPairToBeQuiet() {

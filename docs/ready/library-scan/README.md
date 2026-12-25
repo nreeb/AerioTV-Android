@@ -1,7 +1,6 @@
 # Picking a group waits for the library read it replaced
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/library-scan-stop`). Not logged with
-the parent. Backlog bug 3.
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/library-scan-stop`). Logged 2026-12-25: [issue 253](https://github.com/jonzey231/AerioTV-Android/issues/253). Backlog bug 3.
 
 Phone emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24. 133,200 movies, 11,100 in each of 12
 groups. Time from the tap on Group 03 until the app shows it, 10 taps per case in two rounds, the builds taking

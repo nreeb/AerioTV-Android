@@ -22,43 +22,26 @@ private fun moving(step: Int): LumaFrame {
 
 class BlackoutWalkerTest {
 
-    private val a = BlackoutFeed(1, "TSN 3 FHD", "hashA")
-    private val b = BlackoutFeed(2, "TSN 3 Alternate", "hashB")
-    private val c = BlackoutFeed(3, "TSN 3 Backup", "hashC")
+    private val a = BlackoutFeed(1, "Sports FHD", "hashA")
+    private val b = BlackoutFeed(2, "Sports Alternate", "hashB")
+    private val c = BlackoutFeed(3, "Sports Backup", "hashC")
 
-    /** What each feed shows when played. GAME_SAYS_UNAVAILABLE is real motion
-     *  that happens to carry the word (a player-status graphic on a live game). */
-    private enum class Shows { SLATE, GAME, WONT_PLAY, SLATE_WITH_TEXT_ONLY, GAME_SAYS_UNAVAILABLE, STILL_CARD }
+    /** What each feed shows when played. */
+    private enum class Shows { SLATE, GAME, WONT_PLAY, STILL_CARD }
 
     private class Fake(val shows: Map<Int, Shows>) : BlackoutWalkPorts {
         val played = mutableListOf<Int>()
         val progress = mutableListOf<Triple<Int, Int, Int>>()
         var capturable = true
-        var textReads = 0
         private var current = -1
 
-        override suspend fun sample(): FrameSample? {
+        override suspend fun sample(): List<LumaFrame>? {
             if (!capturable) return null
             return when (shows[current]) {
-                Shows.GAME -> FrameSample(listOf(moving(0), moving(1), moving(2))) { null }
-                Shows.SLATE -> FrameSample(listOf(flatF(40, 1), flatF(40, 2), flatF(40, 3))) { null }
-                Shows.SLATE_WITH_TEXT_ONLY ->
-                    // A different, brighter slate: only its words give it away.
-                    FrameSample(listOf(flatF(120, 1), flatF(120, 2), flatF(120, 3))) {
-                        textReads++
-                        "Programming unavailable"
-                    }
-                Shows.GAME_SAYS_UNAVAILABLE ->
-                    FrameSample(listOf(moving(0), moving(1), moving(2))) {
-                        textReads++
-                        "Player unavailable"
-                    }
-                // A pre-game card: frozen and bright, with no notice words.
-                Shows.STILL_CARD ->
-                    FrameSample(listOf(flatF(200, 1), flatF(200, 2), flatF(200, 3))) {
-                        textReads++
-                        "Tonight 7:30 PM"
-                    }
+                Shows.GAME -> listOf(moving(0), moving(1), moving(2))
+                Shows.SLATE -> listOf(flatF(40, 1), flatF(40, 2), flatF(40, 3))
+                // A card before the program: still and bright.
+                Shows.STILL_CARD -> listOf(flatF(200, 1), flatF(200, 2), flatF(200, 3))
                 else -> null
             }
         }
@@ -114,14 +97,6 @@ class BlackoutWalkerTest {
         assertEquals(setOf(1, 2, 3), tracker.blackedOut("ch"))
     }
 
-    @Test fun aDifferentSlateIsCaughtByItsWords() = runBlocking {
-        val tracker = BlackoutFeedTracker()
-        val ports = Fake(mapOf(2 to Shows.SLATE_WITH_TEXT_ONLY, 3 to Shows.GAME))
-        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
-        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
-        assertEquals(1, ports.textReads)
-    }
-
     @Test fun aFeedThatWontPlayIsSkipped() = runBlocking {
         val tracker = BlackoutFeedTracker()
         val ports = Fake(mapOf(2 to Shows.WONT_PLAY, 3 to Shows.GAME))
@@ -139,66 +114,38 @@ class BlackoutWalkerTest {
         assertEquals(listOf(3, 1), ports.played)
     }
 
-    // --- moving picture only (frozen start, no readable notice) ----------
-
-    @Test fun motionOnlyPassesAStillCardForAMovingFeed() = runBlocking {
-        val tracker = BlackoutFeedTracker()
-        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
-        val result = BlackoutWalker(tracker, ports)
-            .walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
-        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
-        assertEquals(listOf(2, 3), ports.played)
-        assertFalse("a still card is not proof of a blackout", tracker.isBlackedOut("ch", 2))
-        assertFalse("the frozen start is not proof either", tracker.isBlackedOut("ch", 1))
-    }
-
-    @Test fun motionOnlyWithNothingMovingSaysSoAndMarksNothing() = runBlocking {
-        val tracker = BlackoutFeedTracker()
-        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.STILL_CARD))
-        val result = BlackoutWalker(tracker, ports)
-            .walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
-        assertEquals(BlackoutWalkResult.NoneMoving(listOf(b, c)), result)
-        assertEquals(emptySet<Int>(), tracker.blackedOut("ch"))
-    }
-
-    @Test fun motionOnlyStillMarksAFeedShowingTheSameSlate() = runBlocking {
-        val tracker = BlackoutFeedTracker()
-        val ports = Fake(mapOf(2 to Shows.SLATE, 3 to Shows.GAME))
-        val result = BlackoutWalker(tracker, ports)
-            .walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
-        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
-        assertTrue(tracker.isBlackedOut("ch", 2))
-    }
-
-    @Test fun knownBlackoutStillAcceptsAStillCard() = runBlocking {
-        // Unchanged default: once the start is a known blackout, a pre-game card is programming.
+    @Test fun aDifferentStillPictureIsKept() = runBlocking {
         val tracker = BlackoutFeedTracker()
         val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
         val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
         assertEquals(b, (result as BlackoutWalkResult.Found).feed)
     }
 
-    // --- the words are only ever read off a STILL picture ---------------
-
-    @Test fun movingPictureIsNeverReadForTextEvenIfItSaysUnavailable() = runBlocking {
-        // A live game with a "player unavailable" graphic: real motion, so the
-        // reader must not even run, and the feed must be kept.
+    @Test fun aSecondPressGoesOnFromThatPicture() = runBlocking {
+        // It was another notice after all: the viewer presses again while feed 2 plays.
         val tracker = BlackoutFeedTracker()
-        val ports = Fake(mapOf(2 to Shows.GAME_SAYS_UNAVAILABLE))
-        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b), 1, slateRef)
-        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
-        assertEquals("text reader must not run on a moving picture", 0, ports.textReads)
-        assertFalse(tracker.isBlackedOut("ch", 2))
+        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
+        val walker = BlackoutWalker(tracker, ports)
+        walker.walk("ch", listOf(a, b, c), 1, slateRef)
+        val result = walker.walk("ch", listOf(a, b, c), 2, flat(200, noise = 1))
+        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
+        assertEquals(listOf(2, 3), ports.played)
     }
 
-    @Test fun aStillCardWithoutNoticeWordsIsKept() = runBlocking {
-        // Still, so the words ARE read; they say nothing about a blackout, and
-        // it is bright and unlike the slate we started from: play it.
+    @Test fun onItsOwnItOnlyTakesAMovingPicture() = runBlocking {
         val tracker = BlackoutFeedTracker()
-        val ports = Fake(mapOf(2 to Shows.STILL_CARD))
-        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b), 1, slateRef)
-        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
-        assertEquals(1, ports.textReads)
+        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
+        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
+        assertEquals("a still picture proves nothing", emptySet<Int>(), tracker.blackedOut("ch"))
+    }
+
+    @Test fun onItsOwnItSaysWhenNothingMoves() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.SLATE))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
+        assertEquals(BlackoutWalkResult.NoneMoving, result)
+        assertEquals(setOf(3), tracker.blackedOut("ch"))
     }
 
     @Test fun unreadablePictureStopsWithoutMarkingTheFeed() = runBlocking {
@@ -235,12 +182,20 @@ class BlackoutWalkerTest {
         assertFalse(tracker.isBlackedOut("ch", 2))
     }
 
-    @Test fun unknownCurrentFeedStartsFromTheTop() = runBlocking {
+    @Test fun whenOnlyTheServerKnowsTheFeedTheFirstIsTriedLast() = runBlocking {
+        // The server had moved the channel to feed 2, so feed 1 may be the good one.
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(1 to Shows.GAME, 2 to Shows.SLATE, 3 to Shows.SLATE))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), null, slateRef)
+        assertEquals(a, (result as BlackoutWalkResult.Found).feed)
+        assertEquals(listOf(2, 3, 1), ports.played)
+    }
+
+    @Test fun unknownCurrentFeedStartsWithTheSecond() = runBlocking {
         val ports = Fake(mapOf(2 to Shows.GAME))
         val result = BlackoutWalker(BlackoutFeedTracker(), ports)
             .walk("ch", listOf(a, b, c), null, slateRef)
         assertEquals(b, (result as BlackoutWalkResult.Found).feed)
-        assertNull(null)
     }
 
     // --- tracker -------------------------------------------------------

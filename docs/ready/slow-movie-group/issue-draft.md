@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+<!-- Logged by the fork owner, 2026-12-25: https://github.com/jonzey231/AerioTV-Android/issues/251 -->
 **Title:** [Bug]: One movie group the server does not answer holds up the whole movie library for minutes
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -34,4 +34,8 @@ VOD movies lane='Group 01' page failed (attempt 3 of 3): HttpRequestTimeoutExcep
 that the first movie came after 125 s, the load finished after 160 s, and the next launches did not refresh at
 all. The price is that such a group is tried again at the next scheduled refresh, not the next launch.
 
-I have it ready with a test if you want it. Not tried against a real Dispatcharr, a TV or a physical phone.
+**Testing:** Reproduced on a phone emulator, with a made-up server. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
+
+**Apple app:** Not affected. It already sets a failed group aside, from reading its code.
+
+I have a fix with a test ready if you want it.
