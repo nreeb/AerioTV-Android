@@ -11,7 +11,9 @@ comment in `DisplayChannels.kt` says so. So it is a request, not a bug.
 **The change.** All Channels always follows the chosen sort (number, name, favorites first). The group order arranges the groups only.
 Somebody who likes All Channels group by group loses that. A setting would keep both; say so in the request.
 
-**In the queue, 2026-12-25:** `order` in `.github/ledger/drive.py`, TV emulator, parent's build and the branch. The parent's full tests on the branch
-are running.
+**In the queue, 2026-12-25:** `order` in `.github/ledger/drive.py`, TV emulator, parent's build and the branch.
+
+**Unit tests.** Run 51853333537, 2026-12-25, parent's full unit tests on the branch by itself: 1445 (github) and 1442 (play),
+0 failed, 20 skipped in each.
 
 **Other apps.** Apple: P160 (closed) has the same change. Roku: not checked.

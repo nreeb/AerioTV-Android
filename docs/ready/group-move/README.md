@@ -17,6 +17,8 @@ Manual order.
 `docs/ready/all-channels-order` (split off on 2026-12-25, at the fork owner's wish). The check above ran with both changes in the build; the one
 that left only touches the order of the channels on the guide.
 
+**Unit tests.** Run 51853333537, 2026-12-25, parent's full unit tests on the branch by itself: 1449 (github) and 1446 (play), 0 failed, 20 skipped in each.
+
 **Not tried:** a real TV; putting a group down with Back.
 
 **Other apps.** Apple TV: a group being moved leaves the screen (read, `ready/group-move` there, not built). Roku: in R33.
