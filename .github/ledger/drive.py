@@ -545,7 +545,7 @@ def open_page(name):
 def search():
     """Types five searches, writes down what is found, and opens the first result of each."""
     add_dispatcharr('sweep: generation'); time.sleep(15); settings_root(); shot('search-1-root'); say(f'{LABEL}: on the settings page: {words()[:12]}')
-    for q, want in (('buffer', 'Buffer Size'), ('dolby', 'Surround Sound Passthrough'), ('dark mode', 'Mode'), ('frame', 'Match Frame Rate' if TV else None), ('zzz', None)):
+    for q, want in (('buffer', 'Buffer Size'), ('dolby', 'Surround Sound Passthrough'), ('dark mode', 'Mode'), ('padding', 'Padding Between Tiles'), ('frame', 'Match Frame Rate' if TV else None), ('zzz', None)):
         settings_root(); open_page('Search' if TV else 'Search settings')
         e = next((n for n in nodes() if 'EditText' in n['cls']), None)
         if not e: stop('no search field')
@@ -555,7 +555,7 @@ def search():
         if want and want in got:
             if TV: reach(want); key('DPAD_CENTER')
             else: tap(want)
-            time.sleep(4); shot('search-3-' + q.replace(' ', '-') + '-opened'); say(f'   opened: {words()[:14]}')
+            time.sleep(4); shot('search-3-' + q.replace(' ', '-') + '-opened'); say(f'   opened: {words()[:14]}' + (f'; the remote is on {focused()[0]!r}' if TV else ''))
 
 def recommend():
     """The page as the emulator is, then with mobile data as its only network, then again after Apply."""

@@ -23,3 +23,4 @@ The Dispatcharr starts went in turns of 10 (`cold-starts-dispatcharr.txt`).
 - The 3 in 6 made Dispatcharr look worse than M3U. The 20 starts here do not bear that out. Why it
   came so often in those six is not known.
 - Seen 3 more times in the bursty feed checks: twice on the build with that fix, which does not have 217, once on parent main.
+- Seen 2 more times, 2026-12-25, on the parent's code with the Recommended Settings page, which does not have 217.

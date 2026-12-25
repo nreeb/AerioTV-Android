@@ -20,8 +20,15 @@ suggested values play better, and the request must not say so.
 
 **Tests.** 13 unit tests of the rules. The parent's full set with this change: 1455 tests (Github) and 1452 (Play), 0 failed, 20 skipped (run 51719394015).
 
-**Emulator.** Phone and TV steps are written (`drive.py recommend`): the page as it is, on mobile data only, after Apply,
-and General afterwards. Not run yet. An emulator has no receiver and one refresh rate, so the display and sound
+**Phone emulator** (Android 14, 2026-12-25, run 51723985478, once). On Wi-Fi the page had nothing to suggest. With mobile data
+as the only network it suggested Buffer Size (Default to Large) and Request Timeout (15 to 20 seconds). After "Apply 2
+Changes" it said both were applied, and opened again it had nothing more to suggest. Picture: `phone-suggestions.png`; all
+words: `phone.txt`.
+
+The app crashed twice while starting in that check. It is the known start-up crash of the parent's code (pull request 217,
+`docs/ready/startup-crash`), at the same line and not in this change.
+
+**TV emulator:** waiting in the same run. An emulator has no receiver and one refresh rate, so the display and sound
 suggestions need a real TV.
 
 **Other apps.** Apple's page (71d1d10) covers other settings, because it has no frame rate or passthrough setting:
