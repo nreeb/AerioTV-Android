@@ -35,6 +35,7 @@ jobs:
           - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
           - { item: watchnext, ready: series-stays-listed }
           - { item: choices, ready: recommended-settings, test: RecommendedSettingsStateTest }
+          - { item: order, ready: all-channels-order, test: AllChannelsOrderTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -132,6 +133,7 @@ jobs:
           - { item: blackout, ready: blackout-check, avd: phone_api34, labels: after }
           - { item: watchnext, ready: series-stays-listed, avd: phone_api34 }
           - { item: choices, ready: recommended-settings, avd: tv_api34, labels: after }
+          - { item: order, ready: all-channels-order, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

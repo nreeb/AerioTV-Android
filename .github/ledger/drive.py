@@ -1013,6 +1013,31 @@ def groups():
         say(f'{LABEL} / {name}: before {a}, picked up {b}, moved up {c}, put down with OK {d}; groups then {left}; All Channels starts with {first}')
     say(f'{LABEL}: put down and Off {off} of 3, gone from the groups {gone} of 3')
 
+def order():
+    """Which channels All Channels starts with after a group was moved to the top in Manual order. The group is put down
+    with Back, because on the parent's build OK hides it. Channels 1 to 8 are News, 9 to 16 Sports."""
+    install(); add_playlist()
+    def panel():
+        open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2); rows = [n['desc'] for n in nodes() if re.match(r'[\d.]+, Channel', n['desc'])]; shot(f'order-{len(done)}-guide')
+        for _ in range(3):
+            sh('input keyevent --longpress KEYCODE_DPAD_LEFT'); time.sleep(2)
+            if find('Groups', wait=1): return rows
+        stop('Hold Left did not open the Groups panel')
+    def state(name):
+        ns = nodes(); r = next((n for n in ns if n['text'] == name), None)
+        return next((n['text'] for n in ns if r and abs(n['y'] - r['y']) < 20 and n['text'] in ('On', 'Off', 'Moving')), 'not found')
+    done = []; say(f'{LABEL} / at first: the guide starts with {panel()}')
+    n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
+    sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach('Sports')
+    sh('input keyevent --longpress KEYCODE_DPAD_CENTER'); time.sleep(1.5)
+    if state('Sports') != 'Moving': stop(f'Sports was not picked up, it says {state("Sports")}')
+    key('DPAD_UP'); key('BACK'); time.sleep(1); shot('order-put-down')
+    if find('Manual', wait=1):
+        if state('Sports') != 'On': stop(f'Sports is not On after it was put down, it says {state("Sports")}')
+        key('BACK')
+    time.sleep(4); done.append('Sports')
+    for r in (1, 2, 3): say(f'{LABEL} / Sports above News, start {r}: the guide starts with {panel()}; Sports is there: {"Sports" in words()}')
+
 def stale():
     """A Dispatcharr channel put off with the server's lockout answer (429, wait 45 s), closed while the app counts down.
     The close is a held Right on the small player, and the round counts only if the countdown was on screen and the
@@ -1172,5 +1197,5 @@ def banner():
     say(f'{LABEL}: "left" of 3 hours or more in {len(wrong)} of 24 steps, no program is longer than 1 hour: {wrong}; a real program with its times in {real} steps, no times at all in {bare}')
     if not real: stop('no channel showed a real program, so the guide did not load')
 
-{'choices': choices, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

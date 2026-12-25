@@ -23,7 +23,7 @@ elif [ "$item" = status ]; then
 elif [ "$item" = search ] || [ "$item" = recommend ] || [ "$item" = choices ]; then python3 "$here/disp.py" 8094 2 0 20 > "$out/server.log" 2>&1 &
 elif [ "$item" = season ] || [ "$item" = place ] || [ "$item" = rows ] || [ "$item" = reopen ]; then python3 "$here/disp.py" 8094 2 0 20 shows > "$out/server.log" 2>&1 &
 elif [ "$item" = watchnext ]; then python3 "$here/disp.py" 8094 2 0 20 shows "versions=$apks/episode.mp4" > "$out/server.log" 2>&1 &
-elif [ "$item" = groups ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" groups > "$out/server.log" 2>&1 &
+elif [ "$item" = groups ] || [ "$item" = order ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" groups > "$out/server.log" 2>&1 &
 elif [ "$item" = banner ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" gaps > "$out/server.log" 2>&1 &
 elif [ "$item" = nopicture ] || [ "$item" = stuck ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" "sound=$apks/sound.ts" > "$out/server.log" 2>&1 &
 elif [ "$item" = digits ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" numbers > "$out/server.log" 2>&1 &

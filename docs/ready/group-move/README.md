@@ -1,6 +1,6 @@
 # Manage Groups on a TV: a moved group is hidden
 
-Bug 15. Branch `ready/group-move` on the fork, cut from parent main 75b8ca52, four commits. From A230 (closed).
+Bug 15. Branch `ready/group-move` on the fork, cut from parent main 75b8ca52, three commits. From A230 (closed).
 
 | TV emulator, Android 14, 2026-12-25, run 51839615511, one run of three moves | Parent's build | With the fix |
 |---|---|---|
@@ -13,9 +13,9 @@ Pictures and all words: `before-*`, `after-*`. The first try (run 51823345153) s
 **Also in the branch, not shown by this check:** a row moved past the edge of the list is scrolled into view; All Channels has its checkbox in
 Manual order.
 
-**The last commit is another matter.** `aba8c7f5` makes All Channels keep channel-number order. The parent groups the channels there on purpose:
-the comment in `DisplayChannels.kt` says so. That is a wish, not part of this bug, and needs its own request. It should leave this branch
-before the branch is offered. This check did not show the difference: on the parent's build the moved group was hidden each time.
+**The order of All Channels** is no longer here. It is the parent's own choice, so it has a branch and a request of its own:
+`docs/ready/all-channels-order` (split off on 2026-12-25, at the fork owner's wish). The check above ran with both changes in the build; the one
+that left only touches the order of the channels on the guide.
 
 **Not tried:** a real TV; putting a group down with Back.
 
