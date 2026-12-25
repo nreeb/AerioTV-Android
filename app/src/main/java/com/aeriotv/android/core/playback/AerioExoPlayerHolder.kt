@@ -1814,6 +1814,10 @@ class AerioExoPlayerHolder @Inject constructor(
     // (fresh codec + fresh surface binding via the playerInstance flow).
     private var videoFrameRendered = false
     private var noFrameHealAttempts = 0
+    /** The one reload of [NoFirstFrameStallRule] ran on this tune. */
+    private var noFirstFrameReloadSpent = false
+    /** When the player began to wait (BUFFERING, meant to play), or 0. */
+    private var bufferingSinceMs = 0L
     private var streamPrimedAtMs = 0L
     // GH #178 (Z Fold 5, 2026-12-09): a tune while the app is in the
     // background (activity stopped, PiP denied, screen off) has no surface,
@@ -3101,6 +3105,7 @@ class AerioExoPlayerHolder @Inject constructor(
         override fun onRenderedFirstFrame() {
             videoFrameRendered = true
             noFrameHealAttempts = 0
+            noFirstFrameReloadSpent = false
             // Playing again: the next rate-limit wait gets the full retry budget.
             rateLimitRetries = 0
             rateLimitKey = null
@@ -5141,6 +5146,12 @@ class AerioExoPlayerHolder @Inject constructor(
                 } else {
                     stallRunningSinceMs = 0L
                 }
+                // A pause does not count as waiting for a picture.
+                if (!p.playWhenReady || p.playbackState != Player.STATE_BUFFERING) {
+                    bufferingSinceMs = 0L
+                } else if (bufferingSinceMs == 0L) {
+                    bufferingSinceMs = now
+                }
                 val playheadFrozen = StallOverlayPolicy.isPlayheadFrozen(
                     now, playheadAdvanced, stallProbeAdvanceAtMs, stallRunningSinceMs,
                 )
@@ -5313,6 +5324,44 @@ class AerioExoPlayerHolder @Inject constructor(
                     p.playbackState == Player.STATE_ENDED
                 ) {
                     continue
+                }
+                // Never a first picture, and Media3 already back in BUFFERING
+                // with media ahead (NoFirstFrameStallRule): the black-screen
+                // net below only counts while the player is playing, so this
+                // state had no way out of "Reconnecting...".
+                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
+                    lastPlayUrl?.let { isRawTsUrl(it) } == true
+                ) {
+                    val step = NoFirstFrameStallRule.decide(
+                        playbackState = p.playbackState,
+                        playWhenReady = p.playWhenReady,
+                        reachedSteadyPlayback = hasReachedPlaybackRestart,
+                        firstFrameRendered = videoFrameRendered,
+                        videoExpected = p.videoFormat != null &&
+                            !p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO),
+                        surfaceVisible = surfaceLiveSinceMs != 0L,
+                        switching = inSwitchWindow(),
+                        stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
+                        bufferAheadMs = bufferAheadNowMs,
+                        reloadSpent = noFirstFrameReloadSpent,
+                    )
+                    if (step == NoFirstFrameStallRule.Step.RELOAD) {
+                        // forceReload keeps its own cooldown; a refused reload
+                        // is tried again on the next tick.
+                        if (forceReload("no-first-frame-stall")) noFirstFrameReloadSpent = true
+                        continue
+                    }
+                    if (step == NoFirstFrameStallRule.Step.UNAVAILABLE) {
+                        Log.w(
+                            TAG,
+                            "[BLACKSCREEN] still no first frame after a reload, " +
+                                "${bufferAheadNowMs}ms buffered ch=$currentChannelId; surfacing unavailable",
+                        )
+                        tracer.recover("no first frame after a reload; surfacing unavailable")
+                        publishFailure(FailureCategory.GENERIC, null, "No first video frame after a reload")
+                        markStreamUnavailable()
+                        continue
+                    }
                 }
                 // Black-screen net. Runs before the position check because an
                 // advancing audio position is exactly what masks this failure.
@@ -6108,6 +6157,7 @@ class AerioExoPlayerHolder @Inject constructor(
         val art = lastPlayArtworkUri
         val chan = currentChannelId
         val attempts = noFrameHealAttempts
+        val reloadSpent = noFirstFrameReloadSpent
         destroy()
         // GH #107: a recreate that keeps the OLD SurfaceView re-binds the fresh
         // codec to the same (possibly dead) native window. Ask the persistent
@@ -6120,6 +6170,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // escalation ladder and the screen's channel identity.
         currentChannelId = chan
         noFrameHealAttempts = attempts
+        noFirstFrameReloadSpent = reloadSpent
     }
 
     /** GH #8 audio self-heal: full teardown + rebuild (acquireOrCreate now
@@ -6157,6 +6208,7 @@ class AerioExoPlayerHolder @Inject constructor(
         videoFrameRendered = false
         resetAudioOnly()
         noFrameHealAttempts = 0
+        noFirstFrameReloadSpent = false
         noDataHealAttempts = 0
         stoppingRetries = 0
         stoppingFirstAtMs = 0L
