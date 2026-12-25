@@ -612,6 +612,48 @@ def season():
     hold('Season 1'); choose('Mark Season 1 as Unwatched'); choose('Mark as Unwatched'); note('7-unwatched')
     shows(); opened('Show 6'); note('8-one-season'); hold('Story 1-1'); note('9-its-episode-menu'); choose('Mark Season 1 as Watched'); note('10-marked')
 
+# ---------------------------------------------------------------- the remote lands on what comes next (a feature, on both builds)
+
+def place():
+    """Episode 6 of season 1 marked as watched; then Down from each button and Up again, three times over."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def page():
+        open_app('TV Shows', 8094); time.sleep(5); tab('TV Shows'); time.sleep(8); tap('Show 1'); time.sleep(7)
+        for _ in range(4):
+            w = focused()[0]
+            if re.match(r'(Play|Resume) S', w): return
+            if 'Show 1' in w or w.startswith('Details'): key('DPAD_CENTER'); time.sleep(6)
+            else: key('DPAD_UP')
+        stop(f'the page did not open on Play, on {focused()}')
+    page(); shot('place-1-opened')
+    for _ in range(4):
+        if 'Story' in focused()[0]: break
+        key('DPAD_DOWN')
+    for _ in range(9):
+        if 'Story 1-6' in focused()[0]: break
+        m = re.search(r'Story 1-(\d+)', focused()[0]); key('DPAD_LEFT' if m and int(m[1]) > 6 else 'DPAD_RIGHT')
+    else: stop(f'could not reach episode 6, on {focused()}')
+    sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); tap('Mark as Watched'); time.sleep(3); shot('place-2-marked')
+    down = []; up = []
+    for r in range(1, 4):
+        for col in range(3):
+            page(); play = focused()[0]
+            for _ in range(col): key('DPAD_RIGHT')
+            start = focused()[0]; path = [start]
+            for _ in range(3):
+                key('DPAD_DOWN'); path.append(focused()[0])
+                if 'Story' in path[-1]: break
+            got = path[-1]; down.append('Story 1-7' in got)
+            if r == 1: shot(f'place-3-down-from-{col}')
+            back = [got]
+            for _ in range(3):
+                key('DPAD_UP'); back.append(focused()[0])
+                if not re.search('Story|Season', back[-1]): break
+            up.append(back[-1] == play)
+            if r == 1: shot(f'place-4-up-from-{col}')
+            say(f'  round {r}, column {col}: down {path}, then up {back[1:]}')
+    say(f'{LABEL}: Down reached episode 7, the next to watch, {sum(down)} of {len(down)} times; Up came back to {play!r} {sum(up)} of {len(up)} times')
+
 # ---------------------------------------------------------------- remote focus in the player
 
 def focus():
@@ -680,5 +722,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
