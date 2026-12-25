@@ -1,6 +1,6 @@
 # A TV show opens on the season being watched
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (local branch `ready/show-season-on-reopen`, not pushed). Not
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/show-season-on-reopen` on the fork). Not
 logged with the parent. Backlog bug 11.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 2026-12-25. A made-up Dispatcharr show with 3 seasons
