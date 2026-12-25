@@ -20,8 +20,7 @@ This version leaves every one of those as it is. The words name only what the pl
 - Empty DVR tab: how to start, or that the account can't schedule recordings.
 
 **Tests.** 3 unit tests for the words, 1 for the hint strip. The parent's full
-set with it: 1443 tests on the Play build, 0 failed, 20 skipped (run 51721815055). The GitHub build has not run: a download
-was refused twice.
+set with it: 1446 and 1443 tests (GitHub and Play build), 0 failed, 20 skipped in each (run 51722713984).
 
 **Emulator.** Phone and TV steps are written (`drive.py hints`), on both builds, for a Dispatcharr account that may
 record. Not run yet. M3U, Xtream and an account that may not record are covered by the unit tests only. No real device tried.
