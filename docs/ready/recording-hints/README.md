@@ -28,7 +28,11 @@ record. The first run (51723985478) stopped on the parent's build, phone and TV,
 recording. It did show that the TV's hint strip there reads "Hold Left Groups, Back Top channel", with nothing on
 recording. With one recording to start from (run 51779272108), the phone shows all of it: the "How to record" row, its list and
 the empty DVR text (`phone-*.png`). The player step missed: the controls were not up when the picture was taken, on either
-build, so the Record button there is not shown yet. The TV is still to come. M3U, Xtream and an account that may not record are covered by the unit tests only. No real device tried.
+build, so the Record button there is not shown yet. 
+TV, same run: the hint strip in the guide reads "Hold OK Record, Hold Left Groups, Back Top channel", before it had
+nothing on recording (`tv-guide-before.png`, `tv-guide.png`), and the empty DVR tab says how to record
+(`tv-dvr-empty.png`). It said "hold Select" there. Now it says "hold OK", as the rest of that tab does; that one word was
+changed after the run. No crashes, one run per build. M3U, Xtream and an account that may not record are covered by the unit tests only. No real device tried.
 
 **Other apps** (parent code read, 2026-12-25). The iPhone player already shows a Record button, for every channel that
 has a stream, M3U and Xtream included. So the two apps differ there, and Android's own comment calls its rule "iOS
