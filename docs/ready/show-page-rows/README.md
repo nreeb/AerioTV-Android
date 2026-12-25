@@ -24,6 +24,8 @@ In all the season being shown was reached 3 of 24 times on parent main, and 24 o
   of by touch; the presses that are counted are the same.
 - Full unit tests, both flavors: 0 failures (1442 and 1439). No new test: focus needs a screen and the parent has no
   test library for that.
-- Not tried: a real TV, a show with more seasons than fit on the screen, the cast row below.
+- **Chromecast HD, 2026-12-25** (TV test 4, by the laptop session; `tv-test-4` on the `ledger-evidence` branch; build with all fixes
+  together): the season being shown is reached 0 of 12 times on parent main, 12 of 12 with the fixes. Text to post on the issue: `comment-249.md`.
+- Not tried: a show with more seasons than fit on the screen, the cast row below.
 - Apple and Roku have the same kind of fix on their forks (Apple 18, Roku 12). Neither checked on parent code.
 - Up straight to Play from any column, and landing on the next episode to watch, are feature 8 and not part of this.

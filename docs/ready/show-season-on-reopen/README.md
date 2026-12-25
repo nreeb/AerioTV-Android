@@ -18,7 +18,9 @@ opened after a restart of the app and twice more, 4 rounds. Full output: `before
 - By reading, only the second opening looked certain to fail. It failed after a restart too. The made-up server
   answers at once, so on a slow server the first opening may come out right. Not tried.
 - Full unit tests, both flavors: 0 failures (1445 and 1442). Three are new.
-- Not tried: a real TV, a phone (same page, same code), a real server, an episode that was really played.
+- **Chromecast HD, 2026-12-25** (TV test 4, by the laptop session; `tv-test-4` on the `ledger-evidence` branch; build with all fixes
+  together): Season 1 shown 5 of 5 times on parent main, Season 2 5 of 5 with the fixes. Text to post on the issue: `comment-248.md`.
+- Not tried: a phone (same page, same code), a real server, an episode that was really played.
 - Goes together with bug 5 without conflict (`docs/ready/show-page-rows`). In EnhancedMain it came with feature 8.
 - Apple, by reading the parent's code: the Apple TV app sets the season again when the episodes appear, so it should
   not have this. The iPhone app always starts on the first season. Roku: no season picker found.

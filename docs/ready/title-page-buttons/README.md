@@ -19,6 +19,8 @@ times: before playing, partly watched, and after the app was opened again.
   was back to Auto after the app was opened again.
 - Not shown either: the second line, since five buttons fit on one with the full width.
 - Full unit tests, both flavors: 0 failures (1442 and 1439). No new test, it is layout only.
-- Not tried: a physical TV, a real server, larger text.
+- **Chromecast HD, 2026-12-25** (TV test 4, by the laptop session; `tv-test-4` on the `ledger-evidence` branch; build with all fixes
+  together): the fifth button is empty 4 of 4 times on parent main, 0 of 4 with the fixes. Text to post on the issue: `comment-247.md`.
+- Not tried: a real server, larger text.
 - Apple TV: not affected. Its button text is never squeezed (`fixedSize`), so a long row runs past the 960 pt text column
   into the empty half of the page (read 2026-12-25, not measured). Roku has none of these buttons (read).

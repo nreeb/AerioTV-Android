@@ -22,6 +22,8 @@ allows channel status to administrators only, as the real one does. One channel 
 - `before.txt` and `after.txt` say "key checks 0", because the script counted the wrong address. The numbers above are
   from the server's own request list.
 - Full unit tests, both flavors: 0 failures (1445 and 1442). Three are new.
-- Not tried: a TV, a physical phone, a real server, several channels in Multiview.
+- **Chromecast HD, 2026-12-25** (TV test 4, by the laptop session; `tv-test-4` on the `ledger-evidence` branch; build with all fixes
+  together): 13 refused requests in 150 s on parent main, 3 with the fixes, one run per build. Text to post on the issue: `comment-254.md`.
+- Not tried: a physical phone, a real server, several channels in Multiview.
 - Apple and Roku: not affected, by reading the parents' code. Apple asks for a channel's status only while switching
   streams or after a failure, and Roku only for administrators. Neither asks on a timer while a channel plays.
