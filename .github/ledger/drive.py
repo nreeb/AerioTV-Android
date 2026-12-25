@@ -433,6 +433,31 @@ def rows():
             say(f'{LABEL} / round {rnd}: Up from {a!r} at {ab} goes to {b!r} at {bb}')
     say(f'{LABEL}: the season being shown is Season 1. Down from a button reached it {sum(b == "Season 1" for a, b in down)} of {len(down)} times; Up from an episode reached it {sum(b == "Season 1" for a, b in up)} of {len(up)} times')
 
+# ---------------------------------------------------------------- a TV show opened again
+
+def reopen():
+    """Marks season 2 episode 1 as watched, so episode 2 is next, then opens the show cold and twice more."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def shows(): open_app('TV Shows', 8094); time.sleep(5); tab('TV Shows'); time.sleep(8)
+    def opened(name):
+        tap('Show 1'); time.sleep(6); words = [n['text'] for n in nodes()]
+        if not any(re.match(r'Story \d-', w) for w in words): key('DPAD_CENTER'); time.sleep(6); words = [n['text'] for n in nodes()]
+        season = next((w[6] for w in words if re.match(r'Story \d-', w)), 'none'); play = next((w for w in words if re.match(r'(Play|Resume) S', w)), 'none')
+        shot(f'reopen-{name}'); say(f'{LABEL} / {name}: season {season} is shown, the button says {play!r}'); return season
+    shows(); opened('before-marking'); key('DPAD_DOWN')
+    for _ in range(4):
+        if focused()[0] == 'Season 2': break
+        key('DPAD_RIGHT')
+    else: stop(f'could not reach Season 2, on {focused()}')
+    key('DPAD_CENTER'); time.sleep(2); key('DPAD_DOWN'); say('  marking', repr(focused()[0])); sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); shot('reopen-menu')
+    tap('Mark as Watched'); time.sleep(3); shot('reopen-marked')
+    got = {'cold': [], 'again': []}
+    for r in range(1, 5):
+        shows(); got['cold'].append(opened(f'round{r}-cold'))
+        for k in (1, 2):
+            key('BACK'); time.sleep(3); got['again'].append(opened(f'round{r}-again{k}'))
+    for k, v in got.items(): say(f'{LABEL}: opened {k}: season 2 shown {v.count("2")} of {len(v)} times {v}')
+
 # ---------------------------------------------------------------- channel numbers typed on the remote
 
 def typed(number): sh('; '.join(f'input keyevent KEYCODE_{d}' for d in number))
@@ -455,5 +480,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'digits': digits}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'digits': digits}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

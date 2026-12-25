@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [channel-number-digits]
+        fix: [show-season-on-reopen]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

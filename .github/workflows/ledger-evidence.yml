@@ -31,7 +31,7 @@ jobs:
       matrix:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
         include:
-          - { item: rows, ready: show-page-rows, test: '', avd: tv_api34 }
+          - { item: reopen, ready: show-season-on-reopen, test: ActiveSeasonTest, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -102,13 +102,12 @@ jobs:
       matrix:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
         include:
-          - { item: rows, ready: show-page-rows, test: '', avd: tv_api34 }
+          - { item: reopen, ready: show-season-on-reopen, test: ActiveSeasonTest, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
       TEST: ${{ matrix.test }}
       AVD: ${{ matrix.avd }}
-      LABELS: after   # the parent's build has its result (run 51686379918)
     steps:
       - uses: actions/checkout@v4
         with:
