@@ -15,5 +15,11 @@ or TV. It finds settings by name and by common words for them, and opens the pag
 
 **Alternatives considered:** Regrouping the pages. That helps with some settings but moves things people already know.
 
-**Additional context:** The list of settings is kept by hand, so each new setting needs one line. It opens the page and
+**Additional context:** You asked for a feature request first on Apple pull request 145 and on 210 here. The list of settings is kept by hand, so each new setting needs one line. It opens the page and
 does not scroll to the setting. I have it ready with tests if you want it.
+
+**Testing:** On `main` with the change, phone and TV emulators: five searches each, all as expected, and the remote landed in the page for all 5 results on the TV. Not tried on a real device.
+
+**Apple and Roku:** I have the same for both. Each would be its own pull request.
+
+![Search in Settings on a phone](https://raw.githubusercontent.com/nreeb/AerioTV-Android/6eadeef1/docs/ready/settings-search/phone-search.png)
