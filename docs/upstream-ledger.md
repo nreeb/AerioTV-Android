@@ -145,7 +145,10 @@ library for. That is out, and it runs again.
 **The owner decided 2026-12-25 to close the open pull requests** on the Android and Apple parents and to open them again, as single changes, only
 after an answer. The owner closes them, after creating the issues. Every one is kept as an `upstream/*` branch on the forks, checked by
 commit the same day: 190, 207, 217, 218, 226, 227, 229, 230, 234, 235 and Apple 142, 158, 160, 166, 170. **Do not delete or force-push those branches:**
-GitHub cannot reopen a pull request after that. Roku stays open, since its parent does not ask for issues first. 139, 169 and Apple 141 have no branch
+GitHub cannot reopen a pull request after that. That is all `upstream/*` is for. **What is offered next
+comes from `ready/*`**, in a new pull request. The ones that had no such branch got one the same day, with the same change as the pull request on the
+parent's current main: `playlist-init-crash` (A217), `audio-sync-per-channel` (A218), `movie-silent-part` (A227), `series-stays-listed` (A207) and
+`group-move` (A230). The Apple pull requests have none yet. Roku stays open, since its parent does not ask for issues first. 139, 169 and Apple 141 have no branch
 of ours and are not in the list.
 
 Being made to happen on the parent's version, on the emulator: `group-move` (A230), `series-stays-listed` (A207), `stale-retune` and `no-picture-card`
