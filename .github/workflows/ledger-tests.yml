@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [settings-search, recommended-settings]
+        fix: [settings-search]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

@@ -18,7 +18,7 @@ What a device does not report gives no suggestion. All six settings are the pare
 **Not measured.** The limits (-70 dBm, 2 GB, 20 seconds, 3 retries) are judgment. We have no numbers showing that the
 suggested values play better, and the request must not say so.
 
-**Tests.** 13 unit tests of the rules. The parent's full set with this change is running.
+**Tests.** 13 unit tests of the rules. The parent's full set with this change: 1455 tests (Github) and 1452 (Play), 0 failed, 20 skipped (run 51719394015).
 
 **Emulator.** Phone and TV steps are written (`drive.py recommend`): the page as it is, on mobile data only, after Apply,
 and General afterwards. Not run yet. An emulator has no receiver and one refresh rate, so the display and sound
