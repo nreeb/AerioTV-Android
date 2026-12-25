@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
 **Title:** [Bug]: The remote waits 100 ms before it reaches the player's controls
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -21,4 +21,8 @@ When the player's controls show or hide, focus moves only after a fixed 100 ms w
 **A possible fix:** Ask for focus on the first frame the target exists, and try again for up to 12 frames. That took 7 ms
 and 14 ms on the same device, and the screenshot shows focus on Pause as before.
 
-It is a small delay, and I did not test whether it is noticeable. I have it ready if you want it.
+**Testing:** Measured on a real TV, a Chromecast HD. The emulator is too slow to show it.
+
+**Apple app:** I will check it for the same wait and fix it there as well if it has one.
+
+It is a small delay, and I did not test whether it is noticeable. I have a fix ready if you want it.

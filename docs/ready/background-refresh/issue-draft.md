@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
 **Title:** [Bug]: Background playlist refresh never runs while the app is in memory, even with nothing playing
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -30,4 +30,8 @@ PlaylistRefreshWorker: Playback active; deferring background refresh   (4 times,
 with the first screen and kept, so `isPlaybackActive` stays true. Counting it only while it plays or buffers
 gave 4 of 4 in both cases, and the refresh is still put off while a channel plays (4 of 4 put off).
 
-I have a small fix with a test ready if you want it. Not tried on a TV or a physical phone.
+**Testing:** Reproduced on a phone emulator. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
+
+**Apple app:** Not affected. It has no background playlist refresh, from reading its code.
+
+I have a small fix with a test ready if you want it.

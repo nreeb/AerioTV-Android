@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
 **Title:** [Bug]: A TV show opens on season 1 when a later season is being watched
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -24,4 +24,8 @@ season. You have to pick the season by hand each time.
 **A possible fix:** the page picks the season before the watch history has arrived. If the season follows the history
 until one is picked by hand, it opened on Season 2, 12 of 12 times.
 
-I have it ready with a test if you want it. Not tried on a real TV or a phone.
+**Testing:** Reproduced on an Android TV emulator. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
+
+**Apple app:** From reading its code, the iPhone app always starts on the first season, and the Apple TV app should be right. I will fix the iPhone app as well.
+
+I have a fix with a test ready if you want it.

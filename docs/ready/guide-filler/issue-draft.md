@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. Wait for the answer on pull request 226. The fork owner decides when. -->
+<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
 **Title:** [Bug]: Made-up programs are stored for channels without a guide, and fill the database
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -20,8 +20,14 @@ channel. The app stores all of them for every day it loads.
 
 **Actual behavior:** 264,000 made-up programs, about 100 MB of the database.
 
+**Logs / screenshots:** screenshot `before-guide.png`, on a TV emulator.
+
 **A possible fix:** Skip programs whose id starts with `dummy-standard-`, and remove the stored ones once, in small
 steps. With that 0 were stored on a new install, and an update removed all 264,000 in 4 minutes in the background. The
 user's own dummy guide sources (`dummy-custom-`) are left alone.
 
-I have it ready with tests if you want it. Not tried on a TV, a physical phone or a real server.
+**Testing:** Reproduced on a phone emulator, with a made-up server. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
+
+**Apple app:** It has the same fault. I will fix it there as well.
+
+I have a fix with tests ready if you want it. It was one part of pull request 226 and can go in alone.

@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. The fork owner decides when. -->
+<!-- For the parent's bug form. The fork owner logs it: asked for on 2026-12-25. -->
 **Title:** [Bug]: The last button on a movie's page is empty on Android TV
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -24,4 +24,8 @@ the width they are given, so the last one is drawn as an empty shape without an 
 **A possible fix:** Let the buttons use the full width of the page and go on to a second line. The text above keeps its
 width.
 
-I have it ready if you want it. Not tried on a physical TV or a real server.
+**Testing:** Reproduced on an Android TV emulator, with a made-up server. It is now being tested on a real TV (Chromecast HD) as well. I will add the result here.
+
+**Apple app:** Apple TV puts the same buttons on one row, from reading its code. I will fix it there as well.
+
+I have a fix ready if you want it.
