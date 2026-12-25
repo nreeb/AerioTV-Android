@@ -535,6 +535,15 @@ fun SettingsTvRailHost(
         // One frame for the new pane content to compose before aiming at it.
         kotlinx.coroutines.delay(RailSelectDebounceMs)
         com.aeriotv.android.ui.tv.TvFocusTrace.settingsRequest("detailFocus", "deeplink", detailFocus)
+        // A search result opens from the pane itself: the page it leaves still fades out, and focus
+        // that landed on it falls to the tab pill once it is gone. Aim again until focus is inside
+        // the pane after the fade.
+        repeat(20) { i ->
+            kotlinx.coroutines.delay(50)
+            val faded = (i + 1) * 50 > SettingsPaneCrossfadeMs + 100
+            if (detailHasFocus && faded) return@LaunchedEffect
+            if (!detailHasFocus) com.aeriotv.android.ui.tv.TvFocusTrace.settingsRequest("detailFocus", "deeplink (try ${i + 2})", detailFocus)
+        }
     }
 
     // Back in the pane returns focus to the rail instead of leaving Settings.

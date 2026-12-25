@@ -32,6 +32,8 @@ class SettingsSearchIndexTest {
         assertTrue("Match Frame Rate" !in titles("frame rate", isTv = false))
         assertTrue("Match Frame Rate" in titles("frame rate", isTv = true))
         assertTrue("Edge Slide for Brightness" !in titles("brightness", isTv = true))
+        assertTrue("Default Live TV View" !in titles("default live", isTv = true))
+        assertTrue("Channel Preview" !in titles("preview", isTv = false))
     }
 
     @Test fun aPageRanksAboveItsRowsOnATie() {
@@ -49,8 +51,18 @@ class SettingsSearchIndexTest {
         assertTrue(r.none { it.target == SettingsRoute.Section(SettingsSection.Developer) })
     }
 
+    @Test fun aPlaylistsOwnSettingsOpenTheListOfPlaylists() {
+        assertEquals(SettingsRoute.Playlists, SettingsSearchIndex.search("guide days", isTv = false).first().target)
+    }
+
     @Test fun keysAreUnique() {
         val keys = SettingsSearchIndex.entries.map { it.key }
         assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test fun settingsAddedAfterTheListWasWrittenAreFound() {
+        for ((query, title) in listOf("blackout" to "Auto-Detect Blackouts", "guide style" to "Guide Style", "catch-up history" to "Catch-up History")) {
+            assertTrue("$query finds $title", title in titles(query, isTv = true))
+        }
     }
 }
