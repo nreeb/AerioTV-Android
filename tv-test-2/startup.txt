@@ -1,0 +1,142 @@
+== part 1
+not counted: TotalTime: 3684
+parent-main block 1 start 1 | Status: ok LaunchState: COLD TotalTime: 3960  | alive: 7244
+    1798170334.571  7244  7244 I Choreographer: Skipped 66 frames!  The application may be doing too much work on its main thread.
+    1798170335.787  7244  7244 I Choreographer: Skipped 69 frames!  The application may be doing too much work on its main thread.
+    1798170337.175  7244  7244 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 1m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798170337.794  7244  7244 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+    1798170339.642  7244  7244 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798170355.758  7244  7305 I AerioTrace: [LAUNCH] channels +5213ms, guide programs n/a, dvr n/a, movies/tv +8020ms (decode 17ms), settle +23795ms
+parent-main block 1 start 2 | Status: ok LaunchState: COLD TotalTime: 3440  | alive: 7393
+    1798170391.792  7393  7393 I Choreographer: Skipped 61 frames!  The application may be doing too much work on its main thread.
+    1798170392.705  7393  7393 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+    1798170393.762  7393  7393 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798170396.121  7393  7393 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798170412.683  7393  7413 I AerioTrace: [LAUNCH] channels +4381ms, guide programs n/a, dvr n/a, movies/tv +7077ms (decode 16ms), settle +23303ms
+parent-main block 1 start 3 | Status: ok LaunchState: COLD TotalTime: 3177  | alive: 7572
+    1798170447.313  7572  7572 I Choreographer: Skipped 65 frames!  The application may be doing too much work on its main thread.
+    1798170448.170  7572  7572 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+    1798170449.501  7572  7572 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798170452.323  7572  7572 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798170468.150  7572  7631 I AerioTrace: [LAUNCH] channels +4394ms, guide programs n/a, dvr n/a, movies/tv +7669ms (decode 29ms), settle +23045ms
+parent-main block 1 start 4 | Status: ok LaunchState: COLD TotalTime: 4156  | alive: 7827
+    1798170503.687  7827  7827 I Choreographer: Skipped 72 frames!  The application may be doing too much work on its main thread.
+    1798170505.121  7827  7827 I Choreographer: Skipped 83 frames!  The application may be doing too much work on its main thread.
+    1798170506.811  7827  7827 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798170507.544  7827  7827 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+    1798170509.132  7827  7827 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798170525.089  7827  7882 I AerioTrace: [LAUNCH] channels +5734ms, guide programs n/a, dvr n/a, movies/tv +8426ms (decode 22ms), settle +24015ms
+parent-main block 1 start 5 | Status: ok LaunchState: COLD TotalTime: 3036  | alive: 8003
+    1798170560.507  8003  8003 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+    1798170561.344  8003  8003 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+    1798170562.530  8003  8003 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798170564.895  8003  8003 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798170581.317  8003  8031 I AerioTrace: [LAUNCH] channels +4087ms, guide programs n/a, dvr n/a, movies/tv +6829ms (decode 18ms), settle +22874ms
+Success
+Success
+not counted: TotalTime: 5448
+launch-main-thread block 1 start 1 | Status: ok LaunchState: COLD TotalTime: 5053  | alive: 8652
+    1798170937.335  8652  8652 I Choreographer: Skipped 88 frames!  The application may be doing too much work on its main thread.
+    1798170939.015  8652  8652 I Choreographer: Skipped 97 frames!  The application may be doing too much work on its main thread.
+    1798170940.506  8652  8652 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 1m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798170941.226  8652  8652 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+    1798170943.439  8652  8652 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798170958.971  8652  8720 I AerioTrace: [LAUNCH] channels +6460ms, guide programs n/a, dvr n/a, movies/tv +9798ms (decode 22ms), settle +24926ms
+launch-main-thread block 1 start 2 | Status: ok LaunchState: COLD TotalTime: 3591  | alive: 8812
+    1798170994.415  8812  8812 I Choreographer: Skipped 63 frames!  The application may be doing too much work on its main thread.
+    1798170995.258  8812  8812 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+    1798170996.500  8812  8812 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798170998.861  8812  8812 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171015.239  8812  8868 I AerioTrace: [LAUNCH] channels +4607ms, guide programs n/a, dvr n/a, movies/tv +7286ms (decode 19ms), settle +23345ms
+launch-main-thread block 1 start 3 | Status: ok LaunchState: COLD TotalTime: 3096  | alive: 8981
+    1798171049.854  8981  8981 I Choreographer: Skipped 54 frames!  The application may be doing too much work on its main thread.
+    1798171050.707  8981  8981 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+    1798171051.692  8981  8981 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171054.078  8981  8981 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171070.678  8981  9007 I AerioTrace: [LAUNCH] channels +3974ms, guide programs n/a, dvr n/a, movies/tv +6704ms (decode 21ms), settle +22963ms
+launch-main-thread block 1 start 4 | Status: ok LaunchState: COLD TotalTime: 4943  | alive: 9249
+    1798171107.158  9249  9249 I Choreographer: Skipped 84 frames!  The application may be doing too much work on its main thread.
+    1798171108.780  9249  9249 I Choreographer: Skipped 93 frames!  The application may be doing too much work on its main thread.
+    1798171110.266  9249  9249 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171111.003  9249  9249 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+    1798171113.153  9249  9249 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171128.747  9249  9325 I AerioTrace: [LAUNCH] channels +6325ms, guide programs n/a, dvr n/a, movies/tv +9598ms (decode 27ms), settle +24806ms
+launch-main-thread block 1 start 5 | Status: ok LaunchState: COLD TotalTime: 3253  | alive: 9441
+    1798171164.202  9441  9441 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+    1798171165.042  9441  9441 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+    1798171166.288  9441  9441 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171168.648  9441  9441 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171185.014  9441  9461 I AerioTrace: [LAUNCH] channels +4354ms, guide programs n/a, dvr n/a, movies/tv +7041ms (decode 22ms), settle +23082ms
+Success
+Success
+not counted: TotalTime: 5656
+parent-main block 2 start 1 | Status: ok LaunchState: COLD TotalTime: 4546  | alive: 10060
+    1798171540.377 10060 10060 I Choreographer: Skipped 68 frames!  The application may be doing too much work on its main thread.
+    1798171541.862 10060 10060 I Choreographer: Skipped 84 frames!  The application may be doing too much work on its main thread.
+    1798171543.486 10060 10060 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 1m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171544.244 10060 10060 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+    1798171545.876 10060 10060 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171561.834 10060 10119 I AerioTrace: [LAUNCH] channels +6070ms, guide programs n/a, dvr n/a, movies/tv +8849ms (decode 21ms), settle +24422ms
+parent-main block 2 start 2 | Status: ok LaunchState: COLD TotalTime: 3762  | alive: 10211
+    1798171598.744 10211 10211 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.
+    1798171599.930 10211 10211 I Choreographer: Skipped 69 frames!  The application may be doing too much work on its main thread.
+    1798171601.203 10211 10211 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171603.544 10211 10211 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171619.902 10211 10267 I AerioTrace: [LAUNCH] channels +4922ms, guide programs n/a, dvr n/a, movies/tv +7630ms (decode 9ms), settle +23621ms
+parent-main block 2 start 3 | Status: ok LaunchState: COLD TotalTime: 3261  | alive: 10383
+    1798171654.553 10383 10383 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+    1798171655.556 10383 10383 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+    1798171656.545 10383 10383 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171657.141 10383 10383 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+    1798171658.879 10383 10383 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171675.521 10383 10411 I AerioTrace: [LAUNCH] channels +4153ms, guide programs n/a, dvr n/a, movies/tv +6833ms (decode 6ms), settle +23131ms
+parent-main block 2 start 4 | Status: ok LaunchState: COLD TotalTime: 3659  | alive: 10529
+    1798171710.434 10529 10529 I Choreographer: Skipped 71 frames!  The application may be doing too much work on its main thread.
+    1798171711.577 10529 10529 I Choreographer: Skipped 66 frames!  The application may be doing too much work on its main thread.
+    1798171712.902 10529 10529 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171713.554 10529 10529 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+    1798171715.263 10529 10529 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171731.553 10529 10654 I AerioTrace: [LAUNCH] channels +4891ms, guide programs n/a, dvr n/a, movies/tv +7625ms (decode 8ms), settle +23542ms
+parent-main block 2 start 5 | Status: ok LaunchState: COLD TotalTime: 4086  | alive: 10769
+    1798171769.202 10769 10769 I Choreographer: Skipped 75 frames!  The application may be doing too much work on its main thread.
+    1798171770.335 10769 10769 I Choreographer: Skipped 65 frames!  The application may be doing too much work on its main thread.
+    1798171771.739 10769 10769 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798171772.445 10769 10769 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+    1798171774.129 10769 10769 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798171790.302 10769 10827 I AerioTrace: [LAUNCH] channels +5360ms, guide programs n/a, dvr n/a, movies/tv +8123ms (decode 32ms), settle +23923ms
+Success
+Success
+not counted: TotalTime: 6466
+launch-main-thread block 2 start 1 | Status: ok LaunchState: COLD TotalTime: 6146  | alive: 11713
+    1798172139.812 11713 11713 I Choreographer: Skipped 118 frames!  The application may be doing too much work on its main thread.
+    1798172141.574 11713 11713 I Choreographer: Skipped 100 frames!  The application may be doing too much work on its main thread.
+    1798172142.807 11713 11713 I Choreographer: Skipped 59 frames!  The application may be doing too much work on its main thread.
+    1798172143.777 11713 11713 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 1m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798172144.642 11713 11713 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+    1798172146.282 11713 11713 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798172161.525 11713 11780 I AerioTrace: [LAUNCH] channels +8244ms, guide programs n/a, dvr n/a, movies/tv +11085ms (decode 13ms), settle +25994ms
+launch-main-thread block 2 start 2 | Status: ok LaunchState: COLD TotalTime: 4441  | alive: 11949
+    1798172198.026 11949 11949 I Choreographer: Skipped 84 frames!  The application may be doing too much work on its main thread.
+    1798172199.270 11949 11949 I Choreographer: Skipped 71 frames!  The application may be doing too much work on its main thread.
+    1798172200.767 11949 11949 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798172201.498 11949 11949 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+    1798172203.129 11949 11949 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798172219.233 11949 12026 I AerioTrace: [LAUNCH] channels +5778ms, guide programs n/a, dvr n/a, movies/tv +8528ms (decode 20ms), settle +24246ms
+launch-main-thread block 2 start 3 | Status: ok LaunchState: COLD TotalTime: 3677  | alive: 12142
+    1798172254.436 12142 12142 I Choreographer: Skipped 85 frames!  The application may be doing too much work on its main thread.
+    1798172255.481 12142 12142 I Choreographer: Skipped 58 frames!  The application may be doing too much work on its main thread.
+    1798172256.717 12142 12142 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798172259.462 12142 12142 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798172275.447 12142 12204 I AerioTrace: [LAUNCH] channels +4837ms, guide programs n/a, dvr n/a, movies/tv +7943ms (decode 19ms), settle +23567ms
+launch-main-thread block 2 start 4 | Status: ok LaunchState: COLD TotalTime: 2659  | alive: 12286
+    1798172309.963 12286 12286 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+    1798172310.709 12286 12286 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+    1798172311.701 12286 12286 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798172314.072 12286 12286 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798172330.677 12286 12357 I AerioTrace: [LAUNCH] channels +3546ms, guide programs n/a, dvr n/a, movies/tv +6277ms (decode 33ms), settle +22523ms
+launch-main-thread block 2 start 5 | Status: ok LaunchState: COLD TotalTime: 2779  | alive: 12462
+    1798172366.061 12462 12462 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+    1798172366.864 12462 12462 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+    1798172368.127 12462 12462 I PlaylistViewModel: [STARTUP] refresh scheduled: cold launch, channel cache fresh (age 0m), background refresh after the guide paints (type=DispatcharrApiKey, channels=7800)
+    1798172370.438 12462 12462 I PlaylistViewModel: [STARTUP] refresh running: cold launch, channels cached (type=DispatcharrApiKey)
+    1798172386.834 12462 12493 I AerioTrace: [LAUNCH] channels +3937ms, guide programs n/a, dvr n/a, movies/tv +6604ms (decode 13ms), settle +22646ms

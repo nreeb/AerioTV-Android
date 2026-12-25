@@ -1,0 +1,94 @@
+focus-after block 1 (OK, then the controls hide by themselves)
+    1798174405.339 17688 17688 I LedgerFocus: controls after 6 ms
+    1798174408.359 17688 17688 I LedgerFocus: picture after 15 ms
+    1798174415.550 17688 17688 I LedgerFocus: controls after 6 ms
+    1798174418.570 17688 17688 I LedgerFocus: picture after 15 ms
+    1798174423.221 17688 17688 I LedgerFocus: controls after 7 ms
+    1798174426.243 17688 17688 I LedgerFocus: picture after 13 ms
+    1798174430.633 17688 17688 I LedgerFocus: controls after 6 ms
+    1798174433.667 17688 17688 I LedgerFocus: picture after 8 ms
+    1798174438.572 17688 17688 I LedgerFocus: controls after 6 ms
+    1798174441.593 17688 17688 I LedgerFocus: picture after 16 ms
+    1798174446.245 17688 17688 I LedgerFocus: controls after 5 ms
+    1798174449.267 17688 17688 I LedgerFocus: picture after 16 ms
+    1798174454.075 17688 17688 I LedgerFocus: controls after 5 ms
+    1798174457.107 17688 17688 I LedgerFocus: picture after 13 ms
+    1798174461.629 17688 17688 I LedgerFocus: controls after 7 ms
+    1798174464.666 17688 17688 I LedgerFocus: picture after 16 ms
+    1798174469.003 17688 17688 I LedgerFocus: controls after 7 ms
+    1798174472.023 17688 17688 I LedgerFocus: picture after 16 ms
+    1798174476.961 17688 17688 I LedgerFocus: controls after 21 ms
+    1798174479.982 17688 17688 I LedgerFocus: picture after 7 ms
+Success
+Success
+not counted: TotalTime: 4750
+focus-before block 1 (OK, then the controls hide by themselves)
+    1798174856.685 18454 18454 I LedgerFocus: controls after 101 ms
+    1798174859.697 18454 18454 I LedgerFocus: picture after 101 ms
+    1798174868.361 18454 18454 I LedgerFocus: controls after 101 ms
+    1798174871.375 18454 18454 I LedgerFocus: picture after 100 ms
+    1798174875.793 18454 18454 I LedgerFocus: controls after 104 ms
+    1798174878.817 18454 18454 I LedgerFocus: picture after 103 ms
+    1798174883.230 18454 18454 I LedgerFocus: controls after 102 ms
+    1798174886.248 18454 18454 I LedgerFocus: picture after 101 ms
+    1798174890.624 18454 18454 I LedgerFocus: controls after 101 ms
+    1798174893.654 18454 18454 I LedgerFocus: picture after 102 ms
+    1798174898.224 18454 18454 I LedgerFocus: controls after 100 ms
+    1798174901.243 18454 18454 I LedgerFocus: picture after 101 ms
+    1798174906.065 18454 18454 I LedgerFocus: controls after 100 ms
+    1798174909.081 18454 18454 I LedgerFocus: picture after 100 ms
+    1798174913.662 18454 18454 I LedgerFocus: controls after 102 ms
+    1798174916.687 18454 18454 I LedgerFocus: picture after 101 ms
+    1798174921.377 18454 18454 I LedgerFocus: controls after 105 ms
+    1798174924.394 18454 18454 I LedgerFocus: picture after 100 ms
+    1798174928.754 18454 18454 I LedgerFocus: controls after 100 ms
+    1798174931.774 18454 18454 I LedgerFocus: picture after 101 ms
+Success
+Success
+not counted: TotalTime: 6160
+focus-after block 2 (OK, then the controls hide by themselves)
+    1798175307.726 19419 19419 I LedgerFocus: controls after 8 ms
+    1798175310.745 19419 19419 I LedgerFocus: picture after 12 ms
+    1798175317.803 19419 19419 I LedgerFocus: controls after 8 ms
+    1798175320.820 19419 19419 I LedgerFocus: picture after 13 ms
+    1798175325.878 19419 19419 I LedgerFocus: controls after 14 ms
+    1798175328.896 19419 19419 I LedgerFocus: picture after 13 ms
+    1798175333.557 19419 19419 I LedgerFocus: controls after 5 ms
+    1798175336.590 19419 19419 I LedgerFocus: picture after 16 ms
+    1798175341.078 19419 19419 I LedgerFocus: controls after 7 ms
+    1798175344.110 19419 19419 I LedgerFocus: picture after 8 ms
+    1798175349.025 19419 19419 I LedgerFocus: controls after 8 ms
+    1798175352.052 19419 19419 I LedgerFocus: picture after 8 ms
+    1798175356.524 19419 19419 I LedgerFocus: controls after 7 ms
+    1798175359.543 19419 19419 I LedgerFocus: picture after 15 ms
+    1798175364.262 19419 19419 I LedgerFocus: controls after 6 ms
+    1798175367.284 19419 19419 I LedgerFocus: picture after 15 ms
+    1798175373.192 19419 19419 I LedgerFocus: controls after 8 ms
+    1798175376.210 19419 19419 I LedgerFocus: picture after 8 ms
+    1798175381.120 19419 19419 I LedgerFocus: controls after 7 ms
+    1798175384.152 19419 19419 I LedgerFocus: picture after 15 ms
+Success
+Success
+not counted: TotalTime: 5909
+focus-before block 2 (OK, then the controls hide by themselves)
+    1798175772.380 20206 20206 I LedgerFocus: controls after 108 ms
+    1798175775.396 20206 20206 I LedgerFocus: picture after 101 ms
+    1798175783.539 20206 20206 I LedgerFocus: controls after 106 ms
+    1798175786.558 20206 20206 I LedgerFocus: picture after 102 ms
+    1798175790.968 20206 20206 I LedgerFocus: controls after 101 ms
+    1798175793.989 20206 20206 I LedgerFocus: picture after 102 ms
+    1798175798.380 20206 20206 I LedgerFocus: controls after 102 ms
+    1798175801.409 20206 20206 I LedgerFocus: picture after 100 ms
+    1798175806.029 20206 20206 I LedgerFocus: controls after 103 ms
+    1798175809.049 20206 20206 I LedgerFocus: picture after 102 ms
+    1798175813.461 20206 20206 I LedgerFocus: controls after 103 ms
+    1798175816.505 20206 20206 I LedgerFocus: picture after 112 ms
+    1798175820.852 20206 20206 I LedgerFocus: controls after 101 ms
+    1798175823.878 20206 20206 I LedgerFocus: picture after 100 ms
+    1798175828.440 20206 20206 I LedgerFocus: controls after 101 ms
+    1798175831.454 20206 20206 I LedgerFocus: picture after 101 ms
+    1798175835.983 20206 20206 I LedgerFocus: controls after 101 ms
+    1798175839.011 20206 20206 I LedgerFocus: picture after 102 ms
+    1798175843.410 20206 20206 I LedgerFocus: controls after 105 ms
+    1798175846.433 20206 20206 I LedgerFocus: picture after 100 ms
+ALL DONE

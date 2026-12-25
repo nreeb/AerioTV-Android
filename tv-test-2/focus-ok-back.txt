@@ -1,0 +1,62 @@
+== part 2
+Success
+Success
+not counted: TotalTime: 5367
+channel requested: /live/5.ts 
+focus-before block 1
+    1798172799.285 13164 13164 I LedgerFocus: controls after 282 ms
+    1798172803.242 13164 13164 I LedgerFocus: picture after 102 ms
+    1798172807.917 13164 13164 I LedgerFocus: picture after 110 ms
+    1798172813.403 13164 13164 I LedgerFocus: picture after 104 ms
+    1798172818.112 13164 13164 I LedgerFocus: picture after 101 ms
+    1798172822.813 13164 13164 I LedgerFocus: picture after 110 ms
+    1798172827.470 13164 13164 I LedgerFocus: picture after 108 ms
+    1798172832.022 13164 13164 I LedgerFocus: picture after 107 ms
+    1798172836.526 13164 13164 I LedgerFocus: picture after 102 ms
+    1798172841.148 13164 13164 I LedgerFocus: picture after 116 ms
+Success
+Success
+not counted: TotalTime: 6626
+channel requested: /live/5.ts 
+focus-after block 1
+    1798173235.507 14653 14653 I LedgerFocus: controls after 22 ms
+    1798173240.046 14653 14653 I LedgerFocus: picture after 27 ms
+    1798173244.552 14653 14653 I LedgerFocus: picture after 25 ms
+    1798173249.195 14653 14653 I LedgerFocus: picture after 23 ms
+    1798173253.737 14653 14653 I LedgerFocus: picture after 26 ms
+    1798173258.252 14653 14653 I LedgerFocus: picture after 26 ms
+    1798173263.100 14653 14653 I LedgerFocus: picture after 30 ms
+    1798173268.004 14653 14653 I LedgerFocus: picture after 31 ms
+    1798173272.602 14653 14653 I LedgerFocus: picture after 24 ms
+    1798173277.374 14653 14653 I LedgerFocus: picture after 26 ms
+Success
+Success
+not counted: TotalTime: 5544
+channel requested: /live/5.ts 
+focus-before block 2
+    1798173680.423 15488 15488 I LedgerFocus: controls after 101 ms
+    1798173685.043 15488 15488 I LedgerFocus: picture after 111 ms
+    1798173689.848 15488 15488 I LedgerFocus: picture after 115 ms
+    1798173694.537 15488 15488 I LedgerFocus: picture after 100 ms
+    1798173699.088 15488 15488 I LedgerFocus: picture after 116 ms
+    1798173703.595 15488 15488 I LedgerFocus: picture after 105 ms
+    1798173708.269 15488 15488 I LedgerFocus: picture after 103 ms
+    1798173713.055 15488 15488 I LedgerFocus: picture after 109 ms
+    1798173717.578 15488 15488 I LedgerFocus: picture after 101 ms
+    1798173722.183 15488 15488 I LedgerFocus: picture after 104 ms
+Success
+Success
+not counted: TotalTime: 5373
+channel requested: /live/5.ts 
+focus-after block 2
+    1798174111.729 16643 16643 I LedgerFocus: controls after 20 ms
+    1798174116.630 16643 16643 I LedgerFocus: picture after 38 ms
+    1798174121.141 16643 16643 I LedgerFocus: picture after 24 ms
+    1798174125.752 16643 16643 I LedgerFocus: picture after 23 ms
+    1798174130.272 16643 16643 I LedgerFocus: picture after 23 ms
+    1798174134.795 16643 16643 I LedgerFocus: picture after 28 ms
+    1798174139.361 16643 16643 I LedgerFocus: picture after 30 ms
+    1798174144.505 16643 16643 I LedgerFocus: picture after 23 ms
+    1798174149.264 16643 16643 I LedgerFocus: picture after 26 ms
+    1798174153.787 16643 16643 I LedgerFocus: picture after 26 ms
+ALL DONE
