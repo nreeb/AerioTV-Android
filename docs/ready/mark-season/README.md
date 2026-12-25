@@ -27,10 +27,11 @@ All steps were done in the second run, up to Cancel also in the first.
 **Emulator, phone** (Android 14, run 51764270088, once).
 - The same menu on a held season (`phone-menu.png`). The episodes on screen then said "Watched" (`phone-marked.png`), and
   the page opened on season 2 after the app was closed and opened again. The question and Cancel were there too.
-- Not shown yet: that unmarking took the marks away, because the page was on season 2, and the episode menu of a show
-  with one season, because my steps looked for the wrong words. Queued again.
+- Run again the same day with corrected steps (run 51779272108, once): Mark as Unwatched took the marks away
+  (`phone-unmarked.png`), and a show with one season has "Mark Season 1 as Watched" in its episode's menu
+  (`phone-one-season-menu.png`), which worked. No crash in that run.
 
-In each device's checks the app crashed once while starting. It is the parent's known start-up crash
+In the first checks on each device the app crashed once while starting. It is the parent's known start-up crash
 (`docs/ready/startup-crash`), not this change. No real device tried.
 
 **Other apps.** The wording follows ours on Apple and Roku; EnhancedMain on Android leaves the season number out.
