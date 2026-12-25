@@ -1,0 +1,18 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / before-marking: season 1 is shown, the button says 'Play S1 E1'
+  marking 'E1 Story 2-1 40m'
+before / round1-cold: season 1 is shown, the button says 'Play S2 E2'
+before / round1-again1: season 1 is shown, the button says 'Play S2 E2'
+before / round1-again2: season 1 is shown, the button says 'Play S2 E2'
+before / round2-cold: season 1 is shown, the button says 'Play S2 E2'
+before / round2-again1: season 1 is shown, the button says 'Play S2 E2'
+before / round2-again2: season 1 is shown, the button says 'Play S2 E2'
+before / round3-cold: season 1 is shown, the button says 'Play S2 E2'
+before / round3-again1: season 1 is shown, the button says 'Play S2 E2'
+before / round3-again2: season 1 is shown, the button says 'Play S2 E2'
+before / round4-cold: season 1 is shown, the button says 'Play S2 E2'
+before / round4-again1: season 1 is shown, the button says 'Play S2 E2'
+before / round4-again2: season 1 is shown, the button says 'Play S2 E2'
+before: opened cold: season 2 shown 0 of 4 times ['1', '1', '1', '1']
+before: opened again: season 2 shown 0 of 8 times ['1', '1', '1', '1', '1', '1', '1', '1']
+finished; crashes while starting: 0

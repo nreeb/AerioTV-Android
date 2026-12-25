@@ -21,6 +21,8 @@ java.lang.NullPointerException: Attempt to invoke interface method 'java.lang.Ob
 
 `bootstrap()` starts inside the constructor and reaches a field that is not set yet.
 
+The commit message here says API 34 emulators lost this race on most starts. In this count it was 3 of 60, so please go by these numbers.
+
 At this rate, 60 clean starts can still be luck, about 1 time in 20. The stronger reason is the cause: with this change that code cannot run before the constructor has finished.
 
 Not tried on a TV or a physical phone, so I don't know how often it happens there.

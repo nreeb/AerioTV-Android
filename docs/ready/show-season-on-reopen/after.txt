@@ -1,0 +1,18 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / before-marking: season 1 is shown, the button says 'Play S1 E1'
+  marking 'E1 Story 2-1 40m'
+after / round1-cold: season 2 is shown, the button says 'Play S2 E2'
+after / round1-again1: season 2 is shown, the button says 'Play S2 E2'
+after / round1-again2: season 2 is shown, the button says 'Play S2 E2'
+after / round2-cold: season 2 is shown, the button says 'Play S2 E2'
+after / round2-again1: season 2 is shown, the button says 'Play S2 E2'
+after / round2-again2: season 2 is shown, the button says 'Play S2 E2'
+after / round3-cold: season 2 is shown, the button says 'Play S2 E2'
+after / round3-again1: season 2 is shown, the button says 'Play S2 E2'
+after / round3-again2: season 2 is shown, the button says 'Play S2 E2'
+after / round4-cold: season 2 is shown, the button says 'Play S2 E2'
+after / round4-again1: season 2 is shown, the button says 'Play S2 E2'
+after / round4-again2: season 2 is shown, the button says 'Play S2 E2'
+after: opened cold: season 2 shown 4 of 4 times ['2', '2', '2', '2']
+after: opened again: season 2 shown 8 of 8 times ['2', '2', '2', '2', '2', '2', '2', '2']
+finished; crashes while starting: 0
