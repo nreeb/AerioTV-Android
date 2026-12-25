@@ -23,4 +23,4 @@
 
 **Apple app:** Not affected in the same way, from reading its code: it stops the player before each jump. You declined Apple pull request 159 because this was not reported there, and I am not asking for it again.
 
-Pull request 227 is already open for this. I opened it before I knew that you want an issue first.
+I opened pull request 227 for this before I knew that you want an issue first. I am closing it for now, and can open it again if you want the fix.

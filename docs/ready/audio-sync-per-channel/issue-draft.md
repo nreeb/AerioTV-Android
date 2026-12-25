@@ -19,4 +19,4 @@
 
 **Apple app:** It has the same 1000 ms limit and forgets the value too. It is not built there yet, and I would do it if you want this.
 
-Pull request 218 is already open for this. I opened it before I knew that you want an issue first.
+I opened pull request 218 for this before I knew that you want an issue first. I am closing it for now, and can open it again if you want this.

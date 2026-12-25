@@ -1,0 +1,331 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt b/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt
+index c791b919..170316a1 100644
+--- a/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt
++++ b/app/src/main/java/com/aeriotv/android/core/tv/HomeChannelsPublisher.kt
+@@ -17,6 +17,7 @@ import com.aeriotv.android.core.data.db.dao.WatchProgressDao
+ import com.aeriotv.android.core.data.db.entity.ChannelSnapshotEntity
+ import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
+ import com.aeriotv.android.core.preferences.AppPreferences
++import com.aeriotv.android.feature.watchprogress.continueWatching
+ import dagger.hilt.android.qualifiers.ApplicationContext
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -37,8 +38,9 @@ import javax.inject.Singleton
+  *    watch-count ranking) padded with favorites and then the playlist's first
+  *    logo-bearing channels so a fresh install still fills the row. Cards deep
+  *    link `aeriotv://channel/<id>` straight into fullscreen playback.
+- *  - The launcher's Watch Next row: unfinished VOD/episode progress rows
+- *    (tvOS "Continue Watching" section), deep linking
++ *  - The launcher's Watch Next row: unfinished VOD/episode progress rows and
++ *    the queued next episode of a series ([watchNextRows]; the tvOS
++ *    "Continue Watching" section), deep linking
+  *    `aeriotv://vodplay/<videoId>?episode=0|1` so a click RESUMES playback
+  *    rather than landing on the detail page.
+  *
+@@ -86,7 +88,7 @@ class HomeChannelsPublisher @Inject constructor(
+                 playlistDao.observeActive(),
+                 appPreferences.recentChannelIds,
+                 favoriteChannelDao.observeAll(),
+-                watchProgressDao.observeRecent(WATCH_NEXT_LIMIT * 2)
++                watchProgressDao.observeRecent(PROGRESS_WINDOW)
+                     .map { rows -> rows.filter { it.vodType != "recording" } },
+             ) { playlists, recents, favorites, progress ->
+                 PublishInputs(
+@@ -113,7 +115,7 @@ class HomeChannelsPublisher @Inject constructor(
+             activePlaylistId = playlistDao.firstActive()?.id,
+             recentIds = emptyList(),
+             favoriteIds = favoriteChannelDao.allOnce().map { it.channelId },
+-            progress = watchProgressDao.allOnce().take(WATCH_NEXT_LIMIT * 2),
++            progress = watchProgressDao.allOnce().take(PROGRESS_WINDOW),
+         )
+         runCatching { publish(inputs) }
+             .onFailure { android.util.Log.w(TAG, "publishNow failed", it) }
+@@ -213,15 +215,7 @@ class HomeChannelsPublisher @Inject constructor(
+     }
+ 
+     private fun publishWatchNext(helper: PreviewChannelHelper, progress: List<WatchProgressEntity>) {
+-        val wanted = progress
+-            .asSequence()
+-            .filter { !it.isFinished && it.positionMs > 0 && it.durationMs > 0 }
+-            // DVR-recording playback rows store their URL as the videoId;
+-            // those aren't VOD deep-linkable, so keep them off the launcher.
+-            .filter { "://" !in it.videoId }
+-            .sortedByDescending { it.updatedAt }
+-            .take(WATCH_NEXT_LIMIT)
+-            .associateBy { it.videoId }
++        val wanted = watchNextRows(progress, WATCH_NEXT_LIMIT).associateBy { it.videoId }
+ 
+         // Enumerate our existing Watch Next rows so removals (finished /
+         // deleted progress) leave the launcher too.
+@@ -246,16 +240,20 @@ class HomeChannelsPublisher @Inject constructor(
+ 
+         for (entry in wanted.values) {
+             val isEpisode = entry.vodType == "episode"
++            // A queued next episode has nothing to resume: the launcher gets
++            // it as "next", with no position or duration.
++            val queued = entry.positionMs <= 0L
+             val builder = WatchNextProgram.Builder()
+                 .setType(
+                     if (isEpisode) TvContractCompat.WatchNextPrograms.TYPE_TV_EPISODE
+                     else TvContractCompat.WatchNextPrograms.TYPE_MOVIE,
+                 )
+-                .setWatchNextType(TvContractCompat.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE)
++                .setWatchNextType(
++                    if (queued) TvContractCompat.WatchNextPrograms.WATCH_NEXT_TYPE_NEXT
++                    else TvContractCompat.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE,
++                )
+                 .setLastEngagementTimeUtcMillis(entry.updatedAt)
+                 .setTitle(entry.title)
+-                .setLastPlaybackPositionMillis(entry.positionMs.toInt())
+-                .setDurationMillis(entry.durationMs.toInt())
+                 .setPosterArtAspectRatio(TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3)
+                 .setIntentUri(
+                     Uri.parse(
+@@ -264,6 +262,10 @@ class HomeChannelsPublisher @Inject constructor(
+                     ),
+                 )
+                 .setInternalProviderId(entry.videoId)
++            if (!queued) {
++                builder.setLastPlaybackPositionMillis(entry.positionMs.toInt())
++                    .setDurationMillis(entry.durationMs.toInt())
++            }
+             entry.posterUrl?.takeIf { it.isNotBlank() }
+                 ?.let { builder.setPosterArtUri(Uri.parse(it)) }
+             if (isEpisode) {
+@@ -276,9 +278,15 @@ class HomeChannelsPublisher @Inject constructor(
+                 // Plain update rather than helper.updateWatchNextProgram: the
+                 // helper's no-op diff re-reads the row through a Cursor it
+                 // never closes (see ourPreviewChannel above), once per row.
++                val values = program.toContentValues()
++                if (queued) {
++                    // An update keeps unnamed columns: clear a stale resume bar.
++                    values.putNull(TvContractCompat.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS)
++                    values.putNull(TvContractCompat.WatchNextPrograms.COLUMN_DURATION_MILLIS)
++                }
+                 context.contentResolver.update(
+                     TvContractCompat.buildWatchNextProgramUri(existingId),
+-                    program.toContentValues(), null, null,
++                    values, null, null,
+                 )
+             } else {
+                 helper.publishWatchNextProgram(program)
+@@ -321,5 +329,25 @@ class HomeChannelsPublisher @Inject constructor(
+         private const val MAX_CHANNEL_CARDS = 6
+         /** tvOS syncs up to 10 continue-watching entries; match it. */
+         private const val WATCH_NEXT_LIMIT = 10
++        /** Recent progress rows to pick from, as many as the in-app hero reads.
++         *  A queued episode needs its finished sibling in the same window. */
++        private const val PROGRESS_WINDOW = WATCH_NEXT_LIMIT * 4
+     }
+ }
++
++/**
++ * The progress rows the launcher's Watch Next row shows, newest first: what
++ * [continueWatching] keeps, one row per series, at most [limit].
++ */
++internal fun watchNextRows(rows: List<WatchProgressEntity>, limit: Int): List<WatchProgressEntity> =
++    continueWatching(rows)
++        .asSequence()
++        // DVR-recording playback rows store their URL as the videoId; those
++        // aren't VOD deep-linkable, so keep them off the launcher.
++        .filter { "://" !in it.videoId }
++        // A resume card needs a duration for its progress bar.
++        .filter { it.positionMs <= 0L || it.durationMs > 0L }
++        .sortedByDescending { it.updatedAt }
++        .distinctBy { row -> row.seriesId?.takeIf { row.vodType == "episode" } ?: row.videoId }
++        .take(limit)
++        .toList()
+diff --git a/app/src/main/java/com/aeriotv/android/feature/movies/MediaTabContent.kt b/app/src/main/java/com/aeriotv/android/feature/movies/MediaTabContent.kt
+index e08c8cff..e46d7fc3 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/movies/MediaTabContent.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/movies/MediaTabContent.kt
+@@ -132,9 +132,7 @@ fun MediaTabContent(
+     val recentFlow = remember(watchVm) { watchVm.observeRecent(40) }
+     val recentProgress by recentFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+     val heroPages: List<MediaHeroPage> = remember(recentProgress, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
+-        val rows = recentProgress.filter { r ->
+-            r.positionMs > 0L && !r.isFinished && (r.durationMs <= 0L || r.positionMs < r.durationMs - 5 * 60_000L)
+-        }
++        val rows = com.aeriotv.android.feature.watchprogress.continueWatching(recentProgress)
+         if (kind == MediaKind.Movies) {
+             rows.filter { it.vodType == "movie" }.mapNotNull { r ->
+                 val m = viewModel.movieByUuid(r.videoId)
+@@ -173,9 +171,7 @@ fun MediaTabContent(
+     // A row the user removes leaves this set at once, so the held hero
+     // cannot outlive it (removal is a user action, not a load transition).
+     val progressKeys: Set<String> = remember(recentProgress, state.catalogMovies, state.catalogSeries, state.resolvedMovies, state.resolvedSeries, kind, hiddenTitles) {
+-        val rows = recentProgress.filter { r ->
+-            r.positionMs > 0L && !r.isFinished && (r.durationMs <= 0L || r.positionMs < r.durationMs - 5 * 60_000L)
+-        }
++        val rows = com.aeriotv.android.feature.watchprogress.continueWatching(recentProgress)
+         if (kind == MediaKind.Movies) {
+             rows.filter { it.vodType == "movie" }
+                 .filterNot { r -> (viewModel.movieByUuid(r.videoId)?.toMediaItem()?.key ?: ("m:" + r.videoId)) in hiddenTitles }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandTabContent.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandTabContent.kt
+index 57cc4216..587969c9 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandTabContent.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandTabContent.kt
+@@ -151,18 +151,14 @@ fun OnDemandTabContent(
+     // episodes), replacing the rails that sat squished atop the Movies / Series
+     // grids. Its pill only appears when there is in-progress content. Rows are
+     // self-contained (title/poster/position/duration/vodType) so no library
+-    // join is needed; an item is "in progress" if it has a position, is not
+-    // flagged finished, and is not within 5 minutes of the end (the same
+-    // heuristic the old rails and iOS use).
++    // join is needed; see [continueWatching] for which rows count.
+     val recentProgress by watchVm.observeRecent(30).collectAsStateWithLifecycle(initialValue = emptyList())
+     // Hidden titles leave Continue Watching with every other list.
+     val hiddenTitles by viewModel.hiddenTitles.collectAsStateWithLifecycle()
+     val continueWatchingRows = remember(recentProgress, hiddenTitles) {
+-        recentProgress.filter { row ->
++        com.aeriotv.android.feature.watchprogress.continueWatching(recentProgress).filter { row ->
+             val key = if (row.vodType == "episode") row.seriesId?.let { "s:" + it } else "m:" + row.videoId
+-            row.positionMs > 0L && !row.isFinished &&
+-                (row.durationMs <= 0L || row.positionMs < row.durationMs - 5 * 60 * 1000L) &&
+-                (key == null || key !in hiddenTitles)
++            key == null || key !in hiddenTitles
+         }
+     }
+     val availableSections = remember(continueWatchingRows.isNotEmpty()) {
+diff --git a/app/src/main/java/com/aeriotv/android/feature/watchprogress/ContinueWatching.kt b/app/src/main/java/com/aeriotv/android/feature/watchprogress/ContinueWatching.kt
+new file mode 100644
+index 00000000..b08f9bea
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/watchprogress/ContinueWatching.kt
+@@ -0,0 +1,26 @@
++package com.aeriotv.android.feature.watchprogress
++
++import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++
++private const val NEARLY_DONE_MS = 5 * 60 * 1000L
++
++/**
++ * The rows Continue Watching shows, in the order given: unfinished titles
++ * with a resume position, plus the next episode of a series the viewer has
++ * finished an episode of. That episode is queued at position 0 (see
++ * [WatchProgressViewModel]), so a position test alone dropped the series.
++ * A position-0 row with no finished sibling (Play pressed, nothing watched)
++ * stays out.
++ */
++fun continueWatching(rows: List<WatchProgressEntity>): List<WatchProgressEntity> {
++    val watchedSeries = rows
++        .filter { it.vodType == "episode" && it.isFinished }
++        .mapNotNullTo(HashSet()) { it.seriesId }
++    return rows.filter { row ->
++        when {
++            row.isFinished -> false
++            row.positionMs > 0L -> row.durationMs <= 0L || row.positionMs < row.durationMs - NEARLY_DONE_MS
++            else -> row.vodType == "episode" && row.seriesId in watchedSeries
++        }
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/tv/WatchNextRowsTest.kt b/app/src/test/java/com/aeriotv/android/core/tv/WatchNextRowsTest.kt
+new file mode 100644
+index 00000000..0c23f864
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/tv/WatchNextRowsTest.kt
+@@ -0,0 +1,53 @@
++package com.aeriotv.android.core.tv
++
++import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class WatchNextRowsTest {
++
++    private fun row(
++        id: String,
++        updatedAt: Long,
++        positionMs: Long = 0L,
++        durationMs: Long = 0L,
++        finished: Boolean = false,
++        series: String? = "7",
++        type: String = "episode",
++    ) = WatchProgressEntity(
++        videoId = id, title = id, posterUrl = null, positionMs = positionMs,
++        durationMs = durationMs, updatedAt = updatedAt, vodType = type, seriesId = series,
++        isFinished = finished,
++    )
++
++    private fun ids(vararg rows: WatchProgressEntity, limit: Int = 10) =
++        watchNextRows(rows.toList(), limit).map { it.videoId }
++
++    @Test
++    fun queuedNextEpisodeIsPublished() {
++        assertEquals(listOf("e2"), ids(row("e1", 1L, finished = true), row("e2", 2L)))
++    }
++
++    @Test
++    fun newestRowsFirstUpToTheLimit() {
++        val old = row("m1", 1L, 60_000L, 2_000_000L, series = null, type = "movie")
++        val mid = row("m2", 2L, 60_000L, 2_000_000L, series = null, type = "movie")
++        val new = row("m3", 3L, 60_000L, 2_000_000L, series = null, type = "movie")
++        assertEquals(listOf("m3", "m2"), ids(old, mid, new, limit = 2))
++    }
++
++    @Test
++    fun oneCardPerSeries() {
++        assertEquals(
++            listOf("e3"),
++            ids(row("e1", 1L, finished = true), row("e2", 2L), row("e3", 3L, 60_000L, 2_000_000L)),
++        )
++    }
++
++    @Test
++    fun recordingsAndResumeRowsWithoutADurationAreLeftOut() {
++        val recording = row("http://host/rec.ts", 1L, 60_000L, 2_000_000L, series = null, type = "movie")
++        val noDuration = row("m", 2L, 60_000L, series = null, type = "movie")
++        assertEquals(emptyList<String>(), ids(recording, noDuration))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/watchprogress/ContinueWatchingTest.kt b/app/src/test/java/com/aeriotv/android/feature/watchprogress/ContinueWatchingTest.kt
+new file mode 100644
+index 00000000..27c4ab2e
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/watchprogress/ContinueWatchingTest.kt
+@@ -0,0 +1,45 @@
++package com.aeriotv.android.feature.watchprogress
++
++import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class ContinueWatchingTest {
++
++    private fun row(
++        id: String,
++        positionMs: Long,
++        finished: Boolean = false,
++        series: String? = "7",
++        type: String = "episode",
++        durationMs: Long = 0L,
++    ) = WatchProgressEntity(
++        videoId = id, title = id, posterUrl = null, positionMs = positionMs,
++        durationMs = durationMs, updatedAt = 0L, vodType = type, seriesId = series,
++        isFinished = finished,
++    )
++
++    private fun ids(vararg rows: WatchProgressEntity) = continueWatching(rows.toList()).map { it.videoId }
++
++    @Test
++    fun nextEpisodeAfterAFinishedOneIsKept() {
++        assertEquals(listOf("e2"), ids(row("e1", 1_850_000L, finished = true), row("e2", 0L)))
++    }
++
++    @Test
++    fun unplayedEpisodeOfAnUnwatchedSeriesIsDropped() {
++        assertEquals(emptyList<String>(), ids(row("e1", 0L), row("other", 9L, finished = true, series = "8")))
++    }
++
++    @Test
++    fun unplayedMovieIsDropped() {
++        assertEquals(emptyList<String>(), ids(row("m", 0L, series = null, type = "movie")))
++    }
++
++    @Test
++    fun partlyWatchedIsKeptAndNearlyDoneIsNot() {
++        val partly = row("a", 60_000L, durationMs = 2_000_000L)
++        val nearlyDone = row("b", 1_900_000L, durationMs = 2_000_000L)
++        assertEquals(listOf("a"), ids(partly, nearlyDone))
++    }
++}

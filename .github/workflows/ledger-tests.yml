@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [channel-jump-back, playback-allocations, catchup-history, guide-days-size, stale-retune, no-picture-card, playing-refresh-hold, guide-read-memory, recording-hints]
+        fix: [guide-read-memory]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

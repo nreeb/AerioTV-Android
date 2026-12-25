@@ -2,11 +2,15 @@
 With "numbers" channels 11 and 12 are numbered 1241 and 12417.
 /list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log
 /ctl/feeds turns some channels uneven, from their start each time: 2, 3 and 5 to 8 go silent now and then and catch up at
-once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects."""
+once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects.
+With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
+With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
 import json,os,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; begun={}
+from nopicture import feed
+NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; begun={}; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}
+SOUND=next((open(a[6:],'rb').read() for a in sys.argv if a.startswith('sound=')),None); FILES={21:feed(SOUND,'damaged'),22:feed(SOUND,'missing'),23:SOUND} if SOUND else {}; LENGTH=240   # seconds the file lasts
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
 def units(raw):
@@ -53,7 +57,7 @@ def ready(n,t):
 def ts(s): return time.strftime('%Y%m%d%H%M%S +0000',time.gmtime(s))
 def m3u():
     o=[f'#EXTM3U url-tvg="http://127.0.0.1:{PORT}/guide.xml"']
-    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="Test",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/live/{i}.ts']
+    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="{GROUPS[(i-1)//8%len(GROUPS)]}",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/live/{i}.ts']
     return '\n'.join(o).encode()
 def guide():
     b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]
@@ -78,17 +82,29 @@ class H(BaseHTTPRequestHandler):
         if p=='/ctl/change': version+=1; return s.r(200,b'ok')
         if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/mode': mode=parse_qs(u.query)['m'][0]; return s.r(200,b'ok')
+        if p=='/ctl/limit': q=parse_qs(u.query); limit[int(q['n'][0])]=int(q['s'][0]); return s.r(200,b'ok')
         e={'at':time.strftime('%H:%M:%S'),'path':p,'mode':mode}; log.append(e)
         if p=='/list.m3u':
             time.sleep(delay); e['sent']=time.strftime('%H:%M:%S'); return s.r(200,m3u()) if mode!='down' else s.r(503)
         if p=='/guide.xml': return s.r(200,guide(),'application/xml')
         if not p.startswith('/live/'): return s.r(404)
         if mode!='ok': return s.r(int(mode))
+        wait=limit.get(int(re.sub(r'\D','',p) or 0),0)
+        if wait:
+            b=b'{"error":"Too many requests"}'; e['answer']=429; s.send_response(429); s.send_header('Retry-After',str(wait)); s.send_header('Content-Type','application/json'); s.send_header('Content-Length',str(len(b))); s.end_headers()
+            if s.command!='HEAD': s.wfile.write(b)
+            return
         s.send_response(200); s.send_header('Content-Type','video/mp2t'); s.send_header('Connection','close'); s.end_headers()
         if s.command=='HEAD': return
         i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=STILL.get(n,aus); uneven=feeds and 2<=n<=8
         if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-90)//60*60; e['from']=i
         try:
+            if n in FILES:
+                data=FILES[n]; rate=len(data)/LENGTH; at=0
+                while at<len(data):
+                    s.wfile.write(data[at:at+188*20]); at+=188*20; d=t0+at/rate-3-time.time()
+                    if d>0: time.sleep(d)
+                e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True; return
             while uneven:
                 if i<ready(n,time.time()-t0)*30: b,cc=frame(i,cc); s.wfile.write(b); i+=1
                 else: time.sleep(.01)

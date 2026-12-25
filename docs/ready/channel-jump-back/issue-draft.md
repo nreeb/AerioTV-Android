@@ -33,4 +33,4 @@
 
 **Apple app:** I have not found this same fault there. Pull request 166 on the Apple side fixes related ones: a late recovery step that acts on the channel opened after it.
 
-Pull request 234 is already open and has this fix, but also others. I have a smaller version ready with only this one, and can change 234 to it if you want that.
+I opened pull request 234 for this before I knew that you want an issue first. It also held other changes, so I am closing it. A smaller version with only this fix is ready if you want it.

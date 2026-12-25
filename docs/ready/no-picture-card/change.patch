@@ -1,0 +1,178 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..337e7a67 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -5367,13 +5367,29 @@ class AerioExoPlayerHolder @Inject constructor(
+                         if (!rebuildPlayerAndSurface("surface dead")) noFrameHealAttempts = 3
+                         continue
+                     }
+-                    when (noFrameHealAttempts) {
+-                        0 -> if (forceReload("no-video-frame")) noFrameHealAttempts = 1
+-                        1 -> { noFrameHealAttempts = 2; recreateForBlackScreen() }
+-                        2 -> {
+-                            noFrameHealAttempts = 3
+-                            Log.w(TAG, "[BLACKSCREEN] still no frame after reload + recreate ch=$currentChannelId; giving up")
++                    when (NoFrameHealLadder.next(noFrameHealAttempts)) {
++                        NoFrameHealLadder.Step.RELOAD ->
++                            if (forceReload("no-video-frame")) noFrameHealAttempts = 1
++                        NoFrameHealLadder.Step.RECREATE -> { noFrameHealAttempts = 2; recreateForBlackScreen() }
++                        NoFrameHealLadder.Step.UNAVAILABLE -> {
++                            // This step used to log "giving up" and nothing
++                            // else: audio over a black picture, no message.
++                            // It now ends where the other ladders end, in the
++                            // unavailable card with the decoder sentence.
++                            noFrameHealAttempts = NoFrameHealLadder.SPENT
++                            Log.w(
++                                TAG,
++                                "[BLACKSCREEN] still no frame after reload + recreate " +
++                                    "ch=$currentChannelId; surfacing unavailable",
++                            )
++                            tracer.recover("no video frame after reload + recreate; surfacing unavailable")
++                            publishFailure(
++                                FailureCategory.DECODE_FAILED, null,
++                                "No video frame after reload and player recreate",
++                            )
++                            markStreamUnavailable(autoRetry = NoFrameHealLadder.CARD_AUTO_RETRIES)
+                         }
++                        NoFrameHealLadder.Step.DONE -> Unit
+                     }
+                     continue
+                 }
+@@ -6033,7 +6049,7 @@ class AerioExoPlayerHolder @Inject constructor(
+      *  produced no bytes even after a reconnect. Flag it so the player UI shows
+      *  "Channel unavailable" (instead of an endless black screen) and stop the
+      *  dead connection. A fresh [playUrl] (channel flip / re-tap) clears it. */
+-    private fun markStreamUnavailable() {
++    private fun markStreamUnavailable(autoRetry: Boolean = true) {
+         // Preserve the replay URL BEFORE stop() nulls lastPlayUrl, so the
+         // overlay's countdown + Retry can actually re-tune (and recover when
+         // the server returns). Prefer whatever fresh URL a rebuild hook would
+@@ -6079,7 +6095,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         // stop() cancels any pending retry (it is also the user's close), so
+         // the countdown is armed after it. A failed retry attempt that re-arms
+         // keeps its hold across the stop, so the hold spans the whole outage.
+-        retryHoldThroughStop = !wasCatchup && !sessionPaused && retryAttemptInFlight
++        retryHoldThroughStop = !wasCatchup && !sessionPaused && autoRetry && retryAttemptInFlight
+         try {
+             stop()
+         } finally {
+@@ -6091,6 +6107,11 @@ class AerioExoPlayerHolder @Inject constructor(
+             Log.i(TAG, "[UNAVAILABLE] auto-retry not armed: playback was paused from the media session")
+             return
+         }
++        if (!autoRetry) {
++            // The card's Retry Now and a media session Play still retry.
++            Log.i(TAG, "[UNAVAILABLE] auto-retry not armed: the failure repeats on every tune ($reason)")
++            return
++        }
+         armUnavailableRetry(reason)
+     }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/NoFrameHealLadder.kt b/app/src/main/java/com/aeriotv/android/core/playback/NoFrameHealLadder.kt
+new file mode 100644
+index 00000000..27d16f5d
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/NoFrameHealLadder.kt
+@@ -0,0 +1,54 @@
++package com.aeriotv.android.core.playback
++
++/**
++ * The black-screen ladder in [AerioExoPlayerHolder]'s watchdog: audio is
++ * playing, a video track with a known format is selected, a surface is
++ * visible, and no video frame has rendered for the no-frame threshold.
++ *
++ * Steps, one per threshold: an in-place reload, then a full player recreate
++ * on a new surface, then the unavailable card.
++ *
++ * Why the last step is the card. It used to be a log line ("giving up") and
++ * nothing else: the viewer kept audio over a black picture with no message
++ * and no way to know the app had stopped trying. Every other recovery ladder
++ * in the holder (reloads exhausted, rebuild budget spent, codec rebuilds
++ * spent) ends in the unavailable card, whose Retry Now and countdown own
++ * what happens next, so this one does too.
++ */
++object NoFrameHealLadder {
++
++    enum class Step {
++        /** Re-prime the same url in place. */
++        RELOAD,
++        /** Tear the player down and build a new one on a new surface. */
++        RECREATE,
++        /** Both heals ran and there is still no picture: say so. */
++        UNAVAILABLE,
++        /** The ladder already ended for this tune. */
++        DONE,
++    }
++
++    /**
++     * Whether the card this ladder raises counts down to an automatic retry.
++     * It does not. The auto retry is a new tune, a new tune starts this
++     * ladder over, and a device that cannot paint this stream fails the same
++     * way each time: tune, reload at 5 s, recreate at 10 s, card at 15 s,
++     * three opens of the channel and a player rebuild per lap, for as long
++     * as the viewer stays, with the audio starting and stopping. The other
++     * cards retry because their cause (server down, no network) can clear by
++     * itself; this one waits for Retry Now or a channel change.
++     */
++    const val CARD_AUTO_RETRIES = false
++
++    /** Heals already spent on this tune when the ladder ended. */
++    const val SPENT = 3
++
++    /** The step to run for [healsSpent] heals already spent on this tune
++     *  (0 = none yet). A new tune, or a rendered frame, starts over at 0. */
++    fun next(healsSpent: Int): Step = when {
++        healsSpent <= 0 -> Step.RELOAD
++        healsSpent == 1 -> Step.RECREATE
++        healsSpent == 2 -> Step.UNAVAILABLE
++        else -> Step.DONE
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/NoFrameHealLadderTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/NoFrameHealLadderTest.kt
+new file mode 100644
+index 00000000..35af4379
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/NoFrameHealLadderTest.kt
+@@ -0,0 +1,42 @@
++package com.aeriotv.android.core.playback
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class NoFrameHealLadderTest {
++
++    @Test fun reloadThenRecreateThenTheCard() {
++        assertEquals(NoFrameHealLadder.Step.RELOAD, NoFrameHealLadder.next(0))
++        assertEquals(NoFrameHealLadder.Step.RECREATE, NoFrameHealLadder.next(1))
++        assertEquals(NoFrameHealLadder.Step.UNAVAILABLE, NoFrameHealLadder.next(2))
++    }
++
++    /** The card is raised once; later watchdog ticks of the same tune do
++     *  nothing more. */
++    @Test fun theLadderEndsAfterTheCard() {
++        assertEquals(NoFrameHealLadder.Step.DONE, NoFrameHealLadder.next(NoFrameHealLadder.SPENT))
++        assertEquals(NoFrameHealLadder.Step.DONE, NoFrameHealLadder.next(9))
++    }
++
++    /** The old last step only logged: audio over black with no message. */
++    @Test fun theLastStepIsNeverSilent() {
++        val steps = (0 until NoFrameHealLadder.SPENT).map { NoFrameHealLadder.next(it) }
++        assertEquals(NoFrameHealLadder.Step.UNAVAILABLE, steps.last())
++        assertTrue(NoFrameHealLadder.Step.DONE !in steps)
++    }
++
++    /** An automatic retry would run the whole ladder again every 20 s. */
++    @Test fun theCardWaitsForTheViewer() {
++        assertFalse(NoFrameHealLadder.CARD_AUTO_RETRIES)
++    }
++
++    /** The card names the decoder, in the copy every failure goes through. */
++    @Test fun theCardTextComesFromPlaybackFailureCopy() {
++        assertEquals(
++            "This device couldn't decode this stream.",
++            PlaybackFailureCopy.text(FailureCategory.DECODE_FAILED, FailureNoun.CHANNEL),
++        )
++    }
++}

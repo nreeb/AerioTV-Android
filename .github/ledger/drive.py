@@ -856,5 +856,90 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+# ---------------------------------------------------------------- four faults read in the code, each to be made to happen
+
+def watchnext():
+    """An episode of 7 minutes, watched for a part and then to its last 5 minutes, which counts as finished."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def shows():
+        open_app('TV Shows', 8094); time.sleep(5)
+        if TV: tab('TV Shows')
+        else: tap('TV Shows', last=True)
+        time.sleep(8)
+    def button(): return next((w for w in words() if re.match(r'(Play|Resume) S', w)), None)
+    def rows(): return sql("SELECT seriesId, episodeNumber, positionMs / 1000, durationMs / 1000, isFinished FROM watch_progress ORDER BY updatedAt DESC").split()
+    def note(name):
+        shows(); shot(f'watchnext-{name}'); w = words()
+        launcher = re.findall(r'title=([^,\n]*)', sh('content query --uri content://android.media.tv/watch_next_program')) if TV else 'no such row on a phone'
+        say(f'{LABEL} / {name}: Continue Watching on the tab: {"Continue Watching" in w}; launcher row: {launcher}; saved (show|episode|at|of|finished): {rows()}; on screen {w[:30]}')
+    def play(show, seconds):
+        shows()
+        for _ in range(4):
+            if find(show, wait=2): break
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+        tap(show, last=True); time.sleep(6)
+        if not button() and find('Continue Watching', wait=1): tap('Details', need=False); time.sleep(6)
+        if not button(): key('DPAD_CENTER'); time.sleep(6)
+        b = button() or stop('no Play button'); say(f'  {show}: pressed {b!r}'); tap(b); time.sleep(seconds); shot('watchnext-playing'); key('BACK'); time.sleep(4)
+        if not button(): key('BACK'); time.sleep(3)
+    note('0-nothing-watched')
+    for show in ('Show 1', 'Show 2'):
+        play(show, 60); note(f'{show[-1]}-part-watched')
+        for _ in range(3):
+            play(show, 110)
+            if any(r.startswith(show[-1] + '|1|') and r.endswith('|1') for r in rows()): break
+        else: stop(f'the episode never counted as finished: {rows()}')
+        note(f'{show[-1]}-episode-finished')
+
+def groups():
+    """Moves three groups in Manage Groups with Manual order, and reads what each is after it was put down."""
+    install(); add_playlist()
+    def state(name):
+        ns = nodes(); r = next((n for n in ns if n['text'] == name), None)
+        return next((n['text'] for n in ns if r and abs(n['y'] - r['y']) < 20 and n['text'] in ('On', 'Off', 'Moving')), 'not found')
+    def guide(): open_app('Live TV'); time.sleep(12)
+    def shown(): w = words(); return [g for g in ('News', 'Sports', 'Films', 'Kids', 'Music') if g in w]
+    guide(); shot('groups-0-guide'); say(f'{LABEL}: groups on the guide at first {shown()}'); off = gone = 0
+    for r, name in enumerate(('Sports', 'Kids', 'Music'), 1):
+        n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
+        sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach(name); a = state(name)
+        sh('input keyevent --longpress DPAD_CENTER'); time.sleep(1.5); b = state(name); shot(f'groups-{r}-moving')
+        key('DPAD_UP'); c = state(name); key('DPAD_CENTER'); time.sleep(1); d = state(name); shot(f'groups-{r}-put-down')
+        key('BACK'); time.sleep(6); shot(f'groups-{r}-guide'); left = shown(); off += d == 'Off'; gone += name not in left
+        say(f'{LABEL} / {name}: before {a}, picked up {b}, moved up {c}, put down with OK {d}; groups on the guide then {left}')
+    guide(); shot('groups-4-opened-again'); say(f'{LABEL}: put down and Off {off} of 3, gone from the guide {gone} of 3; after opening the app again {shown()}')
+
+def stale():
+    """A channel the server puts off with 429, closed while the app counts down. Nothing should start after that."""
+    install(); add_playlist(); late = 0
+    def asked(n): return [e['at'] for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts']
+    def playing(): return re.findall(r'state=PlaybackState \{state=(\w+)', sh(f'dumpsys media_session | grep -A 12 {PKG}'))[:1]
+    for r in (1, 2, 3):
+        open_app('Live TV'); time.sleep(10); ctl(8092, 'limit?n=4&s=45'); ctl(8092, 'reset'); key('DPAD_DOWN'); typed('4'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(5)
+        shot(f'stale-{r}-1-counting'); said = [w for w in words() if re.search(r'request|try|wait|second', w, re.I)]; before = len(asked(4))
+        if not before: stop('channel 4 was never asked for')
+        key('BACK'); time.sleep(3); shot(f'stale-{r}-2-back'); one = words()[:14]
+        sh('input keyevent KEYCODE_BACK; sleep 0.3; input keyevent KEYCODE_BACK'); time.sleep(3); shot(f'stale-{r}-3-closed'); two = words()[:14]
+        ctl(8092, 'limit?n=4&s=0'); at = sh('date +%H:%M:%S').strip(); front = PKG in sh('dumpsys activity activities | grep -m1 ResumedActivity'); time.sleep(75); again = asked(4)[before:]; late += bool(again); shot(f'stale-{r}-4-after')
+        say(f'{LABEL} / round {r}: message {said}; after Back {one}; after Back twice {two}; app still in front: {front}; closed at {at}; channel 4 asked for again at {again}; media state {playing()}')
+        for l in app_log('AerioExo')[-400:]:
+            if '[RATE]' in l: say('   ', short(l))
+    say(f'{LABEL}: the closed channel started again by itself {late} of 3 times')
+
+def nopicture():
+    """Two feeds with sound and no usable picture, and the same feed undamaged, 100 s each."""
+    install(); add_playlist()
+    for n, what in ((23, 'whole'), (21, 'damaged-video'), (22, 'one-frame-of-video')):
+        open_app('Live TV'); time.sleep(10); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); t0 = time.time(); seen = []
+        while time.time() - t0 < 100:
+            for w in words():
+                if w not in [s[1] for s in seen]: seen.append((round(time.time() - t0), w))
+            if len(seen) < 60: time.sleep(4)
+        shot(f'nopicture-{what}'); tracks = re.findall(r'state:(\w+)', sh(f'dumpsys audio | grep -i "u/pid:$(dumpsys package {PKG} | grep -m1 -o "userId=[0-9]*" | cut -d= -f2)"'))
+        raw = adb('logcat', '-d').splitlines(); open(f'{OUT}/{LABEL}-nopicture-{what}.log', 'w').write('\n'.join(l for l in raw if re.search(r'Aerio|ExoPlayer|MediaCodec|BLACKSCREEN|RECOVER|UNAVAILABLE', l)) + '\n')
+        say(f'{LABEL} / {what}: opened {len([e for e in json.loads(ctl(8092, "log")) if e["path"] == f"/live/{n}.ts"])} times; audio {tracks}; words with the second they came {seen}')
+        for l in raw:
+            if re.search(r'\[BLACKSCREEN\]|\[RECOVER\]|\[UNAVAILABLE\]|\[NO-DATA\]', l): say('   ', short(l))
+
+{'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

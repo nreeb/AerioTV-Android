@@ -139,6 +139,18 @@ The open pull requests are unchanged: putting one of these in their place needs 
 | A229 | `ready/playback-allocations` | three changes that use less memory while playing | speed, no fault shown |
 | A229 | `ready/playing-refresh-hold` | no automatic refresh while playing on a small TV | changes behavior, ask first |
 
+All pass the parent's full unit tests in both flavors, 0 failed (run 51813357027), but `guide-read-memory`, which held a test the parent has no
+library for. That is out, and it runs again.
+
+**The owner decided 2026-12-25 to close the open pull requests** on the Android and Apple parents and to open them again, as single changes, only
+after an answer. The owner closes them, after creating the issues. Every one is kept as an `upstream/*` branch on the forks, checked by
+commit the same day: 190, 207, 217, 218, 226, 227, 229, 230, 234, 235 and Apple 142, 158, 160, 166, 170. **Do not delete or force-push those branches:**
+GitHub cannot reopen a pull request after that. Roku stays open, since its parent does not ask for issues first. 139, 169 and Apple 141 have no branch
+of ours and are not in the list.
+
+Being made to happen on the parent's version, on the emulator: `group-move` (A230), `series-stays-listed` (A207), `stale-retune` and `no-picture-card`
+(A234). The first three have a plain trigger. For the last one the feeds may not lead to the fault, which would then not be reported.
+
 They merge with each other and with the other ready branches, but for `guide-days-size` with `guide-filler`, and
 `playing-refresh-hold` with `background-refresh-after-player`. Compared line by line with EnhancedMain the same day: it has the code of
 every ready branch, in the same or a later form.
