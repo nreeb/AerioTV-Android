@@ -1,7 +1,8 @@
 # A channel without a usable picture stays on "Reconnecting..."
 
 Bug 22. Branch `ready/stuck-reconnecting` on the fork, cut from parent main 75b8ca52, one commit with a test. The fork owner asked for it on
-2026-12-25. Its unit tests and the emulator check are running or queued; no text for the parent before that.
+2026-12-25. The parent's full unit tests pass on it (run 51860210209, second try, at a9c9b3b9): 1452 (github) and
+1449 (play), 0 failed, 20 skipped in each. The emulator check is queued; no text for the parent before that.
 
 | TV emulator, Android 14, parent main 75b8ca52, 2026-12-25 | Result |
 |---|---|
