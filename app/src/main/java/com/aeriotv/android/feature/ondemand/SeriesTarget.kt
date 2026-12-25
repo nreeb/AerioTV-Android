@@ -4,6 +4,7 @@ import android.util.Log
 import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
 import com.aeriotv.android.core.network.DispatcharrVODEpisode
 import com.aeriotv.android.feature.watchprogress.WatchProgressViewModel
+import com.aeriotv.android.feature.watchprogress.newestEpisodeRow
 
 /**
  * The episode a series' primary Play button launches, plus the label that
@@ -37,7 +38,7 @@ fun seriesTarget(
         compareBy({ it.seasonNumber ?: 0 }, { it.episodeNumber ?: Int.MAX_VALUE }),
     )
     if (ordered.isEmpty()) return null
-    val newest = progress.maxByOrNull { it.updatedAt }
+    val newest = newestEpisodeRow(progress)
     val index = newest?.let { row -> ordered.indexOfFirst { it.uuid == row.videoId } } ?: -1
     if (newest != null && index >= 0) {
         if (!newest.isFinished) {
