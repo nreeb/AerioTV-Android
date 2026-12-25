@@ -24,7 +24,7 @@ All steps were done in the second run, up to Cancel also in the first.
   with it took the check marks away and Play back to S1 E1.
 - A show with one season had "Mark Season 1 as Watched" in its episode's menu (`tv-one-season-menu.png`), and it worked.
 
-**Emulator, phone** (Android 14, run 51764270088, once).
+**Emulator, phone** (Android 14, runs 51764270088 and 51784726238; every step worked both times).
 - The same menu on a held season (`phone-menu.png`). The episodes on screen then said "Watched" (`phone-marked.png`), and
   the page opened on season 2 after the app was closed and opened again. The question and Cancel were there too.
 - Run again the same day with corrected steps (run 51779272108, once): Mark as Unwatched took the marks away

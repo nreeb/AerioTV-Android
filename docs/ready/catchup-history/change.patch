@@ -1,0 +1,622 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt b/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
+index d2373871..cfa8e3a8 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
+@@ -7,6 +7,9 @@ import androidx.room.Query
+ import androidx.room.Transaction
+ import com.aeriotv.android.core.data.db.entity.EpgProgrammeEntity
+ 
++/** How many programmes start on day [day] ahead (0 = the next 24 hours). */
++data class DayProgrammeCount(val day: Int, val programmes: Int)
++
+ @Dao
+ interface EpgProgrammeDao {
+     @Insert(onConflict = OnConflictStrategy.REPLACE)
+@@ -128,6 +131,37 @@ interface EpgProgrammeDao {
+     @Query("DELETE FROM epg_programme WHERE playlistId = :playlistId")
+     suspend fun deleteForPlaylist(playlistId: String)
+ 
++    /**
++     * Average text bytes a programme costs, over a sample of unaired ones. The
++     * playlist id is stored five times (row and four indexes), the channel id
++     * three times.
++     */
++    @Query(
++        "SELECT AVG(5 * LENGTH(CAST(playlistId AS BLOB)) + 3 * LENGTH(CAST(channelId AS BLOB)) + " +
++            "LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(description AS BLOB)) + LENGTH(CAST(category AS BLOB)) + " +
++            "IFNULL(LENGTH(CAST(subTitle AS BLOB)), 0) + IFNULL(LENGTH(CAST(iconUrl AS BLOB)), 0)) " +
++            "FROM (SELECT * FROM epg_programme WHERE playlistId = :playlistId AND endMillis > :fromMillis LIMIT 2000)"
++    )
++    suspend fun averageStoredText(playlistId: String, fromMillis: Long): Double?
++
++    @Query("SELECT COUNT(*) FROM epg_programme WHERE playlistId = :playlistId")
++    suspend fun cachedCount(playlistId: String): Int
++
++    /** Programmes not yet aired, per whole day from [fromMillis]. */
++    @Query(
++        "SELECT (startMillis - :fromMillis) / 86400000 AS day, COUNT(*) AS programmes FROM epg_programme " +
++            "WHERE playlistId = :playlistId AND endMillis > :fromMillis AND startMillis >= :fromMillis " +
++            "GROUP BY day"
++    )
++    suspend fun countByDayAhead(playlistId: String, fromMillis: Long): List<DayProgrammeCount>
++
++    /** A limited slice of the programmes starting at or after [cutoffMillis]. */
++    @Query(
++        "DELETE FROM epg_programme WHERE id IN (SELECT id FROM epg_programme WHERE playlistId = :playlistId " +
++            "AND endMillis > :cutoffMillis AND startMillis >= :cutoffMillis LIMIT :limit)"
++    )
++    suspend fun deleteStartingFrom(playlistId: String, cutoffMillis: Long, limit: Int): Int
++
+     /** REKEYED identity purge (2026-10-27): only the re-keyed channels' rows. */
+     @Query("DELETE FROM epg_programme WHERE playlistId = :playlistId AND channelId IN (:channelIds)")
+     suspend fun deleteForChannels(playlistId: String, channelIds: List<String>): Int
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/repository/CatchupHistoryLimit.kt b/app/src/main/java/com/aeriotv/android/core/data/repository/CatchupHistoryLimit.kt
+new file mode 100644
+index 00000000..1eac6e8e
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/data/repository/CatchupHistoryLimit.kt
+@@ -0,0 +1,9 @@
++package com.aeriotv.android.core.data.repository
++
++/**
++ * A channel's catch-up days after the user's Catch-up History choice. The
++ * choice can only shorten what the server offers; [limitDays] 0 means All.
++ * A channel without catch-up (0) stays at 0, so it keeps its usual 24 hours.
++ */
++internal fun cappedCatchupDays(channelDays: Int, limitDays: Int): Int =
++    if (limitDays > 0) minOf(channelDays, limitDays) else channelDays
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/repository/GuideStorage.kt b/app/src/main/java/com/aeriotv/android/core/data/repository/GuideStorage.kt
+new file mode 100644
+index 00000000..6a5a0afc
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/data/repository/GuideStorage.kt
+@@ -0,0 +1,108 @@
++package com.aeriotv.android.core.data.repository
++
++import com.aeriotv.android.core.timeshift.RewindStoragePolicy
++
++/**
++ * What one programme takes on disk, from the text its row and index entries
++ * repeat ([EpgProgrammeDao.averageStoredText]). The fixed part covers the
++ * numbers and record headers, the factor the space pages leave unused. The
++ * database file cannot be divided instead: it also holds the movie catalog.
++ */
++fun programmeBytes(averageText: Double): Long =
++    ((averageText + 100) * 1.15).toLong().coerceIn(400L, 1_500L)
++
++/** Free space the guide always leaves to the rest of the device. */
++internal const val GUIDE_MIN_FREE_BYTES = 300L * 1024L * 1024L
++
++/** What "All" is estimated at when the cache does not yet show how far the server's guide goes. */
++internal const val GUIDE_ALL_MIN_DAYS = 14
++
++/**
++ * How far ahead the cached guide really reaches: the last day still carrying a
++ * tenth of the next 24 hours' listings. A few stray programmes months out must
++ * not size the whole guide.
++ */
++fun guideHorizonDays(programmesByDay: Map<Int, Int>): Int {
++    val floor = (programmesByDay[0] ?: 0) / 10
++    return programmesByDay.filterValues { it > floor }.keys.maxOrNull()?.plus(1) ?: 0
++}
++
++/** What this device holds now; the base for sizing the other Guide Days choices. */
++data class GuideStorageSample(
++    val programmesPerDay: Int,
++    val cachedProgrammes: Int,
++    val freeBytes: Long,
++    /** Past days the app keeps at most (catch-up reach and history setting). */
++    val pastDaysLimit: Int,
++    /** Days ahead the cached guide reaches. */
++    val daysAheadSeen: Int,
++    val bytesPerProgramme: Long,
++    /** Past days the server offers, before the Catch-up History choice. */
++    val serverPastDays: Int = pastDaysLimit,
++    /** Space other settings need first, see [rewindReserveBytes]. */
++    val rewindReserveBytes: Long = 0L,
++)
++
++/** Estimated guide cache size for [days] of Guide Days; 0 means All. */
++fun guideBytes(sample: GuideStorageSample, days: Int): Long {
++    val ahead = if (days == 0) maxOf(sample.daysAheadSeen, GUIDE_ALL_MIN_DAYS) else days
++    val back = if (days == 0) sample.pastDaysLimit else minOf(days, sample.pastDaysLimit)
++    return sample.programmesPerDay.toLong() * (ahead + back) * sample.bytesPerProgramme
++}
++
++/** What a guide may take: free space plus the cache it replaces, less the margin kept spare. */
++private fun guideBudget(sample: GuideStorageSample): Long =
++    (sample.freeBytes + sample.cachedProgrammes * sample.bytesPerProgramme -
++        maxOf(GUIDE_MIN_FREE_BYTES, sample.rewindReserveBytes)).coerceAtLeast(0L)
++
++/** The room the estimates are compared against, for the section heading. */
++fun guideAvailableLabel(sample: GuideStorageSample): String = guideSizeLabel(guideBudget(sample)).removePrefix("about ")
++
++fun guideDaysFit(sample: GuideStorageSample, days: Int): Boolean = guideBytes(sample, days) <= guideBudget(sample)
++
++fun guideSizeLabel(bytes: Long): String {
++    val mb = bytes / (1024L * 1024L)
++    return when {
++        mb >= 1024 -> "about %.1f GB".format(java.util.Locale.US, mb / 1024.0)
++        mb >= 10 -> "about ${(mb + 5) / 10 * 10} MB"
++        else -> "under 10 MB"
++    }
++}
++
++/** Null when [selected] fits; otherwise what it needs and the largest choice that does fit. */
++fun guideStorageWarning(sample: GuideStorageSample, selected: Int, choices: List<Int> = listOf(14, 7, 3, 1)): String? {
++    if (guideDaysFit(sample, selected)) return null
++    val available = guideAvailableLabel(sample)
++    val fits = choices.firstOrNull { guideDaysFit(sample, it) }
++    val advice = when (fits) {
++        null -> "This device is low on space."
++        1 -> "1 Day fits."
++        else -> "$fits Days fits."
++    }
++    return "This needs ${guideSizeLabel(guideBytes(sample, selected))} and only $available is available. $advice"
++}
++
++/**
++ * Room to leave for Live Rewind: the free space it insists on plus one full
++ * buffer. Zero when it is off, or when the device could not run it even with no
++ * guide at all, so it does not veto every guide choice on a small box.
++ */
++fun rewindReserveBytes(enabled: Boolean, depthMinutes: Int, availableBytes: Long): Long {
++    val needed = RewindStoragePolicy.FREE_SPACE_FLOOR_BYTES +
++        depthMinutes * 60L * RewindStoragePolicy.DEFAULT_BYTES_PER_SEC
++    return if (enabled && availableBytes >= needed) needed else 0L
++}
++
++/** Longest first; 0 is All. */
++private val RECOMMENDATION_ORDER = listOf(0, 14, 7, 3, 1)
++
++/** The longest Guide Days that fits, null when none does. */
++fun recommendedGuideDays(sample: GuideStorageSample): Int? =
++    RECOMMENDATION_ORDER.firstOrNull { guideDaysFit(sample, it) }
++
++/** The longest Catch-up History that fits beside the chosen Guide Days. */
++fun recommendedCatchupDays(sample: GuideStorageSample, guideDays: Int): Int =
++    RECOMMENDATION_ORDER.firstOrNull { limit ->
++        val past = if (limit == 0) sample.serverPastDays else minOf(sample.serverPastDays, limit)
++        guideDaysFit(sample.copy(pastDaysLimit = past), guideDays)
++    } ?: 1
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
+index 7b080def..c639ed1e 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
+@@ -2532,11 +2532,20 @@ class PlaylistRepository @Inject constructor(
+     private suspend fun maxCatchupReachMs(playlistId: String): Long {
+         // Server-wide (every profile's snapshot): the EPG rows are shared, so
+         // one profile's narrower archive must not bound another's history.
+-        val days = runCatching { channelSnapshotDao.maxCatchupDaysAllProfiles(playlistId) }
+-            .getOrNull() ?: GUIDE_DAYS_ALL_MAX_BACK
+-        return maxOf(1, minOf(days, GUIDE_DAYS_ALL_MAX_BACK)) * 86_400_000L
++        val kept = cappedCatchupDays(serverCatchupDays(playlistId), catchupHistoryLimit())
++        return maxOf(1, kept) * 86_400_000L
+     }
+ 
++    private suspend fun serverCatchupDays(playlistId: String): Int = minOf(
++        runCatching { channelSnapshotDao.maxCatchupDaysAllProfiles(playlistId) }
++            .getOrNull() ?: GUIDE_DAYS_ALL_MAX_BACK,
++        GUIDE_DAYS_ALL_MAX_BACK,
++    )
++
++    /** The user's Catch-up History choice, 0 when unset or unreadable. */
++    private suspend fun catchupHistoryLimit(): Int =
++        runCatching { appPreferences.catchupHistoryDays.first() }.getOrDefault(0)
++
+     /**
+      * The shared per-channel history floor ([EpgHistoryWindow]) from every
+      * profile's channel snapshot, or null when the reach is unknown (no
+@@ -2552,8 +2561,9 @@ class PlaylistRepository @Inject constructor(
+         if (snapshot.isEmpty()) return null
+         // A key seen in several profiles takes the widest window any has.
+         val daysByKey = HashMap<String, Int>()
++        val limit = catchupHistoryLimit()
+         for (row in snapshot) {
+-            val days = minOf(maxOf(row.catchupDays, 0), GUIDE_DAYS_ALL_MAX_BACK)
++            val days = cappedCatchupDays(minOf(maxOf(row.catchupDays, 0), GUIDE_DAYS_ALL_MAX_BACK), limit)
+             val key = row.toChannel().guideChannelId().value
+             val prior = daysByKey[key]
+             if (prior == null || days > prior) daysByKey[key] = days
+@@ -2657,7 +2667,76 @@ class PlaylistRepository @Inject constructor(
+             awaitGuidePainted()
+             runCatching { pruneEpgBeyondCatchupReach(playlistId) }
+                 .onFailure { Log.w("PlaylistRepo", "[EPG] launch catch-up reach prune failed", it) }
++            runCatching { pruneGuideBeyondDays(playlistId) }
++                .onFailure {
++                    if (it is CancellationException) throw it
++                    Log.w("PlaylistRepo", "[EPG] guide days prune failed", it)
++                }
++        }
++    }
++
++    /**
++     * Removes cached programmes past the Guide Days range, so lowering the
++     * setting gives the space back. Dispatcharr only: the other sources keep
++     * what their guide carries. The walk drops the matching coverage itself.
++     */
++    private suspend fun pruneGuideBeyondDays(playlistId: String) {
++        val playlist = dao.byId(playlistId) ?: return
++        if (playlist.sourceType != SourceType.DispatcharrApiKey.name &&
++            playlist.sourceType != SourceType.DispatcharrUserPass.name
++        ) {
++            return
++        }
++        val days = resolveGuideDays(playlist.epgRetentionDays) ?: return
++        val cutoff = dayFloorMs(System.currentTimeMillis()) + (days + 1) * 86_400_000L
++        var removed = 0
++        withContext(Dispatchers.IO) {
++            val db = database.openHelper.writableDatabase
++            do {
++                awaitSweepWindow()
++                val count = epgProgrammeDao.deleteStartingFrom(playlistId, cutoff, GUIDE_PRUNE_BATCH)
++                removed += count
++                // Emptied after every batch, or the database's log grows by all that is removed.
++                db.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
++            } while (count == GUIDE_PRUNE_BATCH)
+         }
++        // A forgotten day is fetched again if the setting is raised later.
++        epgChunkCoverageDao.pruneOutside(playlistId, Long.MIN_VALUE, cutoff)
++        if (removed > 0) Log.i("PlaylistRepo", "[EPG] removed $removed programmes past $days Guide Days")
++    }
++
++    /** What the Guide Days choices are sized from; null until a guide is cached. */
++    suspend fun guideStorageSample(playlistId: String): GuideStorageSample? = withContext(Dispatchers.IO) {
++        val cached = epgProgrammeDao.cachedCount(playlistId)
++        val now = System.currentTimeMillis()
++        val byDay = epgProgrammeDao.countByDayAhead(playlistId, now).associate { it.day to it.programmes }
++        val perDay = byDay[0] ?: 0
++        if (cached == 0 || perDay == 0) return@withContext null
++        val bytes = programmeBytes(epgProgrammeDao.averageStoredText(playlistId, now) ?: 0.0)
++        val free = context.filesDir.usableSpace
++        val sample = GuideStorageSample(
++            programmesPerDay = perDay,
++            cachedProgrammes = cached,
++            freeBytes = free,
++            pastDaysLimit = (maxCatchupReachMs(playlistId) / 86_400_000L).toInt(),
++            daysAheadSeen = guideHorizonDays(byDay),
++            bytesPerProgramme = bytes,
++            serverPastDays = maxOf(1, serverCatchupDays(playlistId)),
++            rewindReserveBytes = rewindReserveBytes(
++                appPreferences.liveRewindEnabled.first(),
++                appPreferences.liveRewindDepthMinutes.first(),
++                free + cached * bytes,
++            ),
++        )
++        Log.i("PlaylistRepo", "[EPG] guide size: $sample byDay=${byDay.toSortedMap()}")
++        sample
++    }
++
++    /** The Catch-up History choice to recommend for the active playlist, if a guide is cached. */
++    suspend fun recommendedCatchupHistory(): Int? {
++        val playlist = activePlaylist() ?: return null
++        val sample = guideStorageSample(playlist.id) ?: return null
++        return recommendedCatchupDays(sample, sanitizeGuideDays(playlist.epgRetentionDays))
+     }
+ 
+     /**
+@@ -5403,6 +5482,9 @@ internal fun dispatcharrEpgLayers(
+         .map { (url, same) -> DispatcharrEpgLayer(url, same.flatMapTo(linkedSetOf()) { it.channelKeys }) }
+ }
+ 
++/** Programs removed per step when Guide Days is lowered. */
++private const val GUIDE_PRUNE_BATCH = 2_000
++
+ /**
+  * Convert Dispatcharr `/api/epg/grid/` entries into the universal EPGProgramme
+  * shape the rest of the app consumes. Entries without a tvg_id are dropped -
+diff --git a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+index 1de93697..e87f0a2d 100644
+--- a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
++++ b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+@@ -865,6 +865,15 @@ class AppPreferences @Inject constructor(
+     val dvrSortOrder: Flow<String> = scopedData.map { it[KEY_DVR_SORT_ORDER.s()] ?: "title" }
+     suspend fun setDvrSortOrder(value: String) { store.edit { it[KEY_DVR_SORT_ORDER.s()] = value } }
+ 
++    /** Most days of aired guide kept for catch-up; 0 = all the server offers
++     *  (see cappedCatchupDays). This device only: what fits differs per device,
++     *  and profiles share the one guide cache. */
++    val catchupHistoryDays: Flow<Int> =
++        store.data.map { it[KEY_CATCHUP_HISTORY_DAYS] ?: 0 }
++    suspend fun setCatchupHistoryDays(days: Int) {
++        store.edit { it[KEY_CATCHUP_HISTORY_DAYS] = days }
++    }
++
+     val vodLibraryRefreshHours: Flow<Int> =
+         scopedData.map { it[KEY_VOD_LIBRARY_REFRESH_HOURS.s()] ?: 24 }
+     suspend fun setVodLibraryRefreshHours(hours: Int) {
+@@ -3126,6 +3135,7 @@ class AppPreferences @Inject constructor(
+         val KEY_EXIT_DIALOG_FOCUS_EXIT = booleanPreferencesKey("exit_dialog_focus_exit")
+         val KEY_STARTUP_REFRESH_RATE = stringPreferencesKey("startup_refresh_rate")
+         val KEY_VOD_LIBRARY_REFRESH_HOURS = intPreferencesKey("vod_library_refresh_hours")
++        val KEY_CATCHUP_HISTORY_DAYS = intPreferencesKey("catchup_history_days")
+         val KEY_MOVIES_SORT_ORDER = stringPreferencesKey("movies_sort_order")
+         val KEY_SERIES_SORT_ORDER = stringPreferencesKey("series_sort_order")
+         val KEY_DVR_SORT_ORDER = stringPreferencesKey("dvr_sort_order")
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+index 12aba3eb..d01bc5bd 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+@@ -443,7 +443,10 @@ fun GuideScreen(
+     // CACHE holds, not from what happens to be loaded; jumping to one of those
+     // days widens the catalog through ensureGuideRange below.
+     val epgDaysAheadOffered = guideDaysOffered ?: maxOf(epgDaysAhead, state.epgCachedDaysAhead)
+-    val epgDaysBackOffered = guideDaysOffered ?: maxOf(epgDaysBack, state.epgCachedDaysBack)
++    // Catch-up History removes older rows, so Jump To must not offer them.
++    val catchupHistoryDays by settingsVm.catchupHistoryDays.collectAsStateWithLifecycle(initialValue = 0)
++    val epgDaysBackOffered = (guideDaysOffered ?: maxOf(epgDaysBack, state.epgCachedDaysBack))
++        .let { if (catchupHistoryDays > 0) minOf(it, catchupHistoryDays) else it }
+     // Extent: a fixed Guide Days setting drives both directions from the
+     // setting; All Available (and non-Dispatcharr sources) follow the guide
+     // that is actually loaded.
+diff --git a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+index f79137b4..ff3569da 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+@@ -3576,6 +3576,8 @@ class PlaylistViewModel @Inject constructor(
+     }
+ 
+     /** GH #129: per-playlist Catch-Up Time Offset (minutes), Edit Playlist. */
++    suspend fun guideStorageSample(playlistId: String) = repository.guideStorageSample(playlistId)
++
+     fun catchupTimeOffsetMinutes(playlistId: String): Flow<Int> =
+         appPreferences.catchupTimeOffsetMinutes(playlistId)
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/EditPlaylistScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/EditPlaylistScreen.kt
+index 6cd6c6c0..25ec86b2 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/EditPlaylistScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/EditPlaylistScreen.kt
+@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
+@@ -646,16 +647,36 @@ fun EditPlaylistScreen(
+             // source type: even without catch-up, retained history keeps the
+             // guide browsable into the past.
+             item("guide-days") {
++                val sizedPlaylist = playlist?.id.takeIf { isDispatcharr }
++                val storage by produceState<com.aeriotv.android.core.data.repository.GuideStorageSample?>(null, sizedPlaylist) {
++                    value = sizedPlaylist?.let { viewModel.guideStorageSample(it) }
++                }
++                val storageWarning = storage?.let {
++                    com.aeriotv.android.core.data.repository.guideStorageWarning(it, sanitizeGuideDays(epgRetentionDays))
++                }
++                val recommendedDays = storage?.let {
++                    com.aeriotv.android.core.data.repository.recommendedGuideDays(it)
++                }
+                 SettingsSection(
+-                    header = "Guide Days",
+-                    footer = "How many days of guide data to load, back and ahead. " +
+-                        "Dispatcharr only; other sources show what their guide carries.",
++                    header = "Guide Days" + storage?.let {
++                        ", ${com.aeriotv.android.core.data.repository.guideAvailableLabel(it)} available"
++                    }.orEmpty(),
++                    footer = listOfNotNull(
++                        "How many days of guide data to load, back and ahead. " +
++                            "Dispatcharr only; other sources show what their guide carries.",
++                        storageWarning,
++                    ).joinToString("\n\n"),
+                 ) {
+                     SettingsPickerRow(
+                         title = "Guide Days",
+                         // 0 = All Available (Logan 2026-09-11); a stored 30
+                         // from the old option reads back as All Available.
+                         options = listOf(1, 3, 7, 14, 0).map { days ->
++                            val size = storage?.let {
++                                com.aeriotv.android.core.data.repository.guideSizeLabel(
++                                    com.aeriotv.android.core.data.repository.guideBytes(it, days),
++                                )
++                            }
+                             SettingsPickerOption(
+                                 value = days,
+                                 // New playlists start on All (PlaylistEntity
+@@ -665,7 +686,8 @@ fun EditPlaylistScreen(
+                                     0 -> "All (Default)"
+                                     1 -> "1 Day"
+                                     else -> "$days Days"
+-                                },
++                                } + size?.let { ", $it" }.orEmpty() +
++                                    if (days == recommendedDays) ", recommended" else "",
+                             )
+                         },
+                         selected = sanitizeGuideDays(epgRetentionDays),
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/LiveTvSettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/LiveTvSettingsScreen.kt
+index 0af67948..7aafe2e5 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/LiveTvSettingsScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/LiveTvSettingsScreen.kt
+@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+@@ -103,6 +104,7 @@ fun LiveTvSettingsScreen(
+     val roundedArtwork by viewModel.roundedArtwork.collectAsStateWithLifecycle(initialValue = true)
+     val roundedArtworkGuide by viewModel.roundedArtworkGuide.collectAsStateWithLifecycle(initialValue = false)
+     val roundedProgramCells by viewModel.roundedProgramCells.collectAsStateWithLifecycle(initialValue = false)
++    val catchupHistoryDays by viewModel.catchupHistoryDays.collectAsStateWithLifecycle(initialValue = 0)
+     val defaultLiveTVView by viewModel.defaultLiveTVView.collectAsStateWithLifecycle(initialValue = "")
+     val liveTvLayout by viewModel.liveTvLayout.collectAsStateWithLifecycle(initialValue = "basic")
+     val phoneGroupSelector by viewModel.phoneGroupSelector.collectAsStateWithLifecycle(initialValue = "sidebar")
+@@ -150,6 +152,25 @@ fun LiveTvSettingsScreen(
+                         }
+                     }
+                 }
++                item("catchup-history") {
++                    val recommended by produceState<Int?>(null) { value = viewModel.recommendedCatchupHistory() }
++                    SettingsSection(header = "Catch-up History") {
++                        SettingsPickerRow(
++                            title = "Catch-up History",
++                            subtitle = "Past programs kept on this device. Older ones are removed.",
++                            options = listOf(1, 3, 7, 14, 0).map { days ->
++                                SettingsPickerOption(
++                                    days,
++                                    when (days) { 0 -> "All"; 1 -> "1 Day"; else -> "$days Days" } +
++                                        if (days == recommended) ", recommended" else "",
++                                    icon = Icons.Filled.History,
++                                )
++                            },
++                            selected = catchupHistoryDays,
++                            onSelect = viewModel::setCatchupHistoryDays,
++                        )
++                    }
++                }
+                 // MARK: Guide Presentation
+                 //
+                 // Copy is Apple's word for word. `listViewShown` stands in
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
+index 2bbd1e43..7ef436a2 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
+@@ -441,6 +441,19 @@ class SettingsViewModel @Inject constructor(
+     val dvrSortOrder: Flow<String> = prefs.dvrSortOrder
+     fun setDvrSortOrder(value: String) { viewModelScope.launch { prefs.setDvrSortOrder(value) } }
+ 
++    suspend fun recommendedCatchupHistory(): Int? = playlistRepository.recommendedCatchupHistory()
++
++    val catchupHistoryDays: Flow<Int> = prefs.catchupHistoryDays
++    /** Saves the choice and removes what it no longer keeps. */
++    fun setCatchupHistoryDays(days: Int) {
++        viewModelScope.launch {
++            prefs.setCatchupHistoryDays(days)
++            activePlaylistId.value?.let { id ->
++                runCatching { playlistRepository.pruneEpgBeyondCatchupReach(id) }
++            }
++        }
++    }
++
+     val vodLibraryRefreshHours: Flow<Int> = prefs.vodLibraryRefreshHours
+     fun setVodLibraryRefreshHours(hours: Int) {
+         viewModelScope.launch { prefs.setVodLibraryRefreshHours(hours) }
+diff --git a/app/src/test/java/com/aeriotv/android/core/data/repository/CatchupHistoryLimitTest.kt b/app/src/test/java/com/aeriotv/android/core/data/repository/CatchupHistoryLimitTest.kt
+new file mode 100644
+index 00000000..88036f25
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/data/repository/CatchupHistoryLimitTest.kt
+@@ -0,0 +1,30 @@
++package com.aeriotv.android.core.data.repository
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class CatchupHistoryLimitTest {
++    @Test
++    fun allKeepsWhatTheServerOffers() {
++        assertEquals(14, cappedCatchupDays(channelDays = 14, limitDays = 0))
++    }
++
++    @Test
++    fun aLimitShortensButNeverExtends() {
++        assertEquals(3, cappedCatchupDays(channelDays = 14, limitDays = 3))
++        assertEquals(2, cappedCatchupDays(channelDays = 2, limitDays = 7))
++    }
++
++    @Test
++    fun aChannelWithoutCatchupStaysWithout() {
++        assertEquals(0, cappedCatchupDays(channelDays = 0, limitDays = 7))
++    }
++
++    @Test
++    fun theWindowDropsRowsOlderThanTheLimit() {
++        val now = 100 * EpgHistoryWindow.DAY_MS
++        val window = EpgHistoryWindow(mapOf("a" to cappedCatchupDays(14, 3)), now)
++        assertEquals(true, window.keeps("a", now - 2 * EpgHistoryWindow.DAY_MS))
++        assertEquals(false, window.keeps("a", now - 4 * EpgHistoryWindow.DAY_MS))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/data/repository/GuideStorageTest.kt b/app/src/test/java/com/aeriotv/android/core/data/repository/GuideStorageTest.kt
+new file mode 100644
+index 00000000..544a1eb6
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/data/repository/GuideStorageTest.kt
+@@ -0,0 +1,84 @@
++package com.aeriotv.android.core.data.repository
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Test
++
++class GuideStorageTest {
++    private val mb = 1024L * 1024L
++    private val sample = GuideStorageSample(
++        programmesPerDay = 40_000,
++        cachedProgrammes = 0,
++        freeBytes = 600L * mb,
++        pastDaysLimit = 2,
++        daysAheadSeen = 22,
++        bytesPerProgramme = 780,
++    )
++
++    @Test
++    fun sizeCountsDaysAheadAndTheKeptPast() {
++        assertEquals(40_000L * 9 * 780, guideBytes(sample, 7))
++        assertEquals(40_000L * 2 * 780, guideBytes(sample, 1))
++        assertEquals(40_000L * 24 * 780, guideBytes(sample, 0))
++    }
++
++    @Test
++    fun aChoiceThatFitsHasNoWarning() {
++        assertNull(guideStorageWarning(sample, 7))
++    }
++
++    @Test
++    fun aChoiceThatDoesNotFitNamesTheLargestThatDoes() {
++        assertEquals(
++            "This needs about 710 MB and only 300 MB is available. 7 Days fits.",
++            guideStorageWarning(sample, 0),
++        )
++    }
++
++    @Test
++    fun programmeSizeComesFromItsTextWithinBounds() {
++        assertEquals(575L, programmeBytes(400.0))
++        assertEquals(400L, programmeBytes(0.0))
++        assertEquals(1_500L, programmeBytes(9_000.0))
++    }
++
++    @Test
++    fun strayListingsFarAheadDoNotStretchTheHorizon() {
++        assertEquals(14, guideHorizonDays(mapOf(0 to 1_000, 1 to 900, 13 to 150, 60 to 3)))
++        assertEquals(0, guideHorizonDays(emptyMap()))
++    }
++
++    @Test
++    fun theAvailableRoomLeavesTheSpareMarginOut() {
++        assertEquals("300 MB", guideAvailableLabel(sample))
++    }
++
++    @Test
++    fun theCacheAlreadyOnDiskCountsAsSpace() {
++        assertNull(guideStorageWarning(sample.copy(cachedProgrammes = 600_000), 0))
++    }
++
++    @Test
++    fun theRecommendationIsTheLongestChoiceThatFits() {
++        assertEquals(7, recommendedGuideDays(sample))
++        assertEquals(0, recommendedGuideDays(sample.copy(freeBytes = 2_000L * mb)))
++        assertNull(recommendedGuideDays(sample.copy(freeBytes = 0L)))
++    }
++
++    @Test
++    fun catchupHistoryIsRecommendedForTheChosenGuideDays() {
++        val long = sample.copy(serverPastDays = 14, freeBytes = 800L * mb)
++        // Guide Days also limits the past, so a longer history than it costs nothing.
++        assertEquals(0, recommendedCatchupDays(long, 7))
++        assertEquals(3, recommendedCatchupDays(long.copy(freeBytes = 900L * mb), 14))
++        assertEquals(1, recommendedCatchupDays(long.copy(freeBytes = 0L), 7))
++    }
++
++    @Test
++    fun liveRewindIsOnlyReservedWhenItCouldRun() {
++        val gb = 1024L * mb
++        assertEquals(0L, rewindReserveBytes(enabled = false, depthMinutes = 30, availableBytes = 50 * gb))
++        assertEquals(0L, rewindReserveBytes(enabled = true, depthMinutes = 30, availableBytes = gb))
++        assertEquals(2 * gb + 2_250_000_000L, rewindReserveBytes(enabled = true, depthMinutes = 30, availableBytes = 50 * gb))
++    }
++}

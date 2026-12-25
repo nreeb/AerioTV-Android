@@ -13,17 +13,19 @@ Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
+PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; PAST=next((int(a[8:]) for a in sys.argv if a.startswith('history=')),0); C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
 NOTICES={5:(901,901,3),6:(901,901),7:(901,902,3),8:(3,4)} if 'feeds' in sys.argv else {}
 def streams(i): return [{"id":i*100+k,"name":f"Feed {k}","m3u_account":1,"stream_hash":f"feed{i*100+k:060d}","stream_stats":None} for k in range(1,len(NOTICES.get(i,(i,)))+1)]
 def source(last): n=int(last); return NOTICES[n//100][n%100-1] if n//100 in NOTICES else NOTICES.get(n,(n,))[0]
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
-def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
+def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,**({"is_catchup":True,"catchup_days":PAST} if PAST and i%2 else {}),"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
 def when(v,d):
     try: return int(__import__('datetime').datetime.fromisoformat(v.replace('Z','+00:00')).timestamp())
     except (AttributeError,ValueError): return d
 def grid(a,b):
+    # With "history=14" odd channels have 14 days of catch-up, and the guide itself goes 14 days back and 14 ahead.
+    if PAST: n=int(time.time()); a=max(a,n-PAST*86400); b=min(b,n+PAST*86400)
     o=[]; day=a-a%86400
     for i in range(1,GUIDED+1):
         for t in range(a-a%3600,b,3600): o.append({"id":i*1000000+t//3600%1000000,"start_time":iso(t),"end_time":iso(t+3600),"title":f"Program {t//3600%24}","sub_title":None,"description":"Made-up test data.","tvg_id":f"g{i}"})

@@ -579,6 +579,59 @@ def filler():
     open_app('Live TV', 8094); time.sleep(20); shot('filler-guide')
     APK = f'{apks}/after-filler.apk'; add_dispatcharr(); settle('new install')
 
+def history():
+    """Catch-up History and the sizes beside Guide Days. The server has 14 days of guide back and ahead for 200 channels
+    of 24 programs a day; the odd channels have 14 days of catch-up, the even ones none."""
+    def stored():
+        t = int(time.time()) * 1000; day = 86400000   # the emulator's clock is the machine's
+        def n(w): v = sql(f'SELECT count(*) FROM epg_programme WHERE {w}'); return int(v) if v.isdigit() else stop('the database said: ' + v[:200])
+        # How far back each channel goes, in whole days, and how many channels go that far.
+        deep = sql(f'SELECT CAST(({t} - m) / {day} AS INTEGER) AS d, count(*) FROM (SELECT min(endMillis) AS m FROM epg_programme GROUP BY channelId) GROUP BY d').split()
+        deep = ', '.join('{1} channels {0} days'.format(*v.split('|')) for v in deep if '|' in v)
+        size = sum(int(x) for x in re.findall(r'^(\d+)$', sh(f'run-as {PKG} stat -c %s databases/aerio.db databases/aerio.db-wal'), re.M))
+        return n(f'endMillis < {t}'), n(f'endMillis >= {t}'), deep, n(f'endMillis >= {t} AND startMillis > {t} + 4 * {day}'), size
+    def settle(name, limit=600):
+        t0 = time.time(); last = None; since = t0
+        while time.time() - t0 < limit:
+            time.sleep(15); s = stored()
+            if s[:2] != last: last = s[:2]; since = time.time()
+            elif sum(s[:2]) and time.time() - since > 75: break
+        p, a, deep, far, size = stored()
+        say(f'{LABEL} / {name}: {p} past programs and {a} to come ({far} more than 4 days ahead); oldest program: {deep}; database {size / 1048576:.0f} MB; no more changes after {since - t0:.0f} s')
+        return p, a
+    def choose(row, value):
+        """Picks [value]: on a TV the choices are in the page, on a phone they are behind the row."""
+        if TV: reach(value); time.sleep(1); shot(f'history-{row}-choices'); say('   on screen:', words()); key('DPAD_CENTER'); time.sleep(2); return
+        for _ in range(12):
+            n = find(row, wait=1, last=True)
+            if n and n['y'] < H * 85 // 100: break
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*45//100} 400'); time.sleep(1)
+        shot(f'history-{row}-page'); tap(row, last=True); time.sleep(2); shot(f'history-{row}-choices'); say('   choices:', words())
+        w = next((x for x in words() if x.startswith(value)), None) or stop(f'no choice {value}')
+        tap(w); time.sleep(2)
+    def live_page():
+        settings_root()
+        if TV: reach('Live TV'); key('DPAD_CENTER'); time.sleep(2); return
+        # The tab at the bottom has the same name as the row, so take the higher one.
+        ns = [n for n in nodes() if n['text'] == 'Live TV']
+        if not ns: stop('no Live TV row')
+        n = min(ns, key=lambda n: n['y']); sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3)
+    add_dispatcharr('sweep: generation'); first = settle('1 as it comes, All')
+    live_page(); choose('Catch-up History', '3 Days'); shot('history-1-chosen'); three = settle('2 Catch-up History 3 Days')
+    open_app('Live TV', 8094); again = settle('3 the app opened again')
+    say(f'   past programs went from {first[0]} to {three[0]}, and {again[0]} after a new start; to come {first[1]}, {three[1]}, {again[1]}')
+    settings_root()
+    if TV: reach('Playlists'); key('DPAD_CENTER'); time.sleep(2); reach('Test'); key('DPAD_CENTER'); time.sleep(3); reach('Edit Playlist'); key('DPAD_CENTER')
+    else: tap('Test'); time.sleep(3); tap('Edit')
+    time.sleep(5); choose('Guide Days', '3 Days'); shot('history-2-guide-days-chosen')
+    if TV: reach('Save Changes', n=40); key('DPAD_CENTER')
+    else: tap('Save')
+    settle('4 Guide Days 3 Days')
+    for l in app_log('PlaylistRepo'):
+        if 'guide size' in l or 'past 3 Guide Days' in l or 'reach prune' in l: say('   ', short(l))
+    live_page(); choose('Catch-up History', '14 Days'); open_app('Live TV', 8094); settle('5 Catch-up History 14 Days, opened again')
+    say(f'finished; crashes while starting: {crashes}')
+
 def nameless():
     """The TV guide with 4 channels that have a guide and 16 that have none."""
     add_dispatcharr(); time.sleep(60); open_app('Live TV', 8094); time.sleep(30); shot('nameless-1-guide'); say(f'{LABEL} / guide: {words()[:60]}')
