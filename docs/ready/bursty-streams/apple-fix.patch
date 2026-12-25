@@ -1,0 +1,309 @@
+From b5fb5010a623b8faa6a168ec469e4dc6db1e77b4 Mon Sep 17 00:00:00 2001
+From: NR <you@example.com>
+Date: Wed, 23 Dec 2026 13:24:26 -0500
+Subject: [PATCH] Judge live feed rate over a two minute window so a bursty
+ feed is not read as starved
+
+Ports Android FeedRatePolicy: the resume hold arm, starved release and the
+hold-back learner now read the larger of the 30 s ratio and a 120 s ratio that
+ends at the last delivery, ignoring the long one once the feed has been silent
+over 15 s. The 0.95x slowdown Android tried and removed is not ported.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Aerio.xcodeproj/project.pbxproj    |  6 +++
+ App/FeedRatePolicy.swift           | 67 ++++++++++++++++++++++++++++++
+ App/PlayerView.swift               |  6 +--
+ App/TSHLSRemuxer.swift             | 27 ++++++++++++
+ Scripts/feed-rate-tests/main.swift | 48 +++++++++++++++++++++
+ Scripts/feed-rate-tests/run.sh     | 14 +++++++
+ 6 files changed, 165 insertions(+), 3 deletions(-)
+ create mode 100644 App/FeedRatePolicy.swift
+ create mode 100644 Scripts/feed-rate-tests/main.swift
+ create mode 100755 Scripts/feed-rate-tests/run.sh
+
+diff --git a/Aerio.xcodeproj/project.pbxproj b/Aerio.xcodeproj/project.pbxproj
+index e74c328..c2820b0 100644
+--- a/Aerio.xcodeproj/project.pbxproj
++++ b/Aerio.xcodeproj/project.pbxproj
+@@ -36,6 +36,7 @@
+ 		A1RMPH00000000000000B001 /* AirPlayMidPlayHold.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1RMPH00000000000000F001 /* AirPlayMidPlayHold.swift */; };
+ 		A1R97E4D2C14EFFBDA110A4E /* AudioOnlySampleClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1R8AC0C10C4A1B2C3D4E5F6 /* AudioOnlySampleClock.swift */; };
+ 		A1R9RG000000000000000B01 /* ResumeGatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1R9RG000000000000000F01 /* ResumeGatePolicy.swift */; };
++		A1FRP0000000000000000B01 /* FeedRatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FRP0000000000000000F01 /* FeedRatePolicy.swift */; };
+ 		A1RCLI00000000000000B001 /* CastLaunchIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1RCLI00000000000000F001 /* CastLaunchIntent.swift */; };
+ 		A1RCLI00000000000000B002 /* CastLaunchIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1RCLI00000000000000F001 /* CastLaunchIntent.swift */; };
+ 		A1RDP0000000000000000B01 /* RewindDiskPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1RDP0000000000000000F01 /* RewindDiskPolicy.swift */; };
+@@ -49,6 +50,7 @@
+ 		A1R97E4D2C14EFFBDA110B5E /* TSHLSPlaylist.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1R8ABB50566B8495C3C8342 /* TSHLSPlaylist.swift */; };
+ 		A1R8CEDC79EEAEB1C433DB60 /* AudioOnlySampleClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1R8AC0C10C4A1B2C3D4E5F6 /* AudioOnlySampleClock.swift */; };
+ 		A1R9RG000000000000000B02 /* ResumeGatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1R9RG000000000000000F01 /* ResumeGatePolicy.swift */; };
++		A1FRP0000000000000000B02 /* FeedRatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FRP0000000000000000F01 /* FeedRatePolicy.swift */; };
+ 		A1RDP0000000000000000B02 /* RewindDiskPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1RDP0000000000000000F01 /* RewindDiskPolicy.swift */; };
+ 		A1PFC0000000000000000B02 /* PlaybackFailureCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1PFC0000000000000000F01 /* PlaybackFailureCategory.swift */; };
+ 		A1R8CEDC79EEAEB1C433DB5F /* TSLANAudioRewriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1R8ABB50566B8495C3C8231 /* TSLANAudioRewriter.swift */; };
+@@ -489,6 +491,7 @@
+ 		A1RMPH00000000000000F001 /* AirPlayMidPlayHold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayMidPlayHold.swift; sourceTree = "<group>"; };
+ 		A1R8AC0C10C4A1B2C3D4E5F6 /* AudioOnlySampleClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOnlySampleClock.swift; sourceTree = "<group>"; };
+ 		A1R9RG000000000000000F01 /* ResumeGatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumeGatePolicy.swift; sourceTree = "<group>"; };
++		A1FRP0000000000000000F01 /* FeedRatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedRatePolicy.swift; sourceTree = "<group>"; };
+ 		A1RCLI00000000000000F001 /* CastLaunchIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastLaunchIntent.swift; sourceTree = "<group>"; };
+ 		A1RDP0000000000000000F01 /* RewindDiskPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RewindDiskPolicy.swift; sourceTree = "<group>"; };
+ 		A1PFC0000000000000000F01 /* PlaybackFailureCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackFailureCategory.swift; sourceTree = "<group>"; };
+@@ -1250,6 +1253,7 @@
+ 				A1RMPH00000000000000F001 /* AirPlayMidPlayHold.swift */,
+ 				A1R8AC0C10C4A1B2C3D4E5F6 /* AudioOnlySampleClock.swift */,
+ 				A1R9RG000000000000000F01 /* ResumeGatePolicy.swift */,
++				A1FRP0000000000000000F01 /* FeedRatePolicy.swift */,
+ 				A1RDP0000000000000000F01 /* RewindDiskPolicy.swift */,
+ 				A1PFC0000000000000000F01 /* PlaybackFailureCategory.swift */,
+ 				A1R8ABB50566B8495C3C8231 /* TSLANAudioRewriter.swift */,
+@@ -1609,6 +1613,7 @@
+ 				A033846791D84DCD15BE0E86 /* SetupProtocol.swift in Sources */,
+ 				A1R8CEDC79EEAEB1C433DB60 /* AudioOnlySampleClock.swift in Sources */,
+ 				A1R9RG000000000000000B02 /* ResumeGatePolicy.swift in Sources */,
++				A1FRP0000000000000000B02 /* FeedRatePolicy.swift in Sources */,
+ 				A1RDP0000000000000000B02 /* RewindDiskPolicy.swift in Sources */,
+ 				A1PFC0000000000000000B02 /* PlaybackFailureCategory.swift in Sources */,
+ 				A1R8CEDC79EEAEB1C433DB5F /* TSLANAudioRewriter.swift in Sources */,
+@@ -1816,6 +1821,7 @@
+ 				A1RMPH00000000000000B001 /* AirPlayMidPlayHold.swift in Sources */,
+ 				A1R97E4D2C14EFFBDA110A4E /* AudioOnlySampleClock.swift in Sources */,
+ 				A1R9RG000000000000000B01 /* ResumeGatePolicy.swift in Sources */,
++				A1FRP0000000000000000B01 /* FeedRatePolicy.swift in Sources */,
+ 				A1RDP0000000000000000B01 /* RewindDiskPolicy.swift in Sources */,
+ 				A1PFC0000000000000000B01 /* PlaybackFailureCategory.swift in Sources */,
+ 				A1R97E4D2C14EFFBDA110A4D /* TSLANAudioRewriter.swift in Sources */,
+diff --git a/App/FeedRatePolicy.swift b/App/FeedRatePolicy.swift
+new file mode 100644
+index 0000000..a94eb10
+--- /dev/null
++++ b/App/FeedRatePolicy.swift
+@@ -0,0 +1,67 @@
++import Foundation
++
++/// Pure rules for telling a BURSTY live feed from a STARVED one. No app
++/// singletons, so Scripts/feed-rate-tests compiles it.
++///
++/// Ported from Android core/playback/FeedRatePolicy.kt. Measured 2026-12-15
++/// on the Chromecast HD (ESPN+ hockey through Dispatcharr): the feed was
++/// silent for 4 to 10 s at a time but kept up with real time over 21 minutes.
++/// All four stalls skipped the resume hold with "feed below real time"
++/// (media ratio 0.67 to 0.80), because the 30 s ratio window contained the
++/// very silence that caused the stall: a 9 s gap in 30 s reads as 0.7 on a
++/// feed that is delivering exactly real time. The long ratio below spans
++/// minutes and ends at the last delivery, so a gap does not count against
++/// the feed.
++///
++/// Tried and removed on Android the same day: a proactive 0.95x slowdown to
++/// build a cushion before the first stall. It never lifted the buffer's
++/// low-water mark and left the playhead far behind the wall clock, so it is
++/// not ported. The resume hold and the learned hold-back, which this policy
++/// now lets run on a bursty feed, are the protection.
++enum FeedRatePolicy {
++
++    /// Span of the long media-progress ring, seconds.
++    static let longWindow: TimeInterval = 120
++
++    /// The long ring has to cover this much wall clock before its ratio counts.
++    static let longMinSpan: TimeInterval = 45
++
++    /// Past this much silence right now, the long ratio is ignored. Above the
++    /// worst gaps seen on a bursty feed (10 s), below the point a viewer waits
++    /// on a dead one.
++    static let maxSilenceForLong: TimeInterval = 15
++
++    /// Media gained per wall second over the trailing `longWindow`, measured
++    /// up to the LAST delivery (the newest sample whose media position moved),
++    /// or nil while the ring spans under `longMinSpan`. `samples` are
++    /// (wall seconds, cumulative media seconds), oldest first.
++    static func longRatio(_ samples: [(wall: TimeInterval, media: Double)]) -> Double? {
++        guard samples.count >= 2 else { return nil }
++        var endIdx = -1
++        var i = samples.count - 1
++        while i >= 1 {
++            if samples[i].media > samples[i - 1].media { endIdx = i; break }
++            i -= 1
++        }
++        guard endIdx >= 0 else { return nil }
++        let end = samples[endIdx]
++        guard let start = samples.first(where: { end.wall - $0.wall <= longWindow }) else { return nil }
++        let span = end.wall - start.wall
++        guard span >= longMinSpan else { return nil }
++        return min(2.0, max(0.0, (end.media - start.media) / span))
++    }
++
++    /// The ratio every starved-or-bursty decision uses. The short window alone
++    /// mistakes a gap for starvation, so a feed counts as keeping up when
++    /// EITHER window says so. A genuinely starved feed (the 0.68x Streamer
++    /// case) is low in both. While the long ring is still filling, the short
++    /// ratio decides. A silence longer than any burst gap seen means the feed
++    /// is not bursting, it is gone (Chromecast 2026-12-15: the long ratio kept
++    /// reading 1.02 for 88 s of nothing and the hold re-armed again and again).
++    static func effectiveRatio(short: Double?, long: Double?, silence: TimeInterval) -> Double? {
++        if silence > maxSilenceForLong { return short }
++        guard let long else { return short }
++        guard let short else { return long }
++        return max(short, long)
++    }
++}
+diff --git a/App/PlayerView.swift b/App/PlayerView.swift
+index a405cf5..3c0d7c9 100644
+--- a/App/PlayerView.swift
++++ b/App/PlayerView.swift
+@@ -6127,7 +6127,7 @@ final class AVPlayerProgressDriver {
+                 let a = (loaded.end - item.currentTime()).seconds
+                 if a.isFinite { gateAhead = max(0, a) }
+             }
+-            let rate = TSHLSRemuxer.feedRateWindow.rateRatio()
++            let rate = TSHLSRemuxer.feedRateWindow.effectiveRatio()
+             switch ResumeGatePolicy.releaseOnTick(ahead: gateAhead, target: stallGateTarget, ratio: rate,
+                                                   held: waited, timeout: AVPlayerProgressDriver.stallGateTimeout,
+                                                   switchOpen: switchOpen) {
+@@ -6515,7 +6515,7 @@ final class AVPlayerProgressDriver {
+         // 2026-11-07: a repeat-stall hold skipped it and held 15.5 s on a
+         // feed at 0.68x real time). An open upstream switch window defers
+         // the hold: the buffer it would fill is about to be dropped.
+-        let rate = TSHLSRemuxer.feedRateWindow.rateRatio()
++        let rate = TSHLSRemuxer.feedRateWindow.effectiveRatio()
+         let ahead: Double = {
+             guard let item = player.currentItem,
+                   let loaded = item.loadedTimeRanges.last?.timeRangeValue else { return 0 }
+@@ -6752,7 +6752,7 @@ final class AVPlayerProgressDriver {
+         //     bursty, raise the hold-back past the worst observed gap;
+         //   - average below real time: genuinely slow, keep ignoring.
+         if isLive, dStalls > 0, let key = liveHoldbackKey {
+-            let rate = TSHLSRemuxer.feedRateWindow.rateRatio()
++            let rate = TSHLSRemuxer.feedRateWindow.effectiveRatio()
+             let worstGap = TSHLSRemuxer.feedRateWindow.worstGap()
+             if let sinceSwitch = TSHLSRemuxer.lastSourceSwitch.secondsSince(),
+                sinceSwitch < Self.sourceSwitchLearningQuiet {
+diff --git a/App/TSHLSRemuxer.swift b/App/TSHLSRemuxer.swift
+index dda01d9..2d491f4 100644
+--- a/App/TSHLSRemuxer.swift
++++ b/App/TSHLSRemuxer.swift
+@@ -508,6 +508,11 @@ final class FeedRateWindow: @unchecked Sendable {
+     /// audio-only pause-to-fill hold can measure how much the local window
+     /// grew while AVPlayer sits paused and is not reloading the playlist.
+     private var publishedMedia = 0.0
++    /// (wall clock, cumulative media seconds since the last reset) at every
++    /// closure over `FeedRatePolicy.longWindow` plus 5 s, so a bursty feed's
++    /// silence inside the 30 s window does not read as a starved feed.
++    private var longSamples: [(wall: TimeInterval, media: Double)] = []
++    private var longMedia = 0.0
+ 
+     func record(closeWall: Date, mediaDuration: Double) {
+         lock.lock(); defer { lock.unlock() }
+@@ -520,6 +525,26 @@ final class FeedRateWindow: @unchecked Sendable {
+         if mediaDuration.isFinite, mediaDuration > 0 { publishedMedia += mediaDuration }
+         let cutoff = closeWall.addingTimeInterval(-windowSeconds)
+         while let first = samples.first, first.wall < cutoff { samples.removeFirst() }
++        if mediaDuration.isFinite, mediaDuration > 0 { longMedia += mediaDuration }
++        let wall = closeWall.timeIntervalSinceReferenceDate
++        longSamples.append((wall: wall, media: longMedia))
++        while longSamples.count > 1,
++              let first = longSamples.first, wall - first.wall > FeedRatePolicy.longWindow + 5 {
++            longSamples.removeFirst()
++        }
++    }
++
++    /// The ratio starved-versus-bursty decisions use: the 30 s ratio,
++    /// unless the long ring (ending at the last delivery) shows the feed
++    /// keeping up and the feed has not gone quiet for longer than any
++    /// burst gap. See FeedRatePolicy.
++    func effectiveRatio(_ now: Date = Date()) -> Double? {
++        let short = rateRatio(now)
++        lock.lock()
++        let long = FeedRatePolicy.longRatio(longSamples)
++        let silence = lastWall.map { now.timeIntervalSince($0) } ?? 0
++        lock.unlock()
++        return FeedRatePolicy.effectiveRatio(short: short, long: long, silence: silence)
+     }
+ 
+     /// Media seconds closed in the window / wall seconds it spans.
+@@ -559,6 +584,8 @@ final class FeedRateWindow: @unchecked Sendable {
+         lock.lock(); defer { lock.unlock() }
+         samples.removeAll()
+         lastWall = nil
++        longSamples.removeAll()
++        longMedia = 0
+     }
+ }
+ 
+diff --git a/Scripts/feed-rate-tests/main.swift b/Scripts/feed-rate-tests/main.swift
+new file mode 100644
+index 0000000..51cca77
+--- /dev/null
++++ b/Scripts/feed-rate-tests/main.swift
+@@ -0,0 +1,48 @@
++import Foundation
++
++var failures = 0
++@MainActor func check(_ ok: Bool, _ name: String) {
++    if !ok { failures += 1; print("FAIL: \(name)") }
++}
++func near(_ a: Double?, _ b: Double, _ tol: Double = 0.02) -> Bool {
++    guard let a else { return false }
++    return abs(a - b) <= tol
++}
++
++/// One sample a second; media jumps +10 s every 10 s (real time on average).
++func bursty(_ untilSec: Int) -> [(wall: TimeInterval, media: Double)] {
++    (0...untilSec).map { t in (wall: Double(t), media: Double((t / 10) * 10)) }
++}
++
++// A bursty feed keeps up over the long window even with a trailing gap.
++check(near(FeedRatePolicy.longRatio(bursty(109)), 1.0), "bursty long ratio")
++
++// The 30 s window misreads the same feed.
++let tail = bursty(109).filter { $0.wall >= 81 }
++let short = (tail.last!.media - tail.first!.media) / (tail.last!.wall - tail.first!.wall)
++check(short < 0.9, "short ratio reads low (\(short))")
++
++// A starved feed stays low in the long window.
++check(near(FeedRatePolicy.longRatio((0...100).map { (wall: Double($0), media: Double($0) * 0.7) }), 0.7),
++      "starved long ratio")
++
++// The long ratio needs a span and an advance.
++check(FeedRatePolicy.longRatio([]) == nil, "empty")
++check(FeedRatePolicy.longRatio(bursty(30)) == nil, "short span")
++check(FeedRatePolicy.longRatio((0...60).map { (wall: Double($0), media: 5.0) }) == nil, "no advance")
++
++// Either window saying the feed keeps up counts.
++check(FeedRatePolicy.effectiveRatio(short: 0.7, long: 1.0, silence: 9) == 1.0, "max of both")
++check(FeedRatePolicy.effectiveRatio(short: 0.7, long: 0.68, silence: 9) == 0.7, "both low")
++check(FeedRatePolicy.effectiveRatio(short: 0.76, long: nil, silence: 9) == 0.76, "long filling")
++check(FeedRatePolicy.effectiveRatio(short: nil, long: 0.95, silence: 9) == 0.95, "short filling")
++check(FeedRatePolicy.effectiveRatio(short: nil, long: nil, silence: 0) == nil, "none")
++
++// A feed that went quiet for good is not mistaken for a bursty one.
++check(FeedRatePolicy.effectiveRatio(short: 0.0, long: 1.02, silence: 88) == 0.0, "gone quiet")
++check(FeedRatePolicy.effectiveRatio(short: 0.1, long: 1.02, silence: 16) == 0.1, "past the cap")
++check(FeedRatePolicy.effectiveRatio(short: 0.7, long: 1.02, silence: 10) == 1.02, "burst gap")
++check(FeedRatePolicy.effectiveRatio(short: 0.7, long: 1.02, silence: FeedRatePolicy.maxSilenceForLong) == 1.02,
++      "at the cap")
++
++if failures == 0 { print("ALL TESTS PASSED") } else { print("\(failures) FAILED"); exit(1) }
+diff --git a/Scripts/feed-rate-tests/run.sh b/Scripts/feed-rate-tests/run.sh
+new file mode 100755
+index 0000000..af146b3
+--- /dev/null
++++ b/Scripts/feed-rate-tests/run.sh
+@@ -0,0 +1,14 @@
++#!/bin/zsh
++# Unit tests for FeedRatePolicy (App/FeedRatePolicy.swift): the long
++# media-progress ratio that tells a bursty live feed from a starved one, and
++# the effective ratio the resume hold and hold-back learner read. Ported from
++# Android FeedRatePolicyTest. The repo has no unit-test target, so this
++# compiles the shipping source with swiftc and runs on macOS. Must end with
++# ALL TESTS PASSED.
++set -e
++cd "$(dirname "$0")"
++OUT=$(mktemp -d)
++xcrun swiftc -swift-version 6 -O -o "$OUT/feed_rate_tests" \
++    main.swift \
++    ../../App/FeedRatePolicy.swift
++"$OUT/feed_rate_tests"
+-- 
+2.43.0
+

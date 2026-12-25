@@ -1,6 +1,6 @@
 # Channel numbers above 9999 can be typed on the remote
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (local branch `ready/channel-number-digits`, not pushed). Not
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/channel-number-digits` on the fork). Not
 logged with the parent. Backlog bug 10.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 2026-12-24. A made-up M3U playlist with a channel 1241

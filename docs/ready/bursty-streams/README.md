@@ -51,3 +51,5 @@ the silences here were longer than what it learned, so the first long one still 
 Issue 240 should not claim less frozen time.
 
 Not tried: a real provider's feed on parent code.
+
+Apple: `apple-fix.patch`, commit b5fb5010 on the Apple parent's main, kept here because its test branch was deleted.

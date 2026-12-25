@@ -1,6 +1,6 @@
 # TV show page: Up and Down go to the season being shown
 
-Patch `fix.patch`, one commit on parent main 75b8ca52 (local branch `ready/show-page-rows`, not pushed). Not logged
+Patch `fix.patch`, one commit on parent main 75b8ca52 (branch `ready/show-page-rows` on the fork). Not logged
 with the parent. Backlog bug 5.
 
 TV emulator on the self-hosted runner, Android 14 (API 34), 2026-12-25. A made-up show with 3 seasons of 10
