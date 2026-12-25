@@ -19,4 +19,5 @@ Both are corrected here and still have to be carried back to EnhancedMain.
 **Emulator.** Phone and TV steps are written (`drive.py search`), not run yet. No real device tried.
 
 **Other apps.** Apple has the same on its EnhancedMain (9654726), with the field on the page itself and results in
-place; a Child profile has no search there. Roku has it in `source/SettingsSearch.brs`. Each needs its own request.
+place; a Child profile has no search there. It shows the page name only, so it has no wrong headings
+(read, 2026-12-25); settings on a playlist's own page, such as Guide Days, are missing from it. Roku has it in `source/SettingsSearch.brs`. Each needs its own request.

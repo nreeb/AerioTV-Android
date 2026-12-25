@@ -17,4 +17,4 @@ hint strip, a Record button in the phone player, and a line on the empty DVR tab
 purpose. This leaves Record exactly where it is.
 
 **Additional context:** One question: on M3U and Xtream playlists the guide offers Record for a program that is on now,
-but the player does not. Is that on purpose? I left it alone. I have this ready with tests if you want it.
+but the player does not, while the iPhone player does. Is that on purpose? I left it alone. I have this ready with tests if you want it.

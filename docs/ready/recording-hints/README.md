@@ -24,4 +24,7 @@ This version leaves every one of those as it is. The words name only what the pl
 **Emulator.** Phone and TV steps are written (`drive.py hints`), on both builds, for a Dispatcharr account that may
 record. Not run yet. M3U, Xtream and an account that may not record are covered by the unit tests only. No real device tried.
 
-**Other apps.** P139 (ask first) and R29 (open) need the same check against what each app hides. Not done.
+**Other apps** (parent code read, 2026-12-25). The iPhone player already shows a Record button, for every channel that
+has a stream, M3U and Xtream included. So the two apps differ there, and Android's own comment calls its rule "iOS
+parity". Roku has "Record current program on server" in its player menu for accounts that may record. Hints on the
+Apple and Roku screens (P139, R29) still have to be checked against this.
