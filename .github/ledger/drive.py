@@ -15,7 +15,7 @@ is moved forward to reach the 6 hour refresh. Results go to <out>/<label>-*.{txt
 LEDGER_PACKAGE names the app to drive, com.aeriotv.android unless set. That is also the name of the app people use, so
 on anything but an emulator the script stops unless another name is set, installs only an APK of that name, and leaves
 the clock and Wi-Fi alone."""
-import json, os, re, subprocess, sys, time, urllib.request, zipfile
+import contextlib, json, os, re, sqlite3, subprocess, sys, tempfile, time, urllib.request, zipfile
 from html import unescape
 
 from feeds import stood_still
@@ -358,7 +358,21 @@ def library():
 
 # ---------------------------------------------------------------- scans nobody waits for
 
-def sql(q): return adb('shell', f'run-as {PKG} sqlite3 databases/aerio.db "{q}" 2>&1', timeout=600).strip()
+def sql(q):
+    """One query on the app's database, in the form of the sqlite3 command. The TV emulator has no such command, so
+    there the files are copied here and read; a copy taken in the middle of a write is taken again."""
+    r = adb('shell', f'run-as {PKG} sqlite3 databases/aerio.db "{q}" 2>&1', timeout=600).strip()
+    if 'sqlite3: ' not in r: return r
+    for _ in range(5):
+        with tempfile.TemporaryDirectory() as d:
+            for f in ('aerio.db', 'aerio.db-wal'):
+                b = adb('exec-out', 'run-as', PKG, 'cat', f'databases/{f}', timeout=600, text=False)
+                if b.startswith((b'SQLite format 3', b'\x37\x7f\x06')): open(f'{d}/{f}', 'wb').write(b)
+            try:
+                with contextlib.closing(sqlite3.connect(f'{d}/aerio.db')) as c: return '\n'.join('|'.join('' if v is None else str(v) for v in row) for row in c.execute(q))
+            except sqlite3.DatabaseError as e: r = f'the copy could not be read: {e}'
+        time.sleep(3)
+    return r
 
 def published(n, since, limit=120):
     """Device time at which the app says it shows a library of n titles, after [since]."""
@@ -941,7 +955,8 @@ def watchnext():
     def rows(): return sql("SELECT seriesId, episodeNumber, positionMs / 1000, durationMs / 1000, isFinished FROM watch_progress ORDER BY updatedAt DESC").split()
     def note(name):
         shows(); shot(f'watchnext-{name}'); w = words()
-        launcher = re.findall(r'title=([^,\n]*)', sh('content query --uri content://android.media.tv/watch_next_program')) if TV else 'no such row on a phone'
+        raw = sh('content query --uri content://android.media.tv/watch_next_program 2>&1') if TV else ''
+        launcher = (re.findall(r'title=([^,\n]*)', raw) or raw.strip()[:200]) if TV else 'no such row on a phone'
         say(f'{LABEL} / {name}: Continue Watching on the tab: {"Continue Watching" in w}; launcher row: {launcher}; saved (show|episode|at|of|finished): {rows()}; on screen {w[:30]}')
     def play(show, seconds):
         shows()
