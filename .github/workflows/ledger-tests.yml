@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [show-page-focus]
+        fix: [recording-hints]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
