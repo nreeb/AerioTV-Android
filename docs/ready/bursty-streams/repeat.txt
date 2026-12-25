@@ -1,0 +1,182 @@
+both: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+  Name: typed 'Test', the field has 'T'; again
+  Name: typed 'Test', the field has 'Tes'; again
+both / run1-before-first: 310 s watched, stalls 3, picture standing still 5 s in all, holds 0, holds skipped as too slow 3, stalls ignored as too slow 3, stream requests 1, first picture after 7997 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+      65.3 W AerioTrace: [STALL] at +57299ms pos=63311ms buffered=0ms liveOffset=-1ms ch=Channel 2
+      65.3 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 stall ignored: feed below real time (media ratio 0.84)
+      65.3 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.84 below 0.9 (first stall, rebuffer)
+      67.5 I AerioTrace: [STALL] recovered after 2188ms
+     127.7 W AerioTrace: [STALL] at +119723ms pos=123524ms buffered=0ms liveOffset=-1ms ch=Channel 2
+     127.7 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 stall ignored: feed below real time (media ratio 0.84)
+     127.7 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.84 below 0.9 (first stall, rebuffer)
+     128.9 I AerioTrace: [STALL] recovered after 1204ms
+     189.5 W AerioTrace: [STALL] at +181496ms pos=184078ms buffered=0ms liveOffset=-1ms ch=Channel 2
+     189.5 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 stall ignored: feed below real time (media ratio 0.71)
+     189.5 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.71 below 0.9 (first stall, rebuffer)
+     190.8 I AerioTrace: [STALL] recovered after 1261ms
+  crashed while starting (crash 1 so far), opened again
+both / run1-before-second: 310 s watched, stalls 2, picture standing still 7 s in all, holds 1, holds skipped as too slow 1, stalls ignored as too slow 1, stream requests 1, first picture after 8700 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+      66.3 W AerioTrace: [STALL] at +57581ms pos=64064ms buffered=0ms liveOffset=-1ms ch=Channel 2
+      66.3 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 stall ignored: feed below real time (media ratio 0.86)
+      66.3 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.86 below 0.9 (first stall, rebuffer)
+      67.0 I AerioTrace: [STALL] recovered after 768ms
+      96.6 W AerioTrace: [STALL] at +87856ms pos=93067ms buffered=299ms liveOffset=-1ms ch=Channel 2
+      96.6 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 bursty feed (media ratio 1.00, worst gap 5896 ms): start buffer 0 -> 6896 ms for the NEXT tune (learned at 1798156216002)
+      96.6 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c2 reason=repeat rebuffer: hold until 10844ms buffered ahead (have 366ms, worst gap 5896ms, upstream rate 1.00, timeout 25000ms)
+      97.2 I AerioTrace: [STALL] recovered after 610ms
+     102.3 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c2: buffered 11233ms >= target 10844ms after 5756ms
+both / run1-after-first: 310 s watched, stalls 1, picture standing still 7 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 9091 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 1200 ms (learned 0 ms)
+      65.0 W AerioTrace: [STALL] at +55914ms pos=63348ms buffered=0ms liveOffset=-1ms ch=Channel 3
+      65.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 bursty feed (media ratio 0.99, worst gap 3898 ms): start buffer 0 -> 4898 ms for the NEXT tune (learned at 1798156610558)
+      65.1 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c3 reason=rebuffer: hold until 7985ms buffered ahead (have 0ms, worst gap 3991ms, upstream rate 0.99, timeout 25000ms)
+      65.4 I AerioExoPlayer: [HOLDBACK] resume gate target raised 7985ms -> 8424ms ch=m3u:c3 (worst gap 4283ms)
+      66.4 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8424ms -> 9942ms ch=m3u:c3 (worst gap 5295ms)
+      67.2 I AerioTrace: [STALL] recovered after 2182ms
+      67.4 I AerioExoPlayer: [HOLDBACK] resume gate target raised 9942ms -> 10002ms ch=m3u:c3 (worst gap 5335ms)
+      72.4 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c3: buffered 10952ms >= target 10002ms after 7324ms
+both / run1-after-second: 310 s watched, stalls 1, picture standing still 4 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 7642 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 4898 ms (learned 4898 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 4898 ms on the running player
+      67.1 W AerioTrace: [STALL] at +59455ms pos=63820ms buffered=0ms liveOffset=-1ms ch=Channel 3
+      67.1 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 bursty feed (media ratio 0.99, worst gap 5434 ms): start buffer 4898 -> 6434 ms for the NEXT tune (learned at 1798156970586)
+      67.1 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c3 reason=rebuffer: hold until 10151ms buffered ahead (have 0ms, worst gap 5434ms, upstream rate 0.99, timeout 25000ms)
+      68.5 I AerioTrace: [STALL] recovered after 1382ms
+      71.5 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c3: buffered 10213ms >= target 10151ms after 4357ms
+both / run2-after-first: 310 s watched, stalls 1, picture standing still 9 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 9809 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 5 start gate 1200 ms (learned 0 ms)
+      64.4 W AerioTrace: [STALL] at +54554ms pos=63644ms buffered=0ms liveOffset=-1ms ch=Channel 5
+      64.4 I AerioExoPlayer: [HOLDBACK] ch=Channel 5 bursty feed (media ratio 0.99, worst gap 3863 ms): start buffer 0 -> 4863 ms for the NEXT tune (learned at 1798157376282)
+      64.4 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c5 reason=rebuffer: hold until 7803ms buffered ahead (have 0ms, worst gap 3869ms, upstream rate 0.99, timeout 25000ms)
+      64.9 I AerioExoPlayer: [HOLDBACK] resume gate target raised 7803ms -> 8624ms ch=m3u:c5 (worst gap 4416ms)
+      65.9 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8624ms -> 10154ms ch=m3u:c5 (worst gap 5437ms)
+      66.4 I AerioTrace: [STALL] recovered after 2020ms
+      67.0 I AerioExoPlayer: [HOLDBACK] resume gate target raised 10154ms -> 10706ms ch=m3u:c5 (worst gap 5804ms)
+      73.0 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c5: buffered 11389ms >= target 10706ms after 8674ms
+both / run2-after-second: 310 s watched, stalls 1, picture standing still 7 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 10364 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 5 start gate 4863 ms (learned 4863 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 4863 ms on the running player
+      66.4 W AerioTrace: [STALL] at +55998ms pos=63318ms buffered=0ms liveOffset=-1ms ch=Channel 5
+      66.4 I AerioExoPlayer: [HOLDBACK] ch=Channel 5 bursty feed (media ratio 0.99, worst gap 5352 ms): start buffer 4863 -> 6352 ms for the NEXT tune (learned at 1798157747011)
+      66.4 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c5 reason=rebuffer: hold until 10038ms buffered ahead (have 0ms, worst gap 5359ms, upstream rate 0.99, timeout 25000ms)
+      66.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 10038ms -> 10569ms ch=m3u:c5 (worst gap 5713ms)
+      67.9 I AerioTrace: [STALL] recovered after 1542ms
+      73.0 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c5: buffered 11515ms >= target 10569ms after 6589ms
+both / run2-before-first: 310 s watched, stalls 1, picture standing still 7 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 8095 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 6 start gate 1200 ms (learned 0 ms)
+      64.1 W AerioTrace: [STALL] at +55998ms pos=62930ms buffered=3ms liveOffset=-1ms ch=Channel 6
+      64.1 I AerioExoPlayer: [HOLDBACK] ch=Channel 6 bursty feed (media ratio 0.90, worst gap 2904 ms): start buffer 0 -> 3904 ms for the NEXT tune (learned at 1798158144605)
+      64.1 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c6 reason=rebuffer: hold until 6366ms buffered ahead (have 3ms, worst gap 2918ms, upstream rate 0.90, timeout 25000ms)
+      64.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 6366ms -> 7469ms ch=m3u:c6 (worst gap 3646ms)
+      65.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 7469ms -> 8973ms ch=m3u:c6 (worst gap 4649ms)
+      67.4 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8973ms -> 10011ms ch=m3u:c6 (worst gap 5341ms)
+      67.4 I AerioTrace: [STALL] recovered after 3296ms
+      71.4 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c6: buffered 10070ms >= target 10011ms after 7335ms
+both / run2-before-second: 310 s watched, stalls 2, picture standing still 9 s in all, holds 1, holds skipped as too slow 1, stalls ignored as too slow 1, stream requests 1, first picture after 6249 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 6 start gate 3904 ms (learned 3904 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 3904 ms on the running player
+      66.8 W AerioTrace: [STALL] at +60499ms pos=64336ms buffered=3030ms liveOffset=-1ms ch=Channel 6
+      66.8 I AerioExoPlayer: [HOLDBACK] ch=Channel 6 stall ignored: feed below real time (media ratio 0.84)
+      66.8 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.84 below 0.9 (first stall, rebuffer)
+      68.2 I AerioTrace: [STALL] recovered after 1418ms
+     125.5 W AerioTrace: [STALL] at +119298ms pos=122973ms buffered=0ms liveOffset=-1ms ch=Channel 6
+     125.5 I AerioExoPlayer: [HOLDBACK] ch=Channel 6 bursty feed (media ratio 0.93, worst gap 4557 ms): start buffer 3904 -> 5557 ms for the NEXT tune (learned at 1798158566999)
+     125.6 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c6 reason=repeat rebuffer: hold until 8849ms buffered ahead (have 0ms, worst gap 4566ms, upstream rate 0.93, timeout 25000ms)
+     125.9 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8849ms -> 9390ms ch=m3u:c6 (worst gap 4927ms)
+     126.9 I AerioExoPlayer: [HOLDBACK] resume gate target raised 9390ms -> 10910ms ch=m3u:c6 (worst gap 5941ms)
+     128.0 I AerioExoPlayer: [HOLDBACK] resume gate target raised 10910ms -> 12000ms ch=m3u:c6 (worst gap 6960ms)
+     128.7 I AerioTrace: [STALL] recovered after 3167ms
+     133.0 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c6: buffered 12160ms >= target 12000ms after 7409ms
+both / run3-before-first: 310 s watched, stalls 3, picture standing still 6 s in all, holds 0, holds skipped as too slow 3, stalls ignored as too slow 3, stream requests 1, first picture after 6771 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 7 start gate 1200 ms (learned 0 ms)
+      64.6 W AerioTrace: [STALL] at +57813ms pos=63535ms buffered=0ms liveOffset=-1ms ch=Channel 7
+      64.6 I AerioExoPlayer: [HOLDBACK] ch=Channel 7 stall ignored: feed below real time (media ratio 0.87)
+      64.6 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.87 below 0.9 (first stall, rebuffer)
+      66.7 I AerioTrace: [STALL] recovered after 2070ms
+     127.0 W AerioTrace: [STALL] at +120212ms pos=123710ms buffered=0ms liveOffset=-1ms ch=Channel 7
+     127.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 7 stall ignored: feed below real time (media ratio 0.84)
+     127.0 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.84 below 0.9 (first stall, rebuffer)
+     128.5 I AerioTrace: [STALL] recovered after 1533ms
+     188.6 W AerioTrace: [STALL] at +181790ms pos=183752ms buffered=0ms liveOffset=-1ms ch=Channel 7
+     188.6 I AerioExoPlayer: [HOLDBACK] ch=Channel 7 stall ignored: feed below real time (media ratio 0.77)
+     188.6 I AerioExoPlayer: [HOLDBACK] resume gate skipped: upstream rate 0.77 below 0.9 (first stall, rebuffer)
+     190.5 I AerioTrace: [STALL] recovered after 1935ms
+both / run3-before-second: 310 s watched, stalls 1, picture standing still 8 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 5381 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 7 start gate 1200 ms (learned 0 ms)
+      64.0 W AerioTrace: [STALL] at +58653ms pos=63246ms buffered=0ms liveOffset=-1ms ch=Channel 7
+      64.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 7 bursty feed (media ratio 0.92, worst gap 3149 ms): start buffer 0 -> 4149 ms for the NEXT tune (learned at 1798159279526)
+      64.0 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c7 reason=rebuffer: hold until 6731ms buffered ahead (have 0ms, worst gap 3154ms, upstream rate 0.92, timeout 25000ms)
+      64.4 I AerioExoPlayer: [HOLDBACK] resume gate target raised 6731ms -> 7329ms ch=m3u:c7 (worst gap 3553ms)
+      65.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 7329ms -> 9335ms ch=m3u:c7 (worst gap 4890ms)
+      66.3 I AerioTrace: [STALL] recovered after 2243ms
+      66.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 9335ms -> 9917ms ch=m3u:c7 (worst gap 5278ms)
+      71.8 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c7: buffered 10820ms >= target 9917ms after 7770ms
+STOPPED: no Channel 8
+   92 194 View '' 'Channel Groups'
+   258 194 TextView 'All Channels' ''
+   393 194 TextView '40' ''
+   746 194 View '' 'Search'
+   867 194 View '' 'Sort: By Number'
+   988 194 View '' 'Show Guide'
+   177 412 TextView 'CH' ''
+   177 545 TextView '1' ''
+   422 339 TextView 'Channel 1' ''
+   405 397 TextView 'Channel 1' ''
+   576 398 TextView '23h 59m' ''
+   327 445 TextView ' ' ''
+   327 500 TextView ' ' ''
+   979 437 View '' 'Expand schedule'
+   177 743 TextView 'CH' ''
+   177 876 TextView '2' ''
+   422 670 TextView 'Channel 2' ''
+   405 728 TextView 'Channel 2' ''
+   576 729 TextView '23h 59m' ''
+   327 776 TextView ' ' ''
+   327 831 TextView ' ' ''
+   979 768 View '' 'Expand schedule'
+   177 1074 TextView 'CH' ''
+   177 1207 TextView '3' ''
+   422 1001 TextView 'Channel 3' ''
+   405 1059 TextView 'Channel 3' ''
+   576 1060 TextView '23h 59m' ''
+   327 1107 TextView ' ' ''
+   327 1162 TextView ' ' ''
+   979 1099 View '' 'Expand schedule'
+   177 1405 TextView 'CH' ''
+   177 1538 TextView '4' ''
+   422 1332 TextView 'Channel 4' ''
+   405 1390 TextView 'Channel 4' ''
+   576 1391 TextView '23h 59m' ''
+   327 1438 TextView ' ' ''
+   327 1493 TextView ' ' ''
+   979 1430 View '' 'Expand schedule'
+   177 1736 TextView 'CH' ''
+   177 1869 TextView '5' ''
+   422 1663 TextView 'Channel 5' ''
+   405 1721 TextView 'Channel 5' ''
+   576 1722 TextView '23h 59m' ''
+   327 1769 TextView ' ' ''
+   327 1824 TextView ' ' ''
+   979 1761 View '' 'Expand schedule'
+   177 2067 TextView 'CH' ''
+   74 2200 TextView '6' ''
+   422 1994 TextView 'Channel 6' ''
+   405 2052 TextView 'Channel 6' ''
+   576 2053 TextView '23h 59m' ''
+   327 2100 TextView ' ' ''
+   327 2137 TextView ' ' ''
+   979 2092 View '' 'Expand schedule'
+   177 2388 TextView 'CH' ''
+   422 2325 TextView 'Channel 7' ''
+   405 2378 TextView 'Channel 7' ''
+   576 2381 TextView '23h 59m' ''
+   979 2398 View '' 'Expand schedule'
+   313 2200 View '' 'Live TV'
+   313 2245 TextView 'Live TV' ''
+   768 2200 View '' 'Settings'
+   767 2245 TextView 'Settings' ''

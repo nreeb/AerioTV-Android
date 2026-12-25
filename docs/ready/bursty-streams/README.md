@@ -25,15 +25,29 @@ Output: `before.txt`, `after.txt`.
 Times include the pause the hold adds. The app also crashed twice while starting in the run with the fix, the known
 start-up crash (parent pull request 217), not this change.
 
+## Repeat with a new channel for every pair of plays
+Same emulator, 2026-12-25, builds in the order parent, fix, fix, parent, parent. Each pair is one channel opened
+twice for 310 s: first with nothing learned, then with what that build learned. Output: `repeat.txt`.
+
+| | Parent main (6 plays) | With the fix (4 plays) |
+|---|---|---|
+| Freezes per play | 3, 2, 1, 2, 3, 1 (2.0 on average) | 1, 1, 1, 1 |
+| Picture standing still per play | 5, 7, 7, 9, 6, 8 s (7.0 on average) | 7, 4, 9, 7 s (6.8 on average) |
+| Hold skipped as too slow | 8 of 12 freezes | 0 of 4 |
+| Learned a start buffer on the first play | 1 of 3 channels | 2 of 2 |
+
+- Fewer freezes, the same time standing still. The first picture came after 5.4 to 8.7 s on parent main and 7.6 to
+  10.4 s with the fix, too few plays to call the start slower.
+- The sixth pair (the fix, Channel 8) did not run: the check did not scroll down to that channel.
+- Parent main crashed once while starting, the known crash (217).
+
 ## What the fix can and cannot do
 After a freeze the feed catches up, so the player ends up with that much more in hand. Without the hold it pays for
 the longest silence in several small freezes; with the hold it pays about the same in one pause early on. So expect
 **fewer interruptions, not less time in all**. The other gain is the next time the channel is opened: the fix learns
-a start buffer from such a feed and parent main does not. The price is a slower start on that channel.
+a start buffer from such a feed every time, parent main only when it held. That buffer has not been shown to help:
+the silences here were longer than what it learned, so the first long one still froze the picture.
 
 Issue 240 should not claim less frozen time.
 
-## Next
-A repeat on the emulator, queued: a channel of its own for every pair of plays, so nothing carries over, three pairs per
-build with the order swapped, and each channel opened a second time to see what was learned.
 Not tried: a real provider's feed on parent code.
