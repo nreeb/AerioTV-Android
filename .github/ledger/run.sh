@@ -7,6 +7,7 @@ item="$1"; avd="$2"; apks="$3"; out="$4"
 here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"
 if [ "$item" = scan ] || [ "$item" = startup ]; then python3 "$here/disp.py" 8094 12 0 300 > "$out/server.log" 2>&1 &
 elif [ "$item" = nameless ]; then python3 "$here/disp.py" 8094 2 0 20 filler channels=20 guided=4 > "$out/server.log" 2>&1 &
+elif [ "$item" = cold ]; then python3 "$here/disp.py" 8094 2 0 20 channels=7800 > "$out/server.log" 2>&1 &
 elif [ "$item" = filler ]; then python3 "$here/disp.py" 8094 2 0 20 filler > "$out/server.log" 2>&1 &
 elif [ "$item" = buttons ]; then python3 "$here/disp.py" 8094 2 0 20 "versions=$apks/movie.mp4" > "$out/server.log" 2>&1 &
 elif [ "$item" = hints ]; then
@@ -27,6 +28,7 @@ adb shell settings put global package_verifier_enable 0 || true
 if [ "$item" = scan ]; then python3 "$here/drive.py" scan all "$apks" "$out"; exit; fi
 if [ "$item" = bursty ]; then python3 "$here/drive.py" bursty both "$apks" "$out"; exit; fi
 if [ "$item" = filler ]; then python3 "$here/drive.py" filler both "$apks" "$out"; exit; fi
+if [ "$item" = cold ]; then python3 "$here/drive.py" cold both "$apks" "$out"; exit; fi
 if [ "$item" = startup ]; then python3 "$here/drive.py" startup both "$apks" "$out"; exit; fi
 # LABELS=after repeats one build only, when the other has its result.
 # A failed "before" has nothing to compare with, so the "after" is not run.

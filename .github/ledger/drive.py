@@ -2,6 +2,7 @@
 
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
+drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
 drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
 drive.py digits <label> <apk> <out>     a five digit channel number typed on the TV remote (port 8092)
@@ -242,6 +243,33 @@ def startup():
     # With a Dispatcharr playlist the crash is far more common than with an M3U one, so fewer starts tell more.
     add_dispatcharr()
     for build, n in (('before', 10), ('after', 10), ('before', 10), ('after', 10)): cold_starts(build, n, tally); say('so far:', json.dumps(tally))
+
+# ---------------------------------------------------------------- work on the main thread at start
+
+def cold():
+    """Cold starts of both builds in turn, ten at a time, on one saved playlist of 7800 channels. Nothing reads the
+    screen while a start is timed. [main] is the processor time of the app's main thread 25 s after the start."""
+    global APK
+    apks = APK; APK = f'{apks}/before-cold.apk'; got = {'before': [], 'after': []}; crashed = {'before': 0, 'after': 0}
+    add_dispatcharr('sweep: generation'); time.sleep(120)
+    for build in ('before', 'after', 'before', 'after'):
+        if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-cold.apk', timeout=400): stop(f'{build} did not install over the other build')
+        sh(f'cmd package compile -m speed -f {PKG}', timeout=400); launch(); time.sleep(60); shot(f'cold-{build}')
+        for _ in range(10):
+            sh(f'am force-stop {PKG}'); time.sleep(5); adb('logcat', '-c')
+            total = re.search(r'TotalTime: (\d+)', sh(f'am start -W -n {PKG}/.MainActivity')); time.sleep(25)
+            p = pid(); cpu = sh(f'run-as {PKG} cat /proc/{p}/task/{p}/schedstat').split() if p else []; time.sleep(10)
+            log = adb('logcat', '-d'); c = adb('logcat', '-b', 'crash', '-d')
+            if 'FATAL' in c and PKG in c: crashed[build] += 1; say(f'{build}: crashed while starting'); continue
+            launched = next((short(l) for l in log.splitlines() if '[LAUNCH]' in l), 'no [LAUNCH] line')
+            # Only the app's own lines: other processes report skipped frames too.
+            skipped = [int(m[1]) for l in log.splitlines() for m in [re.search(r'Skipped (\d+) frames', l)] if m and f' {p} ' in l]
+            chan = re.search(r'channels \+(\d+)ms', launched); one = {'TotalTime': int(total[1]) if total else None, 'main': int(cpu[0]) // 10**6 if cpu and cpu[0].isdigit() else None, 'channels': int(chan[1]) if chan else None, 'skipped': sum(skipped)}
+            got[build].append(one); say(f'{build} start {len(got[build])}: {one} skipped {skipped}; {launched}')
+    for build, runs in got.items():
+        for k in ('TotalTime', 'main', 'channels', 'skipped'):
+            v = sorted(x[k] for x in runs if x[k] is not None)
+            say(f'{build} / {k}: middle {v[len(v) // 2] if v else None}, {v[0] if v else None} to {v[-1] if v else None}, {len(v)} starts, {crashed[build]} crashed')
 
 # ---------------------------------------------------------------- movie library
 
@@ -755,5 +783,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
