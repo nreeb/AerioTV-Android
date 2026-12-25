@@ -75,6 +75,9 @@ interface ChannelSnapshotDao {
     @Query("SELECT * FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
     suspend fun forPlaylistAllProfiles(playlistId: String): List<ChannelSnapshotEntity>
 
+    @Query("SELECT channelId, url, name, tvgID FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
+    suspend fun nameKeyRowsAllProfiles(playlistId: String): List<SnapshotNameRow>
+
     /** Playlist delete: the default snapshot and every profile's. */
     @Query("DELETE FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
     suspend fun deleteAllProfilesForPlaylist(playlistId: String)
@@ -85,3 +88,5 @@ interface ChannelSnapshotDao {
         insertAll(rows)
     }
 }
+
+data class SnapshotNameRow(val channelId: String, val url: String, val name: String, val tvgID: String)
