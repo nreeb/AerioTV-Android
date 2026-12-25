@@ -14,7 +14,7 @@ there under the heading the list gives. Our first version, on EnhancedMain, had 
 View, Sync Now, the logo settings) and lacked settings such as Guide Days, Logo Size, Tile Corners and Skip Back.
 Both are corrected here and still have to be carried back to EnhancedMain.
 
-**Tests.** 9 unit tests. The parent's full set with this change: not run yet on the corrected list.
+**Tests.** 9 unit tests. The parent's full set with this change: 1451 tests (Github) and 1448 (Play), 0 failed, 20 skipped (run 51720209443).
 
 **Emulator.** Phone and TV steps are written (`drive.py search`), not run yet. No real device tried.
 
