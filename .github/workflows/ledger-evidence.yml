@@ -50,6 +50,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: fork
+      - name: The check exists in drive.py
+        run: grep -q "'$ITEM':" fork/.github/ledger/drive.py
       - uses: actions/cache@v4
         id: apks
         with:
