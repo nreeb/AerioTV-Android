@@ -32,15 +32,8 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
-          - { item: groups, ready: group-move, test: AllChannelsOrderTest }
           - { item: watchnext, ready: series-stays-listed }
-          - { item: stale, ready: stale-retune }
-          - { item: stuck, ready: no-picture-card }
-          - { item: history, ready: catchup-history, test: GuideStorageTest }
-          - { item: infobar, ready: guide-empty-slot-time, test: PlayerProgramTest }
-          - { item: banner, ready: guide-empty-slot-time, test: PlayerProgramTest }
-          - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
+          - { item: choices, ready: recommended-settings, test: RecommendedSettingsStateTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -134,17 +127,8 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: blackout, ready: blackout-check, avd: phone_api34, labels: after }
-          - { item: blackout, ready: blackout-check, avd: tv_api34, labels: after }
-          - { item: groups, ready: group-move, avd: tv_api34 }
-          - { item: watchnext, ready: series-stays-listed, avd: tv_api34 }
-          - { item: stale, ready: stale-retune, avd: tv_api34 }
-          - { item: stuck, ready: no-picture-card, avd: tv_api34, labels: before }
-          - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
-          - { item: history, ready: catchup-history, avd: phone_api34, labels: after }
-          - { item: infobar, ready: guide-empty-slot-time, avd: tv_api34 }
-          - { item: banner, ready: guide-empty-slot-time, avd: tv_api34 }
-          - { item: errors, ready: plain-error-text, avd: phone_api34 }
+          - { item: watchnext, ready: series-stays-listed, avd: phone_api34 }
+          - { item: choices, ready: recommended-settings, avd: tv_api34, labels: after }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

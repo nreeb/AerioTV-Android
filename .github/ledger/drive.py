@@ -954,7 +954,8 @@ def watchnext():
         if TV: tab('TV Shows')
         else: tap('TV Shows', last=True)
         time.sleep(8)
-    def button(): return next((w for w in words() if re.match(r'(Play|Resume) S', w)), None)
+    # A phone has no Play button on the page of a show: a tap on the episode plays it from where it was.
+    def button(): return next((w for w in words() if re.match(r'(Play|Resume) S' if TV else r'E1 \W ', w)), None)
     def rows(): return sql("SELECT seriesId, episodeNumber, positionMs / 1000, durationMs / 1000, isFinished FROM watch_progress ORDER BY updatedAt DESC").split()
     def note(name):
         shows(); shot(f'watchnext-{name}'); w = words()
@@ -1060,10 +1061,11 @@ def stuck():
 
 def rail():
     """Back to the settings list on a TV, from any page, without a new start of the app."""
-    for _ in range(5):
+    for i in range(8):
         w, b = focused()
         if b and b[2] < W * .28 and b[1] > 200: break
-        key('BACK'); time.sleep(1)
+        # Back on the tab bar leaves Settings, so from there go down; from a page the list is to the left.
+        key('DPAD_DOWN' if b and b[1] < 200 else 'DPAD_LEFT' if i % 2 == 0 else 'BACK'); time.sleep(1)
     else: stop(f'no way back to the settings list, the focus is on {focused()}')
     for _ in range(14):
         if 'Playlists' in focused()[0]: return
