@@ -116,8 +116,8 @@ A241 and A242 came from them. The others are features, fixes to those features, 
 | Refused channel status requests | [254](https://github.com/jonzey231/AerioTV-Android/issues/254) | ready | not needed | not needed |
 | Player controls focus wait | [255](https://github.com/jonzey231/AerioTV-Android/issues/255) | ready | `ready/player-focus-wait` | not checked |
 
-The Apple branches for 246, 248, 249, 252, 253 and 255 are local, cut from Apple parent main 0b82d85 on 2026-12-25. Not built yet:
-that needs a Mac run on the Apple fork.
+The Apple branches for 246, 248, 249, 252, 253 and 255 are on the Apple fork since 2026-12-25, cut from its parent main 0b82d85.
+Built together: https://github.com/nreeb/AerioTV/actions/runs/51786393823 (result to be added). Focus and season behavior not tried.
 
 ### Needs nothing now
 

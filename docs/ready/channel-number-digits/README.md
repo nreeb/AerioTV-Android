@@ -20,5 +20,5 @@ server for. Full output: `before.txt`, `after.txt`.
 - Not reproduced: "No channel 1241", which should show when no channel has the first four digits. Read only.
 - Full unit tests, both flavors: 0 failures (1445 and 1442). Three are new.
 - Not tried: a real TV or remote, a real server, numbers with a decimal point.
-- Apple: also stops at 4, by reading, but drops the first digit, so 12417 becomes 2417. Fix on the local Apple branch
+- Apple: also stops at 4, by reading, but drops the first digit, so 12417 becomes 2417. Fix on the Apple fork, branch
   `ready/channel-number-digits`. Roku has no typed channel numbers.
