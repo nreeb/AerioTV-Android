@@ -481,7 +481,8 @@ def buttons():
     def movie(name):
         t = next((n['text'] or n['desc'] for n in nodes() if 'Movie 01-0001' in n['text'] + n['desc']), None)
         if not t: stop('the movie is not on screen')
-        tap(t); time.sleep(7)
+        # A movie that has been started is in the large card, where only Details opens its page.
+        tap('Details' if find('Continue Watching', wait=1) else t); time.sleep(7)
         if not find('Trailer', wait=2): key('DPAD_CENTER'); time.sleep(7)
         for _ in range(4):
             if focused()[0].split(' ')[0] in ('Play', 'Resume'): break
@@ -500,7 +501,6 @@ def buttons():
         for _ in range(8): key('DPAD_LEFT')
     page('not-started')
     key('DPAD_CENTER'); time.sleep(60); shot('buttons-playing'); key('HOME'); time.sleep(4)
-    say('   saved:', sql('SELECT positionMs, durationMs, isFinished FROM watch_progress') or 'nothing')
     page('partly-watched')
     for _ in range(6):
         if focused()[0].startswith('Version'): break
@@ -581,6 +581,7 @@ def season():
             if find(show, wait=2): break
             sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
         tap(show); time.sleep(6)
+        if find('Continue Watching', wait=1): tap('Details', need=False); time.sleep(6)   # the large card's title opens nothing
         if not play(): key('DPAD_CENTER'); time.sleep(6)
     def play(): return next((w for w in words() if re.match(r'(Play|Resume) S', w)), None)
     def hold(name):
@@ -619,6 +620,7 @@ def place():
     add_dispatcharr('sweep: generation'); time.sleep(20)
     def page():
         open_app('TV Shows', 8094); time.sleep(5); tab('TV Shows'); time.sleep(8); tap('Show 1'); time.sleep(7)
+        if find('Continue Watching', wait=1): tap('Details', need=False); time.sleep(6)   # the large card's title opens nothing
         for _ in range(4):
             w = focused()[0]
             if re.match(r'(Play|Resume) S', w): return
