@@ -3,6 +3,7 @@ With "numbers" channels 11 and 12 are numbered 1241 and 12417.
 /list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log
 /ctl/feeds turns some channels uneven, from their start each time: 2, 3 and 5 to 8 go silent now and then and catch up at
 once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects.
+With "gaps" every other channel has no guide.
 With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
 With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
 import json,os,re,sys,time,struct
@@ -62,6 +63,7 @@ def m3u():
 def guide():
     b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]
     for i in range(1,N+1):
+        if 'gaps' in sys.argv and i%2==0: continue   # every other channel has no guide
         t=b
         for k in range(40):
             L=[25,5,30,60][(k+i)%4]*60; o.append(f'<programme start="{ts(t)}" stop="{ts(t+L)}" channel="c{i}"><title>{"Short filler" if L==300 else "Evening Program"} {k}</title><desc>Made-up test data.</desc>{"<new/>" if k%3==0 else ""}</programme>'); t+=L

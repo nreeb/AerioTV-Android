@@ -36,6 +36,8 @@ jobs:
           - { item: watchnext, ready: series-stays-listed }
           - { item: stale, ready: stale-retune, test: PlaybackSessionTokenTest }
           - { item: nopicture, ready: no-picture-card, test: NoFrameHealLadderTest }
+          - { item: banner, ready: guide-empty-slot-time, test: PreviewTimeLeftTest }
+          - { item: choices, ready: recommended-settings, test: RecommendedSettingsStateTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -126,6 +128,8 @@ jobs:
           - { item: watchnext, ready: series-stays-listed, avd: tv_api34 }
           - { item: stale, ready: stale-retune, avd: tv_api34 }
           - { item: nopicture, ready: no-picture-card, avd: tv_api34 }
+          - { item: banner, ready: guide-empty-slot-time, avd: tv_api34 }
+          - { item: choices, ready: recommended-settings, avd: tv_api34, labels: after }
           - { item: watchnext, ready: series-stays-listed, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}

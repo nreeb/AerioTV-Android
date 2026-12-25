@@ -21,7 +21,9 @@ in 9 of 9 with the change. Up came back to Play in 6 of 9 and then 9 of 9.
 
 **Additional context:** It builds on the fixes for issues 248 and 249, so it only makes sense after those. I have it ready with tests if you want it.
 
-**Not tried:** a real TV, an unfinished episode, and Up from the cast.
+On a Chromecast HD the numbers were the same: Down 0 of 9 and then 9 of 9, Up 6 of 9 and then 9 of 9. With the change, Down also reached an unfinished episode in 3 of 3, and Up from the cast went back to the same episode in 4 of 4.
+
+**Not tried:** the unfinished episode and Up from the cast on 0.5.15.
 
 **Apple and Roku:** Apple TV and Roku need the same. I have a version for each.
 

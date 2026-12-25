@@ -941,5 +941,51 @@ def nopicture():
         for l in raw:
             if re.search(r'\[BLACKSCREEN\]|\[RECOVER\]|\[UNAVAILABLE\]|\[NO-DATA\]', l): say('   ', short(l))
 
-{'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def rail():
+    """Back to the settings list on a TV, from any page, without a new start of the app."""
+    for _ in range(5):
+        w, b = focused()
+        if b and b[2] < W * .28 and b[1] > 200: break
+        key('BACK'); time.sleep(1)
+    else: stop(f'no way back to the settings list, the focus is on {focused()}')
+    for _ in range(14):
+        if 'Playlists' in focused()[0]: return
+        key('DPAD_UP')
+    stop(f'the top of the settings list was not reached, the focus is on {focused()}')
+
+def pick(setting, value):
+    """Sets one value on the Player page."""
+    rail(); open_page('Player'); reach(setting); key('DPAD_CENTER'); time.sleep(1.5); reach(value); key('DPAD_CENTER'); time.sleep(1.5); say(f'   {setting}: chose {value!r}; on screen {words()[-14:]}')
+
+def choices():
+    """Recommended Settings on a TV: does it check on every opening, and does an unticked suggestion stay unticked."""
+    add_dispatcharr('sweep: generation'); time.sleep(15); settings_root()
+    def rows_now():
+        w = words(); ts = ('Match Frame Rate', 'Startup Refresh Rate', 'Surround Sound Passthrough', 'Buffer Size', 'Request Timeout', 'Max Retries')
+        return {t: next((x for x in w[i:i + 4] if x in ('On', 'Off')), '?') for i, t in enumerate(w) if t in ts}, next((x for x in w if x.startswith('Apply ')), 'no Apply'), next((x for x in w if x.startswith('Applied')), 'nothing applied yet')
+    def note(name): time.sleep(3); shot(f'choices-{name}'); say(f'{LABEL} / {name}: {rows_now()}; the remote is on {focused()[0]!r}')
+    open_page('Recommended Settings'); note('1-first-opening')
+    pick('Startup Refresh Rate', '50 Hz'); pick('Buffer Size', 'Extra Large'); pick('Match Frame Rate', 'Always')
+    rail(); open_page('Recommended Settings'); note('2-opened-again-without-check-again')
+    if len(rows_now()[0]) < 2: stop('fewer than two suggestions to choose from')
+    reach('Buffer Size'); key('DPAD_CENTER'); note('3-one-unticked'); reach('Apply '); key('DPAD_CENTER'); note('4-after-apply')
+    key('DPAD_CENTER'); note('5-ok-pressed-again'); key('DPAD_UP'); note('6-up-from-apply'); key('DPAD_CENTER'); note('7-ticked-again')
+    reach('Apply '); key('DPAD_CENTER'); note('8-all-applied'); key('DPAD_DOWN'); say('   Down then goes to', repr(focused()[0])); key('DPAD_UP'); say('   and Up to', repr(focused()[0]))
+
+def banner():
+    """The Channel Preview banner on channels with a guide (odd numbers) and without (even numbers)."""
+    install(); add_playlist(); open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('Live TV'); reach('Channel Preview'); key('DPAD_CENTER'); time.sleep(2)
+    open_app('Live TV'); time.sleep(12); wrong = []
+    for r in range(3):
+        for n in range(1, 9):
+            if focused()[1] is None and r == 0 and n == 1: key('DPAD_DOWN')
+            time.sleep(1.2); w = words(); top = [x for x in w if re.search(r'min left|\d - \d|m - \d', x)]; name = next((x for x in w if re.fullmatch(r'Channel \d+', x)), '?')
+            if r == 0 and n < 5: shot(f'banner-step-{n}')
+            say(f'{LABEL} / round {r + 1}, step {n}: banner words {w[:6]}; times {top}')
+            if any(int((re.search(r'(\d+) h', x) or [0, 0])[1]) >= 3 for x in top if 'left' in x): wrong.append((r + 1, n, top))
+            key('DPAD_DOWN')
+        open_app('Live TV'); time.sleep(12)
+    say(f'{LABEL}: "left" of 3 hours or more in {len(wrong)} of 24 steps, no program is longer than 1 hour: {wrong}')
+
+{'choices': choices, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

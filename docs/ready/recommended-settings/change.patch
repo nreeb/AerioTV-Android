@@ -509,10 +509,10 @@ index 00000000..eabecab5
 +}
 diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsScreen.kt
 new file mode 100644
-index 00000000..a77f2081
+index 00000000..2dbd5eea
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsScreen.kt
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,245 @@
 +// RecommendedSettingsScreen.kt
 +//
 +// Settings > Recommended Settings. Lists the suggestions DeviceRecommendations
@@ -540,6 +540,7 @@ index 00000000..a77f2081
 +import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
 +import androidx.compose.runtime.getValue
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
@@ -580,7 +581,19 @@ index 00000000..a77f2081
 +    val unchecked: Set<String> = emptySet(),
 +    /** Titles applied by the last Apply Selected, for the confirmation line. */
 +    val lastApplied: List<String> = emptyList(),
-+)
++) {
++    /**
++     * This state with a new check's result. What the user unticked stays
++     * unticked while it is still suggested: Apply runs the check again, and a
++     * second press of Apply must not turn on what was just declined.
++     */
++    fun withResult(recs: List<SettingRecommendation>, keepApplied: Boolean) = copy(
++        loading = false,
++        recommendations = recs,
++        unchecked = unchecked intersect recs.mapTo(HashSet()) { it.id },
++        lastApplied = if (keepApplied) lastApplied else emptyList(),
++    )
++}
 +
 +@HiltViewModel
 +class RecommendedSettingsViewModel @Inject constructor(
@@ -591,10 +604,6 @@ index 00000000..a77f2081
 +    private val _state = MutableStateFlow(RecommendedSettingsUiState())
 +    val state: StateFlow<RecommendedSettingsUiState> = _state.asStateFlow()
 +
-+    init {
-+        refresh(keepApplied = false)
-+    }
-+
 +    fun refresh(keepApplied: Boolean = false) {
 +        viewModelScope.launch {
 +            val recs = withContext(Dispatchers.Default) {
@@ -602,14 +611,7 @@ index 00000000..a77f2081
 +                    Configuration.UI_MODE_TYPE_TELEVISION
 +                DeviceRecommendations.recommend(DeviceProfileReader.read(context, isTv), currentSettings())
 +            }
-+            _state.update {
-+                it.copy(
-+                    loading = false,
-+                    recommendations = recs,
-+                    unchecked = emptySet(),
-+                    lastApplied = if (keepApplied) it.lastApplied else emptyList(),
-+                )
-+            }
++            _state.update { it.withResult(recs, keepApplied) }
 +        }
 +    }
 +
@@ -660,6 +662,9 @@ index 00000000..a77f2081
 +    val isTv = rememberIsTvDevice()
 +    val state by viewModel.state.collectAsStateWithLifecycle()
 +    val deviceWord = if (isTv) "TV" else "device"
++    // On every opening. The view model outlives the page on a TV, so a check
++    // in its init ran once and the page kept that first result.
++    LaunchedEffect(viewModel) { viewModel.refresh() }
 +
 +    SettingsSubPageHost {
 +        Column(modifier = Modifier.fillMaxSize()) {
@@ -896,5 +901,54 @@ index 00000000..77b9c6ae
 +        val weak = unknownTv.copy(network = NetworkKind.Cellular, totalRamMb = 4096)
 +        val r = recs(weak, defaults.copy(streamBufferSize = "large", networkTimeoutSecs = 30.0, maxRetries = 5))
 +        assertTrue(r.isEmpty())
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsStateTest.kt b/app/src/test/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsStateTest.kt
+new file mode 100644
+index 00000000..62b7947b
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/settings/recommend/RecommendedSettingsStateTest.kt
+@@ -0,0 +1,43 @@
++package com.aeriotv.android.feature.settings.recommend
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Test
++
++/** What the page keeps when a check runs again: after Apply, on Check Again, and on opening it. */
++class RecommendedSettingsStateTest {
++
++    private fun rec(id: String) = SettingRecommendation(
++        id = id,
++        title = id,
++        location = "Player",
++        currentLabel = "Off",
++        recommendedLabel = "On",
++        reason = "",
++        change = RecommendedChange.AudioPassthrough(true),
++    )
++
++    private val declined = RecommendedSettingsUiState(
++        loading = true,
++        recommendations = listOf(rec("a"), rec("b")),
++        unchecked = setOf("b"),
++        lastApplied = listOf("a"),
++    )
++
++    @Test fun whatWasUntickedStaysUntickedAfterApply() {
++        val after = declined.withResult(listOf(rec("b")), keepApplied = true)
++        assertEquals(setOf("b"), after.unchecked)
++        assertEquals(listOf("a"), after.lastApplied)
++        assertFalse(after.loading)
++    }
++
++    @Test fun aSuggestionThatWentAwayIsTickedWhenItReturns() {
++        val gone = declined.withResult(listOf(rec("a")), keepApplied = false)
++        assertEquals(emptySet<String>(), gone.unchecked)
++        assertEquals(emptySet<String>(), gone.withResult(listOf(rec("b")), keepApplied = false).unchecked)
++    }
++
++    @Test fun aNewCheckClearsTheAppliedLine() {
++        assertEquals(emptyList<String>(), declined.withResult(declined.recommendations, keepApplied = false).lastApplied)
 +    }
 +}

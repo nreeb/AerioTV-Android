@@ -1,0 +1,17 @@
+# The Channel Preview banner counts down an empty guide slot
+
+**Bug 13.** Branch `ready/guide-empty-slot-time`, cut from the parent's main 75b8ca52, one commit with its test. Not logged.
+
+**What was seen.** In the owner's own app (a fork build) on a Chromecast HD, once, 2026-12-25, just after opening: "1440 h 13 min left" on a slot
+shown as 10:30 to 10:45. The real program came about a minute later. Not reproduced since, and no picture.
+
+**Cause, from the parent's code.** A channel without guide data gets one empty slot that covers the whole guide window
+(`GuideIndex.nameCells`), up to 60 days ahead when Guide Days is All. `GuidePreviewBanner` prints the start and end of any slot and counts
+down to the end. 1440 hours is 60 days. `EPGProgramme.isPlaceholder` says that such a slot's times mean nothing and are hidden, and the
+guide does that; the banner does not look at it. By this, a channel that never has a guide should show it all the time.
+
+**The change.** The banner shows no times for an empty slot. The rest stays.
+
+**Emulator.** `drive.py banner`: every other channel has no guide, Channel Preview layout, 24 steps on each build. **Not run yet.**
+
+**Other apps.** Not checked yet.

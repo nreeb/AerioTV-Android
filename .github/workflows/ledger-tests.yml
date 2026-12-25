@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [playlist-init-crash, audio-sync-per-channel, movie-silent-part, series-stays-listed, group-move]
+        fix: [guide-empty-slot-time, recommended-settings]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
