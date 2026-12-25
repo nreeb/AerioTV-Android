@@ -1,134 +1,55 @@
 package com.aeriotv.android.core.playback.blackout
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlackoutAutoWatchTest {
 
-    private fun still(value: Int, seed: Int = 0): List<LumaFrame> = List(4) { n ->
-        val w = 16; val h = 9
-        LumaFrame(w, h, ByteArray(w * h) { i -> (value + ((i * 31 + (seed + n) * 17) % 3) - 1).coerceIn(0, 255).toByte() })
+    private fun frames(step: Int, base: Int): List<LumaFrame> = List(4) { n ->
+        LumaFrame(16, 9, ByteArray(16 * 9) { i -> (base + n * step + i % 3).coerceIn(0, 255).toByte() })
     }
 
-    private fun moving(): List<LumaFrame> = List(4) { step ->
-        val w = 16; val h = 9
-        LumaFrame(w, h, ByteArray(w * h) { i -> (((i * 7 + step * 53) % 200) + 20).toByte() })
+    private val still = frames(step = 0, base = 40)
+    private val drifting = frames(step = 2, base = 40)
+    private val otherStill = frames(step = 0, base = 200)
+    private val moving = frames(step = 20, base = 40)
+
+    /** The looks, counted from 1 and 10 s apart, on which the feeds would be tried. */
+    private fun walks(w: BlackoutAutoWatch, looks: List<List<LumaFrame>>, fromMs: Long = 0) =
+        looks.withIndex().filter { (i, f) -> w.observe(f, fromMs + i * 10_000L) }.map { it.index + 1 }
+
+    @Test fun aMovingPictureIsNeverActedOn() =
+        assertEquals(emptyList<Int>(), walks(BlackoutAutoWatch(), List(30) { moving }))
+
+    @Test fun aStillPictureHasToLast() =
+        assertEquals(listOf(3), walks(BlackoutAutoWatch(), List(4) { still }))
+
+    @Test fun aDriftingPictureHasToLastLonger() {
+        assertEquals(listOf(7), walks(BlackoutAutoWatch(), List(8) { drifting }))
+        assertEquals("one drifting look is enough for that", listOf(7), walks(BlackoutAutoWatch(), listOf(still, drifting) + List(6) { still }))
     }
 
-    private val slate = still(40)
-    private val blank = still(4)
-    private val otherCard = still(200)
+    @Test fun anotherPictureOrMotionStartsTheCountAgain() {
+        assertEquals(listOf(5), walks(BlackoutAutoWatch(), listOf(still, still, otherStill, otherStill, otherStill)))
+        assertEquals(listOf(6), walks(BlackoutAutoWatch(), listOf(still, still, moving, still, still, still)))
+    }
 
-    private fun walk(step: AutoStep) = step as? AutoStep.Walk
-
-    @Test fun movingPictureIsNeverActedOn() {
+    @Test fun anotherFeedStartsTheCountAgain() {
         val w = BlackoutAutoWatch()
-        repeat(5) { assertTrue(w.observe(moving(), "Not available in your region", it * 10_000L) is AutoStep.Keep) }
-    }
-
-    @Test fun noticeWordsWalkAtOnce() {
-        val step = walk(BlackoutAutoWatch().observe(slate, "This program is not available in your region", 0))
-        assertEquals(false, step?.requireMotion)
-    }
-
-    @Test fun frozenWithNoWordsWaitsForASecondLookThenWalksMotionOnly() {
-        // The TSN 3 miss: a slate whose words could not be read.
-        val w = BlackoutAutoWatch()
-        assertTrue(w.observe(slate, null, 0) is AutoStep.Keep)
-        val step = walk(w.observe(slate, null, 10_000))
-        assertEquals(true, step?.requireMotion)
-    }
-
-    @Test fun blankPictureAlsoNeedsTwoLooksAndMotion() {
-        val w = BlackoutAutoWatch()
-        assertTrue(w.observe(blank, null, 0) is AutoStep.Keep)
-        assertEquals(true, walk(w.observe(blank, null, 10_000))?.requireMotion)
-    }
-
-    @Test fun aDifferentStillPictureStartsTheCountAgain() {
-        val w = BlackoutAutoWatch()
-        w.observe(slate, null, 0)
-        assertTrue(w.observe(otherCard, null, 10_000) is AutoStep.Keep)
-        assertTrue(w.observe(otherCard, null, 20_000) is AutoStep.Walk)
-    }
-
-    @Test fun motionInBetweenStartsTheCountAgain() {
-        val w = BlackoutAutoWatch()
-        w.observe(slate, null, 0)
-        w.observe(moving(), null, 10_000)
-        assertTrue(w.observe(slate, null, 20_000) is AutoStep.Keep)
-    }
-
-    @Test fun aNewFeedStartsTheCountAgain() {
-        val w = BlackoutAutoWatch()
-        w.observe(slate, null, 0)
+        walks(w, listOf(still, still))
         w.reset()
-        assertTrue(w.observe(slate, null, 10_000) is AutoStep.Keep)
+        assertEquals(listOf(3), walks(w, List(3) { still }))
     }
 
-    @Test fun afterAFoundWalkItWaitsAMinute() {
+    @Test fun afterSwitchingItWaitsAMinute() {
         val w = BlackoutAutoWatch()
         w.onWalkDone(found = true, nowMs = 0)
-        assertTrue(w.isCoolingDown(59_999))
-        assertTrue(w.observe(slate, "not available", 30_000) is AutoStep.Keep)
-        assertFalse(w.isCoolingDown(60_000))
-        assertTrue(w.observe(slate, "not available", 60_000) is AutoStep.Walk)
+        assertEquals("looks 1 to 6 are inside the wait", listOf(9), walks(w, List(10) { still }))
     }
 
-    @Test fun afterNothingBetterItWaitsTenMinutes() {
+    @Test fun whenNothingWasBetterItLooksAgainAfterTenMinutes() {
         val w = BlackoutAutoWatch()
         w.onWalkDone(found = false, nowMs = 0)
-        assertTrue(w.observe(slate, "not available", 9 * 60_000L) is AutoStep.Keep)
-        assertTrue(w.observe(slate, "not available", 10 * 60_000L) is AutoStep.Walk)
-    }
-
-    @Test fun cooldownDoesNotCountTowardTheSecondLook() {
-        val w = BlackoutAutoWatch()
-        w.onWalkDone(found = true, nowMs = 0)
-        w.observe(slate, null, 30_000)
-        assertTrue("first look after the wait", w.observe(slate, null, 60_000) is AutoStep.Keep)
-        assertTrue(w.observe(slate, null, 70_000) is AutoStep.Walk)
-    }
-
-    @Test fun anUnchangedPictureWithNoNoticeIsReadOncePerMinute() {
-        val w = BlackoutAutoWatch()
-        assertTrue(w.shouldRead(slate, 0))
-        w.noteRead(slate, null, 0)
-        assertFalse(w.shouldRead(slate, 10_000))
-        assertFalse(w.shouldRead(slate, 59_999))
-        assertTrue(w.shouldRead(slate, 60_000))
-    }
-
-    @Test fun aChangedPictureIsReadAtOnce() {
-        val w = BlackoutAutoWatch()
-        w.noteRead(slate, null, 0)
-        assertTrue(w.shouldRead(otherCard, 10_000))
-    }
-
-    @Test fun aPictureThatShowedANoticeIsReadEveryTime() {
-        val w = BlackoutAutoWatch()
-        w.noteRead(slate, "Not available in your region", 0)
-        assertTrue(w.shouldRead(slate, 10_000))
-    }
-
-    @Test fun movingPicturesAndCooldownsAreNeverRead() {
-        val w = BlackoutAutoWatch()
-        assertFalse(w.shouldRead(moving(), 0))
-        w.onWalkDone(found = true, nowMs = 0)
-        assertFalse(w.shouldRead(slate, 30_000))
-    }
-
-    @Test fun aNewFeedForgetsTheLastRead() {
-        val w = BlackoutAutoWatch()
-        w.noteRead(slate, null, 0)
-        w.reset()
-        assertTrue(w.shouldRead(slate, 10_000))
-    }
-
-    @Test fun neverCooledDownBeforeAnyWalk() {
-        assertFalse(BlackoutAutoWatch().isCoolingDown(0))
-        assertFalse(BlackoutAutoWatch().isCoolingDown(Long.MIN_VALUE))
+        assertEquals(listOf(63), walks(w, List(64) { still }))
     }
 }

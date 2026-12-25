@@ -1,130 +1,69 @@
 package com.aeriotv.android.core.playback.blackout
 
-/** What the automatic blackout check should do after looking at one sample. */
-sealed interface AutoStep {
-    /** Nothing to do. [note] says why, for the log. */
-    data class Keep(val note: String) : AutoStep
-
-    /**
-     * Walk the channel's other feeds. [requireMotion]: the picture is frozen but
-     * nothing on it says blackout, so only a feed with a moving picture counts.
-     */
-    data class Walk(val reason: String, val requireMotion: Boolean) : AutoStep
-}
-
 /**
- * Decides, sample by sample, when the automatic blackout check walks the feeds.
- * Pure: the player side grabs the frames, reads the words, and keeps the clock.
+ * Decides, look by look, when the automatic check tries a channel's other feeds.
+ * Pure: the player side grabs the frames and keeps the clock.
  *
- * History (2026-12-20, TSN 3 on the Chromecast): the first version looked once, a
- * few seconds after the tune, and only walked when it could READ "not available"
- * off the picture. It missed a real blackout slate and logged nothing, and it
- * never looked again, so a blackout that began mid-programme was never caught.
- * Its 4-frame "still" test also failed on that slate (the background drifts; see
- * [BlackoutJudge.NEAR_STILL_MAX_DIFF]), so the words are read on a NEARLY still
- * picture. It now watches for the whole tune and acts on any of:
- *  - a nearly still picture carrying blackout words: walk at once;
- *  - a still picture with no readable words, or a blank one, that is the same
- *    picture on two samples in a row: walk, but switch only to a feed whose
- *    picture moves (a frozen picture is never traded for another frozen one).
- * A moving picture is never acted on. After any walk it waits before walking
- * again, longer when nothing better was found.
+ * It cannot tell a blackout notice from any other still picture, so it asks for two
+ * things: the picture has to stay the same over several looks, and the walk it starts
+ * only accepts a feed whose picture moves ([BlackoutWalker.walk] requireMotion).
+ *
+ * A notice with a slowly drifting background is not quite still. A slow live shot looks
+ * the same for a while, so that needs more looks ([DRIFTING_LOOKS]).
  */
-class BlackoutAutoWatch(
-    private val foundCooldownMs: Long = FOUND_COOLDOWN_MS,
-    private val noneFoundCooldownMs: Long = NONE_FOUND_COOLDOWN_MS,
-) {
+class BlackoutAutoWatch {
     private var coolUntilMs: Long? = null
 
-    /** First frame of the still picture seen on the previous sample, if any. */
-    private var stillBefore: LumaFrame? = null
+    /** The picture that has not changed since the first of [looks] looks. */
+    private var since: LumaFrame? = null
+    private var looks = 0
+    private var drifted = false
 
-    /** The picture last read for words, when, and whether it carried a notice. */
-    private var lastRead: LumaFrame? = null
-    private var lastReadAtMs = 0L
-    private var lastReadHadNotice = false
-
-    /** True while a walk ran recently; reading the words is skipped meanwhile. */
-    fun isCoolingDown(nowMs: Long): Boolean = coolUntilMs?.let { nowMs < it } == true
-
-    /** The source changed (a new feed started): forget the earlier still picture. */
+    /** Another feed started: forget the earlier picture. */
     fun reset() {
-        stillBefore = null
-        lastRead = null
+        since = null
+        looks = 0
+        drifted = false
     }
 
-    /**
-     * Whether to read the words off this sample. Only a nearly still picture,
-     * never while cooling down, and not the same picture again within
-     * [REREAD_SAME_PICTURE_MS] when it showed no notice last time: text
-     * recognition is the costly step, and a slow studio shot would otherwise
-     * be read every [SAMPLE_INTERVAL_MS].
-     */
-    fun shouldRead(frames: List<LumaFrame>, nowMs: Long): Boolean {
-        if (!BlackoutJudge.isNearlyStill(frames) || isCoolingDown(nowMs)) return false
-        val before = lastRead ?: return true
-        if (lastReadHadNotice) return true
-        val same = BlackoutJudge.meanAbsDiff(before, frames.first()) <= BlackoutJudge.SAME_SLATE_MAX_DIFF
-        return !(same && nowMs - lastReadAtMs < REREAD_SAME_PICTURE_MS)
-    }
-
-    /** Records a read made because [shouldRead] said so. */
-    fun noteRead(frames: List<LumaFrame>, text: String?, nowMs: Long) {
-        lastRead = frames.firstOrNull()
-        lastReadAtMs = nowMs
-        lastReadHadNotice = BlackoutText.looksLikeBlackout(text)
-    }
-
-    fun observe(frames: List<LumaFrame>, noticeText: String?, nowMs: Long): AutoStep {
-        if (frames.size < 2) return AutoStep.Keep("too few frames to judge")
-        if (!BlackoutJudge.isNearlyStill(frames)) {
-            stillBefore = null
-            return AutoStep.Keep("picture moving")
+    /** One look, [SAMPLE_INTERVAL_MS] after the last. True when the other feeds should be tried. */
+    fun observe(frames: List<LumaFrame>, nowMs: Long): Boolean {
+        if (coolUntilMs?.let { nowMs < it } == true || !BlackoutJudge.isNearlyStill(frames)) {
+            reset()
+            return false
         }
-        if (isCoolingDown(nowMs)) return AutoStep.Keep("still picture, waiting after the last check")
-
-        val verdict = BlackoutJudge.judge(frames, noticeText, reference = null)
-        if (verdict == FrameVerdict.Blackout(BlackoutReason.NOTICE_TEXT)) {
-            stillBefore = null
-            return AutoStep.Walk("blackout notice on screen", requireMotion = false)
-        }
-        if (!BlackoutJudge.isStill(frames)) {
-            // Slow motion with no blackout words (a slow live shot, or a slate
-            // whose words could not be read): never enough to flip feeds.
-            stillBefore = null
-            return AutoStep.Keep("slow motion, no blackout notice read")
-        }
-
-        val blank = verdict == FrameVerdict.Blackout(BlackoutReason.BLANK)
         val first = frames.first()
-        val before = stillBefore
-        if (before != null && BlackoutJudge.meanAbsDiff(before, first) <= BlackoutJudge.SAME_SLATE_MAX_DIFF) {
-            stillBefore = null
-            val what = if (blank) "blank picture" else "frozen picture with no readable notice"
-            return AutoStep.Walk("$what on two checks", requireMotion = true)
+        if (since?.let { BlackoutJudge.meanAbsDiff(it, first) <= BlackoutJudge.SAME_SLATE_MAX_DIFF } != true) {
+            reset()
+            since = first
         }
-        stillBefore = first
-        val what = if (blank) "blank picture" else "still picture, no notice read"
-        return AutoStep.Keep("$what; looking again before acting")
+        looks++
+        if (!BlackoutJudge.isStill(frames)) drifted = true
+        if (looks < if (drifted) DRIFTING_LOOKS else STILL_LOOKS) return false
+        reset()
+        return true
     }
 
-    /** A walk (automatic or the menu button) ended; [found] = it switched to a good feed. */
+    /** A walk ended, by itself or from the menu button; [found] = it switched to another feed. */
     fun onWalkDone(found: Boolean, nowMs: Long) {
-        stillBefore = null
-        coolUntilMs = nowMs + if (found) foundCooldownMs else noneFoundCooldownMs
+        reset()
+        coolUntilMs = nowMs + if (found) FOUND_COOLDOWN_MS else NONE_FOUND_COOLDOWN_MS
     }
 
     companion object {
-        /** Time between picture samples while watching. */
+        /** Time between looks. */
         const val SAMPLE_INTERVAL_MS = 10_000L
 
-        /** An unchanged picture with no notice is read again only after this. */
-        const val REREAD_SAME_PICTURE_MS = 60_000L
+        /** Looks a still picture has to last: about 20 seconds. */
+        const val STILL_LOOKS = 3
+
+        /** Looks a drifting picture has to last: about a minute. */
+        const val DRIFTING_LOOKS = 7
 
         /** After a walk that found a feed: let it play before judging again. */
         const val FOUND_COOLDOWN_MS = 60_000L
 
-        /** After a walk that found nothing better: don't flip feeds again soon. */
+        /** After a walk that found nothing better: the program may start on another feed later. */
         const val NONE_FOUND_COOLDOWN_MS = 10L * 60_000L
     }
 }

@@ -15,7 +15,8 @@ this on 2026-12-25.
 **Branch.** `ready/blackout-check`, one commit on parent main 75b8ca52, about 1,400 lines with 36 tests. The fork owner agreed on 2026-12-25 that it
 is pushed to the fork once its tests and emulator runs pass.
 
-**Left out, compared with the fork (PRs 32 and 50):**
+**Left out, compared with the fork's first version (PRs 32 and 50).** EnhancedMain has this version since fork PR 125, at the
+fork owner's wish:
 
 | | Why |
 |---|---|
@@ -33,8 +34,8 @@ administrator rights: `change_stream` and `next_stream` are administrator only (
 - Each stream tried is a new connection to the provider. With only one allowed, a stream can be refused and is skipped.
 - The stream list is read each time a Dispatcharr channel starts: two small requests more per channel change.
 
-**Different from the fork.** The fork assumes a channel plays its first stream. If the server had already moved to
-another one, the first was ruled out without being tried. Here it is tried last. EnhancedMain needs the same.
+**Corrected on the way.** The first version assumed a channel plays its first stream. If the server had already moved to
+another one, the first was ruled out without being tried. Now it is tried last.
 
 **Checked so far.** The 36 tests of the rules pass in the cloud session, on a small stand-in for JUnit. On the
 fork's real pictures of a drifting notice the automatic check starts at the seventh look. The app has not
