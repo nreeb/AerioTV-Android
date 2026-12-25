@@ -1,8 +1,8 @@
 diff --git a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
-index 7b080def..7286a0e6 100644
+index 7b080def..4d788587 100644
 --- a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
 +++ b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
-@@ -4309,11 +4309,16 @@ class PlaylistRepository @Inject constructor(
+@@ -4309,11 +4309,22 @@ class PlaylistRepository @Inject constructor(
      suspend fun currentDispatcharrStreamId(channelUuid: String): Int? {
          val playlist = activePlaylist() ?: return null
          val base = effectiveBaseUrl(playlist)
@@ -15,12 +15,18 @@ index 7b080def..7286a0e6 100644
 -        }.getOrNull()
 +        }
 +            .onSuccess { com.aeriotv.android.core.network.RefusedStatusGate.noteAnswered(playlist.id, gateKey) }
-+            .onFailure { com.aeriotv.android.core.network.RefusedStatusGate.noteFailure(playlist.id, gateKey, it) }
++            .onFailure { noteStatusFailure(playlist.id, gateKey, it) }
 +            .getOrNull()
++    }
++
++    private fun noteStatusFailure(playlistId: String, apiKey: String, error: Throwable) {
++        if (com.aeriotv.android.core.network.RefusedStatusGate.noteFailure(playlistId, apiKey, error)) {
++            Log.i("PlaylistRepo", "channel status is not available to this account; no longer asking")
++        }
      }
  
      /** The currently-active upstream URL for a Dispatcharr channel, from
-@@ -4329,11 +4334,16 @@ class PlaylistRepository @Inject constructor(
+@@ -4329,11 +4340,16 @@ class PlaylistRepository @Inject constructor(
      suspend fun currentDispatcharrStreamUrl(channelUuid: String): String? {
          val playlist = activePlaylist() ?: return null
          val base = effectiveBaseUrl(playlist)
@@ -33,20 +39,19 @@ index 7b080def..7286a0e6 100644
 -        }.getOrNull()
 +        }
 +            .onSuccess { com.aeriotv.android.core.network.RefusedStatusGate.noteAnswered(playlist.id, gateKey) }
-+            .onFailure { com.aeriotv.android.core.network.RefusedStatusGate.noteFailure(playlist.id, gateKey, it) }
++            .onFailure { noteStatusFailure(playlist.id, gateKey, it) }
 +            .getOrNull()
      }
  
      /**
 diff --git a/app/src/main/java/com/aeriotv/android/core/network/RefusedStatusGate.kt b/app/src/main/java/com/aeriotv/android/core/network/RefusedStatusGate.kt
 new file mode 100644
-index 00000000..50a17548
+index 00000000..7ab9e1e4
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/network/RefusedStatusGate.kt
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,35 @@
 +package com.aeriotv.android.core.network
 +
-+import android.util.Log
 +import java.util.concurrent.ConcurrentHashMap
 +
 +/**
@@ -66,13 +71,13 @@ index 00000000..50a17548
 +        refusals.remove(slot(playlistId, apiKey))
 +    }
 +
-+    /** Counts only a refusal of the endpoint: a rejected key is the key recovery's business. */
-+    fun noteFailure(playlistId: String, apiKey: String, error: Throwable) {
-+        if (error !is DispatcharrError.Unauthorized || error is DispatcharrError.KeyRejected) return
-+        val count = refusals.merge(slot(playlistId, apiKey), 1, Int::plus)
-+        if (count == REFUSALS_TO_STOP) {
-+            Log.i("RefusedStatusGate", "channel status is not available to this account; no longer asking")
-+        }
++    /**
++     * Counts only a refusal of the endpoint: a rejected key is the key recovery's business.
++     * True when this refusal is the one that stops the asking.
++     */
++    fun noteFailure(playlistId: String, apiKey: String, error: Throwable): Boolean {
++        if (error !is DispatcharrError.Unauthorized || error is DispatcharrError.KeyRejected) return false
++        return refusals.merge(slot(playlistId, apiKey), 1, Int::plus) == REFUSALS_TO_STOP
 +    }
 +
 +    private fun slot(playlistId: String, apiKey: String) = "$playlistId|$apiKey"
@@ -82,10 +87,10 @@ index 00000000..50a17548
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/network/RefusedStatusGateTest.kt b/app/src/test/java/com/aeriotv/android/core/network/RefusedStatusGateTest.kt
 new file mode 100644
-index 00000000..a0f43200
+index 00000000..3a68749e
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/network/RefusedStatusGateTest.kt
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,33 @@
 +package com.aeriotv.android.core.network
 +
 +import org.junit.Assert.assertFalse
@@ -98,8 +103,9 @@ index 00000000..a0f43200
 +    @Test fun stopsAfterThreeRefusalsForThatKeyOnly() {
 +        repeat(2) { RefusedStatusGate.noteFailure("a", "k1", refusal) }
 +        assertFalse(RefusedStatusGate.isRefused("a", "k1"))
-+        RefusedStatusGate.noteFailure("a", "k1", refusal)
++        assertTrue(RefusedStatusGate.noteFailure("a", "k1", refusal))
 +        assertTrue(RefusedStatusGate.isRefused("a", "k1"))
++        assertFalse(RefusedStatusGate.noteFailure("a", "k1", refusal))
 +        assertFalse(RefusedStatusGate.isRefused("a", "k2"))
 +    }
 +
