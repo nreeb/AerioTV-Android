@@ -11,6 +11,7 @@ elif [ "$item" = buttons ]; then python3 "$here/disp.py" 8094 2 0 20 "versions=$
 elif [ "$item" = status ]; then
   python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
   python3 "$here/disp.py" 8094 2 0 20 viewer > "$out/server.log" 2>&1 &
+elif [ "$item" = search ] || [ "$item" = recommend ]; then python3 "$here/disp.py" 8094 2 0 20 > "$out/server.log" 2>&1 &
 elif [ "$item" = rows ] || [ "$item" = reopen ]; then python3 "$here/disp.py" 8094 2 0 20 shows > "$out/server.log" 2>&1 &
 elif [ "$item" = digits ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" numbers > "$out/server.log" 2>&1 &
 elif [ "$item" != library ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &

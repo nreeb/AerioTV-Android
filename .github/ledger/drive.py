@@ -510,6 +510,62 @@ def buttons():
     tap(next((n['text'] for n in nodes() if n['text'].startswith('Provider 1')), 'Provider 1')); time.sleep(2)
     page('version-picked')
 
+# ---------------------------------------------------------------- two new settings pages (features, so on the new build only)
+
+def settings_root():
+    open_app('Settings', 8094); time.sleep(4)
+    if TV: tab('Settings')
+    else: tap('Settings', last=True)
+    time.sleep(3)
+
+def words(): return [n['text'] for n in nodes() if n['text']]
+
+def reach(name, way='DPAD_DOWN', n=25):
+    """Moves the remote's focus until [name] has it."""
+    for _ in range(n):
+        if name in focused()[0]: return
+        key(way)
+    stop(f'the focus never reached {name}, it is on {focused()}')
+
+def open_page(name):
+    """Opens a page from the settings list: with the remote on a TV, by touch elsewhere."""
+    if TV: reach(name); key('DPAD_CENTER'); time.sleep(2); return
+    for _ in range(8):
+        if find(name, wait=1): break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+    tap(name); time.sleep(3)
+
+def search():
+    """Types five searches, writes down what is found, and opens the first result of each."""
+    add_dispatcharr('sweep: generation'); time.sleep(15); settings_root(); shot('search-1-root'); say(f'{LABEL}: on the settings page: {words()[:12]}')
+    for q, want in (('buffer', 'Buffer Size'), ('dolby', 'Surround Sound Passthrough'), ('dark mode', 'Mode'), ('frame', 'Match Frame Rate' if TV else None), ('zzz', None)):
+        settings_root(); open_page('Search' if TV else 'Search settings')
+        e = next((n for n in nodes() if 'EditText' in n['cls']), None)
+        if not e: stop('no search field')
+        sh(f'input tap {e["x"]} {e["y"]}'); time.sleep(2); sh("input text '" + q.replace(' ', '%s') + "'"); time.sleep(2)
+        if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(1.5)
+        got = words(); shot('search-2-' + q.replace(' ', '-')); say(f'{LABEL}: searched {q!r}, expected {want!r}: {"found" if want in got else "not there"}; on screen {got}')
+        if want and want in got:
+            if TV: reach(want); key('DPAD_CENTER')
+            else: tap(want)
+            time.sleep(4); shot('search-3-' + q.replace(' ', '-') + '-opened'); say(f'   opened: {words()[:14]}')
+
+def recommend():
+    """The page as the emulator is, then with mobile data as its only network, then again after Apply."""
+    add_dispatcharr('sweep: generation'); time.sleep(15)
+    def page(name):
+        settings_root(); open_page('Recommended Settings'); time.sleep(3); shot(f'recommend-{name}'); say(f'{LABEL} / {name}: {words()}')
+    page('1-as-it-is'); sh('svc wifi disable'); time.sleep(12)
+    say('   network now:', ' '.join(re.findall(r'Transports: (\w+)', sh('dumpsys connectivity'))[:3]) or 'none'); page('2-mobile-data')
+    hit = next((w for w in words() if re.match(r'Apply \d+ Change', w)), None)
+    if hit:
+        if TV: reach(hit); key('DPAD_CENTER')
+        else:
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 400'); time.sleep(1); tap(hit)
+        time.sleep(4); shot('recommend-3-applied'); say(f'{LABEL} / after {hit!r}: {words()}'); page('4-opened-again')
+    else: say('   nothing was suggested')
+    settings_root(); open_page('General'); shot('recommend-5-general'); say(f'{LABEL} / General: {words()}'); sh('svc wifi enable')
+
 # ---------------------------------------------------------------- remote focus in the player
 
 def focus():
@@ -578,5 +634,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
