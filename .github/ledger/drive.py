@@ -68,6 +68,8 @@ def screen():
 def nodes():
     for _ in range(4):
         x = screen()
+        # A TV emulator's own setup window, which can come over the app at any time. Back closes it.
+        if '"Set up Google TV"' in x and '"Cancel"' in x: say('  the emulator put its own setup window on top, closed it'); key('BACK'); time.sleep(2); continue
         if '<node' in x: break
         time.sleep(1)
     out = []

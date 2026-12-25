@@ -38,6 +38,7 @@ jobs:
           - { item: order, ready: all-channels-order, test: AllChannelsOrderTest }
           - { item: stale, ready: stale-retune }
           - { item: stuck, ready: stuck-reconnecting, test: NoFirstFrameStallRuleTest }
+          - { item: history, ready: catchup-history, test: GuideStorageTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -138,6 +139,7 @@ jobs:
           - { item: order, ready: all-channels-order, avd: tv_api34 }
           - { item: stale, ready: stale-retune, avd: tv_api34 }
           - { item: stuck, ready: stuck-reconnecting, avd: tv_api34 }
+          - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
