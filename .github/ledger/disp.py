@@ -10,7 +10,7 @@ Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; T0=time.time()
+PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
 def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
@@ -52,11 +52,12 @@ class H(BaseHTTPRequestHandler):
         s.r(200,{"access":"a.b.c","refresh":"d.e.f"} if 'token' in p else {})
     do_PUT=do_PATCH=do_POST
     def do_GET(s):
-        global SLOW,ADMIN
+        global SLOW,ADMIN,RECS
         u=urlparse(s.path); p=u.path; q={k:v[0] for k,v in parse_qs(u.query).items()}
         if p=='/ctl/log': return s.r(200,log)
         if p=='/ctl/reset': log.clear(); return s.r(200,{})
         if p=='/ctl/role': ADMIN=q['admin']=='1'; USER['user_level']=10 if ADMIN else 1; return s.r(200,{})
+        if p=='/ctl/recordings': RECS=int(q['n']); return s.r(200,{})
         if p=='/ctl/slow': SLOW=int(q['n']); return s.r(200,{})
         e={'t':round(time.time()-T0,1),'path':p,'q':u.query}; log.append(e)
         try:
@@ -64,6 +65,9 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/accounts/users/me/': return s.r(200,USER)
             if p=='/api/channels/channels/':
                 c=[chan(i) for i in range(1,C+1)]; return s.r(200,{"count":C,"next":None,"previous":None,"results":c} if 'page' in q else c)
+            if p=='/api/channels/recordings/':
+                day=lambda h: time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-h*3600))
+                return s.r(200,[{"id":i,"channel":i,"start_time":day(26),"end_time":day(25),"task_id":None,"custom_properties":{"status":"completed","program":{"title":"Evening Program"}}} for i in range(1,RECS+1)])
             if p=='/api/channels/groups/': return s.r(200,[{"id":1,"name":"Test"}])
             if p=='/api/epg/grid/': n=int(time.time()); return s.r(200,{"data":grid(when(q.get('start'),n-3600),when(q.get('end'),n+86400)) if FILLER else []})
             if FILLER and p=='/api/epg/epgdata/': return s.r(200,[{"id":i,"tvg_id":f"g{i}","name":f"Channel {i}","epg_source":1} for i in range(1,GUIDED+1)])

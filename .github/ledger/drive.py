@@ -699,16 +699,18 @@ def place():
 
 def hints():
     """The guide, the help row, the empty DVR tab and the player's controls, on a server account that may record."""
-    add_dispatcharr('sweep: generation'); time.sleep(15); open_app('Live TV', 8094); time.sleep(12)
+    # The app has a DVR tab only once there is a recording, and keeps it while it runs. So one is there at first.
+    ctl(8094, 'recordings?n=1'); add_dispatcharr('sweep: generation'); time.sleep(15); open_app('Live TV', 8094); time.sleep(12)
     def note(name): shot(f'hints-{name}'); w = words(); say(f'{LABEL} / {name}: words about recording: {[x for x in w if "ecord" in x]}; on screen {w[:40]}')
+    if tap('Show Guide', wait=2, need=False): time.sleep(5)   # a phone opens on the channel list
     note('1-guide')
     if tap('How to record', wait=2, need=False): time.sleep(2); note('2-how-to-record'); tap('Got it')
     if TV: tab('DVR')
     else: tap('DVR', last=True)
-    time.sleep(6); note('3-dvr')
+    time.sleep(6); note('3-dvr-one-recording'); ctl(8094, 'recordings?n=0'); time.sleep(75); note('3-dvr-empty')   # the tab looks again every 30 s
     if TV: tab('Live TV'); time.sleep(5); key('DPAD_DOWN', 3); key('DPAD_CENTER'); time.sleep(10); key('DPAD_CENTER'); time.sleep(1)
     else:
-        tap('Live TV', last=True); time.sleep(5); n = find('Channel 1', 'CH 1', 'Program 1', wait=5)
+        tap('Live TV', last=True); time.sleep(5); tap('Show List', wait=2, need=False); time.sleep(3); n = find('Channel 1', 'CH 1', 'Program 1', wait=5)
         sh(f'input tap {n["x"]} {n["y"]}' if n else f'input tap {W//2} {H//2}'); time.sleep(10); sh(f'input tap {W//2} {H//2}'); time.sleep(1)
     shot('hints-4-player'); note('4-player')
 

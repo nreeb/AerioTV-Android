@@ -11,7 +11,7 @@
 player has Record only inside a menu.
 
 **Proposed solution:** A "How to record" row in the phone and tablet guide, "Hold OK: Record" at the start of the TV's
-hint strip, a Record button in the phone player, and a line on the empty DVR tab.
+hint strip, a Record button in the phone player, and a line on the DVR tab when it is empty.
 
 **Alternatives considered:** My pull request 204, which you declined because it showed Record where the app hides it on
 purpose. This leaves Record exactly where it is.

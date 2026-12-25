@@ -32,11 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: focus, ready: player-focus-wait }
-          - { item: cold, ready: launch-main-thread }
-          - { item: nameless, ready: guide-filler }
-          - { item: search, ready: settings-search }
-          - { item: season, ready: mark-season, test: SeasonWatchedTest }
+          - { item: hints, ready: recording-hints, test: RecordHelpTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -120,12 +116,8 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: focus, ready: player-focus-wait, avd: tv_api34 }
-          - { item: nameless, ready: guide-filler, avd: tv_api34 }
-          - { item: search, ready: settings-search, avd: tv_api34, labels: after }
-          - { item: season, ready: mark-season, avd: phone_api34, labels: after }
-          - { item: season, ready: mark-season, avd: tv_api34, labels: after }
-          - { item: cold, ready: launch-main-thread, avd: tv_api34 }
+          - { item: hints, ready: recording-hints, avd: phone_api34 }
+          - { item: hints, ready: recording-hints, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
