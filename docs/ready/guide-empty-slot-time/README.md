@@ -14,4 +14,4 @@ guide does that; the banner does not look at it. By this, a channel that never h
 
 **Emulator.** `drive.py banner`: every other channel has no guide, Channel Preview layout, 24 steps on each build. **Not run yet.**
 
-**Other apps.** Not checked yet.
+**Other apps.** Apple TV should not have it: an empty row there is not a program, and the banner is only given real ones (read, not run). Roku: not checked.
