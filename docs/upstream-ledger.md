@@ -119,11 +119,29 @@ rule. All merge clean into the parent's main, and none has guidance or CI files.
 - **More than one change:** A190, A226, A229, A234, A235, P166, P170. One change each: A217, A218, A227. Two or more closely related
   fixes: A207, A230, P142, P158, P160.
 - **The same change offered twice:** A226 holds the filler fix of issue 252 (99 of the 108 lines `ready/guide-filler` adds), and
-  A229 the refused status fix of issue 254 (33 of 50 of `ready/channel-status-refused`). Take them out of the pull requests, or do
-  not send those branches. A push there changes a parent pull request, so the owner decides.
+  A229 the refused status fix of issue 254 (33 of 50 of `ready/channel-status-refused`). The smaller versions
+  below leave them out.
 - **Different changes in the same place,** so whichever goes second needs a small rebase: A190 with `guide-save-plan`,
   `launch-main-thread` and `library-list-index`; A207 with `mark-season-watched`; A229 with `background-refresh-after-player`; A230 with
   `launch-main-thread`; P166 with the Apple `bursty-feed-rate`.
+
+**Smaller versions of A226, A229 and A234**, asked for by the owner 2026-12-25. Each is cut from the parent's main and is on the fork.
+The open pull requests are unchanged: putting one of these in their place needs the owner's yes for that one.
+
+| From | Branch | What | Issue |
+|---|---|---|---|
+| A234 | `ready/channel-jump-back` | the jump back to the old channel | text ready |
+| A234 | `ready/stale-retune` | a delayed retry that starts the old channel again | reproduce first |
+| A234 | `ready/no-picture-card` | sound with no picture ends in the "unavailable" card | reproduce first |
+| A226 | `ready/catchup-history` | the Catch-up History setting, 90 lines | text ready |
+| A226 | `ready/guide-days-size` | sizes beside Guide Days, on top of `ready/catchup-history` | same text |
+| A226 | `ready/guide-read-memory` | the guide is decoded as it arrives | speed, no fault shown |
+| A229 | `ready/playback-allocations` | three changes that use less memory while playing | speed, no fault shown |
+| A229 | `ready/playing-refresh-hold` | no automatic refresh while playing on a small TV | changes behavior, ask first |
+
+They merge with each other and with the other ready branches, but for `guide-days-size` with `guide-filler`, and
+`playing-refresh-hold` with `background-refresh-after-player`. Compared line by line with EnhancedMain the same day: it has the code of
+every ready branch, in the same or a later form.
 
 ### Logged, waiting for an answer
 
@@ -211,7 +229,7 @@ Leave the open ones alone, answer review quickly, and split only when asked.
 | Audio Sync per channel, TV remote fix, wider range | A218 open | not started | | one fix plus two feature changes. A218 tried on a TV emulator: saved per channel, kept after a restart. Apple still limits it to 1000 ms and forgets it. https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/pr-218 |
 | Series stays in Continue Watching / Top Shelf | A207 open | P142 open | | A207 unit tests run on its own code: 0 failed |
 | Live TV opens faster, loading state | A190 open | P155 declined, P167 declined | | Apple reason: no defect shown. Expect the same on Android. A190's unit tests did not compile on the parent until 2026-12-23, when the one test that needs Robolectric was removed |
-| Stored guide: smaller, Catch-up History limit, size estimates | A226 open | P163 ask first | | A226 also keeps Guide Days per device, which was declined on Apple (P169) |
+| Stored guide: smaller, Catch-up History limit, size estimates | A226 open | P163 ask first | | Checked 2026-12-25: the final code of A226 does not change how Guide Days syncs. Smaller versions ready, see below |
 | Playback on low-memory TVs | A229 open | P168 declined | | Apple reason: no defect shown |
 | Guide data: artwork kept on merge, ids without case | | P158 open | R36 open | |
 | XMLTV and M3U parsing speed | | P134 declined | R28 open | |

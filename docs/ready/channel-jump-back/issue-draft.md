@@ -33,4 +33,4 @@
 
 **Apple app:** I have not found this same fault there. Pull request 166 on the Apple side fixes related ones: a late recovery step that acts on the channel opened after it.
 
-Pull request 234 is already open for this. It also has two related fixes I have not reproduced on a device: a delayed retry that starts the old channel again, and sound with no picture that shows no message. I can split it if you would rather have only the first.
+Pull request 234 is already open and has this fix, but also others. I have a smaller version ready with only this one, and can change 234 to it if you want that.

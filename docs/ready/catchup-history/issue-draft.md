@@ -17,4 +17,4 @@
 
 **Testing:** Unit tests only for the setting and the estimates. The part of 226 that removes made-up programs is reported separately in issue 252.
 
-Pull request 226 is already open for this. I opened it before I knew that you want an issue first.
+Pull request 226 is already open and has this, but also other changes. I have two smaller versions ready, one for the setting and one for the sizes, and can replace 226 with them if you want that.
