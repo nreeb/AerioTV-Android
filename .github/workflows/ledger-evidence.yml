@@ -32,6 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
           - { item: watchnext, ready: series-stays-listed }
           - { item: choices, ready: recommended-settings, test: RecommendedSettingsStateTest }
     env:
@@ -127,6 +128,8 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: blackout, ready: blackout-check, avd: tv_api34, labels: after }
+          - { item: blackout, ready: blackout-check, avd: phone_api34, labels: after }
           - { item: watchnext, ready: series-stays-listed, avd: phone_api34 }
           - { item: choices, ready: recommended-settings, avd: tv_api34, labels: after }
     env:

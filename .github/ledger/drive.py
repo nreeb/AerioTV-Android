@@ -526,7 +526,13 @@ def blackout():
     def play(n):
         open_app('Live TV', 8094); time.sleep(10); ctl(8094, 'reset'); adb('logcat', '-c')
         if TV: key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER')
-        else: tap('Live TV', last=True); time.sleep(3); tap(f'Channel {n}')
+        else:
+            tap('Live TV', last=True); time.sleep(3)
+            for _ in range(6):
+                f = find(f'Channel {n}', wait=1)
+                if f and f['y'] < H * 8 // 10: break
+                sh(f'input swipe {W//2} {H*6//10} {W//2} {H*4//10} 400'); time.sleep(1)
+            tap(f'Channel {n}')
         time.sleep(15)
         if not feeds(): stop(f'channel {n} is not playing')
     def feeds(): return [e['path'].rstrip('/')[-3:] for e in json.loads(ctl(8094, 'log')) if e['path'].startswith('/proxy/ts/stream/')]
@@ -534,7 +540,8 @@ def blackout():
     def menu():
         """Opens the player's menu. Its button is looked up once; from then on the controls are brought up and the button
         pressed in one command, because they hide again while the screen is being read. Subtitles is always in the menu."""
-        wake = 'input keyevent KEYCODE_DPAD_CENTER' if TV else f'input tap {W//2} {H//2}'
+        # A tap puts a TV in touch mode, and the next key of a remote is then lost; a letter ends that and does nothing else.
+        wake = 'input keyevent KEYCODE_A; sleep 0.3; input keyevent KEYCODE_DPAD_CENTER' if TV else f'input tap {W//2} {H//2}'
         for _ in range(8):
             if not place:
                 sh(wake); n = find('Options' if TV else 'More', wait=1)

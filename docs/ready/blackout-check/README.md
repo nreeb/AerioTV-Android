@@ -37,11 +37,23 @@ administrator rights: `change_stream` and `next_stream` are administrator only (
 **Corrected on the way.** The first version assumed a channel plays its first stream. If the server had already moved to
 another one, the first was ruled out without being tried. Now it is tried last.
 
-**Checked so far.** The 36 tests of the rules pass in the cloud session, on a small stand-in for JUnit. On the
-fork's real pictures of a drifting notice the automatic check starts at the seventh look. The app has not
-been built with it yet. The build, the parent's full tests and the emulator steps (`run.sh blackout`) are next.
+**Emulator** (run 51839615511, 2026-12-25, Android 14, an account that is not an admin, made-up channels and notices, one run on each device):
 
-**Emulator, first try** (run 51784726238, 2026-12-25). The phone check stopped on the parent's build, before the feature was used: the test could not
+| Step | Phone | TV |
+|---|---|---|
+| Button, two notices and then a program | found the program 3 of 3, 27 to 28 s | 3 of 3, 26 to 41 s |
+| Button, a notice on both streams | "All streams are blacked out for this channel.", back on the channel | the same |
+| Button, two different notices, then a program | the first press stops on the other notice, as in Limits; the second finds the program | first press the same; second not reached |
+| A channel with one stream | no button | not reached |
+| By itself, two notices and then a program | found the program 3 of 3, about 65 s after the watch began | not reached |
+| By itself, a notice on both streams | "No other feed is playing either.", back on the channel | not reached |
+| By itself, a program on both streams: must be left alone | not reached | not reached |
+
+GitHub shows both as failed: each stopped in the test script. On the phone channel 8 was below the edge of the screen. On the TV the script
+taps the screen, after which Android drops the next key; the log shows the same before the check was used, so it is not the feature. The
+whole check runs again with both corrected. No real broadcaster's notice and no real server was tried.
+
+**Earlier tries without a result. First** (run 51784726238, 2026-12-25). The phone check stopped on the parent's build, before the feature was used: the test could not
 open the player's menu. `uiautomator dump` waits until nothing on screen moves, and by then the controls are hidden again. So nothing is
 known about the feature from it. The test now reads the screen at once (`.github/ledger/reader`), and runs again on phone and TV.
 
