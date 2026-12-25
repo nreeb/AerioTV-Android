@@ -1,0 +1,243 @@
+package com.aeriotv.android.core.playback.blackout
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private fun flat(value: Int, noise: Int = 0, seed: Int = 0): LumaFrame {
+    val w = 16; val h = 9
+    return LumaFrame(w, h, ByteArray(w * h) { i ->
+        val wobble = if (noise == 0) 0 else ((i * 31 + seed * 17) % (2 * noise + 1)) - noise
+        (value + wobble).coerceIn(0, 255).toByte()
+    })
+}
+
+private fun moving(step: Int): LumaFrame {
+    val w = 16; val h = 9
+    return LumaFrame(w, h, ByteArray(w * h) { i -> (((i * 7 + step * 53) % 200) + 20).toByte() })
+}
+
+class BlackoutWalkerTest {
+
+    private val a = BlackoutFeed(1, "Sports FHD", "hashA")
+    private val b = BlackoutFeed(2, "Sports Alternate", "hashB")
+    private val c = BlackoutFeed(3, "Sports Backup", "hashC")
+
+    /** What each feed shows when played. */
+    private enum class Shows { SLATE, GAME, WONT_PLAY, STILL_CARD }
+
+    private class Fake(val shows: Map<Int, Shows>) : BlackoutWalkPorts {
+        val played = mutableListOf<Int>()
+        val progress = mutableListOf<Triple<Int, Int, Int>>()
+        var capturable = true
+        private var current = -1
+
+        override suspend fun sample(): List<LumaFrame>? {
+            if (!capturable) return null
+            return when (shows[current]) {
+                Shows.GAME -> listOf(moving(0), moving(1), moving(2))
+                Shows.SLATE -> listOf(flatF(40, 1), flatF(40, 2), flatF(40, 3))
+                // A card before the program: still and bright.
+                Shows.STILL_CARD -> listOf(flatF(200, 1), flatF(200, 2), flatF(200, 3))
+                else -> null
+            }
+        }
+
+        override suspend fun play(feed: BlackoutFeed): Boolean {
+            played += feed.id
+            current = feed.id
+            return shows[feed.id] != Shows.WONT_PLAY
+        }
+
+        override fun progress(position: Int, total: Int, feed: BlackoutFeed) {
+            progress += Triple(position, total, feed.id)
+        }
+
+        private fun flatF(v: Int, seed: Int): LumaFrame {
+            val w = 16; val h = 9
+            return LumaFrame(w, h, ByteArray(w * h) { i ->
+                (v + ((i * 31 + seed * 17) % 3) - 1).coerceIn(0, 255).toByte()
+            })
+        }
+    }
+
+    private val slateRef get() = flat(40, noise = 1)
+
+    @Test fun secondFeedIsGoodStopsThere() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.GAME, 3 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertTrue(result is BlackoutWalkResult.Found)
+        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
+        assertEquals(listOf(a), result.skipped)
+        assertEquals("never plays a feed it does not need to", listOf(2), ports.played)
+        assertTrue(tracker.isBlackedOut("ch", 1))
+        assertFalse(tracker.isBlackedOut("ch", 2))
+    }
+
+    @Test fun skipsBlackedOutFeedsUntilOneIsGood() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.SLATE, 3 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
+        assertEquals(listOf(a, b), result.skipped)
+        assertEquals(listOf(2, 3), ports.played)
+        assertEquals(setOf(1, 2), tracker.blackedOut("ch"))
+        assertEquals(listOf(Triple(1, 2, 2), Triple(2, 2, 3)), ports.progress)
+    }
+
+    @Test fun everyFeedBlackedOutSaysSo() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.SLATE, 3 to Shows.SLATE))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertTrue(result is BlackoutWalkResult.AllBlackedOut)
+        assertEquals(setOf(1, 2, 3), tracker.blackedOut("ch"))
+    }
+
+    @Test fun aFeedThatWontPlayIsSkipped() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.WONT_PLAY, 3 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
+        assertTrue(tracker.isBlackedOut("ch", 2))
+    }
+
+    @Test fun walkWrapsAroundFromALaterFeed() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        // Playing feed 2 (blacked out); next is 3, then wraps to 1.
+        val ports = Fake(mapOf(3 to Shows.SLATE, 1 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 2, slateRef)
+        assertEquals(a, (result as BlackoutWalkResult.Found).feed)
+        assertEquals(listOf(3, 1), ports.played)
+    }
+
+    @Test fun aDifferentStillPictureIsKept() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
+    }
+
+    @Test fun aSecondPressGoesOnFromThatPicture() = runBlocking {
+        // It was another notice after all: the viewer presses again while feed 2 plays.
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
+        val walker = BlackoutWalker(tracker, ports)
+        walker.walk("ch", listOf(a, b, c), 1, slateRef)
+        val result = walker.walk("ch", listOf(a, b, c), 2, flat(200, noise = 1))
+        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
+        assertEquals(listOf(2, 3), ports.played)
+    }
+
+    @Test fun onItsOwnItOnlyTakesAMovingPicture() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
+        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
+        assertEquals("a still picture proves nothing", emptySet<Int>(), tracker.blackedOut("ch"))
+    }
+
+    @Test fun onItsOwnItSaysWhenNothingMoves() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.SLATE))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
+        assertEquals(BlackoutWalkResult.NoneMoving, result)
+        assertEquals(setOf(3), tracker.blackedOut("ch"))
+    }
+
+    @Test fun unreadablePictureStopsWithoutMarkingTheFeed() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(2 to Shows.GAME)).also { it.capturable = false }
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b), 1, slateRef)
+        assertTrue(result is BlackoutWalkResult.NotCheckable)
+        assertFalse(tracker.isBlackedOut("ch", 2))
+    }
+
+    @Test fun aSingleFeedHasNothingToTry() = runBlocking {
+        val result = BlackoutWalker(BlackoutFeedTracker(), Fake(emptyMap()))
+            .walk("ch", listOf(a), 1, slateRef)
+        assertTrue(result is BlackoutWalkResult.NotCheckable)
+    }
+
+    @Test fun earlierMarksAreSkippedOnTheNextPress() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        tracker.markBlackedOut("ch", 2)
+        val ports = Fake(mapOf(3 to Shows.GAME, 2 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
+        assertEquals("feed 2 was already known blacked out", listOf(3), ports.played)
+    }
+
+    @Test fun whenEverythingIsMarkedAPressLooksAgain() = runBlocking {
+        val tracker = BlackoutFeedTracker()
+        tracker.markBlackedOut("ch", 2)
+        tracker.markBlackedOut("ch", 3)
+        // The blackout ended: feed 2 shows the game now.
+        val ports = Fake(mapOf(2 to Shows.GAME))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
+        assertFalse(tracker.isBlackedOut("ch", 2))
+    }
+
+    @Test fun whenOnlyTheServerKnowsTheFeedTheFirstIsTriedLast() = runBlocking {
+        // The server had moved the channel to feed 2, so feed 1 may be the good one.
+        val tracker = BlackoutFeedTracker()
+        val ports = Fake(mapOf(1 to Shows.GAME, 2 to Shows.SLATE, 3 to Shows.SLATE))
+        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), null, slateRef)
+        assertEquals(a, (result as BlackoutWalkResult.Found).feed)
+        assertEquals(listOf(2, 3, 1), ports.played)
+    }
+
+    @Test fun unknownCurrentFeedStartsWithTheSecond() = runBlocking {
+        val ports = Fake(mapOf(2 to Shows.GAME))
+        val result = BlackoutWalker(BlackoutFeedTracker(), ports)
+            .walk("ch", listOf(a, b, c), null, slateRef)
+        assertEquals(b, (result as BlackoutWalkResult.Found).feed)
+    }
+
+    // --- tracker -------------------------------------------------------
+
+    @Test fun marksExpireAfterTheTtl() {
+        var now = 0L
+        val tracker = BlackoutFeedTracker(clock = { now }, ttlMs = 1_000L)
+        tracker.markBlackedOut("ch", 1)
+        now = 999L
+        assertTrue(tracker.isBlackedOut("ch", 1))
+        now = 1_001L
+        assertFalse(tracker.isBlackedOut("ch", 1))
+        assertTrue(tracker.blackedOut("ch").isEmpty())
+    }
+
+    @Test fun marksAreKeptPerChannel() {
+        val tracker = BlackoutFeedTracker()
+        tracker.markBlackedOut("ch1", 1)
+        assertFalse(tracker.isBlackedOut("ch2", 1))
+        tracker.reset("ch1")
+        assertFalse(tracker.isBlackedOut("ch1", 1))
+    }
+
+    // --- url -----------------------------------------------------------
+
+    @Test fun urlSwapsTheChannelUuidForTheHash() {
+        assertEquals(
+            "http://192.168.1.5:9191/proxy/ts/stream/abc123",
+            BlackoutFeedUrl.forHash("http://192.168.1.5:9191/proxy/ts/stream/bca8f197-9b76-4d5e-aa2a-f4335879bb20", "abc123"),
+        )
+    }
+
+    @Test fun urlKeepsTheQueryAndBase() {
+        assertEquals(
+            "https://tv.example.com/proxy/ts/stream/abc123?output_profile=3",
+            BlackoutFeedUrl.forHash("https://tv.example.com/proxy/ts/stream/bca8f197?output_profile=3", "abc123"),
+        )
+    }
+
+    @Test fun urlThatIsNotAProxyStreamIsRefused() {
+        assertNull(BlackoutFeedUrl.forHash("http://host/live/user/pass/1.ts", "abc"))
+        assertNull(BlackoutFeedUrl.forHash("http://host/proxy/ts/stream/", "abc"))
+        assertNull(BlackoutFeedUrl.forHash("http://host/proxy/ts/stream/uuid", " "))
+    }
+}
