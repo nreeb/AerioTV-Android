@@ -7,13 +7,14 @@ With "versions=<file.mp4>" every movie has two versions, a trailer and a TMDB nu
 With "viewer" the account is not an admin: channel status answers 403 (/ctl/role?admin=1 changes that). Channels play
 from live.py on port 8092.
 With "feeds" channel 5 has a blackout notice on its first two streams and a program on the third, channel 6 the notice on
-both streams, and channel 7 two different notices, then a program. /proxy/ts/stream/<stream hash> plays one of them.
+both streams, and channel 7 two different notices, then a program. Channel 8
+has a program on both. /proxy/ts/stream/<stream hash> plays one of them.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
-NOTICES={5:(901,901,3),6:(901,901),7:(901,902,3)} if 'feeds' in sys.argv else {}
+NOTICES={5:(901,901,3),6:(901,901),7:(901,902,3),8:(3,4)} if 'feeds' in sys.argv else {}
 def streams(i): return [{"id":i*100+k,"name":f"Feed {k}","m3u_account":1,"stream_hash":f"feed{i*100+k:060d}","stream_stats":None} for k in range(1,len(NOTICES.get(i,(i,)))+1)]
 def source(last): n=int(last); return NOTICES[n//100][n%100-1] if n//100 in NOTICES else NOTICES.get(n,(n,))[0]
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}

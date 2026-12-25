@@ -68,9 +68,84 @@ index 3e5a86ac..3d4152ef 100644
              // Nothing to fail over TO: say the player is working on it and leave
              // the existing retry ladder exactly as it is.
              _statusText.value = "Reconnecting..."
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutAutoWatch.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutAutoWatch.kt
+new file mode 100644
+index 00000000..d5a4376d
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutAutoWatch.kt
+@@ -0,0 +1,69 @@
++package com.aeriotv.android.core.playback.blackout
++
++/**
++ * Decides, look by look, when the automatic check tries a channel's other feeds.
++ * Pure: the player side grabs the frames and keeps the clock.
++ *
++ * It cannot tell a blackout notice from any other still picture, so it asks for two
++ * things: the picture has to stay the same over several looks, and the walk it starts
++ * only accepts a feed whose picture moves ([BlackoutWalker.walk] requireMotion).
++ *
++ * A notice with a slowly drifting background is not quite still. A slow live shot looks
++ * the same for a while, so that needs more looks ([DRIFTING_LOOKS]).
++ */
++class BlackoutAutoWatch {
++    private var coolUntilMs: Long? = null
++
++    /** The picture that has not changed since the first of [looks] looks. */
++    private var since: LumaFrame? = null
++    private var looks = 0
++    private var drifted = false
++
++    /** Another feed started: forget the earlier picture. */
++    fun reset() {
++        since = null
++        looks = 0
++        drifted = false
++    }
++
++    /** One look, [SAMPLE_INTERVAL_MS] after the last. True when the other feeds should be tried. */
++    fun observe(frames: List<LumaFrame>, nowMs: Long): Boolean {
++        if (coolUntilMs?.let { nowMs < it } == true || !BlackoutJudge.isNearlyStill(frames)) {
++            reset()
++            return false
++        }
++        val first = frames.first()
++        if (since?.let { BlackoutJudge.meanAbsDiff(it, first) <= BlackoutJudge.SAME_SLATE_MAX_DIFF } != true) {
++            reset()
++            since = first
++        }
++        looks++
++        if (!BlackoutJudge.isStill(frames)) drifted = true
++        if (looks < if (drifted) DRIFTING_LOOKS else STILL_LOOKS) return false
++        reset()
++        return true
++    }
++
++    /** A walk ended, by itself or from the menu button; [found] = it switched to another feed. */
++    fun onWalkDone(found: Boolean, nowMs: Long) {
++        reset()
++        coolUntilMs = nowMs + if (found) FOUND_COOLDOWN_MS else NONE_FOUND_COOLDOWN_MS
++    }
++
++    companion object {
++        /** Time between looks. */
++        const val SAMPLE_INTERVAL_MS = 10_000L
++
++        /** Looks a still picture has to last: about 20 seconds. */
++        const val STILL_LOOKS = 3
++
++        /** Looks a drifting picture has to last: about a minute. */
++        const val DRIFTING_LOOKS = 7
++
++        /** After a walk that found a feed: let it play before judging again. */
++        const val FOUND_COOLDOWN_MS = 60_000L
++
++        /** After a walk that found nothing better: the program may start on another feed later. */
++        const val NONE_FOUND_COOLDOWN_MS = 10L * 60_000L
++    }
++}
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutFeedTracker.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutFeedTracker.kt
 new file mode 100644
-index 00000000..f25756bc
+index 00000000..5153dc93
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutFeedTracker.kt
 @@ -0,0 +1,56 @@
@@ -80,7 +155,7 @@ index 00000000..f25756bc
 +
 +/**
 + * Remembers which of a channel's feeds were found blacked out, so a second press
-+ * does not walk the same dead feeds
++ * (or the automatic check) does not walk the same dead feeds
 + * again. A blackout ends with the game, so every mark expires after [ttlMs].
 + *
 + * In memory on purpose: marks are a few hours of convenience, not state worth
@@ -318,10 +393,10 @@ index 00000000..79ef28b6
 +}
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt
 new file mode 100644
-index 00000000..5e8b27ba
+index 00000000..60bc8b2e
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,139 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +/** One playable feed of a channel (a Dispatcharr stream). */
@@ -342,6 +417,9 @@ index 00000000..5e8b27ba
 +
 +    /** The picture could not be read (no surface, capture refused). */
 +    data class NotCheckable(val reason: String) : BlackoutWalkResult
++
++    /** With requireMotion: no other feed has a moving picture. */
++    data object NoneMoving : BlackoutWalkResult
 +}
 +
 +/** What the walk needs from the player; the app implements it, tests fake it. */
@@ -369,6 +447,10 @@ index 00000000..5e8b27ba
 + *
 + * A feed with a different still picture counts as found: it may be a card before the
 + * program. If it is another notice, a second press goes on from there.
++ *
++ * With requireMotion (the automatic check) nobody said it is a blackout, only that the
++ * picture stands still. Then only a moving picture counts as found, and no feed is ruled
++ * out unless it shows the same picture or does not play.
 + */
 +class BlackoutWalker(
 +    private val tracker: BlackoutFeedTracker,
@@ -379,12 +461,13 @@ index 00000000..5e8b27ba
 +        feeds: List<BlackoutFeed>,
 +        currentFeedId: Int?,
 +        reference: LumaFrame,
++        requireMotion: Boolean = false,
 +    ): BlackoutWalkResult {
 +        if (feeds.size < 2) return BlackoutWalkResult.NotCheckable("only one feed")
 +        val current = feeds.firstOrNull { it.id == currentFeedId }
 +        val startIndex = current?.let(feeds::indexOf) ?: 0
 +        fun markStart() {
-+            current?.let { tracker.markBlackedOut(channelId, it.id) }
++            if (!requireMotion) current?.let { tracker.markBlackedOut(channelId, it.id) }
 +        }
 +        markStart()
 +
@@ -412,7 +495,9 @@ index 00000000..5e8b27ba
 +            }
 +            val frames = ports.sample()
 +                ?: return BlackoutWalkResult.NotCheckable("could not read the picture")
-+            when (BlackoutJudge.judge(frames, reference)) {
++            val verdict = BlackoutJudge.judge(frames, reference)
++            if (requireMotion && verdict !is FrameVerdict.Blackout && BlackoutJudge.isNearlyStill(frames)) continue
++            when (verdict) {
 +                is FrameVerdict.Blackout -> {
 +                    tracker.markBlackedOut(channelId, feed.id)
 +                    skipped += feed
@@ -426,7 +511,7 @@ index 00000000..5e8b27ba
 +                }
 +            }
 +        }
-+        return BlackoutWalkResult.AllBlackedOut(skipped)
++        return if (requireMotion) BlackoutWalkResult.NoneMoving else BlackoutWalkResult.AllBlackedOut(skipped)
 +    }
 +}
 +
@@ -548,12 +633,42 @@ index 00000000..7b803ace
 +    const val LUMA_WIDTH = 96
 +    const val LUMA_HEIGHT = 54
 +}
+diff --git a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+index 1de93697..fcc6f7c6 100644
+--- a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
++++ b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+@@ -960,6 +960,17 @@ class AppPreferences @Inject constructor(
+     suspend fun autoRecoverFrozenStreamsOnce(): Boolean =
+         store.data.first()[KEY_AUTO_RECOVER_FROZEN_STREAMS.s()] ?: true
+ 
++    /**
++     * Auto-Detect Blackouts: try a channel's other streams when the picture stands still.
++     * Off by default, because it looks at the picture every ten seconds. Device-local,
++     * NOT synced.
++     */
++    val autoDetectBlackout: Flow<Boolean> =
++        scopedData.map { it[KEY_AUTO_DETECT_BLACKOUT.s()] ?: false }
++    suspend fun setAutoDetectBlackout(value: Boolean) {
++        store.edit { it[KEY_AUTO_DETECT_BLACKOUT.s()] = value }
++    }
++
+     /**
+      * Player Info Card (App Behaviors, Apple-app parity): which elements the
+      * in-player program info card draws while the chrome is showing. These
+@@ -3135,6 +3146,7 @@ class AppPreferences @Inject constructor(
+         val KEY_MATCH_FRAME_RATE_MODE = stringPreferencesKey("match_frame_rate_mode")
+         val KEY_AUTO_RECOVER_FROZEN_STREAMS =
+             booleanPreferencesKey("app_behaviors_auto_recover_frozen_streams")
++        val KEY_AUTO_DETECT_BLACKOUT = booleanPreferencesKey("auto_detect_blackout")
+         // Player Info Card element toggles (App Behaviors); device-local.
+         val KEY_PLAYER_CARD_CHANNEL_LOGO =
+             booleanPreferencesKey("player_card_show_channel_logo")
 diff --git a/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt b/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt
 new file mode 100644
-index 00000000..09f0f4fa
+index 00000000..aa340037
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt
-@@ -0,0 +1,329 @@
+@@ -0,0 +1,388 @@
 +package com.aeriotv.android.feature.player
 +
 +import android.os.SystemClock
@@ -576,10 +691,12 @@ index 00000000..09f0f4fa
 +import androidx.compose.ui.text.style.TextAlign
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
++import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 +import androidx.lifecycle.compose.collectAsStateWithLifecycle
 +import androidx.media3.common.Player
 +import com.aeriotv.android.core.data.M3UChannel
 +import com.aeriotv.android.core.playback.AerioExoPlayerHolder
++import com.aeriotv.android.core.playback.blackout.BlackoutAutoWatch
 +import com.aeriotv.android.core.playback.blackout.BlackoutFeed
 +import com.aeriotv.android.core.playback.blackout.BlackoutFeedTracker
 +import com.aeriotv.android.core.playback.blackout.BlackoutFeedUrl
@@ -589,6 +706,7 @@ index 00000000..09f0f4fa
 +import com.aeriotv.android.core.playback.blackout.BlackoutWalker
 +import com.aeriotv.android.core.playback.blackout.LumaFrame
 +import com.aeriotv.android.core.playback.blackout.PlayerFrameGrabber
++import com.aeriotv.android.feature.settings.SettingsViewModel
 +import kotlinx.coroutines.CoroutineScope
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.Job
@@ -612,8 +730,8 @@ index 00000000..09f0f4fa
 + * stream_hash (/proxy/ts/stream/<hash>), which needs no change_stream call and
 + * does not move anyone else watching the channel.
 + *
-+ * It only runs when the viewer asks, and compares pictures: see
-+ * [com.aeriotv.android.core.playback.blackout.BlackoutJudge].
++ * It runs when the viewer asks, or by itself when Auto-Detect Blackouts is on, and
++ * compares pictures: see [com.aeriotv.android.core.playback.blackout.BlackoutJudge].
 + */
 +object BlackoutCheck {
 +    private val _offeredChannelId = MutableStateFlow<String?>(null)
@@ -749,16 +867,21 @@ index 00000000..09f0f4fa
 +        }
 +    }
 +
-+    /** Walks the feeds, comparing each with the picture on screen now. */
-+    suspend fun run(channel: M3UChannel, meta: BlackoutPlayMeta) {
++    /** When the automatic check may act; a walk from the button tells it too. */
++    private var watch = BlackoutAutoWatch()
++
++    /** Walks the feeds, comparing each with [picture], or with what is on screen now. */
++    suspend fun run(channel: M3UChannel, meta: BlackoutPlayMeta, picture: List<LumaFrame>? = null) {
++        val auto = picture != null
 +        if (running) return
 +        val list = feeds
 +        if (list.size < 2) return
 +        running = true
++        var found = false
 +        BlackoutCheck.setBusy(true)
 +        try {
-+            say("Checking the picture...")
-+            val reference = sampleNow()
++            say(if (auto) "The picture stands still. Checking the other feeds..." else "Checking the picture...")
++            val reference = picture ?: sampleNow()
 +            if (reference == null) {
 +                Log.i(TAG, "[BLACKOUT] ${channel.name}: can't read the picture to compare against")
 +                say("Can't read the picture right now. Try again in a moment.", 6_000L)
@@ -771,9 +894,11 @@ index 00000000..09f0f4fa
 +                feeds = list,
 +                currentFeedId = startFeedId,
 +                reference = reference.first(),
++                requireMotion = auto,
 +            )
 +            when (result) {
 +                is BlackoutWalkResult.Found -> {
++                    found = true
 +                    Log.i(TAG, "[BLACKOUT] ${channel.name}: playing ${result.feed.name} after skipping ${result.skipped.size}")
 +                    say("Playing ${result.feed.name}", 5_000L)
 +                }
@@ -782,15 +907,55 @@ index 00000000..09f0f4fa
 +                    restoreDefault(channel, meta)
 +                    say("All streams are blacked out for this channel.", 10_000L)
 +                }
++                BlackoutWalkResult.NoneMoving -> {
++                    // Never known to be a blackout: go back to the feed the viewer was on.
++                    Log.i(TAG, "[BLACKOUT] ${channel.name}: no other feed is moving")
++                    val start = list.firstOrNull { it.id == startFeedId }
++                    if (start == null || !ports.play(start)) restoreDefault(channel, meta)
++                    say("No other feed is playing either.", 6_000L)
++                }
 +                is BlackoutWalkResult.NotCheckable -> {
 +                    Log.i(TAG, "[BLACKOUT] ${channel.name}: not checkable (${result.reason})")
 +                    say("Can't read the picture right now. Try again in a moment.", 6_000L)
 +                }
 +            }
 +        } finally {
++            watch.onWalkDone(found, SystemClock.elapsedRealtime())
 +            running = false
 +            BlackoutCheck.setBusy(false)
 +        }
++    }
++
++    /**
++     * The automatic check: looks at the picture every ten seconds for as long as this
++     * channel plays live, and lets [BlackoutAutoWatch] decide when to walk. Ends when the
++     * host cancels it (another channel, the setting turned off, the player closed).
++     */
++    suspend fun watch(channel: M3UChannel, meta: () -> BlackoutPlayMeta) {
++        val w = BlackoutAutoWatch().also { watch = it }
++        var source: String? = null
++        while (true) {
++            delay(BlackoutAutoWatch.SAMPLE_INTERVAL_MS)
++            val url = exoHolder.currentPlayUrl
++            val frames = if (withContext(Dispatchers.Main.immediate) { showsLivePicture() }) sampleNow() else null
++            if (frames == null || url != source) {
++                source = url
++                w.reset()
++                continue
++            }
++            if (withContext(Dispatchers.Default) { w.observe(frames, SystemClock.elapsedRealtime()) }) {
++                Log.i(TAG, "[BLACKOUT] auto: ${channel.name}: the picture stands still, trying the other feeds")
++                run(channel, meta(), picture = frames)
++            }
++        }
++    }
++
++    /** Whether the player shows live picture now: not paused, rewound, buffering or audio only. */
++    private fun showsLivePicture(): Boolean {
++        val p = exoHolder.player ?: return false
++        return !running && !exoHolder.streamUnavailable.value && !exoHolder.isTimeshifting &&
++            !exoHolder.radioVideoOff && !exoHolder.audioOnly.value &&
++            p.playbackState == Player.STATE_READY && p.playWhenReady
 +    }
 +
 +    private companion object {
@@ -807,7 +972,7 @@ index 00000000..09f0f4fa
 +/**
 + * Self-contained host for the blackout check, placed beside the live failover
 + * overlay: loads the playing channel's feeds, offers the menu button when there
-+ * are two or more, runs a check on request, and draws the status line.
++ * are two or more, runs a check on request or (with the setting on) by itself, and draws the status line.
 + */
 +@Composable
 +fun BlackoutCheckHost(
@@ -820,6 +985,9 @@ index 00000000..09f0f4fa
 +) {
 +    val scope = androidx.compose.runtime.rememberCoroutineScope()
 +    val runner = remember(exoHolder) { BlackoutRunner(exoHolder, scope) }
++    val settingsVm: SettingsViewModel = hiltViewModel()
++    val autoEnabled by settingsVm.autoDetectBlackout.collectAsStateWithLifecycle(initialValue = false)
++    val offered by BlackoutCheck.offeredChannelId.collectAsStateWithLifecycle()
 +    val message by runner.message.collectAsStateWithLifecycle()
 +    val channelNow = rememberUpdatedState(channel)
 +    val titleNow = rememberUpdatedState(nowProgrammeTitle)
@@ -864,6 +1032,12 @@ index 00000000..09f0f4fa
 +            val ch = channelNow.value ?: return@collect
 +            runner.run(ch, metaFor(ch))
 +        }
++    }
++
++    // The automatic check, only with the setting on and two or more feeds.
++    LaunchedEffect(channel?.id, autoEnabled, offered) {
++        val ch = channelNow.value ?: return@LaunchedEffect
++        if (autoEnabled && offered == ch.id) runner.watch(ch) { metaFor(ch) }
 +    }
 +
 +    message?.let { text ->
@@ -1032,6 +1206,117 @@ index 6c1fe73e..30a38641 100644
          if (streamUnavailable && isCatchupMode) {
              CatchupUnavailableCard(
                  exoHolder = exoHolder,
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/PlayerSettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/PlayerSettingsScreen.kt
+index 232efeb8..06ecf996 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/PlayerSettingsScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/PlayerSettingsScreen.kt
+@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
++import androidx.compose.material.icons.filled.Block
+ import androidx.compose.material.icons.filled.Radio
+ import androidx.compose.material.icons.filled.Replay
+ import androidx.compose.material.icons.filled.CropFree
+@@ -118,6 +119,7 @@ fun PlayerSettingsScreen(
+     val bufferSize by viewModel.streamBufferSize.collectAsStateWithLifecycle(initialValue = "default")
+     val autoRecoverFrozenStreams by viewModel.autoRecoverFrozenStreams
+         .collectAsStateWithLifecycle(initialValue = true)
++    val autoDetectBlackout by viewModel.autoDetectBlackout.collectAsStateWithLifecycle(initialValue = false)
+     val audioPassthrough by viewModel.audioPassthroughEnabled.collectAsStateWithLifecycle(initialValue = false)
+ 
+     val appleTVChannelFlip by viewModel.appleTVChannelFlip.collectAsStateWithLifecycle(initialValue = true)
+@@ -420,6 +422,13 @@ fun PlayerSettingsScreen(
+                         checked = autoRecoverFrozenStreams,
+                         onCheckedChange = viewModel::setAutoRecoverFrozenStreams,
+                     )
++                    if (!childRole) SettingsToggleRow(
++                        title = "Auto-Detect Blackouts",
++                        subtitle = "For channels with more than one stream. If the picture stands still for a while, as on a blackout notice, AerioTV tries the other streams and switches only to one that is moving.",
++                        leadingIcon = if (isTv) Icons.Filled.Block else null,
++                        checked = autoDetectBlackout,
++                        onCheckedChange = viewModel::setAutoDetectBlackout,
++                    )
+                 }
+ 
+                 if (!childRole) SettingsSection(
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
+index 2bbd1e43..77a0204e 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
+@@ -495,6 +495,11 @@ class SettingsViewModel @Inject constructor(
+         viewModelScope.launch { prefs.setAutoRecoverFrozenStreams(value) }
+     }
+ 
++    val autoDetectBlackout: Flow<Boolean> = prefs.autoDetectBlackout
++    fun setAutoDetectBlackout(value: Boolean) {
++        viewModelScope.launch { prefs.setAutoDetectBlackout(value) }
++    }
++
+     // Player Info Card elements (App Behaviors, Apple parity). All default true;
+     // they gate ONLY the in-player program info card.
+     // GH #127: Pop Up Info Card on Channel Change (default on).
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutAutoWatchTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutAutoWatchTest.kt
+new file mode 100644
+index 00000000..33b89458
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutAutoWatchTest.kt
+@@ -0,0 +1,55 @@
++package com.aeriotv.android.core.playback.blackout
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class BlackoutAutoWatchTest {
++
++    private fun frames(step: Int, base: Int): List<LumaFrame> = List(4) { n ->
++        LumaFrame(16, 9, ByteArray(16 * 9) { i -> (base + n * step + i % 3).coerceIn(0, 255).toByte() })
++    }
++
++    private val still = frames(step = 0, base = 40)
++    private val drifting = frames(step = 2, base = 40)
++    private val otherStill = frames(step = 0, base = 200)
++    private val moving = frames(step = 20, base = 40)
++
++    /** The looks, counted from 1 and 10 s apart, on which the feeds would be tried. */
++    private fun walks(w: BlackoutAutoWatch, looks: List<List<LumaFrame>>, fromMs: Long = 0) =
++        looks.withIndex().filter { (i, f) -> w.observe(f, fromMs + i * 10_000L) }.map { it.index + 1 }
++
++    @Test fun aMovingPictureIsNeverActedOn() =
++        assertEquals(emptyList<Int>(), walks(BlackoutAutoWatch(), List(30) { moving }))
++
++    @Test fun aStillPictureHasToLast() =
++        assertEquals(listOf(3), walks(BlackoutAutoWatch(), List(4) { still }))
++
++    @Test fun aDriftingPictureHasToLastLonger() {
++        assertEquals(listOf(7), walks(BlackoutAutoWatch(), List(8) { drifting }))
++        assertEquals("one drifting look is enough for that", listOf(7), walks(BlackoutAutoWatch(), listOf(still, drifting) + List(6) { still }))
++    }
++
++    @Test fun anotherPictureOrMotionStartsTheCountAgain() {
++        assertEquals(listOf(5), walks(BlackoutAutoWatch(), listOf(still, still, otherStill, otherStill, otherStill)))
++        assertEquals(listOf(6), walks(BlackoutAutoWatch(), listOf(still, still, moving, still, still, still)))
++    }
++
++    @Test fun anotherFeedStartsTheCountAgain() {
++        val w = BlackoutAutoWatch()
++        walks(w, listOf(still, still))
++        w.reset()
++        assertEquals(listOf(3), walks(w, List(3) { still }))
++    }
++
++    @Test fun afterSwitchingItWaitsAMinute() {
++        val w = BlackoutAutoWatch()
++        w.onWalkDone(found = true, nowMs = 0)
++        assertEquals("looks 1 to 6 are inside the wait", listOf(9), walks(w, List(10) { still }))
++    }
++
++    @Test fun whenNothingWasBetterItLooksAgainAfterTenMinutes() {
++        val w = BlackoutAutoWatch()
++        w.onWalkDone(found = false, nowMs = 0)
++        assertEquals(listOf(63), walks(w, List(64) { still }))
++    }
++}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutJudgeTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutJudgeTest.kt
 new file mode 100644
 index 00000000..25431e21
@@ -1120,10 +1405,10 @@ index 00000000..25431e21
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt
 new file mode 100644
-index 00000000..6271ef7a
+index 00000000..c8d34c49
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,243 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +import kotlinx.coroutines.runBlocking
@@ -1256,6 +1541,22 @@ index 00000000..6271ef7a
 +        val result = walker.walk("ch", listOf(a, b, c), 2, flat(200, noise = 1))
 +        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
 +        assertEquals(listOf(2, 3), ports.played)
++    }
++
++    @Test fun onItsOwnItOnlyTakesAMovingPicture() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.GAME))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
++        assertEquals(c, (result as BlackoutWalkResult.Found).feed)
++        assertEquals("a still picture proves nothing", emptySet<Int>(), tracker.blackedOut("ch"))
++    }
++
++    @Test fun onItsOwnItSaysWhenNothingMoves() = runBlocking {
++        val tracker = BlackoutFeedTracker()
++        val ports = Fake(mapOf(2 to Shows.STILL_CARD, 3 to Shows.SLATE))
++        val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef, requireMotion = true)
++        assertEquals(BlackoutWalkResult.NoneMoving, result)
++        assertEquals(setOf(3), tracker.blackedOut("ch"))
 +    }
 +
 +    @Test fun unreadablePictureStopsWithoutMarkingTheFeed() = runBlocking {

@@ -11,7 +11,8 @@
 has the game. The server sees a healthy stream, so nothing switches.
 
 **Proposed solution:** A "Blackout detected" button in the player menu, for channels with two or more streams. It tries
-the others and stops at the first with a different picture. It only runs when pressed.
+the others and stops at the first with a different picture. A setting, off by default, does the same
+by itself when the picture stands still for a while. It then only switches to a stream whose picture moves.
 
 **Alternatives considered:** Switch Stream does this by hand. It is for administrators only and changes the channel for
 everyone watching it.

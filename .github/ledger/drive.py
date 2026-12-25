@@ -496,19 +496,34 @@ def blackout():
         """One press of the button; the message at the top is read until the check is over."""
         w = menu(); shot(f'blackout-{name}-menu')
         if BUTTON not in w: say(f'{LABEL} / {name}: no {BUTTON!r} in the menu: {w}'); key('BACK'); return False
-        before = len(feeds()); t0 = time.time(); tap(BUTTON); seen = []
-        while time.time() - t0 < 90:
+        before = len(feeds()); tap(BUTTON); watch(name, before, 90); return True
+    def watch(name, before, limit):
+        """Reads the message at the top until a check is over, or for [limit] seconds."""
+        t0 = time.time(); seen = []
+        while time.time() - t0 < limit:
             for x in words():
-                if re.match(r'Check|Playing Feed|All streams|Can.t read', x) and x not in seen: seen.append(x); shot(f'blackout-{name}-{len(seen)}')
-            if seen and not seen[-1].startswith('Check'): break
+                if re.match(r'Checking|The picture stands|Playing Feed|All streams|No other feed|Can.t read', x) and x not in seen: seen.append(x); shot(f'blackout-{name}-{len(seen)}')
+            if seen and not seen[-1].startswith(('Check', 'The')): break
         took = round(time.time() - t0); time.sleep(6); shot(f'blackout-{name}-end')
-        say(f'{LABEL} / {name}: {took} s; messages {seen}; streams opened {feeds()[before:]}; log {[short(l)[-90:] for l in app_log("AerioTrace", "[BLACKOUT]")][-3:]}'); return True
+        say(f'{LABEL} / {name}: {took} s; messages {seen}; streams opened {feeds()[before:]}; log {[short(l)[-90:] for l in app_log("AerioTrace", "[BLACKOUT]")][-3:]}')
     play(5)
     if not press('channel5-round1', 5): play(3); press('channel3-one-stream', 3); return
     for r in (2, 3): play(5); press(f'channel5-round{r}', 5)
     play(6); press('channel6-all-notices', 6)
     play(7); press('channel7-first-press', 7); press('channel7-second-press', 7)
     play(3); press('channel3-one-stream', 3)
+    # By itself, with the setting on. A still notice is acted on at the third look, so after about half a minute.
+    settings_root(); open_page('Player'); name = 'Auto-Detect Blackouts'
+    if TV: reach(name, n=60); shot('blackout-setting-off'); key('DPAD_CENTER')
+    else:
+        for _ in range(12):
+            if find(name, wait=1): break
+            sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+        shot('blackout-setting-off'); tap(name)
+    time.sleep(2); shot('blackout-setting-on')
+    for r in (1, 2, 3): play(5); watch(f'auto-channel5-round{r}', len(feeds()), 120)
+    play(6); watch('auto-channel6-all-notices', len(feeds()), 120)
+    play(8); watch('auto-channel8-program-on-both-left-alone', len(feeds()), 120)
 
 # ---------------------------------------------------------------- guide filler for channels without a guide
 
