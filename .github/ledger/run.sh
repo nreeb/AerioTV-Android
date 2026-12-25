@@ -6,16 +6,21 @@ set -euo pipefail
 item="$1"; avd="$2"; apks="$3"; out="$4"
 here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"
 if [ "$item" = scan ] || [ "$item" = startup ]; then python3 "$here/disp.py" 8094 12 0 300 > "$out/server.log" 2>&1 &
+elif [ "$item" = filler ]; then python3 "$here/disp.py" 8094 2 0 20 filler > "$out/server.log" 2>&1 &
+elif [ "$item" = status ]; then
+  python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
+  python3 "$here/disp.py" 8094 2 0 20 viewer > "$out/server.log" 2>&1 &
 elif [ "$item" = rows ] || [ "$item" = reopen ]; then python3 "$here/disp.py" 8094 2 0 20 shows > "$out/server.log" 2>&1 &
 elif [ "$item" = digits ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" numbers > "$out/server.log" 2>&1 &
 elif [ "$item" != library ]; then python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &
 else python3 "$here/disp.py" 8094 12 2 300 > "$out/server.log" 2>&1 & fi
-server=$!; trap 'kill $server 2>/dev/null || true' EXIT
+server=$!; trap 'kill $server ${live:-} 2>/dev/null || true' EXIT
 bash "$here/../scripts/emulator-boot.sh" "$avd" "$out" -wipe-data
 adb shell settings put global verifier_verify_adb_installs 0 || true
 adb shell settings put global package_verifier_enable 0 || true
 if [ "$item" = scan ]; then python3 "$here/drive.py" scan all "$apks" "$out"; exit; fi
 if [ "$item" = bursty ]; then python3 "$here/drive.py" bursty both "$apks" "$out"; exit; fi
+if [ "$item" = filler ]; then python3 "$here/drive.py" filler both "$apks" "$out"; exit; fi
 if [ "$item" = startup ]; then python3 "$here/drive.py" startup both "$apks" "$out"; exit; fi
 # LABELS=after repeats one build only, when the other has its result.
 # A failed "before" has nothing to compare with, so the "after" is not run.

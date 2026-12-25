@@ -31,7 +31,8 @@ jobs:
       matrix:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
         include:
-          - { item: focus, ready: player-focus-wait, test: '', avd: tv_api34 }
+          - { item: status, ready: channel-status-refused, test: RefusedStatusGateTest, avd: phone_api34 }
+          - { item: filler, ready: guide-filler, test: FillerCleanupTest, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -108,7 +109,8 @@ jobs:
       matrix:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator.
         include:
-          - { item: focus, ready: player-focus-wait, test: '', avd: tv_api34 }
+          - { item: status, ready: channel-status-refused, test: RefusedStatusGateTest, avd: phone_api34 }
+          - { item: filler, ready: guide-filler, test: FillerCleanupTest, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

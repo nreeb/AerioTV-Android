@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [launch-main-thread, player-focus-wait]
+        fix: [channel-status-refused, guide-filler]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

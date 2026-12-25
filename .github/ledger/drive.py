@@ -433,6 +433,44 @@ def rows():
             say(f'{LABEL} / round {rnd}: Up from {a!r} at {ab} goes to {b!r} at {bb}')
     say(f'{LABEL}: the season being shown is Season 1. Down from a button reached it {sum(b == "Season 1" for a, b in down)} of {len(down)} times; Up from an episode reached it {sum(b == "Season 1" for a, b in up)} of {len(up)} times')
 
+# ---------------------------------------------------------------- channel status an account may not read
+
+def status():
+    """Plays one channel for 150 s with an account that is not an admin, and counts what the app asks for."""
+    add_dispatcharr(); time.sleep(20)
+    def play(name):
+        open_app('Live TV', 8094); tap('Live TV', last=True); time.sleep(8); ctl(8094, 'reset'); adb('logcat', '-c'); tap('Channel 3'); time.sleep(150); shot(f'status-{name}')
+        e = json.loads(ctl(8094, 'log')); n = lambda q: sum(x['path'].startswith(q) for x in e); raw = adb('logcat', '-d').splitlines()
+        open(f'{OUT}/{LABEL}-status-{name}.json', 'w').write(json.dumps(e)); open(f'{OUT}/{LABEL}-status-{name}.log', 'w').write('\n'.join(l for l in raw if re.search(r'Dispatcharr|RefusedStatus|AUTH', l)) + '\n')
+        say(f'{LABEL} / {name}: 150 s of one channel; status requests {n("/proxy/ts/status")}, refused {sum(bool(x.get("refused")) for x in e)}, key checks {n("/api/accounts/users/me")}, warnings to enter a new key {sum("enter a new key" in l for l in raw)}, times the channel was opened {n("/proxy/ts/stream")}')
+    play('not-an-admin'); ctl(8094, 'role?admin=1'); play('admin'); ctl(8094, 'role?admin=0')
+
+# ---------------------------------------------------------------- guide filler for channels without a guide
+
+def filler():
+    """Loads the guide of 3000 channels, 2000 of them without one, on each build, and counts what is stored."""
+    global APK, LABEL
+    apks = APK
+    def stored():
+        total, made = (int(sql(f'SELECT count(*) FROM epg_programme{w}') or 0) for w in ('', " WHERE dispatcharrProgramId IS NULL AND endMillis - startMillis = 14400000"))
+        size = sum(int(x) for x in re.findall(r'^(\d+)$', sh(f'run-as {PKG} stat -c %s databases/aerio.db databases/aerio.db-wal'), re.M)); return total, made, size
+    def settle(name, limit=900):
+        """Waits until the number of stored rows has stood still for a minute and a half."""
+        t0 = time.time(); last = None; since = t0
+        while time.time() - t0 < limit:
+            time.sleep(15); now = stored()
+            if now[:2] != last: last = now[:2]; since = time.time()
+            elif now[0] and time.time() - since > 90: break
+        total, made, size = stored(); say(f'{LABEL} / {name}: {total} programs stored, {made} of them filler; database {size / 1048576:.0f} MB; no more changes after {since - t0:.0f} s')
+    LABEL = 'before'; APK = f'{apks}/before-filler.apk'; add_dispatcharr(); settle('new install'); open_app('Live TV', 8094); time.sleep(20); shot('filler-guide'); settle('second start')
+    LABEL = 'after'
+    if 'Success' not in adb('install', '-r', '-g', f'{apks}/after-filler.apk', timeout=400): stop('the fix did not install over it')
+    adb('logcat', '-c'); launch(); time.sleep(120); settle('put over the old one')
+    for l in app_log('PlaylistRepo'):
+        if 'filler' in l: say('   ', short(l))
+    open_app('Live TV', 8094); time.sleep(20); shot('filler-guide')
+    APK = f'{apks}/after-filler.apk'; add_dispatcharr(); settle('new install')
+
 # ---------------------------------------------------------------- remote focus in the player
 
 def focus():
@@ -501,5 +539,5 @@ def digits():
             typed(number); time.sleep(.7)
             key('DPAD_CENTER'); time.sleep(10); say(f'{LABEL} / round {r}: typed {number} in the guide, then OK: plays {a}; typed 5 in the player: plays {b}; typed {number} there: plays {played()}')
 
-{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'digits': digits}[ITEM]()
+{'refresh': refresh, 'library': library, 'startup': startup, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'filler': filler, 'digits': digits}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
