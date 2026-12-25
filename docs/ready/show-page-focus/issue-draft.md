@@ -16,5 +16,8 @@ the seasons goes to Play, and up from the cast returns to the episode that was l
 **Alternatives considered:** Play already starts the next episode. This is for picking it from the row, to read about it
 or to choose the one after.
 
+**What I saw:** On an Android TV emulator with episode 6 watched, Down reached episode 7 in 0 of 9 tries on 0.5.15 and
+in 9 of 9 with the change. Up came back to Play in 6 of 9 and then 9 of 9.
+
 **Additional context:** It builds on the fix that makes Up and Down stop at the season row. Apple TV and Roku would need
 the same. I have it ready with tests if you want it.

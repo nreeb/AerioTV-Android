@@ -123,6 +123,7 @@ jobs:
           - { item: nameless, ready: guide-filler, avd: tv_api34 }
           - { item: search, ready: settings-search, avd: tv_api34, labels: after }
           - { item: season, ready: mark-season, avd: phone_api34, labels: after }
+          - { item: season, ready: mark-season, avd: tv_api34, labels: after }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

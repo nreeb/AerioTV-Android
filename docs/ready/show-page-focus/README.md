@@ -12,8 +12,17 @@ Not logged. Offer it after bugs 5 and 11. Branch `ready/show-page-focus`, local:
 **Tests.** 3 unit tests for the episode choice and 3 for the season. The parent's full
 set with it: 1448 and 1445 tests (GitHub and Play build), 0 failed, 20 skipped in each (run 51721625790).
 
-**Emulator.** The TV steps are written (`drive.py place`), on the parent's build and on this one: Down from three
-buttons and Up again, three rounds. Not run yet. The made-up server has no cast, so Up from the cast is not covered. No
-real TV tried.
+**Emulator** (Android 14 TV, run 51723985478, `drive.py place`). Episodes 1 to 10, episode 6 marked as watched, so
+episode 7 is next and Play says "Play S1 E7". Down from each of three buttons to the episodes, then Up, three rounds:
+
+| | Parent's build | With this change |
+|---|---|---|
+| Down reached episode 7 | 0 of 9 (episode 1 six times, episode 2 three times) | 9 of 9 |
+| Up came back to Play | 6 of 9 (from the third button it came back to TMDB) | 9 of 9 |
+
+`before.txt` and `after.txt` have every step; `before-down.png` and `after-down.png` show the row after Down from TMDB.
+The second column includes the fixes for bugs 5 and 11, which this sits on.
+
+**Not tried.** The unfinished episode. Up from the cast: the made-up server has none. A real TV.
 
 **Other apps.** Apple TV has it on EnhancedMain (`61336d0`, `bbe1160`, `91bb2e9`). On Roku it is inside R32.

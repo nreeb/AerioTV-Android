@@ -1,0 +1,12 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+  round 1, column 0: down ['Play S1 E7', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 1, column 1: down ['Trailer', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 1, column 2: down ['TMDB', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 2, column 0: down ['Play S1 E7', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 2, column 1: down ['Trailer', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 2, column 2: down ['TMDB', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 3, column 0: down ['Play S1 E7', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 3, column 1: down ['Trailer', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+  round 3, column 2: down ['TMDB', 'Season 1', 'E7 Story 1-7 40m'], then up ['Season 1', 'Play S1 E7']
+after: Down reached episode 7, the next to watch, 9 of 9 times; Up came back to 'Play S1 E7' 9 of 9 times
+finished; crashes while starting: 0

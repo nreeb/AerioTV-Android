@@ -609,7 +609,11 @@ def season():
             n = find(name) or stop(f'no {name}'); sh(f'input swipe {n["x"]} {n["y"]} {n["x"]} {n["y"]} 1200')
         time.sleep(2)
     def choose(name):
-        if TV: reach(name, n=5); key('DPAD_CENTER')
+        if TV:
+            for way in ['DPAD_DOWN'] * 3 + ['DPAD_UP'] * 3:   # the question opens on Cancel, the lower of the two
+                if name in focused()[0]: break
+                key(way)
+            reach(name, n=1); key('DPAD_CENTER')
         else: tap(name)
         time.sleep(3)
     def note(name): shot(f'season-{name}'); say(f'{LABEL} / {name}: the button says {play()!r}; on screen {words()[:30]}')
