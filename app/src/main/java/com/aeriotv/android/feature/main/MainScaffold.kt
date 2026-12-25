@@ -3679,6 +3679,8 @@ private fun SettingsTabContent(
                 MoviesAndTvShowsSettingsScreen(onBack = { nav.pop() })
             SettingsSection.Appearance -> AppearanceSettingsScreen(onBack = { nav.pop() })
             SettingsSection.General -> GeneralSettingsScreen(onBack = { nav.pop() })
+            SettingsSection.RecommendedSettings ->
+                com.aeriotv.android.feature.settings.recommend.RecommendedSettingsScreen(onBack = { nav.pop() })
             SettingsSection.RemoteControl ->
                 com.aeriotv.android.feature.settings.RemoteControlSettingsScreen(
                     onBack = { nav.pop() },

@@ -156,6 +156,8 @@ private fun allSettingsSections(
         sections = buildList {
             add(SettingsSection.Appearance)
             add(SettingsSection.General)
+            // Suggestions for this device's own (never synced) settings.
+            add(SettingsSection.RecommendedSettings)
             // Remote Control initiative: TV form factors only.
             if (isTv) add(SettingsSection.RemoteControl)
             add(SettingsSection.Sync)
@@ -192,6 +194,7 @@ fun settingsRouteForDeepLinkPage(
     "dvr" -> SettingsRoute.Section(SettingsSection.DvrSettings)
     "appearance" -> SettingsRoute.Section(SettingsSection.Appearance)
     "general" -> SettingsRoute.Section(SettingsSection.General)
+    "recommended" -> SettingsRoute.Section(SettingsSection.RecommendedSettings)
     "remote" -> SettingsRoute.Section(SettingsSection.RemoteControl)
     "sync" -> SettingsRoute.Section(SettingsSection.Sync)
     "updates" -> SettingsRoute.Section(SettingsSection.AppUpdates)

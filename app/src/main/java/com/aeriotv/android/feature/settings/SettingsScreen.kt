@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ContentCopy
@@ -882,7 +883,7 @@ private fun SectionNavRow(
     // groupRowFocus was noticeably weaker on TV).
     SettingsNavRow(
         title = section.title,
-        subtitle = subtitleOverride ?: settingsSectionSubtitle(section, syncEnabled),
+        subtitle = subtitleOverride ?: settingsSectionSubtitle(section, syncEnabled, rememberIsTvDevice()),
         icon = section.icon,
         onClick = onClick,
     )
@@ -1328,6 +1329,12 @@ enum class SettingsSection(
         subtitle = "Startup, refresh, network",
         icon = Icons.Filled.Tune,
     ),
+    RecommendedSettings(
+        // Subtitle from [settingsSectionSubtitle]: "this TV" on a TV.
+        title = "Recommended Settings",
+        subtitle = "Tuned for this device",
+        icon = Icons.Filled.AutoFixHigh,
+    ),
     RemoteControl(
         title = "Remote Control",
         subtitle = "Customize remote buttons",
@@ -1364,8 +1371,9 @@ enum class SettingsSection(
  * rail. Everything but Sync uses its static enum subtitle; Sync reports whether
  * Drive sync is currently on.
  */
-fun settingsSectionSubtitle(section: SettingsSection, syncEnabled: String): String? =
+fun settingsSectionSubtitle(section: SettingsSection, syncEnabled: String, isTv: Boolean = false): String? =
     when (section) {
+        SettingsSection.RecommendedSettings -> if (isTv) "Tuned for this TV" else section.subtitle
         // The provider label: Off, Google Drive, or Dispatcharr.
         SettingsSection.Sync -> syncEnabled
         // Apple shows AboutInfo.version, "1.8.40 (123)", under About on every

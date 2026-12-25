@@ -661,7 +661,7 @@ private fun SettingsTvRail(
                         Triple(
                             SettingsRoute.Section(section),
                             section.title,
-                            settingsSectionSubtitle(section, syncEnabled),
+                            settingsSectionSubtitle(section, syncEnabled, isTv = true),
                         ),
                     )
                 }
