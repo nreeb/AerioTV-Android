@@ -1,0 +1,16 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / 1 as it comes, All: 67400 past programs and 72400 to come (48000 more than 4 days ahead); oldest program: 200 channels 0 days, 200 channels 13 days; database 56 MB; no more changes after 93 s
+   choices: ['Catch-up History', '1 Day', '3 Days', '7 Days', '14 Days', 'All, recommended', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+after / 2 Catch-up History 3 Days: 14600 past programs and 72400 to come (48000 more than 4 days ahead); oldest program: 200 channels 0 days, 200 channels 2 days; database 34 MB; no more changes after 15 s
+  crashed while starting (crash 1 so far), opened again
+after / 3 the app opened again: 14600 past programs and 72400 to come (48000 more than 4 days ahead); oldest program: 200 channels 0 days, 200 channels 2 days; database 34 MB; no more changes after 15 s
+   past programs went from 67400 to 14600, and 14600 after a new start; to come 72400, 72400, 72400
+  crashed while starting (crash 2 so far), opened again
+   choices: ['Guide Days', '1 Day, under 10 MB', '3 Days, about 20 MB', '7 Days, about 40 MB', '14 Days, about 70 MB', 'All (Default), about 70 MB, recommended']
+after / 4 Guide Days 3 Days: 14600 past programs and 72400 to come (48000 more than 4 days ahead); oldest program: 200 channels 0 days, 200 channels 2 days; database 34 MB; no more changes after 16 s
+    12-25 23:12:01.596 I PlaylistRepo: [EPG] guide size: GuideStorageSample(programmesPerDay=9600, cachedProgrammes=87000, freeBytes=9175027712, pastDaysLimit=3, daysAheadSeen=14, bytesPerProgramme=429, serverPastDays=14, rewindReserv
+   choices: ['Catch-up History', '1 Day', '3 Days', '7 Days', '14 Days', 'All, recommended', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+  crashed while starting (crash 3 so far), opened again
+after / 5 Catch-up History 14 Days, opened again: 14600 past programs and 19600 to come (0 more than 4 days ahead); oldest program: 200 channels 0 days, 200 channels 2 days; database 14 MB; no more changes after 15 s
+finished; crashes while starting: 3
+finished; crashes while starting: 3
