@@ -284,20 +284,11 @@ fun SeriesDetailScreen(
     // Target episode + button label (Apple tvSeriesTarget, VODDetailView 731-751).
     val target = remember(episodes, episodeProgress) { seriesTarget(episodes, episodeProgress) }
 
-    // Apple seats the season that holds the resume target (seatSelectedSeason,
-    // VODDetailView 904-911) rather than defaulting to the first non-special.
-    var selectedSeason by remember(seasons.keys) {
-        mutableStateOf(seasons.keys.firstOrNull { it != 0 } ?: seasons.keys.firstOrNull() ?: 0)
-    }
-    var seasonSeated by remember(seriesId) { mutableStateOf(false) }
-    LaunchedEffect(target?.episode?.uuid, seasons.keys) {
-        val season = target?.episode?.seasonNumber ?: return@LaunchedEffect
-        if (!seasonSeated && seasons.containsKey(season)) {
-            selectedSeason = season
-            seasonSeated = true
-        }
-    }
-
+    // The season that holds the resume target (Apple seatSelectedSeason, VODDetailView 904-911). It
+    // follows the target until a season is picked: the watch history starts out empty, and when the
+    // episodes are already in memory the page is drawn before it arrives.
+    var pickedSeason by remember(seriesId) { mutableStateOf<Int?>(null) }
+    val selectedSeason = activeSeason(seasons.keys, pickedSeason, target?.episode?.seasonNumber)
     val episodesInSeason = remember(seasons, selectedSeason) {
         seasons[selectedSeason]
             ?.sortedBy { it.episodeNumber ?: Int.MAX_VALUE }
@@ -392,6 +383,8 @@ fun SeriesDetailScreen(
     }
 
     val toggleWatched: (DispatcharrVODEpisode) -> Unit = { ep ->
+        // This can move the target to another season; the list must not change under the finger.
+        pickedSeason = selectedSeason
         watchVm.setEpisodeWatched(
             videoId = ep.uuid,
             title = ep.displayName,
@@ -661,7 +654,7 @@ fun SeriesDetailScreen(
                         SeasonPicker(
                             seasons = seasons.keys.toList(),
                             selected = selectedSeason,
-                            onSelect = { selectedSeason = it },
+                            onSelect = { pickedSeason = it },
                             edgeInset = edgeInset,
                             isTv = isTv,
                         )
