@@ -1,0 +1,11 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / 0-nothing-watched: Continue Watching on the tab: False; launcher row: No result found.; saved (show|episode|at|of|finished): []; on screen ['All TV Shows', '6', 'All', 'Shows', '5.0', 'Show 1', '2001', '5.0', 'Show 2', '2001', '5.0', 'Show 3', '2001', '5.0', 'Show 4', '2001', '5.0', 'Show 5', '2001', '5.0', 'Show 6', '2001', 'This product uses the TMDB API but is not endorsed or certified by TMDB.', 'Live TV', 'Movies', 'Settings', 'TV Shows']
+  Show 1: pressed 'Play S1 E1'
+after / 1-part-watched: Continue Watching on the tab: True; launcher row: No result found.; saved (show|episode|at|of|finished): ['1|1|59|420|0']; on screen ['Continue Watching', 'Show 1', '2001 · S1 E1 · Drama', ' · ★ 5.0', 'Resume', 'Play from Beginning', 'Details', 'All TV Shows', '6', 'All', 'Shows', 'Live TV', 'Movies', 'Settings', 'TV Shows']
+  Show 1: pressed 'Resume S1 E1'
+after / 1-episode-finished: Continue Watching on the tab: True; launcher row: No result found.; saved (show|episode|at|of|finished): ['1|1|168|420|1', '1|2|0|0|0']; on screen ['Continue Watching', 'Show 1', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Play', 'Details', 'All TV Shows', '6', 'All', 'Shows', 'Live TV', 'Movies', 'Settings', 'TV Shows']
+  Show 2: pressed 'Play S1 E1'
+after / 2-part-watched: Continue Watching on the tab: True; launcher row: No result found.; saved (show|episode|at|of|finished): ['2|1|60|420|0', '1|1|168|420|1', '1|2|0|0|0']; on screen ['Continue Watching', 'Show 2', '2001 · S1 E1 · Drama', ' · ★ 5.0', 'Resume', 'Play from Beginning', 'Details', 'Show 1', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Play', 'Details', 'All TV Shows', '6', 'All', 'Shows', 'Live TV', 'Movies', 'Settings', 'TV Shows']
+  Show 2: pressed 'Resume S1 E1'
+after / 2-episode-finished: Continue Watching on the tab: True; launcher row: No result found.; saved (show|episode|at|of|finished): ['2|1|170|420|1', '2|2|0|0|0', '1|1|168|420|1', '1|2|0|0|0']; on screen ['Continue Watching', 'Show 2', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Play', 'Details', 'Show 1', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Play', 'Details', 'All TV Shows', '6', 'All', 'Shows', 'Live TV', 'Movies', 'Settings', 'TV Shows']
+finished; crashes while starting: 0
