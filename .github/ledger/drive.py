@@ -1003,20 +1003,26 @@ def groups():
     say(f'{LABEL}: put down and Off {off} of 3, gone from the groups {gone} of 3')
 
 def stale():
-    """A channel the server puts off with 429, closed while the app counts down. Nothing should start after that."""
-    install(); add_playlist(); late = 0
-    def asked(n): return [e['at'] for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts']
+    """A Dispatcharr channel put off with the server's lockout answer (429, wait 45 s), closed while the app counts down.
+    The close is a held Right on the small player, and the round counts only if the countdown was on screen and the
+    player is gone. Nothing should ask for a channel after that."""
+    add_dispatcharr('sweep: generation'); time.sleep(20); late = 0
+    def asked(): return [e for e in json.loads(ctl(8094, 'log')) if e['path'].startswith('/proxy/ts/stream/')]
     def playing(): return re.findall(r'state=PlaybackState \{state=(\w+)', sh(f'dumpsys media_session | grep -A 12 {PKG}'))[:1]
+    def small(): return any('Close' in w and 'Hold Right' in w for w in words())
     for r in (1, 2, 3):
-        open_app('Live TV'); time.sleep(10); ctl(8092, 'limit?n=4&s=45'); ctl(8092, 'reset'); key('DPAD_DOWN'); typed('4'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(5)
-        shot(f'stale-{r}-1-counting'); said = [w for w in words() if re.search(r'request|try|wait|second', w, re.I)]; before = len(asked(4))
-        if not before: stop('channel 4 was never asked for')
-        key('BACK'); time.sleep(3); shot(f'stale-{r}-2-back'); one = words()[:14]
-        sh('input keyevent KEYCODE_BACK; sleep 0.3; input keyevent KEYCODE_BACK'); time.sleep(3); shot(f'stale-{r}-3-closed'); two = words()[:14]
-        ctl(8092, 'limit?n=4&s=0'); at = sh('date +%H:%M:%S').strip(); front = PKG in sh('dumpsys activity activities | grep -m1 ResumedActivity'); time.sleep(75); again = asked(4)[before:]; late += bool(again); shot(f'stale-{r}-4-after')
-        say(f'{LABEL} / round {r}: message {said}; after Back {one}; after Back twice {two}; app still in front: {front}; closed at {at}; channel 4 asked for again at {again}; media state {playing()}')
-        for l in app_log('AerioExo')[-400:]:
-            if '[RATE]' in l: say('   ', short(l))
+        open_app('Live TV', 8094); time.sleep(10); adb('logcat', '-c'); ctl(8094, 'limit?s=45'); ctl(8094, 'reset')
+        key('DPAD_DOWN'); typed('4'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); t0 = time.time(); said = []
+        while time.time() - t0 < 15 and not said: said = [w for w in words() if re.search(r'rying again in \d+ second', w)]
+        shot(f'stale-{r}-1-counting')
+        if not asked(): stop('channel 4 was never asked for')
+        if not said: stop(f'no countdown on screen: {words()}')
+        key('BACK'); time.sleep(2); shot(f'stale-{r}-2-small'); was = small(); sh('input keyevent --longpress KEYCODE_DPAD_RIGHT'); time.sleep(2)
+        if small() or not any('TV mini close' in l for l in adb('logcat', '-d').splitlines()): stop(f'the small player did not close (it was there: {was}): {words()}')
+        closed = time.time() - t0; shot(f'stale-{r}-3-closed'); state = playing(); ctl(8094, 'limit?s=0'); before = len(asked()); time.sleep(80); again = asked()[before:]; late += bool(again); shot(f'stale-{r}-4-after')
+        say(f'{LABEL} / round {r}: message {said}; closed {closed:.0f} s after the channel was picked, media state then {state}; channel asked for again {len(again)} times in the next 80 s; media state at the end {playing()}; on screen {words()[:12]}')
+        for l in adb('logcat', '-d').splitlines():
+            if '[RATE]' in l or 'TV mini close' in l: say('   ', short(l))
     say(f'{LABEL}: the closed channel started again by itself {late} of 3 times')
 
 def nopicture():

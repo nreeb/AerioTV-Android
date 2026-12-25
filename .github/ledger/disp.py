@@ -9,6 +9,7 @@ from live.py on port 8092.
 With "feeds" channel 5 has a blackout notice on its first two streams and a program on the third, channel 6 the notice on
 both streams, and channel 7 two different notices, then a program. Channel 8
 has a program on both. /proxy/ts/stream/<stream hash> plays one of them.
+/ctl/limit?s=45 makes every live stream answer 429 as the real server's lockout for too many key attempts does, wait 45 s; s=0 ends it.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -48,6 +49,7 @@ def film(s):
             d=f.read(min(65536,left)); s.wfile.write(d); left-=len(d)
 def show(i): return {"id":i,"uuid":f"00000000-0000-4000-a000-{i:012d}","name":f"Show {i}","description":"Made-up test data.","year":2001,"rating":"5.0","genre":"Drama","tmdb_id":str(900000+i),"imdb_id":None,"logo":None,"custom_properties":{"category_id":900,"youtube_trailer":"aaaaaaaaaaa"}}
 def episode(i,se,ep): return {"id":i*1000+se*100+ep,"uuid":f"00000000-0000-4000-b000-{i*1000+se*100+ep:012d}","name":f"Story {se}-{ep}","title":f"Story {se}-{ep}","season_number":se,"episode_number":ep,"description":"Made-up test data.","duration_secs":2400,"custom_properties":None}
+LOCKED=0
 class H(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(s,*a): pass
@@ -60,12 +62,13 @@ class H(BaseHTTPRequestHandler):
         s.r(200,{"access":"a.b.c","refresh":"d.e.f"} if 'token' in p else {})
     do_PUT=do_PATCH=do_POST
     def do_GET(s):
-        global SLOW,ADMIN,RECS
+        global SLOW,ADMIN,RECS,LOCKED
         u=urlparse(s.path); p=u.path; q={k:v[0] for k,v in parse_qs(u.query).items()}
         if p=='/ctl/log': return s.r(200,log)
         if p=='/ctl/reset': log.clear(); return s.r(200,{})
         if p=='/ctl/role': ADMIN=q['admin']=='1'; USER['user_level']=10 if ADMIN else 1; return s.r(200,{})
         if p=='/ctl/recordings': RECS=int(q['n']); return s.r(200,{})
+        if p=='/ctl/limit': LOCKED=int(q['s']); return s.r(200,{})
         if p=='/ctl/slow': SLOW=int(q['n']); return s.r(200,{})
         e={'t':round(time.time()-T0,1),'path':p,'q':u.query}; log.append(e)
         try:
@@ -80,6 +83,10 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/channels/groups/': return s.r(200,[{"id":1,"name":"Test"}])
             if p=='/api/epg/grid/': n=int(time.time()); return s.r(200,{"data":grid(when(q.get('start'),n-3600),when(q.get('end'),n+86400)) if FILLER else []})
             if FILLER and p=='/api/epg/epgdata/': return s.r(200,[{"id":i,"tvg_id":f"g{i}","name":f"Channel {i}","epg_source":1} for i in range(1,GUIDED+1)])
+            if p.startswith('/proxy/ts/stream/') and LOCKED:
+                b=b'{"detail": "Too many API key attempts. Try again later."}'; e['answer']=429; s.send_response(429); s.send_header('Retry-After',str(LOCKED)); s.send_header('Content-Type','application/json'); s.send_header('Content-Length',str(len(b))); s.end_headers()
+                if s.command!='HEAD': s.wfile.write(b)
+                return
             if p.startswith('/proxy/ts/stream/'):
                 s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{source(p.rstrip('/')[-12:])}.ts"); s.send_header('Content-Length','0'); s.end_headers(); return
             if p.startswith('/proxy/ts/status'):
