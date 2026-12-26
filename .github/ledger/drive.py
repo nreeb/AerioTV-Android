@@ -1251,7 +1251,8 @@ def listrow():
         button = next((x for x in w if x in ('Record from Now', 'Record')), None) or stop(f'no Record in the menu: {w}')
         say(f"{LABEL} / {name}: menu says {button!r}, Program Info {'offered' if 'Program Info' in w else 'not offered'}")
         tap(button); time.sleep(3); w = words(); shot(f'listrow-{name[-1]}-record')
-        if not any('Records ' in x for x in w): stop(f'the Record page did not open: {w}')
+        # A program shows its times here, a channel without one says how long it records.
+        if 'End Late' not in w and not any('Records ' in x for x in w): stop(f'the Record page did not open: {w}')
         say(f'{LABEL} / {name}: Record page, times {[x for x in w if mark.search(x) and not re.fullmatch(r"[0-9]+ min", x)]}')
         key('BACK'); time.sleep(3)
 
