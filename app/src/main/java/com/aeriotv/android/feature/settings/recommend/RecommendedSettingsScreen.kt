@@ -51,6 +51,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,8 +90,11 @@ class RecommendedSettingsViewModel @Inject constructor(
     private val _state = MutableStateFlow(RecommendedSettingsUiState())
     val state: StateFlow<RecommendedSettingsUiState> = _state.asStateFlow()
 
+    private var check: Job? = null
+
     fun refresh(keepApplied: Boolean = false) {
-        viewModelScope.launch {
+        check?.cancel()
+        check = viewModelScope.launch {
             val recs = withContext(Dispatchers.Default) {
                 val isTv = (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
                     Configuration.UI_MODE_TYPE_TELEVISION
@@ -108,6 +112,8 @@ class RecommendedSettingsViewModel @Inject constructor(
         val s = _state.value
         val picked = s.recommendations.filter { it.id !in s.unchecked }
         if (picked.isEmpty()) return
+        // A check from before these are saved would list them again.
+        check?.cancel()
         viewModelScope.launch {
             picked.forEach { apply(it.change) }
             _state.update { it.copy(lastApplied = picked.map { r -> r.title }) }
