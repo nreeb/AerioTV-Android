@@ -5210,6 +5210,50 @@ class AerioExoPlayerHolder @Inject constructor(
                 if (audioOnlyHoldActive) tickAudioOnlyHold(p, now)
                 tickForceHlsCushion(p, now)
 
+                // Never a first picture, and Media3 already back in BUFFERING
+                // with media ahead (NoFirstFrameStallRule): the black-screen
+                // net below only counts while the player is playing, so this
+                // state had no way out of "Reconnecting...". Runs before the cold-start
+                // net: that one ends the tick while bytes flow, and after the
+                // reload this tune looks like a cold start to it.
+                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
+                    lastPlayUrl?.let { isRawTsUrl(it) } == true
+                ) {
+                    val step = NoFirstFrameStallRule.decide(
+                        playbackState = p.playbackState,
+                        playWhenReady = p.playWhenReady,
+                        reachedSteadyPlayback = hasReachedPlaybackRestart,
+                        firstFrameRendered = videoFrameRendered,
+                        videoExpected = p.videoFormat != null &&
+                            !p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO),
+                        surfaceVisible = surfaceLiveSinceMs != 0L,
+                        switching = inSwitchWindow(),
+                        stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
+                        bufferAheadMs = bufferAheadNowMs,
+                        reloadSpent = noFirstFrameReloadSpent,
+                        // The no-progress net below rebuilt the player on this
+                        // channel and no picture has come since.
+                        rebuilt = codecRebuildsThisTune > 0 &&
+                            codecRebuildChannel == (currentChannelIdForRebuild ?: currentChannelId),
+                    )
+                    if (step == NoFirstFrameStallRule.Step.RELOAD) {
+                        // forceReload keeps its own cooldown; a refused reload
+                        // is tried again on the next tick.
+                        if (forceReload("no-first-frame-stall")) noFirstFrameReloadSpent = true
+                        continue
+                    }
+                    if (step == NoFirstFrameStallRule.Step.UNAVAILABLE) {
+                        Log.w(
+                            TAG,
+                            "[BLACKSCREEN] still no first frame after a reload, " +
+                                "${bufferAheadNowMs}ms buffered ch=$currentChannelId; surfacing unavailable",
+                        )
+                        tracer.recover("no first frame after a reload; surfacing unavailable")
+                        publishFailure(FailureCategory.GENERIC, null, "No first video frame after a reload")
+                        markStreamUnavailable()
+                        continue
+                    }
+                }
                 // Cold-start NO-DATA net (never-started stream). Runs INDEPENDENT
                 // of hasReachedPlaybackRestart: a dead Dispatcharr proxy stream
                 // delivers zero bytes, never reaches READY, and would otherwise be
@@ -5324,48 +5368,6 @@ class AerioExoPlayerHolder @Inject constructor(
                     p.playbackState == Player.STATE_ENDED
                 ) {
                     continue
-                }
-                // Never a first picture, and Media3 already back in BUFFERING
-                // with media ahead (NoFirstFrameStallRule): the black-screen
-                // net below only counts while the player is playing, so this
-                // state had no way out of "Reconnecting...".
-                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
-                    lastPlayUrl?.let { isRawTsUrl(it) } == true
-                ) {
-                    val step = NoFirstFrameStallRule.decide(
-                        playbackState = p.playbackState,
-                        playWhenReady = p.playWhenReady,
-                        reachedSteadyPlayback = hasReachedPlaybackRestart,
-                        firstFrameRendered = videoFrameRendered,
-                        videoExpected = p.videoFormat != null &&
-                            !p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO),
-                        surfaceVisible = surfaceLiveSinceMs != 0L,
-                        switching = inSwitchWindow(),
-                        stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
-                        bufferAheadMs = bufferAheadNowMs,
-                        reloadSpent = noFirstFrameReloadSpent,
-                        // The no-progress net above rebuilt the player on this
-                        // channel and no picture has come since.
-                        rebuilt = codecRebuildsThisTune > 0 &&
-                            codecRebuildChannel == (currentChannelIdForRebuild ?: currentChannelId),
-                    )
-                    if (step == NoFirstFrameStallRule.Step.RELOAD) {
-                        // forceReload keeps its own cooldown; a refused reload
-                        // is tried again on the next tick.
-                        if (forceReload("no-first-frame-stall")) noFirstFrameReloadSpent = true
-                        continue
-                    }
-                    if (step == NoFirstFrameStallRule.Step.UNAVAILABLE) {
-                        Log.w(
-                            TAG,
-                            "[BLACKSCREEN] still no first frame after a reload, " +
-                                "${bufferAheadNowMs}ms buffered ch=$currentChannelId; surfacing unavailable",
-                        )
-                        tracer.recover("no first frame after a reload; surfacing unavailable")
-                        publishFailure(FailureCategory.GENERIC, null, "No first video frame after a reload")
-                        markStreamUnavailable()
-                        continue
-                    }
                 }
                 // Black-screen net. Runs before the position check because an
                 // advancing audio position is exactly what masks this failure.

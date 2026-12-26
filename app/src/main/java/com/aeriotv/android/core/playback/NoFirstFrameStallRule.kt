@@ -24,13 +24,14 @@ import androidx.media3.common.Player
  * countdown, like every other recovery in the holder. A feed that is repaired
  * at its source comes back by itself that way.
  *
- * After the reload the player often never says READY again, so the tune belongs
- * to the no-progress net, which rebuilds the player after 15 s: a fair second
- * try, with a fresh decoder. That net rebuilds twice and then waits out the
- * 50 s cold-start ceiling, and its rebuild clears the reload mark, so on the
- * same emulator (2026-12-26) the reload could run again and no card had come
- * after 90 s, 3 of 3. Hence [decide]'s `rebuilt`: the next wait after a rebuild
- * ends in the card.
+ * After the reload the player often never says READY again, and to the
+ * holder the tune then looks like one that never started. Its no-progress net
+ * rebuilds the player after 15 s, twice, and shows no card for as long as bytes
+ * flow inside its 50 s ceiling. Leaving the tune to it did not work on the same
+ * emulator, 2026-12-26: "Buffering..." for the rest of 150 s in 2 of 3 runs,
+ * and a rebuilt player without a surface, all black, in the third. So a spent
+ * reload counts like steady playback here, and the card comes first, 12 s after
+ * the reload. [decide]'s `rebuilt` covers a rebuild that ran all the same.
  *
  * What it leaves alone: a tune that has shown a picture, a buffer that is
  * still low (the network's problem), a running stream switch (the new source
@@ -80,7 +81,7 @@ object NoFirstFrameStallRule {
         rebuilt: Boolean,
     ): Step {
         if (playbackState != Player.STATE_BUFFERING || !playWhenReady) return Step.NONE
-        if ((!reachedSteadyPlayback && !rebuilt) || firstFrameRendered) return Step.NONE
+        if ((!reachedSteadyPlayback && !reloadSpent && !rebuilt) || firstFrameRendered) return Step.NONE
         if (!videoExpected || !surfaceVisible || switching) return Step.NONE
         if (bufferAheadMs < MIN_BUFFER_AHEAD_MS || stuckMs < STUCK_MS) return Step.NONE
         return if (reloadSpent || rebuilt) Step.UNAVAILABLE else Step.RELOAD

@@ -54,8 +54,11 @@ class NoFirstFrameStallRuleTest {
         assertEquals(Step.NONE, decide(steady = false, rebuilt = true, aheadMs = 1_499))
     }
 
-    @Test fun aReloadWithoutARebuildLeavesTheTuneToTheNoProgressNet() =
-        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true))
+    /** 2026-12-26: the player was still BUFFERING after the reload, and "Buffering..." stayed for good. */
+    @Test fun aReloadThatNeverPlayedEndsInTheCardToo() {
+        assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true))
+        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true, stuckMs = 11_999))
+    }
 
     @Test fun aPlayingOrPausedPlayerIsLeftAlone() {
         assertEquals(Step.NONE, decide(state = Player.STATE_READY))
