@@ -285,6 +285,7 @@ A new merge into EnhancedMain adds its number here.
 | Recommended Settings stay current, no false times on channels without a guide (issue 261, bug 13) | 130 | | |
 | Ledger and evidence only | 131 | | |
 | A live channel that never shows a picture gets one reload, then the card (bug 22). "Mark Season 2 as Watched" names the season (issue 262). The other fixes brought to their `ready/` version | 132 | | |
+| Play from Beginning for a catch-up program watched in part, and Watch from Start for a program still on (features 10 and 11), the same as their `ready/` branches | 133 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide

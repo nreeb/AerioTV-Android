@@ -392,10 +392,12 @@ private fun saveMiniProgress(
 ) {
     // Catch-up: the mini's own save (expand, X close) keeps the resume entry
     // current while the full player is not mounted.
+    // A stream that ended in the middle of the program has a place to come back to as well.
+    val pos = s.catchupOffsetMs + s.player.contentPosition.coerceAtLeast(0L)
     if (s.info.catchupChannelId.isNotBlank() && s.info.catchupDurationMs > 0L &&
-        s.player.playbackState != Player.STATE_ENDED
+        (s.player.playbackState != Player.STATE_ENDED ||
+            com.aeriotv.android.core.playback.CatchupResumeStore.isResumable(pos, s.info.catchupDurationMs))
     ) {
-        val pos = s.catchupOffsetMs + s.player.contentPosition.coerceAtLeast(0L)
         com.aeriotv.android.core.playback.CatchupResumeStore.save(
             context, s.info.catchupChannelId, s.info.catchupStartMillis, pos, s.info.catchupDurationMs,
         )
