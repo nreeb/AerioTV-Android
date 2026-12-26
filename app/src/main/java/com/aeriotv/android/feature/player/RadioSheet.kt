@@ -28,7 +28,6 @@ import androidx.media3.common.TrackSelectionOverride
 import com.aeriotv.android.core.cast.CastControl
 import com.aeriotv.android.core.data.EPGProgramme
 import com.aeriotv.android.core.data.M3UChannel
-import com.aeriotv.android.core.data.toInfoTarget
 import com.aeriotv.android.feature.cast.CastRemoteSheet
 import com.aeriotv.android.feature.main.MainScaffoldEntryPoint
 import com.aeriotv.android.feature.main.floatingNavChrome
@@ -290,7 +289,7 @@ fun RadioTransportCard(
                 }
             },
             recordProgramTitle = programme?.title,
-            onRecordCurrentProgram = programme?.takeIf { dvrCanRecord }?.let { pr -> { recordTarget = pr.toInfoTarget(channel.name, channel.dispatcharrChannelId) } },
+            onRecordCurrentProgram = if (dvrCanRecord) ({ recordTarget = recordNowTarget(programme, channel.name, channel.dispatcharrChannelId) }) else null,
             onSeekBy = { delta -> RadioMode.seekToWall(context, RadioMode.positionWallMs(context) + delta) },
             onSeekToWall = { target -> RadioMode.seekToWall(context, target) },
             onGoLive = { RadioMode.goLive(context) },
