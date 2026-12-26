@@ -1624,6 +1624,19 @@ internal fun ChannelRow(
             // row is reachable with a remote via the Favorites tab) and as
             // the anchored DropdownMenu on phone. Same actions either way.
             val flagVm: PlaylistViewModel? = if (menuOpen) hiltViewModel() else null
+            val watchFromStart: TvMenuAction? = nowProgramme?.takeIf { now ->
+                menuOpen && channel.hasCatchup && onWatchPast != null && !now.isPlaceholder &&
+                    com.aeriotv.android.core.playback.AiringCatchup.offered(
+                        now.startMillis, now.endMillis, System.currentTimeMillis(),
+                    )
+            }?.let { now ->
+                TvMenuAction("Watch from Start", Icons.Outlined.Replay) {
+                    com.aeriotv.android.core.playback.CatchupStartOver.request(
+                        com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, now.startMillis),
+                    )
+                    onWatchPast?.invoke(now)
+                }
+            }
             if (isTv) {
                 if (menuOpen && flagVm != null) {
                     TvActionMenuDialog(
@@ -1634,6 +1647,7 @@ internal fun ChannelRow(
                             if (com.aeriotv.android.feature.player.RadioSelect.picksOpenRadio(channel)) {
                                 add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onPlay() } })
                             }
+                            watchFromStart?.let { add(it) }
                             com.aeriotv.android.feature.player.radioMenuAction(context, channel, nowProgramme?.title.orEmpty())?.let { add(it) }
                             com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, flagVm.state.value.playlist, flagVm)?.let { add(it) }
                             add(
@@ -1718,6 +1732,7 @@ internal fun ChannelRow(
                     subtitle = nowProgramme?.title ?: " ",
                     actions = buildList {
                         add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onPlay() } })
+                        watchFromStart?.let { add(it) }
                         com.aeriotv.android.feature.player.radioMenuAction(context, channel, nowProgramme?.title.orEmpty())?.let { add(it) }
                         com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, flagVm.state.value.playlist, flagVm)?.let { add(it) }
                         add(

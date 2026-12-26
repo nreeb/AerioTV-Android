@@ -678,8 +678,9 @@ fun VODPlayerScreen(
             positionMs = target
             return@seek
         }
-        val progLenMs = catchupEndMillis - catchupStartMillis
-        val target = rawTarget.coerceIn(0L, (progLenMs - 5_000L).coerceAtLeast(0L))
+        val target = com.aeriotv.android.core.playback.AiringCatchup.seekTarget(
+            rawTarget, positionMs, catchupStartMillis, catchupEndMillis, System.currentTimeMillis(),
+        ) ?: return@seek
         // NO in-buffer fast path: the catch-up stream reports LENGTH_UNSET
         // (UnboundedLengthDataSource) so TsExtractor emits an UNSEEKABLE
         // SeekMap and media3 collapses every seekTo into t=0 - which, with
@@ -1352,7 +1353,14 @@ fun VODPlayerScreen(
                                         }
                                         return
                                     }
-                                    if (status in 400..499 && !isNativeCatchup) {
+                                    // In the middle of a program still on, the next part may only
+                                    // not be there yet: the card below, with Retry, not the door.
+                                    val nextPartRefused = catchupOffsetMs > 0L &&
+                                        com.aeriotv.android.core.playback.AiringCatchup.watchedWhileOn(
+                                            com.aeriotv.android.core.playback.CatchupResumeStore.key(catchupChannelId, catchupStartMillis),
+                                            catchupEndMillis, System.currentTimeMillis(),
+                                        )
+                                    if (status in 400..499 && !isNativeCatchup && !nextPartRefused) {
                                         android.widget.Toast.makeText(
                                             ctx,
                                             "Catch-up isn't available for this program on your provider.",
@@ -1636,8 +1644,12 @@ fun VODPlayerScreen(
         LaunchedEffect(exoPlayer) {
             val player = exoPlayer ?: return@LaunchedEffect
             if (!isCatchup || catchupChannelId.isBlank()) return@LaunchedEffect
+            val nextPart = CatchupNextPart(
+                context, com.aeriotv.android.core.playback.CatchupResumeStore.key(catchupChannelId, catchupStartMillis), catchupStartMillis, catchupEndMillis,
+            )
             while (true) {
                 delay(1_000L)
+                if (nextPart.tick(player, positionMs, nativeRemintInFlight, seekPlayer)) continue
                 // ENDED alone is not "reached the end": a revoked session or a
                 // dropped TS connection also ends the source mid-program.
                 if (player.playbackState == androidx.media3.common.Player.STATE_ENDED &&

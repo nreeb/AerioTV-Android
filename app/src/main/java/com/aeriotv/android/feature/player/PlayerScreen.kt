@@ -1504,8 +1504,10 @@ fun PlayerScreen(
     // (serialized; rapid skips coalesce to the latest target - see
     // VODPlayerScreen's twin); XC rebuilds the wall-clock URL at the floored
     // minute (the URL format has nothing finer).
-    val commitScrubCatchup: (Long) -> Unit = { target ->
-        val clamped = target.coerceIn(0L, (catchupDurationMs - 5_000L).coerceAtLeast(0L))
+    val commitScrubCatchup: (Long) -> Unit = commit@{ target ->
+        val clamped = com.aeriotv.android.core.playback.AiringCatchup.seekTarget(
+            target, catchupPositionMs, catchupStartMillis, catchupEndMillis, System.currentTimeMillis(),
+        ) ?: return@commit
         if (isNativeCatchup) {
             if (nativeRemintInFlight) {
                 nativeRemintPendingMs = clamped
@@ -1582,8 +1584,12 @@ fun PlayerScreen(
     }
     LaunchedEffect(Unit) {
         if (!isCatchupMode) return@LaunchedEffect
+        val nextPart = CatchupNextPart(
+            context, com.aeriotv.android.core.playback.CatchupResumeStore.key(initialChannelId, catchupStartMillis), catchupStartMillis, catchupEndMillis,
+        )
         while (true) {
             delay(1_000L)
+            if (nextPart.tick(exoHolder.player, catchupPositionMs, nativeRemintInFlight, commitScrubCatchup)) continue
             // ENDED alone is not "reached the end": a revoked session or a
             // dropped TS connection also ends the progressive source mid-program.
             if (exoHolder.player?.playbackState == androidx.media3.common.Player.STATE_ENDED &&
@@ -1628,7 +1634,12 @@ fun PlayerScreen(
         if (isCatchupMode) {
             // Catch-up domain: PROGRAMME-relative ms in [0, duration].
             val base = scrubTargetWallMs ?: catchupPositionMs
-            scrubTargetWallMs = (base + SkipIntervals.scrubDeltaMs(dir, isRepeat, mult)).coerceIn(0L, catchupDurationMs)
+            scrubTargetWallMs = (base + SkipIntervals.scrubDeltaMs(dir, isRepeat, mult)).coerceIn(
+                0L,
+                com.aeriotv.android.core.playback.AiringCatchup.seekLimit(
+                    catchupPositionMs, catchupStartMillis, catchupEndMillis, System.currentTimeMillis(),
+                ),
+            )
         } else {
             val w = timeshiftController.activeWriter
             val head = w?.headWallMs ?: tsState.headWallMs
