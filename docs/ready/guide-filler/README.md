@@ -32,5 +32,5 @@ Dispatcharr with 3,000 channels, 2,000 of them without a guide.
   run 51957143935, Xcode 27.3, simulators). 1,000 made-up channels, 750 without a guide, counted in the app's database (`apple-numbers.txt`): iPhone
   5,250 and 20,250 made-up programs stored on the parent's code in two rounds, Apple TV 20,250 in one; 0 with the fix installed over it and 0 on a new
   install, every time. The pictures of the new installs show the app's sync question, not the guide. Not tried: a real Apple device, a real server.
-  Text to post: `comment-252-apple.md`.
+  Posted on the issue by the fork owner, 2026-12-26: `comment-252-apple.md`.
 - Roku: not checked.
