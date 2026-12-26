@@ -30,7 +30,8 @@ Pictures `before-banner.png`, `after-banner.png`. All words `before-banner.txt`,
 **Found in review, 2026-12-26, by reading the parent's code.** The channel list, Favorites, the cast card, Radio Mode and a half-folded phone take the
 same slot for a program, so Record from Now there can run for days too. A third commit on the branch covers them: no times, and Record takes one hour.
 The list keeps the slot's text, because a channel named after an event shows "Starts Sat 7:00 PM" there. `listrow` in `drive.py` checks the list on a
-phone emulator, the parent's build and the branch, and is in the queue. The cast card, Radio Mode and the half-folded phone are only read.
+phone emulator. **Seen and fixed there, 2026-12-26, run 51964202901**, once on each build (`before-listrow.txt`, `after-listrow.txt`): the row of a
+channel without a guide said "23h 59m" and Record ran from 3:50 PM to 3:50 PM; with the fix no time is left and Record takes one hour. The cast card, Radio Mode and the half-folded phone are only read.
 
 **Other apps.** Apple TV should not have it: an empty row there is not a program, and the banner is only given real ones (read, not run). Roku: not checked.
 

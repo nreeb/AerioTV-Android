@@ -1,0 +1,8 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+before / Channel 1, with a guide: row ['CH', '1', 'Channel 1', 'Evening Program 2', '14m', ' ', 'Made-up test data.']
+before / Channel 1: menu says 'Record from Now', Program Info offered
+before / Channel 1: Record page, times ['Dec 26, 2026 at 3:05 PM – 4:05 PM']
+before / Channel 2, without a guide: row ['CH', '2', 'Channel 2', 'Channel 2', '23h 59m', ' ', ' ']
+before / Channel 2: menu says 'Record from Now', Program Info offered
+before / Channel 2: Record page, times ['Dec 25, 2026 at 3:50 PM – 3:50 PM']
+finished; crashes while starting: 0

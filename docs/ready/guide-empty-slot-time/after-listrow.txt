@@ -1,0 +1,8 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / Channel 1, with a guide: row ['CH', '1', 'Channel 1', 'Evening Program 2', '6m', ' ', 'Made-up test data.']
+after / Channel 1: menu says 'Record from Now', Program Info offered
+after / Channel 1: Record page, times ['Dec 26, 2026 at 3:05 PM – 4:05 PM']
+after / Channel 2, without a guide: row ['CH', '2', 'Channel 2', 'Channel 2', ' ', ' ']
+after / Channel 2: menu says 'Record', Program Info not offered
+after / Channel 2: Record page, times ['Dec 26, 2026 at 3:59 PM – 4:59 PM']
+finished; crashes while starting: 0

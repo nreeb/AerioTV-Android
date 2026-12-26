@@ -48,4 +48,6 @@ Large it suggested those three too, with the right reasons, and Apply changed on
 2. A suggestion that was unticked came back ticked after Apply, with the remote still on Apply. It now stays unticked while it is suggested.
    Apply is then dimmed, but the row stays focusable by design (`SettingsActionRow`), so the remote should not lose its place.
 
-3 unit tests (`RecommendedSettingsStateTest`). `drive.py choices` tries both on the TV emulator, and where the remote goes. Not run yet.
+3 unit tests (`RecommendedSettingsStateTest`). `drive.py choices` tries both on the TV emulator, and where the remote goes. **Passed
+on the TV emulator, 2026-12-26** (`after-choices.txt`): suggestions show when the page is opened again, an unticked one stays unticked after Apply, and
+the remote is always on a button.
