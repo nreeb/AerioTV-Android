@@ -1126,11 +1126,15 @@ def stuck():
         held += n == 1 and any('Reconnecting' in x for x in seen[-1][1]); card += came is not None
         say(f'{LABEL} / round {r}: opened {n} times in 150 s; on screen, with the second it came {seen}; the card came after {came} s'); log()
     say(f'{LABEL}: still on Reconnecting after 150 s, with no new try, {held} of 3 times; the card came {card} of 3 times')
-    if card:   # it counts down 5 s and tries again; OK is quicker than that
-        t0 = time.time(); adb('logcat', '-c')
-        while time.time() - t0 < 80 and not any('Retrying in' in w for w in words()): pass
-        shot('stuck-card'); seen = words(); before = opened(21); key('DPAD_CENTER'); time.sleep(3)
-        say(f'{LABEL} / the card says {seen[:12]}; opened {opened(21) - before} times within 3 s of OK on it'); log()
+    if card:   # it counts down 5 s and tries again by itself; the log says "auto-retry firing" when that came before OK
+        def fresh():
+            t0 = time.time(); seen = []
+            while time.time() - t0 < 80 and not any(re.search(r'Retrying in [45]', w) for w in seen): seen = words()
+            return seen
+        say(f'{LABEL} / the card says {fresh()[:12]}'); shot('stuck-card')
+        for r in (1, 2, 3):
+            time.sleep(6); seen = fresh(); adb('logcat', '-c'); before = opened(21); key('DPAD_CENTER'); time.sleep(1.5); n = opened(21) - before
+            say(f"{LABEL} / OK on Retry {r}, at {[w for w in seen if 'Retrying' in w]}: opened {n} times within 1.5 s; tried by itself first: {'auto-retry firing' in adb('logcat', '-d')}"); log()
     seen = watch(23, 60); shot('stuck-whole'); say(f'{LABEL} / the undamaged feed: opened {opened(23)} times in 60 s; on screen {seen}'); log()
 
 def rail():

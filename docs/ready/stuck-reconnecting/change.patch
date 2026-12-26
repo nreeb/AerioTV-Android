@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
-index 77206071..a0ddcbbc 100644
+index 77206071..79f82063 100644
 --- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 @@ -1814,6 +1814,10 @@ class AerioExoPlayerHolder @Inject constructor(
@@ -34,7 +34,7 @@ index 77206071..a0ddcbbc 100644
                  val playheadFrozen = StallOverlayPolicy.isPlayheadFrozen(
                      now, playheadAdvanced, stallProbeAdvanceAtMs, stallRunningSinceMs,
                  )
-@@ -5199,6 +5210,50 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -5199,6 +5210,52 @@ class AerioExoPlayerHolder @Inject constructor(
                  if (audioOnlyHoldActive) tickAudioOnlyHold(p, now)
                  tickForceHlsCushion(p, now)
  
@@ -56,7 +56,9 @@ index 77206071..a0ddcbbc 100644
 +                            !p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO),
 +                        surfaceVisible = surfaceLiveSinceMs != 0L,
 +                        switching = inSwitchWindow(),
-+                        stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
++                        stuckMs = NoFirstFrameStallRule.stuckMs(
++                            now, bufferingSinceMs, surfaceLiveSinceMs, openedAtMs = streamPrimedAtMs,
++                        ),
 +                        bufferAheadMs = bufferAheadNowMs,
 +                        reloadSpent = noFirstFrameReloadSpent,
 +                        // The no-progress net below rebuilt the player on this
@@ -85,7 +87,7 @@ index 77206071..a0ddcbbc 100644
                  // Cold-start NO-DATA net (never-started stream). Runs INDEPENDENT
                  // of hasReachedPlaybackRestart: a dead Dispatcharr proxy stream
                  // delivers zero bytes, never reaches READY, and would otherwise be
-@@ -6108,6 +6163,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -6108,6 +6165,7 @@ class AerioExoPlayerHolder @Inject constructor(
          val art = lastPlayArtworkUri
          val chan = currentChannelId
          val attempts = noFrameHealAttempts
@@ -93,7 +95,7 @@ index 77206071..a0ddcbbc 100644
          destroy()
          // GH #107: a recreate that keeps the OLD SurfaceView re-binds the fresh
          // codec to the same (possibly dead) native window. Ask the persistent
-@@ -6120,6 +6176,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -6120,6 +6178,7 @@ class AerioExoPlayerHolder @Inject constructor(
          // escalation ladder and the screen's channel identity.
          currentChannelId = chan
          noFrameHealAttempts = attempts
@@ -101,7 +103,7 @@ index 77206071..a0ddcbbc 100644
      }
  
      /** GH #8 audio self-heal: full teardown + rebuild (acquireOrCreate now
-@@ -6157,6 +6214,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -6157,6 +6216,7 @@ class AerioExoPlayerHolder @Inject constructor(
          videoFrameRendered = false
          resetAudioOnly()
          noFrameHealAttempts = 0
@@ -111,10 +113,10 @@ index 77206071..a0ddcbbc 100644
          stoppingFirstAtMs = 0L
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
 new file mode 100644
-index 00000000..3b92fe9c
+index 00000000..808c0f57
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,98 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
@@ -172,13 +174,22 @@ index 00000000..3b92fe9c
 +    const val MIN_BUFFER_AHEAD_MS = AerioExoPlayerHolder.STALL_BUFFER_AHEAD_MS
 +
 +    /**
++     * How long this opening of the channel has waited: since the player went to
++     * BUFFERING ([bufferingSinceMs], 0 when it is not), a surface arrived or
++     * the channel was opened, whichever came last. A reload keeps the player
++     * in BUFFERING, so without the opening the old wait went on counting: the
++     * card came 1.1 s after the reload (same emulator, 2026-12-26).
++     */
++    fun stuckMs(nowMs: Long, bufferingSinceMs: Long, surfaceSinceMs: Long, openedAtMs: Long): Long =
++        if (bufferingSinceMs == 0L) 0L else nowMs - maxOf(bufferingSinceMs, surfaceSinceMs, openedAtMs)
++
++    /**
 +     * @param reachedSteadyPlayback the tune has been READY and playing.
 +     * @param firstFrameRendered a picture (or, on radio, sound) was shown.
 +     * @param videoExpected a video format is known and video is not turned off.
 +     * @param surfaceVisible there is a surface to paint on.
 +     * @param switching a stream switch is still settling.
-+     * @param stuckMs time in BUFFERING while meant to play, or since a surface
-+     *  arrived when that is later.
++     * @param stuckMs see [stuckMs].
 +     * @param bufferAheadMs bufferedPosition minus currentPosition.
 +     * @param reloadSpent the one reload already ran on this tune.
 +     * @param rebuilt the no-progress net rebuilt the player on this channel, and
@@ -206,10 +217,10 @@ index 00000000..3b92fe9c
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
 new file mode 100644
-index 00000000..6019c9bc
+index 00000000..55f6fcaf
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,91 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
@@ -248,6 +259,20 @@ index 00000000..6019c9bc
 +        assertEquals(Step.NONE, decide(stuckMs = 0))
 +        assertEquals(Step.NONE, decide(stuckMs = 11_999))
 +        assertEquals(Step.NONE, decide(stuckMs = 11_999, reloadSpent = true))
++    }
++
++    /** 2026-12-26, in ms after 16:19:00: BUFFERING at 56526, reload at 68631, and the card had come at 69704. */
++    @Test fun aReloadStartsTheWaitAgain() {
++        fun waited(now: Long) = NoFirstFrameStallRule.stuckMs(now, bufferingSinceMs = 56_526, surfaceSinceMs = 40_000, openedAtMs = 68_631)
++        assertEquals(1_073, waited(69_704))
++        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true, stuckMs = waited(69_704)))
++        assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true, stuckMs = waited(80_631)))
++    }
++
++    @Test fun theWaitCountsFromTheLastThingThatHappened() {
++        assertEquals(0, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 0, surfaceSinceMs = 1, openedAtMs = 1))
++        assertEquals(20_000, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 70_000, surfaceSinceMs = 1, openedAtMs = 60_000))
++        assertEquals(5_000, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 70_000, surfaceSinceMs = 85_000, openedAtMs = 60_000))
 +    }
 +
 +    @Test fun aLowBufferIsTheNetworksProblem() = assertEquals(Step.NONE, decide(aheadMs = 1_499))
