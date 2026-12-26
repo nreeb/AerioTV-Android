@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.CropFree
@@ -424,9 +425,10 @@ fun PlayerSettingsScreen(
                     )
                     // Dispatcharr channels with more than one feed. Off by default:
                     // the player menu's "Blackout detected" button always works.
-                    SettingsToggleRow(
+                    if (!childRole) SettingsToggleRow(
                         title = "Auto-Detect Blackouts",
                         subtitle = "For channels with more than one stream. If the picture stands still for a while, as on a blackout notice, AerioTV tries the other streams and switches only to one that is moving.",
+                        leadingIcon = if (isTv) Icons.Filled.Block else null,
                         checked = autoDetectBlackout,
                         onCheckedChange = viewModel::setAutoDetectBlackout,
                     )

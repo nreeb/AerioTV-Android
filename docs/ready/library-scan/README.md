@@ -36,7 +36,8 @@ Middle value, then lowest and highest.
 - Apple: same kind of wait by reading the code, since all reads share one queue. `fd5a138b` on the fork looks for the
   stop after every 256 results and was never offered. On a made-up table of 133,200 rows (SQLite on Linux, 2026-12-26, not the app) about two thirds of
   a read sorted by year or by date added pass before the first result, and a group under 256 titles never reaches the check. So the Apple branch
-  `ready/library-scan-stop` has a second commit that stops the read inside SQLite, with a test. Apple evidence run 51965986486 is queued: iPhone
-  simulator, 133,200 and 345,600 movies, both builds taking turns. The Apple fork's EnhancedMain still has the weaker check. Roku: none, it loads a page at a time.
+  `ready/library-scan-stop` has a second commit that stops the read inside SQLite, with a test. **Shown on the iPhone simulator, 2026-12-26,
+  run 51997561949** (`apple-numbers.txt`), 10 tries per case: with 345,600 movies Group 03 just after All took 1.66 s on parent main and 0.96 s with the fix, by
+  itself 1.02 and 0.96 s; sorted by newest year 0.92 and 0.43 s. Text to post: `comment-253-apple.md`. Apple TV was not run. The Apple fork's EnhancedMain still has the weaker check. Roku: none, it loads a page at a time.
 - Merges clean with the other ready branches tried, except `ready/library-last-order` (239): both change the same query
   lines in `buildLibrary`. Whichever goes second needs a small rebase.

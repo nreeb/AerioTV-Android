@@ -1495,7 +1495,7 @@ fun GuideScreen(
         // Phones and tablets: say on the guide itself how to record. TV says
         // it in the remote hint strip (MainScaffold).
         if (!isTv && dvrCanRecord) {
-            com.aeriotv.android.feature.livetv.RecordHelpRow(canRecordLater = canRecordToServer)
+            com.aeriotv.android.feature.livetv.RecordHelpRow(toServer = canRecordToServer)
         }
         if (previewMode) {
             val topNav = com.aeriotv.android.feature.main.LocalTvTopNavFocusRequester.current

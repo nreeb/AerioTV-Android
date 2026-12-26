@@ -482,7 +482,7 @@ fun SeriesDetailScreen(
     var episodeMenu by remember { mutableStateOf<DispatcharrVODEpisode?>(null) }
     val seasonAction: (Int) -> TvMenuAction = { season ->
         val watched = seasonWatched(season)
-        TvMenuAction(SeasonMarking.label(watched)) {
+        TvMenuAction(SeasonMarking.label(season, watched)) {
             if (watched) confirmUnwatched = season else markSeason(season, true)
         }
     }

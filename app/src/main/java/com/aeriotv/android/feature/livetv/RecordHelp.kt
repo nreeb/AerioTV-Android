@@ -31,12 +31,38 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Phone / tablet guide: a "How to record" row that lists every way to record.
- * Press-and-hold is invisible otherwise. [canRecordLater] is server DVR; without
- * it only a program that is airing now can be recorded, to this device.
+ * How to record, in words. Only ways this playlist offers are named: a later program can be
+ * scheduled with a server that records, and without one a program that is on now is recorded to
+ * this device. The player here offers Record on every playlist; the parent app's does not, so its
+ * version of this names the player only with a server.
  */
+object RecordHelp {
+    fun ways(toServer: Boolean): List<Pair<String, String>> = buildList {
+        add("A show that is on now" to "Press and hold it in the guide, then choose Record from Now. You don't need to open the channel.")
+        add(
+            "A future show" to if (toServer) {
+                "Scroll the guide to the show, press and hold it, then choose Record."
+            } else {
+                "This playlist can't schedule ahead. Record the show once it is on."
+            },
+        )
+        add("From the channel list" to "Press and hold a channel, then choose Record from Now.")
+        add("While watching" to "Show the player controls and tap Record.")
+        add("Your recordings" to "Find, stop or delete them on the DVR tab.")
+    }
+
+    /** Under "No Recordings" on the DVR tab. */
+    fun noRecordings(canRecord: Boolean, isTv: Boolean): String {
+        if (!canRecord) return "Your account can't schedule recordings."
+        val hold = if (isTv) "hold OK on" else "press and hold"
+        val player = if (isTv) ", or use the Record button in the player" else ", or tap Record in the player"
+        return "To record, $hold a channel or guide program and choose Record$player."
+    }
+}
+
+/** Phone and tablet guide: a "How to record" row that opens [RecordHelp.ways]. */
 @Composable
-fun RecordHelpRow(canRecordLater: Boolean, modifier: Modifier = Modifier) {
+fun RecordHelpRow(toServer: Boolean, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     Row(
         modifier = modifier
@@ -68,30 +94,7 @@ fun RecordHelpRow(canRecordLater: Boolean, modifier: Modifier = Modifier) {
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                RecordHelpItem(
-                    "A show that is on now",
-                    "Press and hold it in the guide, then choose Record from Now. You don't need to open the channel.",
-                )
-                RecordHelpItem(
-                    "A future show",
-                    if (canRecordLater) {
-                        "Scroll the guide to the show, press and hold it, then choose Record."
-                    } else {
-                        "This playlist can't schedule ahead. Record the show once it is on."
-                    },
-                )
-                RecordHelpItem(
-                    "From the channel list",
-                    "Press and hold a channel, then choose Record from Now.",
-                )
-                RecordHelpItem(
-                    "While watching",
-                    "Show the player controls and tap Record.",
-                )
-                RecordHelpItem(
-                    "Your recordings",
-                    "Find, stop or delete them on the DVR tab.",
-                )
+                RecordHelp.ways(toServer).forEach { (title, body) -> RecordHelpItem(title, body) }
             }
         },
         confirmButton = { TextButton(onClick = { open = false }) { Text("Got it") } },

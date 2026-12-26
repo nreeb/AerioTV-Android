@@ -265,7 +265,7 @@ class MediaServerWatch internal constructor(
     }
 
     /**
-     * "Mark Season as Watched" or "Mark Season as Unwatched" on a playlist show the servers also have,
+     * "Mark Season 1 as Watched" or "Mark Season 1 as Unwatched" on a playlist show the servers also have,
      * or on a show only a server has ([seriesId] its negative id, see [ServerKeys.seriesRatingKey]).
      * [refs] are the episodes the playlist lists: a server's season can hold others, so those are
      * marked one by one. Each server's episodes are read once, and only the ones it has differently are sent.

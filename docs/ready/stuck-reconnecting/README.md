@@ -1,6 +1,6 @@
 # A channel without a usable picture stays on "Reconnecting..."
 
-Bug 22. Branch `ready/stuck-reconnecting` on the fork, cut from parent main 75b8ca52, four commits with a test. The fork owner asked for it on
+Bug 22. Branch `ready/stuck-reconnecting` on the fork, cut from parent main 75b8ca52, five commits with a test. The fork owner asked for it on
 2026-12-25. The parent's full unit tests passed on the first commit (run 51860210209, second try, at a9c9b3b9): 1452 (github)
 and 1449 (play), 0 failed, 20 skipped in each, and on the second (run 51952791313). The third passed them too (run 51964202887), and the fourth (run 51975795235). The text for the parent is `issue-draft.md`.
 
@@ -65,6 +65,13 @@ The card tries again every 5 s, and each try takes about 13 s, so a repaired cha
 after 36, 30 and 34 s, and in round 1 it came 12.3 s after the reload. OK on Retry opened the channel at once, 3 of 3, before the countdown did. The
 undamaged feed was opened once in 60 s. Crashes: 0. Only the fixed build ran; the parent's build had been stuck 13 of 13 times by then.
 
-**Not covered:** HLS channels, Multiview tiles.
+**Review for EnhancedMain, 2026-12-26, the fifth commit (48cbed4b).** Found by reading, not seen happen: a server that needs over 12 s to send
+anything after the reload would have had its channel stopped as the first media arrived, so the wait now starts when there is enough media to show a
+picture. The rule also stays out of Live Rewind and catch-up now. Its emulator check and the parent's full tests are still to come.
+
+**The card tries again for good, every 5 s, like the app's other cards.** That is on purpose, so a repaired channel comes back by itself. On a device that can
+never decode the channel it means a new try about every 17 s until the viewer leaves. The fork's own card for a black picture (bug 9) does not try again.
+
+**Not covered:** Live Rewind, catch-up, HLS channels, Multiview tiles.
 
 **Not tried:** a real TV, a phone, a real channel. Apple and Roku: not checked.
