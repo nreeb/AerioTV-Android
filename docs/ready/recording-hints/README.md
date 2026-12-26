@@ -40,3 +40,7 @@ parity". Roku has "Record current program on server" in its player menu for acco
 record was found in the parent's Apple code (searched, not run), so Apple would need the same words. Roku's Program
 Info has "Record on server", and its player shows what OK and Hold OK do; neither says where recording starts from the
 guide. P139 and R29 still have to be compared with this.
+
+**Repeated 2026-12-25, run 51784726238.** The phone shows the Record button in the player (`phone-player.png`); on the unchanged
+build the controls were not up when the picture was taken, so there is no picture to compare. The TV shows the hint strip and the empty
+DVR text again. The TV player step missed its controls on both builds. The unchanged build also crashed once while starting (issue 245).

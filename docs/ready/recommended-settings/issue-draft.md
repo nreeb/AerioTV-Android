@@ -21,7 +21,7 @@ not ask to change.
 **Additional context:** You asked for a feature request first on Apple pull request 145 and on 210 here. The limits, such as what counts as weak Wi-Fi, are my judgment and easy to change. I have not
 measured how much each suggestion helps. I have it ready with tests if you want it.
 
-**Testing:** Phone emulator, once: on mobile data it suggested Buffer Size and Request Timeout, applied both, and then had nothing more to suggest. TV emulator: the page opens with nothing to suggest, since an emulator has one refresh rate and no receiver. The display and sound suggestions still need a real TV.
+**Testing:** Phone emulator, once: on mobile data it suggested Buffer Size and Request Timeout, applied both, and then had nothing more to suggest. Chromecast HD with a soundbar, once: it suggested Surround Sound Passthrough, and after I set three other values that do not fit, those three too, each for the right reason. Apply changed only the ones that were ticked.
 
 **Apple and Roku:** I have a page for both, with the settings each app has. Apple has no frame rate or passthrough setting.
 

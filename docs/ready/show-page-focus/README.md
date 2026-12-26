@@ -23,6 +23,10 @@ episode 7 is next and Play says "Play S1 E7". Down from each of three buttons to
 `before.txt` and `after.txt` have every step; `before-down.png` and `after-down.png` show the row after Down from TMDB.
 The second column includes the fixes for bugs 5 and 11, which this sits on.
 
-**Not tried.** The unfinished episode. Up from the cast: the made-up server has none. A real TV.
+**Real TV** (Chromecast HD, TV test 5, 2026-12-25, https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-5). The same numbers as above
+on both builds. With this change Down reached an unfinished episode 3 of 3 times. Up from the cast went back to the episode that was left 4
+of 4 times, in the owner's own app (a fork build from 2026-12-22 with this feature and real TMDB data).
+
+**Not tried.** The unfinished episode and Up from the cast on the parent's build.
 
 **Other apps.** Apple TV has it on EnhancedMain (`61336d0`, `bbe1160`, `91bb2e9`). On Roku it is inside R32.

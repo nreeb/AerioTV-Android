@@ -1,0 +1,6 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+before / 1-no-such-server: no line about it, on screen ['Test', 'M3U URL', 'http://tv.example.test/list.m3u', 'Import M3U from a file instead', 'EPG URL (Optional)', 'https://example.com/epg.xml', 'Import XMLTV from a file instead', "Paste your M3U playlist URL. Works with Dispatcharr's /output/m3u, any IPTV provider, or a direct .m3u file link.", 'Guide Days', '1 Day', '3 Days', '7 Days', '14 Days', 'All', 'How many days of guide data to load, back and ahead. Dispatcharr only; other sources show what their guide carries.', 'Test Connection']; names the server: no
+before / 2-server-answers-503: ['Failed to load: HTTP 503 Service Unavailable from http://localhost:8092/list.m3u']; names the server: yes
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+before / 3-refresh-fails: ['Refresh failed: HTTP 503 Service Unavailable from http://127.0.0.1:8092/list.m3u']; names the server: yes
+finished; crashes while starting: 0

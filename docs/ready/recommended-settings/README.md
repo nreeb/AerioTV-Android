@@ -35,3 +35,17 @@ suggestions need a real TV.
 **Other apps.** Apple's page (71d1d10) covers other settings, because it has no frame rate or passthrough setting:
 Buffer Size, Stream Buffer, Request Timeout, Max Retries, Background Refresh and the recordings limit. Roku has
 `source/DeviceRecommendations.brs`. Each needs its own request.
+
+**Real TV** (Chromecast HD, TV test 5, 2026-12-25, one run, https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-5).
+As installed it suggested Surround Sound Passthrough, because the output reports surround and 8 channels. The owner has a soundbar, so
+that is right (the README there says it was not checked). With Match Frame Rate Off, Startup Refresh Rate 50 Hz and Buffer Size Extra
+Large it suggested those three too, with the right reasons, and Apply changed only what was ticked.
+
+**Two faults found there, corrected on the branch the same day:**
+
+1. The page kept its first result until Check Again. The check ran when the view model was made, and on a TV that outlives the page. It
+   now runs on every opening.
+2. A suggestion that was unticked came back ticked after Apply, with the remote still on Apply. It now stays unticked while it is suggested.
+   Apply is then dimmed, but the row stays focusable by design (`SettingsActionRow`), so the remote should not lose its place.
+
+3 unit tests (`RecommendedSettingsStateTest`). `drive.py choices` tries both on the TV emulator, and where the remote goes. Not run yet.

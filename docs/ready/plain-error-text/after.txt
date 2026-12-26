@@ -1,0 +1,6 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / 1-no-such-server: ["Failed to load: AerioTV can't reach your server right now. Check that the server is online."]; names the server: no
+after / 2-server-answers-503: ['Failed to load: The server reported a problem. (Error 503) Try again in a moment.']; names the server: no
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / 3-refresh-fails: ['Refresh failed: The server reported a problem. (Error 503) Try again in a moment.']; names the server: no
+finished; crashes while starting: 0

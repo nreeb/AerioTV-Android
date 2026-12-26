@@ -1,0 +1,7 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before: groups at first ['News', 'Sports', 'Films', 'Kids', 'Music']; the guide starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before / Sports: before On, picked up Moving, moved up Moving, put down with OK Off; groups then ['News', 'Films', 'Kids', 'Music']; All Channels starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before / Kids: before On, picked up Moving, moved up Moving, put down with OK Off; groups then ['News', 'Films', 'Music']; All Channels starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before / Music: before On, picked up Moving, moved up Moving, put down with OK Off; groups then ['News', 'Films']; All Channels starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before: put down and Off 3 of 3, gone from the groups 3 of 3
+finished; crashes while starting: 0

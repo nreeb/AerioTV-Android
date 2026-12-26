@@ -9,21 +9,24 @@ from live.py on port 8092.
 With "feeds" channel 5 has a blackout notice on its first two streams and a program on the third, channel 6 the notice on
 both streams, and channel 7 two different notices, then a program. Channel 8
 has a program on both. /proxy/ts/stream/<stream hash> plays one of them.
+/ctl/limit?s=45 makes every live stream answer 429 as the real server's lockout for too many key attempts does, wait 45 s; s=0 ends it.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
-PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
+PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; PAST=next((int(a[8:]) for a in sys.argv if a.startswith('history=')),0); C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
 NOTICES={5:(901,901,3),6:(901,901),7:(901,902,3),8:(3,4)} if 'feeds' in sys.argv else {}
 def streams(i): return [{"id":i*100+k,"name":f"Feed {k}","m3u_account":1,"stream_hash":f"feed{i*100+k:060d}","stream_stats":None} for k in range(1,len(NOTICES.get(i,(i,)))+1)]
 def source(last): n=int(last); return NOTICES[n//100][n%100-1] if n//100 in NOTICES else NOTICES.get(n,(n,))[0]
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
-def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
+def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,**({"is_catchup":True,"catchup_days":PAST} if PAST and i%2 else {}),"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
 def when(v,d):
     try: return int(__import__('datetime').datetime.fromisoformat(v.replace('Z','+00:00')).timestamp())
     except (AttributeError,ValueError): return d
 def grid(a,b):
+    # With "history=14" odd channels have 14 days of catch-up, and the guide itself goes 14 days back and 14 ahead.
+    if PAST: n=int(time.time()); a=max(a,n-PAST*86400); b=min(b,n+PAST*86400)
     o=[]; day=a-a%86400
     for i in range(1,GUIDED+1):
         for t in range(a-a%3600,b,3600): o.append({"id":i*1000000+t//3600%1000000,"start_time":iso(t),"end_time":iso(t+3600),"title":f"Program {t//3600%24}","sub_title":None,"description":"Made-up test data.","tvg_id":f"g{i}"})
@@ -46,6 +49,7 @@ def film(s):
             d=f.read(min(65536,left)); s.wfile.write(d); left-=len(d)
 def show(i): return {"id":i,"uuid":f"00000000-0000-4000-a000-{i:012d}","name":f"Show {i}","description":"Made-up test data.","year":2001,"rating":"5.0","genre":"Drama","tmdb_id":str(900000+i),"imdb_id":None,"logo":None,"custom_properties":{"category_id":900,"youtube_trailer":"aaaaaaaaaaa"}}
 def episode(i,se,ep): return {"id":i*1000+se*100+ep,"uuid":f"00000000-0000-4000-b000-{i*1000+se*100+ep:012d}","name":f"Story {se}-{ep}","title":f"Story {se}-{ep}","season_number":se,"episode_number":ep,"description":"Made-up test data.","duration_secs":2400,"custom_properties":None}
+LOCKED=0
 class H(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(s,*a): pass
@@ -58,12 +62,13 @@ class H(BaseHTTPRequestHandler):
         s.r(200,{"access":"a.b.c","refresh":"d.e.f"} if 'token' in p else {})
     do_PUT=do_PATCH=do_POST
     def do_GET(s):
-        global SLOW,ADMIN,RECS
+        global SLOW,ADMIN,RECS,LOCKED
         u=urlparse(s.path); p=u.path; q={k:v[0] for k,v in parse_qs(u.query).items()}
         if p=='/ctl/log': return s.r(200,log)
         if p=='/ctl/reset': log.clear(); return s.r(200,{})
         if p=='/ctl/role': ADMIN=q['admin']=='1'; USER['user_level']=10 if ADMIN else 1; return s.r(200,{})
         if p=='/ctl/recordings': RECS=int(q['n']); return s.r(200,{})
+        if p=='/ctl/limit': LOCKED=int(q['s']); return s.r(200,{})
         if p=='/ctl/slow': SLOW=int(q['n']); return s.r(200,{})
         e={'t':round(time.time()-T0,1),'path':p,'q':u.query}; log.append(e)
         try:
@@ -78,6 +83,10 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/channels/groups/': return s.r(200,[{"id":1,"name":"Test"}])
             if p=='/api/epg/grid/': n=int(time.time()); return s.r(200,{"data":grid(when(q.get('start'),n-3600),when(q.get('end'),n+86400)) if FILLER else []})
             if FILLER and p=='/api/epg/epgdata/': return s.r(200,[{"id":i,"tvg_id":f"g{i}","name":f"Channel {i}","epg_source":1} for i in range(1,GUIDED+1)])
+            if p.startswith('/proxy/ts/stream/') and LOCKED:
+                b=b'{"detail": "Too many API key attempts. Try again later."}'; e['answer']=429; s.send_response(429); s.send_header('Retry-After',str(LOCKED)); s.send_header('Content-Type','application/json'); s.send_header('Content-Length',str(len(b))); s.end_headers()
+                if s.command!='HEAD': s.wfile.write(b)
+                return
             if p.startswith('/proxy/ts/stream/'):
                 s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{source(p.rstrip('/')[-12:])}.ts"); s.send_header('Content-Length','0'); s.end_headers(); return
             if p.startswith('/proxy/ts/status'):

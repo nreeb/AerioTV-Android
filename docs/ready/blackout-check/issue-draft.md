@@ -23,4 +23,21 @@ everyone watching it.
 - It still plays a single stream at `/proxy/ts/stream/<stream hash>`, which the app does not use today. That is what
   makes it work without administrator rights and without switching other viewers. Would you be fine with it for this?
 
+**Testing:** Phone and TV emulators with Android 14, a made-up Dispatcharr server, an account that is not an administrator, over two runs:
+
+| | Phone | TV |
+|---|---|---|
+| Button, two streams with a notice and a third with the program | found it 6 of 6 | 4 of 4 |
+| By itself, the same channel | found it 6 of 6, after about a minute | 3 of 3 |
+| A notice on every stream | says so and returns to the channel | the same |
+| By itself, a normal program for two minutes | left alone, 1 of 1 | 1 of 1 |
+
+On the TV, three more presses do not count: the emulator's own setup window covered the app.
+
+![The button on a TV](https://raw.githubusercontent.com/nreeb/AerioTV-Android/8d1b39ba/docs/ready/blackout-check/tv-button.png)
+
+![The setting](https://raw.githubusercontent.com/nreeb/AerioTV-Android/8d1b39ba/docs/ready/blackout-check/tv-setting.png)
+
+**Limits:** A second notice that looks different counts as a program, and another press goes on from there. A still picture that is not a notice can also start the automatic check. Each stream tried is one more connection to the provider. Not tried: a real notice or a real server.
+
 The change is ready, with tests, if you want it.
