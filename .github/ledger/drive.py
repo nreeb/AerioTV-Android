@@ -1270,8 +1270,8 @@ def startover():
     add_dispatcharr('sweep: generation'); time.sleep(20)
     def asked(): return [e for e in json.loads(ctl(8094, 'log')) if e['path'] == 'POST /api/catchup/sessions/']
     def into(e): return int(e['start'][14:16]) * 60 + int(e['start'][17:19])   # seconds from the hour, so from the program's start
-    def menu(name, down=0, left=0):
-        """Opens the guide anew and the menu of a cell of it; returns its words."""
+    def menu(name, down=1, left=0):
+        """Opens the guide anew and the menu of a cell of it; returns its words. The first Down goes from the tabs to channel 1."""
         open_app('Live TV', 8094); time.sleep(12); key('DPAD_DOWN', down); key('DPAD_LEFT', left)
         sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); shot(f'startover-{name}'); w = words()
         say(f"{LABEL} / {name}: menu {w[:14]}"); return w
@@ -1281,21 +1281,31 @@ def startover():
         for l in adb('logcat', '-d').splitlines():
             if '[CATCHUP]' in l: say('   ', short(l))
         return a
-    while not 5 <= time.gmtime().tm_min < 35: time.sleep(20)
-    w = menu('1-on-now'); menu('2-no-catch-up', down=1)
+    while not 5 <= time.gmtime().tm_min < 30: time.sleep(20)
+    hour = time.gmtime().tm_hour; w = menu('1-on-now'); menu('2-no-catch-up', down=2)
+    if f'Program {hour}' not in w: stop('the menu is not that of the program that is on')
     if 'Watch from Start' in w:
         for r in (1, 2, 3):
             menu(f'3-whole-{r}'); play('Watch from Start', 30, f'3-whole-{r}')
-        ctl(8094, 'part?s=20'); menu('4-parts'); play('Watch from Start', 100, '4-parts'); ctl(8094, 'part?s=0')
+        ctl(8094, 'part?s=20'); menu('4-parts'); play('Watch from Start', 100, '4-parts'); 
+        # The provider has 20 s and never more: the player must wait, ask three times and give up, once.
+        ctl(8094, 'part?s=20&then=1'); menu('4-no-more'); play('Watch from Start', 28, '4-no-more'); t0 = time.time()
+        while time.time() - t0 < 260 and 'giving up' not in adb('logcat', '-d'): time.sleep(2)
+        shot('startover-4-gave-up'); time.sleep(70); say(f'{LABEL} / 4-no-more: gave up after {time.time() - t0 - 42:.0f} s; sessions asked for, seconds into the program: {[(e["t"], into(e)) for e in asked()]}')
+        for l in adb('logcat', '-d').splitlines():
+            if 'CatchupNextPart' in l: say('   ', short(l))
+        ctl(8094, 'part?s=0')
         # Skipping forward must stop short of live: 10 presses of Right in the hidden controls.
         menu('5-skip'); play('Watch from Start', 15, '5-skip'); ctl(8094, 'reset'); key('DPAD_RIGHT', 30); time.sleep(8); shot('startover-5-skipped')
         say(f'{LABEL} / 5-skip: 30 times Right at minute {time.gmtime().tm_min}; seconds into the program asked for: {[into(e) for e in asked()]}; on screen {words()[:10]}')
-    w = menu('6-over-new', left=4)
-    if 'Watch' not in w: stop('the cell to the left is not a program that is over')
+    for left in range(1, 8):   # a press goes half an hour back
+        w = menu('6-over-new', left=left)
+        if f'Program {(hour - 1) % 24}' in w and 'Watch' in w: break
+    else: stop('no program that is over was found to the left')
     say(f"{LABEL}: before it was watched, Play from Beginning offered: {'Play from Beginning' in w}"); play('Watch', 100, '6-over-new'); key('BACK'); time.sleep(4)
-    menu('7-over-watch', left=4); play('Watch', 25, '7-over-watch')
+    menu('7-over-watch', left=left); play('Watch', 25, '7-over-watch')
     for r in (1, 2, 3):
-        w = menu(f'8-over-beginning-{r}', left=4)
+        w = menu(f'8-over-beginning-{r}', left=left)
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 

@@ -8,7 +8,7 @@ name: Ledger evidence
 on:
   push:
     branches: [claude/practical-carson-lkcpeg]
-    paths: ['.github/ledger/**', '.github/workflows/ledger-evidence.yml', 'docs/ready/**/fix.patch']
+    paths: ['.github/ledger/**', '.github/workflows/ledger-evidence.yml', 'docs/ready/**/fix.patch', 'docs/ready/**/change.patch']
   workflow_dispatch:
 
 permissions:
