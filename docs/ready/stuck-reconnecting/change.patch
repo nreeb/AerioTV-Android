@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
-index 77206071..79f82063 100644
+index 77206071..e4a61ca7 100644
 --- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 @@ -1814,6 +1814,10 @@ class AerioExoPlayerHolder @Inject constructor(
@@ -8,12 +8,20 @@ index 77206071..79f82063 100644
      private var noFrameHealAttempts = 0
 +    /** The one reload of [NoFirstFrameStallRule] ran on this tune. */
 +    private var noFirstFrameReloadSpent = false
-+    /** When the player began to wait (BUFFERING, meant to play), or 0. */
++    /** See [NoFirstFrameStallRule.waitingSinceMs]. */
 +    private var bufferingSinceMs = 0L
      private var streamPrimedAtMs = 0L
      // GH #178 (Z Fold 5, 2026-12-09): a tune while the app is in the
      // background (activity stopped, PiP denied, screen off) has no surface,
-@@ -3101,6 +3105,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -1971,6 +1975,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         if (!p.isPlaying || p.playbackState != Player.STATE_READY) return
+         videoFrameRendered = true
+         noFrameHealAttempts = 0
++        noFirstFrameReloadSpent = false
+         Log.i(
+             TAG,
+             "[AUDIO-ONLY] first audio rendered, treating as first frame ch=$currentChannelId " +
+@@ -3101,6 +3106,7 @@ class AerioExoPlayerHolder @Inject constructor(
          override fun onRenderedFirstFrame() {
              videoFrameRendered = true
              noFrameHealAttempts = 0
@@ -21,20 +29,17 @@ index 77206071..79f82063 100644
              // Playing again: the next rate-limit wait gets the full retry budget.
              rateLimitRetries = 0
              rateLimitKey = null
-@@ -5141,6 +5146,12 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -5141,6 +5147,9 @@ class AerioExoPlayerHolder @Inject constructor(
                  } else {
                      stallRunningSinceMs = 0L
                  }
-+                // A pause does not count as waiting for a picture.
-+                if (!p.playWhenReady || p.playbackState != Player.STATE_BUFFERING) {
-+                    bufferingSinceMs = 0L
-+                } else if (bufferingSinceMs == 0L) {
-+                    bufferingSinceMs = now
-+                }
++                bufferingSinceMs = NoFirstFrameStallRule.waitingSinceMs(
++                    bufferingSinceMs, now, p.playbackState, p.playWhenReady, bufferAheadNowMs,
++                )
                  val playheadFrozen = StallOverlayPolicy.isPlayheadFrozen(
                      now, playheadAdvanced, stallProbeAdvanceAtMs, stallRunningSinceMs,
                  )
-@@ -5199,6 +5210,52 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -5199,6 +5208,54 @@ class AerioExoPlayerHolder @Inject constructor(
                  if (audioOnlyHoldActive) tickAudioOnlyHold(p, now)
                  tickForceHlsCushion(p, now)
  
@@ -43,8 +48,10 @@ index 77206071..79f82063 100644
 +                // net below only counts while the player is playing, so this
 +                // state had no way out of "Reconnecting...". Runs before the cold-start
 +                // net: that one ends the tick while bytes flow, and after the
-+                // reload this tune looks like a cold start to it.
-+                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
++                // reload this tune looks like a cold start to it. Not in Live
++                // Rewind or catch-up: lastPlayUrl still names the live channel
++                // there, and forceReload refuses.
++                if (watchdogReloadEnabled && !audioOnlyHoldActive && !isTimeshifting && !isCatchup &&
 +                    lastPlayUrl?.let { isRawTsUrl(it) } == true
 +                ) {
 +                    val step = NoFirstFrameStallRule.decide(
@@ -113,10 +120,10 @@ index 77206071..79f82063 100644
          stoppingFirstAtMs = 0L
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
 new file mode 100644
-index 00000000..808c0f57
+index 00000000..96db3711
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,118 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
@@ -174,8 +181,28 @@ index 00000000..808c0f57
 +    const val MIN_BUFFER_AHEAD_MS = AerioExoPlayerHolder.STALL_BUFFER_AHEAD_MS
 +
 +    /**
-+     * How long this opening of the channel has waited: since the player went to
-+     * BUFFERING ([bufferingSinceMs], 0 when it is not), a surface arrived or
++     * When the player began to wait with enough media to show a picture, or 0
++     * while it does not. The time before the media came is the server's: one
++     * that needs 20 to 40 s to find a working stream would otherwise have used
++     * up the whole wait when its first bytes arrive.
++     */
++    fun waitingSinceMs(
++        sinceMs: Long,
++        nowMs: Long,
++        playbackState: Int,
++        playWhenReady: Boolean,
++        bufferAheadMs: Long,
++    ): Long = when {
++        // A pause does not count as waiting for a picture.
++        playbackState != Player.STATE_BUFFERING || !playWhenReady -> 0L
++        bufferAheadMs < MIN_BUFFER_AHEAD_MS -> 0L
++        sinceMs != 0L -> sinceMs
++        else -> nowMs
++    }
++
++    /**
++     * How long this opening of the channel has waited: since the player began to
++     * wait ([bufferingSinceMs], from [waitingSinceMs]), a surface arrived or
 +     * the channel was opened, whichever came last. A reload keeps the player
 +     * in BUFFERING, so without the opening the old wait went on counting: the
 +     * card came 1.1 s after the reload (same emulator, 2026-12-26).
@@ -217,10 +244,10 @@ index 00000000..808c0f57
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
 new file mode 100644
-index 00000000..55f6fcaf
+index 00000000..3099ac56
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,111 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
@@ -267,6 +294,26 @@ index 00000000..55f6fcaf
 +        assertEquals(1_073, waited(69_704))
 +        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true, stuckMs = waited(69_704)))
 +        assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true, stuckMs = waited(80_631)))
++    }
++
++    /** A server that needs 25 s to send anything after the reload gets its 12 s from the first media on. */
++    @Test fun aSlowServerIsNotCutOffWhenItsFirstMediaArrives() {
++        var since = 0L
++        fun tick(now: Long, aheadMs: Long, state: Int = Player.STATE_BUFFERING, play: Boolean = true): Long {
++            since = NoFirstFrameStallRule.waitingSinceMs(since, now, state, play, aheadMs)
++            return NoFirstFrameStallRule.stuckMs(now, since, surfaceSinceMs = 1, openedAtMs = 1_000)
++        }
++        assertEquals(0, tick(1_000, aheadMs = 0))
++        assertEquals(0, tick(20_000, aheadMs = 0))
++        assertEquals(0, tick(26_000, aheadMs = 1_500))
++        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true, stuckMs = tick(37_999, 9_000), aheadMs = 9_000))
++        assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true, stuckMs = tick(38_000, 9_000), aheadMs = 9_000))
++        // A pause, playing, or running dry starts it again.
++        assertEquals(0, tick(39_000, 9_000, play = false))
++        assertEquals(0, tick(40_000, 9_000))
++        assertEquals(0, tick(41_000, 9_000, state = Player.STATE_READY))
++        assertEquals(0, tick(42_000, 9_000))
++        assertEquals(0, tick(43_000, 1_499))
 +    }
 +
 +    @Test fun theWaitCountsFromTheLastThingThatHappened() {

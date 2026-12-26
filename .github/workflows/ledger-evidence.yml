@@ -126,7 +126,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: stuck, ready: stuck-reconnecting, avd: tv_api34, labels: after }
+          - { item: stuck, ready: stuck-reconnecting, avd: tv_api34, labels: after }   # at 48cbed4b
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
