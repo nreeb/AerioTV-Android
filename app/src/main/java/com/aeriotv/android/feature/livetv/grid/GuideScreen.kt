@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.outlined.CreateNewFolder
@@ -2034,6 +2035,31 @@ fun GuideScreen(
         // Apple TV order (Logan 2026-09-02): Favorites, Multiview, Collection,
         // Program Info, Record from Now, then the Android-only extras.
         val watchFromStart: () -> Unit = { startCatchup(channel, cell) }
+        val watchFromStartAction: TvMenuAction? =
+            if (!cell.isPlaceholder && channel.hasCatchup &&
+                com.aeriotv.android.core.playback.AiringCatchup.offered(cell.startMillis, cell.endMillis, nowMs)
+            ) {
+                TvMenuAction("Watch from Start", Icons.Outlined.Replay) {
+                    com.aeriotv.android.core.playback.CatchupStartOver.request(
+                        com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, cell.startMillis),
+                    )
+                    startCatchup(channel, cell)
+                }
+            } else null
+        // Watch resumes a program watched in part; this is the way back to its start.
+        val startOver: TvMenuAction? = if (replayable && remember(channel.id, cell.startMillis) {
+                com.aeriotv.android.core.playback.CatchupResumeStore.saved(
+                    context, channel.id, cell.startMillis, cell.endMillis - cell.startMillis,
+                ) != null
+            }
+        ) {
+            TvMenuAction("Play from Beginning", Icons.Outlined.Replay) {
+                com.aeriotv.android.core.playback.CatchupStartOver.request(
+                    com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, cell.startMillis),
+                )
+                startCatchup(channel, cell)
+            }
+        } else null
         val reminderSet = key in reminderKeys
         val toggleReminder: () -> Unit = {
             if (reminderSet) remindersVm.cancelReminder(key)
@@ -2046,8 +2072,9 @@ fun GuideScreen(
             val sheetActions = buildList {
                 // Apple guideMenuItems: a replayable aired program leads with
                 // Watch (catch-up), else a live program leads with Watch.
-                if (replayable) add(TvMenuAction("Watch", Icons.Outlined.History, onClick = watchFromStart))
+                if (replayable) { add(TvMenuAction("Watch", Icons.Outlined.History, onClick = watchFromStart)); startOver?.let { add(it) } }
                 else if (isLive && channel.url.isNotBlank()) add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onChannelClick(channel) } })
+                watchFromStartAction?.let { add(it) }
                 com.aeriotv.android.feature.player.radioMenuAction(context, channel, if (isLive) cell.title else "") { miniPlayerVm.dismiss() }?.let { add(it) }
             com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, state.playlist, viewModel)?.let { add(it) }
                 add(TvMenuAction(if (isFavorite) "Remove from Favorites" else "Add to Favorites", if (isFavorite) Icons.Outlined.StarOutline else Icons.Filled.Star) { favoritesVm.toggle(channel) })
@@ -2075,9 +2102,11 @@ fun GuideScreen(
             // and Favorites.
             if (replayable) {
                 add(TvMenuAction("Watch", onClick = watchFromStart))
+                startOver?.let { add(it) }
             } else if (isLive && channel.url.isNotBlank()) {
                 add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onChannelClick(channel) } })
             }
+            watchFromStartAction?.let { add(it) }
             com.aeriotv.android.feature.player.radioMenuAction(context, channel, if (isLive) cell.title else "") { miniPlayerVm.dismiss() }?.let { add(it) }
             com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, state.playlist, viewModel)?.let { add(it) }
             add(TvMenuAction(if (isFavorite) "Remove from Favorites" else "Add to Favorites") { favoritesVm.toggle(channel) })

@@ -1,141 +1,139 @@
 after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
-after / round 1: opened 9 times in 150 s; on screen, with the second it came [(3, ['Buffering...']), (7, []), (11, ['Reconnecting...']), (23, ['Buffering...']), (36, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 4s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (40, ['Buffering...']), (69, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (74, ['Channel Unavailable', "This channel couldn't be played right now."]), (78, ['Buffering...']), (90, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (94, ['Buffering...']), (106, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 4s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (110, ['Buffering...']), (123, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (127, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 1s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (131, ['Buffering...']), (142, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (146, ['Buffering...'])]; the card came after 36 s
-    12-26 17:17:23.665 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 6688ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
-    12-26 17:17:35.858 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
-    12-26 17:17:35.859 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
-    12-26 17:17:36.914 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
-    12-26 17:17:48.166 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15232ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:17:48.166 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:17:48.173 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:17:48.231 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
-    12-26 17:17:48.232 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:17:53.310 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
-    12-26 17:18:08.593 W AerioExoPlayer: [NO-DATA] bytes flowing (1028 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
-    12-26 17:18:08.594 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
-    12-26 17:18:08.594 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
-    12-26 17:18:08.598 I AerioPlaybackService: [UNAVAILABLE] holder recovery ended (retry cancelled by destroy); Media3 decides the foreground from the player state (media3Notification=false foreground=true player=BUFFERING)
-    12-26 17:18:08.601 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by destroy
-    12-26 17:18:21.979 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15464ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:18:21.979 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:18:21.981 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:18:22.073 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
-    12-26 17:18:22.098 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:18:27.227 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
-    12-26 17:18:40.443 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:18:40.443 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:18:40.447 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:18:40.522 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:18:45.537 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=2 ch=m3u:c21 appStarted=true
-    12-26 17:18:58.708 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:18:58.708 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:18:58.710 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:18:58.759 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:19:03.768 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=3 ch=m3u:c21 appStarted=true
-    12-26 17:19:16.259 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15325ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:19:16.259 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:19:16.270 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:19:16.410 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:19:21.416 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=4 ch=m3u:c21 appStarted=true
-    12-26 17:19:33.608 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 14303ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:19:33.608 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:19:33.614 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:19:33.699 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:19:38.711 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=5 ch=m3u:c21 appStarted=true
-after / round 2: opened 9 times in 150 s; on screen, with the second it came [(2, ['Buffering...']), (30, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 4s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (35, ['Buffering...']), (48, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (52, []), (56, ['Buffering...']), (65, []), (69, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 1s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (73, ['Buffering...']), (85, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 3s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (89, ['Buffering...']), (101, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 4s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (106, ['Buffering...']), (121, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (125, ['Buffering...']), (138, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (143, ['Channel Unavailable']), (146, ['Buffering...'])]; the card came after 30 s
-    12-26 17:20:33.826 W AerioExoPlayer: [NO-DATA] bytes flowing (984 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
-    12-26 17:20:33.826 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
-    12-26 17:20:33.826 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
-    12-26 17:20:47.217 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15464ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:20:47.217 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:20:47.230 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:20:47.341 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
-    12-26 17:20:47.353 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:20:52.369 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
-    12-26 17:21:04.715 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 14953ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:21:04.715 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:21:04.716 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:21:04.861 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:21:10.308 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=2 ch=m3u:c21 appStarted=true
-    12-26 17:21:23.548 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:21:23.548 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:21:23.549 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:21:23.657 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:21:28.704 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=3 ch=m3u:c21 appStarted=true
-    12-26 17:21:40.970 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15000ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:21:40.970 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:21:40.975 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:21:40.999 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:21:46.005 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=4 ch=m3u:c21 appStarted=true
-    12-26 17:21:58.164 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 14953ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:21:58.164 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:21:58.169 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:21:58.242 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:22:03.255 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=5 ch=m3u:c21 appStarted=true
-    12-26 17:22:16.725 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:22:16.725 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:22:16.726 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:22:16.748 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:22:21.779 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=6 ch=m3u:c21 appStarted=true
-    12-26 17:22:34.925 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:22:34.925 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:22:34.926 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:22:35.044 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:22:40.072 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=7 ch=m3u:c21 appStarted=true
-    12-26 17:22:52.533 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15232ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:22:52.533 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:22:52.534 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:22:52.585 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-after / round 3: opened 9 times in 150 s; on screen, with the second it came [(2, []), (10, ['Reconnecting...']), (22, ['Buffering...']), (34, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 3s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (39, ['Buffering...']), (69, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (73, ['Buffering...']), (86, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 4s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (89, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 1s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (94, ['Buffering...']), (105, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 3s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (109, ['Buffering...']), (124, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (128, ['Buffering...']), (140, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.']), (144, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 1s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (147, ['Buffering...'])]; the card came after 34 s
-    12-26 17:23:30.499 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 4495ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
-    12-26 17:23:42.578 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
-    12-26 17:23:42.578 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
-    12-26 17:23:43.669 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
-    12-26 17:23:54.890 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15000ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:23:54.890 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:23:54.897 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:23:54.984 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
-    12-26 17:23:54.985 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:24:00.325 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
-    12-26 17:24:15.925 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
-    12-26 17:24:15.925 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
-    12-26 17:24:15.925 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
-    12-26 17:24:15.928 I AerioPlaybackService: [UNAVAILABLE] holder recovery ended (retry cancelled by destroy); Media3 decides the foreground from the player state (media3Notification=false foreground=true player=BUFFERING)
-    12-26 17:24:15.928 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by destroy
-    12-26 17:24:29.184 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15232ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:24:29.184 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:24:29.186 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:24:29.280 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
-    12-26 17:24:29.282 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:24:34.287 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
-    12-26 17:24:47.433 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15696ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:24:47.433 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:24:47.435 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:24:47.556 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:24:52.559 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=2 ch=m3u:c21 appStarted=true
-    12-26 17:25:05.717 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:25:05.717 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:25:05.725 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:25:05.786 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:25:10.799 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=3 ch=m3u:c21 appStarted=true
-    12-26 17:25:23.882 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:25:23.882 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:25:23.887 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:25:23.958 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:25:28.980 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=4 ch=m3u:c21 appStarted=true
-    12-26 17:25:42.060 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
-    12-26 17:25:42.061 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
-    12-26 17:25:42.064 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
-    12-26 17:25:42.103 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
-    12-26 17:25:47.366 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=5 ch=m3u:c21 appStarted=true
+  the quick screen reader does not work here: 
+
+after / round 1: opened 9 times in 150 s; on screen, with the second it came [(5, []), (11, ['Reconnecting...']), (29, ['Buffering...']), (37, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 4s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (43, ['Buffering...']), (88, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.']), (94, ['Buffering...']), (108, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (114, ['Buffering...']), (127, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 3s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (133, ['Buffering...']), (146, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 3s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (152, ['Buffering...'])]; the card came after 37 s
+    12-26 21:07:27.393 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 6663ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+    12-26 21:07:39.579 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
+    12-26 21:07:39.579 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
+    12-26 21:07:40.628 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
+    12-26 21:07:51.847 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15232ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:07:51.847 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:07:51.852 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:07:51.948 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
+    12-26 21:07:51.951 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:07:57.202 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
+    12-26 21:08:12.238 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 21:08:12.238 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
+    12-26 21:08:12.238 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
+    12-26 21:08:12.241 I AerioPlaybackService: [UNAVAILABLE] holder recovery ended (retry cancelled by destroy); Media3 decides the foreground from the player state (media3Notification=false foreground=true player=BUFFERING)
+    12-26 21:08:12.241 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by destroy
+    12-26 21:08:26.823 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 16393ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:08:26.823 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:08:26.824 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:08:26.842 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
+    12-26 21:08:26.844 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:08:32.002 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
+    12-26 21:08:45.176 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:08:45.177 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:08:45.178 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:08:45.244 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:08:50.433 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=2 ch=m3u:c21 appStarted=true
+    12-26 21:09:03.758 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:09:03.765 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:09:03.777 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:09:03.848 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:09:08.940 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=3 ch=m3u:c21 appStarted=true
+    12-26 21:09:22.163 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:09:22.163 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:09:22.164 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:09:22.239 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:09:27.247 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=4 ch=m3u:c21 appStarted=true
+    12-26 21:09:40.813 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 16393ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:09:40.813 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:09:40.814 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:09:40.847 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:09:45.859 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=5 ch=m3u:c21 appStarted=true
+after / round 2: opened 9 times in 150 s; on screen, with the second it came [(4, []), (10, ['Reconnecting...']), (23, ['Buffering...']), (36, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 3s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (43, ['Buffering...']), (74, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 1s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (80, ['Buffering...']), (92, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 1s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (98, ['Buffering...']), (110, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 1s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (117, ['Buffering...'])]; the card came after 36 s
+    12-26 21:10:37.834 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 5535ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+    12-26 21:10:49.994 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
+    12-26 21:10:49.998 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
+    12-26 21:10:51.069 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3390ms ch=m3u:c21; hiding Reconnecting
+    12-26 21:11:02.272 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 14698ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:11:02.272 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:11:02.281 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:11:02.345 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
+    12-26 21:11:02.350 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:11:07.434 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
+    12-26 21:11:22.833 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 21:11:22.834 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
+    12-26 21:11:22.834 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
+    12-26 21:11:22.836 I AerioPlaybackService: [UNAVAILABLE] holder recovery ended (retry cancelled by destroy); Media3 decides the foreground from the player state (media3Notification=false foreground=true player=BUFFERING)
+    12-26 21:11:22.836 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by destroy
+    12-26 21:11:37.460 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 16021ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:11:37.460 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:11:37.462 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:11:37.606 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
+    12-26 21:11:37.632 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:11:42.760 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
+    12-26 21:11:56.105 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15696ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:11:56.105 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:11:56.106 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:11:56.162 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:12:01.339 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=2 ch=m3u:c21 appStarted=true
+    12-26 21:12:14.751 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 16021ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:12:14.751 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:12:14.753 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:12:14.775 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:12:19.781 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=3 ch=m3u:c21 appStarted=true
+    12-26 21:12:33.544 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:12:33.548 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:12:33.555 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:12:33.645 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:12:38.672 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=4 ch=m3u:c21 appStarted=true
+    12-26 21:12:51.997 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:12:51.997 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:12:51.998 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:12:52.013 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:12:57.192 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=5 ch=m3u:c21 appStarted=true
+after / round 3: opened 9 times in 150 s; on screen, with the second it came [(4, []), (10, ['Reconnecting...']), (23, ['Buffering...']), (36, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 3s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (42, ['Buffering...']), (55, []), (61, ['Buffering...']), (74, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (79, ['Buffering...']), (91, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (97, ['Buffering...']), (109, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (116, ['Buffering...']), (128, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry']), (134, ['Buffering...']), (147, ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 2s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry'])]; the card came after 36 s
+    12-26 21:13:41.274 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 5017ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+    12-26 21:13:53.499 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
+    12-26 21:13:53.499 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
+    12-26 21:13:54.571 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
+    12-26 21:14:05.881 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15000ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:14:05.881 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:14:05.890 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:14:05.933 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
+    12-26 21:14:05.935 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:14:11.023 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
+    12-26 21:14:26.459 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 21:14:26.460 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
+    12-26 21:14:26.460 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
+    12-26 21:14:26.477 I AerioPlaybackService: [UNAVAILABLE] holder recovery ended (retry cancelled by destroy); Media3 decides the foreground from the player state (media3Notification=false foreground=true player=BUFFERING)
+    12-26 21:14:26.477 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by destroy
+    12-26 21:14:41.474 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 16857ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:14:41.474 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:14:41.479 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:14:41.516 I AerioPlaybackService: [UNAVAILABLE] holder recovery pending (auto-retry armed); keeping the media service in the foreground (media3Notification=false foreground=true player=IDLE)
+    12-26 21:14:41.518 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:14:46.586 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c21 appStarted=true
+    12-26 21:14:59.900 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 16021ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:14:59.900 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:14:59.915 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:14:59.974 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:15:04.998 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=2 ch=m3u:c21 appStarted=true
+    12-26 21:15:18.167 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:15:18.167 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:15:18.172 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:15:18.201 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:15:23.211 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=3 ch=m3u:c21 appStarted=true
+    12-26 21:15:36.865 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 16393ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:15:36.865 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:15:36.866 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:15:37.054 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:15:42.079 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=4 ch=m3u:c21 appStarted=true
+    12-26 21:15:55.309 W AerioExoPlayer: [BLACKSCREEN] still no first frame after a reload, 15928ms buffered ch=m3u:c21; surfacing unavailable
+    12-26 21:15:55.309 W AerioTrace: [RECOVER] no first frame after a reload; surfacing unavailable ch=Channel 21
+    12-26 21:15:55.310 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 21
+    12-26 21:15:55.357 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No first video frame after a reload category=GENERIC ch=m3u:c21 appStarted=true
+    12-26 21:16:00.376 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=5 ch=m3u:c21 appStarted=true
 after: still on Reconnecting after 150 s, with no new try, 0 of 3 times; the card came 3 of 3 times
-after / the card says ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 5s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry', 'Up/Down  Channels  ·  Left  Channel list  ·  Right  Previous channel  ·  Hold Left  TV Guide  ·  Hold Right  Program info  ·  Back  Mini player  ·  Back twice  Close', 'CH', '21  Channel 21', 'Channel 21', '5:23 PM – 12:00 AM  ·  54h 37m']
-after / OK on Retry 1, at ['Retrying in 4s']: opened 1 times within 1.5 s; tried by itself first: False
-    12-26 17:26:21.116 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by manual retry; retrying now
-after / OK on Retry 2, at ['Retrying in 4s']: opened 1 times within 1.5 s; tried by itself first: False
-    12-26 17:26:35.697 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by manual retry; retrying now
-after / OK on Retry 3, at ['Retrying in 4s']: opened 1 times within 1.5 s; tried by itself first: False
-    12-26 17:26:50.153 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by manual retry; retrying now
+after / the card says ['Channel Unavailable', "This channel couldn't be played right now.", 'Retrying in 4s', 'Retry is highlighted below - press Select. Back to exit, or D-pad up/down to change channels.', 'Retry', 'Up/Down  Channels  ·  Left  Channel list  ·  Right  Previous channel  ·  Hold Left  TV Guide  ·  Hold Right  Program info  ·  Back  Mini player  ·  Back twice  Close', 'CH', '21  Channel 21', 'Channel 21', '9:13 PM – 9:13 PM  ·  48h']
+after / OK on Retry 1, at ['Retrying in 5s']: opened 1 times within 1.5 s; tried by itself first: False
+    12-26 21:16:34.355 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by manual retry; retrying now
+after / OK on Retry 2, at ['Retrying in 5s']: opened 1 times within 1.5 s; tried by itself first: False
+    12-26 21:16:50.027 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by manual retry; retrying now
+after / OK on Retry 3, at ['Retrying in 5s']: opened 1 times within 1.5 s; tried by itself first: False
+    12-26 21:17:05.285 I AerioExoPlayer: [UNAVAILABLE] auto-retry cancelled by manual retry; retrying now
 after / the undamaged feed: opened 1 times in 60 s; on screen [(11, [])]
-    12-26 17:27:32.019 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=true buffered ahead 7570ms, ingest quiet 0ms ch=m3u:c23; showing Reconnecting
-    12-26 17:27:33.901 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 7825ms ch=m3u:c23; hiding Reconnecting
 finished; crashes while starting: 0

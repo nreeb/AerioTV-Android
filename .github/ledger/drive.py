@@ -1263,5 +1263,41 @@ def listrow():
         say(f'{LABEL} / {name}: Record page, times {[x for x in w if mark.search(x) and not re.fullmatch(r"[0-9]+ min", x)]}')
         key('BACK'); time.sleep(3)
 
-{'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def startover():
+    """Catch-up from the start, with the TV remote. A program that is on: is "Watch from Start" offered, what is asked of the server, and
+    does it go on when the server sends 20 s at a time? A program that is over, watched for 100 s: what do Watch and "Play from
+    Beginning" ask for? Channel 1 has catch-up, channel 2 has none. Programs last an hour, on the hour."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def asked(): return [e for e in json.loads(ctl(8094, 'log')) if e['path'] == 'POST /api/catchup/sessions/']
+    def into(e): return int(e['start'][14:16]) * 60 + int(e['start'][17:19])   # seconds from the hour, so from the program's start
+    def menu(name, down=0, left=0):
+        """Opens the guide anew and the menu of a cell of it; returns its words."""
+        open_app('Live TV', 8094); time.sleep(12); key('DPAD_DOWN', down); key('DPAD_LEFT', left)
+        sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); shot(f'startover-{name}'); w = words()
+        say(f"{LABEL} / {name}: menu {w[:14]}"); return w
+    def play(choice, seconds, name):
+        ctl(8094, 'reset'); adb('logcat', '-c'); reach(choice, n=6); key('DPAD_CENTER'); time.sleep(seconds); a = asked(); shot(f'startover-{name}-playing')
+        say(f"{LABEL} / {name}: {choice!r} for {seconds} s; sessions asked for, seconds into the program: {[into(e) for e in a]}, channel {sorted({e['channel'] for e in a})}, minutes {[e['minutes'] for e in a]}; on screen {words()[:10]}")
+        for l in adb('logcat', '-d').splitlines():
+            if '[CATCHUP]' in l: say('   ', short(l))
+        return a
+    while not 5 <= time.gmtime().tm_min < 35: time.sleep(20)
+    w = menu('1-on-now'); menu('2-no-catch-up', down=1)
+    if 'Watch from Start' in w:
+        for r in (1, 2, 3):
+            menu(f'3-whole-{r}'); play('Watch from Start', 30, f'3-whole-{r}')
+        ctl(8094, 'part?s=20'); menu('4-parts'); play('Watch from Start', 100, '4-parts'); ctl(8094, 'part?s=0')
+        # Skipping forward must stop short of live: 10 presses of Right in the hidden controls.
+        menu('5-skip'); play('Watch from Start', 15, '5-skip'); ctl(8094, 'reset'); key('DPAD_RIGHT', 30); time.sleep(8); shot('startover-5-skipped')
+        say(f'{LABEL} / 5-skip: 30 times Right at minute {time.gmtime().tm_min}; seconds into the program asked for: {[into(e) for e in asked()]}; on screen {words()[:10]}')
+    w = menu('6-over-new', left=4)
+    if 'Watch' not in w: stop('the cell to the left is not a program that is over')
+    say(f"{LABEL}: before it was watched, Play from Beginning offered: {'Play from Beginning' in w}"); play('Watch', 100, '6-over-new'); key('BACK'); time.sleep(4)
+    menu('7-over-watch', left=4); play('Watch', 25, '7-over-watch')
+    for r in (1, 2, 3):
+        w = menu(f'8-over-beginning-{r}', left=4)
+        if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
+        play('Play from Beginning', 25, f'8-over-beginning-{r}')
+
+{'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

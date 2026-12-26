@@ -9,6 +9,8 @@ from live.py on port 8092.
 With "feeds" channel 5 has a blackout notice on its first two streams and a program on the third, channel 6 the notice on
 both streams, and channel 7 two different notices, then a program. Channel 8
 has a program on both. /proxy/ts/stream/<stream hash> plays one of them.
+With "history=<days>" odd channels have catch-up through sessions, as the real server has them; the picture comes from live.py
+on port 8092, so what was asked for is in the log ("start"). /ctl/part?s=20 ends every such stream after 20 s; s=0 stops that.
 /ctl/limit?s=45 makes every live stream answer 429 as the real server's lockout for too many key attempts does, wait 45 s; s=0 ends it.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
@@ -49,7 +51,7 @@ def film(s):
             d=f.read(min(65536,left)); s.wfile.write(d); left-=len(d)
 def show(i): return {"id":i,"uuid":f"00000000-0000-4000-a000-{i:012d}","name":f"Show {i}","description":"Made-up test data.","year":2001,"rating":"5.0","genre":"Drama","tmdb_id":str(900000+i),"imdb_id":None,"logo":None,"custom_properties":{"category_id":900,"youtube_trailer":"aaaaaaaaaaa"}}
 def episode(i,se,ep): return {"id":i*1000+se*100+ep,"uuid":f"00000000-0000-4000-b000-{i*1000+se*100+ep:012d}","name":f"Story {se}-{ep}","title":f"Story {se}-{ep}","season_number":se,"episode_number":ep,"description":"Made-up test data.","duration_secs":2400,"custom_properties":None}
-LOCKED=0
+LOCKED=0; PART=0; SESSIONS={}
 class H(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(s,*a): pass
@@ -58,17 +60,21 @@ class H(BaseHTTPRequestHandler):
         if s.command!='HEAD': s.wfile.write(b)
     def do_HEAD(s): s.do_GET()
     def do_POST(s):
-        s.rfile.read(int(s.headers.get('Content-Length') or 0)); p=urlparse(s.path).path; log.append({'t':round(time.time()-T0,1),'path':'POST '+p})
+        body=s.rfile.read(int(s.headers.get('Content-Length') or 0)); p=urlparse(s.path).path; e={'t':round(time.time()-T0,1),'path':s.command+' '+p}; log.append(e)
+        if PAST and p=='/api/catchup/sessions/' and s.command=='POST':
+            b=json.loads(body); k=f'{len(SESSIONS)+1:08d}'; SESSIONS[k]=b; e.update(start=b['start'],minutes=b.get('duration'),channel=int(b['channel_uuid'][-12:]))
+            return s.r(201,{"session_id":k,"playback_url":f"/proxy/catchup/{b['channel_uuid']}?session_id={k}","expires_at":int(time.time())+600})
         s.r(200,{"access":"a.b.c","refresh":"d.e.f"} if 'token' in p else {})
-    do_PUT=do_PATCH=do_POST
+    do_PUT=do_PATCH=do_DELETE=do_POST
     def do_GET(s):
-        global SLOW,ADMIN,RECS,LOCKED
+        global SLOW,ADMIN,RECS,LOCKED,PART
         u=urlparse(s.path); p=u.path; q={k:v[0] for k,v in parse_qs(u.query).items()}
         if p=='/ctl/log': return s.r(200,log)
         if p=='/ctl/reset': log.clear(); return s.r(200,{})
         if p=='/ctl/role': ADMIN=q['admin']=='1'; USER['user_level']=10 if ADMIN else 1; return s.r(200,{})
         if p=='/ctl/recordings': RECS=int(q['n']); return s.r(200,{})
         if p=='/ctl/limit': LOCKED=int(q['s']); return s.r(200,{})
+        if p=='/ctl/part': PART=int(q['s']); return s.r(200,{})
         if p=='/ctl/slow': SLOW=int(q['n']); return s.r(200,{})
         e={'t':round(time.time()-T0,1),'path':p,'q':u.query}; log.append(e)
         try:
@@ -89,6 +95,8 @@ class H(BaseHTTPRequestHandler):
                 return
             if p.startswith('/proxy/ts/stream/'):
                 s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{source(p.rstrip('/')[-12:])}.ts"); s.send_header('Content-Length','0'); s.end_headers(); return
+            if PAST and p.startswith('/proxy/catchup/'):
+                s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{int(p[-12:])}.ts"+(f'?seconds={PART}' if PART else '')); s.send_header('Content-Length','0'); s.end_headers(); return
             if p.startswith('/proxy/ts/status'):
                 if not ADMIN: e['refused']=True; return s.r(403,{"detail":"You do not have permission to perform this action."})
                 n=int(p.rstrip('/')[-12:]) if p.rstrip('/')[-1].isdigit() else 0; return s.r(200,{"channel_id":p.split('/')[-1],"state":"active","stream_id":n,"url":f"http://127.0.0.1:8092/live/{n}.ts","clients":[]} if n else {"channels":[]})
