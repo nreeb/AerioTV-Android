@@ -996,34 +996,25 @@ def state(name):
     ns = nodes(); r = next((n for n in ns if n['text'] == name), None)
     return next((n['text'] for n in ns if r and abs(n['y'] - r['y']) < 20 and n['text'] in ('On', 'Off', 'Moving')), 'not found')
 
-held_by = None
-def press(way, code, seconds):
-    """One key of the emulator's own keyboard, down for [seconds]. Unlike `input keyevent`, whose down and up come in
-    the same instant, this is a key as a hand presses it: the app draws between the two, and a held key repeats."""
-    if way == 'console':
-        adb('emu', 'event', 'send', f'EV_KEY:{code}:1', 'EV_SYN:0:0'); time.sleep(seconds); adb('emu', 'event', 'send', f'EV_KEY:{code}:0', 'EV_SYN:0:0'); return
-    sh(f'sendevent {way} 1 {code} 1; sendevent {way} 0 0 0; sleep {seconds}; sendevent {way} 1 {code} 0; sendevent {way} 0 0 0')
+KEYS = os.environ.get('LEDGER_KEYS', ''); keys_there = False
+def press(code, seconds):
+    """One key, down for [seconds] as a hand holds it; see KeyPress.java for why not `input keyevent`."""
+    global keys_there
+    if not keys_there: adb('push', KEYS, '/data/local/tmp/keys.jar'); keys_there = True
+    x = sh(f'CLASSPATH=/data/local/tmp/keys.jar:/system/framework/android.test.runner.jar:/system/framework/uiautomator.jar app_process /system/bin KeyPress {code} {int(seconds * 1000)} 2>&1')
+    if 'sent' not in x: stop(f'key {code} was not sent: {x[-300:]}')
+    return x.strip().splitlines()[-1]
 
 def pick_up(name):
-    """Holds OK on a group for 0.9 s until it says Moving after the release, up to 8 times; returns what it said each time."""
-    global held_by
-    ways = []; dev = None; said = []
-    if not held_by:
-        for l in sh('getevent -pl 2>/dev/null').splitlines():
-            m = re.match(r'add device \d+: (\S+)', l)
-            if m: dev = m[1]
-            elif dev and re.search(r'\bKEY_ENTER\b', l) and dev not in ways: ways.append(dev)
-        ways.append('console')
-    for way in [held_by] if held_by else ways:
-        for _ in range(8):
-            press(way, 28, .9); time.sleep(1); now = state(name); said.append(now)
-            if now == 'On' and not held_by: said.pop(); break   # nothing came through this keyboard
-            held_by = way
-            if now == 'Moving': return said
-            if now == 'Off': key('DPAD_CENTER'); time.sleep(1)
-            if state(name) != 'On': stop(f'{name} cannot be turned On again, it says {state(name)}')
-        if held_by: stop(f'{name} was not picked up in 8 holds of OK: {said}')
-    stop(f'no keyboard of the emulator reaches the app, tried {ways}')
+    """Holds OK on a group until it says Moving after the release, up to 8 times; returns what it said after each hold.
+    The holds differ in length, because a hand does not let go at the same repeat each time."""
+    said = []
+    for n in range(8):
+        how = press(23, .9 + .035 * n); time.sleep(1); now = state(name); said.append(f'{now} ({how})')
+        if now == 'Moving': return said
+        if now == 'Off': key('DPAD_CENTER'); time.sleep(1)
+        if state(name) != 'On': stop(f'{name} cannot be turned On again, it says {state(name)}')
+    stop(f'{name} was not picked up in 8 holds of OK: {said}')
 
 def groups():
     """Moves four groups in Manage Groups with Manual order, two put down with OK and two with Back, with keys that are
@@ -1042,11 +1033,11 @@ def groups():
         n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
         sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach(name); a = state(name)
         b = pick_up(name); shot(f'groups-{r}-moving')
-        press(held_by, 103, .1); time.sleep(1); c = state(name); press(held_by, 28 if down == 'OK' else 158, .1); time.sleep(1); d = state(name); shot(f'groups-{r}-put-down')
+        press(19, .1); time.sleep(1); c = state(name); press(23 if down == 'OK' else 4, .1); time.sleep(1); d = state(name); shot(f'groups-{r}-put-down')
         if not find('Manual', wait=1): stop('Manage Groups closed when the group was put down')
         key('BACK'); time.sleep(4); first = panel(); shot(f'groups-{r}-panel'); left = shown(); off[down] += d == 'Off'; gone += name not in left
         say(f'{LABEL} / {name}: before {a}, after each hold of OK {b}, moved up {c}, put down with {down} {d}; groups then {left}; All Channels starts with {first}')
-    say(f'{LABEL}: Off after it was put down with OK {off["OK"]} of 2, with Back {off["Back"]} of 2; gone from the groups {gone} of 4; keys through {held_by}')
+    say(f'{LABEL}: Off after it was put down with OK {off["OK"]} of 2, with Back {off["Back"]} of 2; gone from the groups {gone} of 4')
 
 def order():
     """Which channels All Channels starts with after a group was moved to the top in Manual order. If the group is Off
@@ -1061,7 +1052,7 @@ def order():
     done = []; say(f'{LABEL} / at first: the guide starts with {panel()}')
     n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
     sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach('Sports')
-    pick_up('Sports'); press(held_by, 103, .1); time.sleep(1); press(held_by, 158, .1); time.sleep(1); shot('order-put-down')
+    pick_up('Sports'); press(19, .1); time.sleep(1); press(4, .1); time.sleep(1); shot('order-put-down')
     if find('Manual', wait=1):
         if state('Sports') == 'Off': say('  Sports was Off after it was put down, turned On again'); key('DPAD_CENTER'); time.sleep(1)
         if state('Sports') != 'On': stop(f'Sports is not On after it was put down, it says {state("Sports")}')

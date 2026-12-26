@@ -31,6 +31,8 @@ elif [ "$item" != library ]; then python3 "$here/live.py" 8092 "$apks/clip.h264"
 else python3 "$here/disp.py" 8094 12 2 300 > "$out/server.log" 2>&1 & fi
 # The reader for what is on screen only for a moment, in the checks that need it.
 case "$item" in blackout|stale|nopicture|stuck|infobar) export LEDGER_READER="$apks/now.jar" ;; esac
+# Keys held as a hand holds them.
+case "$item" in groups|order) export LEDGER_KEYS="$apks/now.jar" ;; esac
 server=$!; trap 'kill $server ${live:-} 2>/dev/null || true' EXIT
 bash "$here/../scripts/emulator-boot.sh" "$avd" "$out" -wipe-data
 adb shell settings put global verifier_verify_adb_installs 0 || true
