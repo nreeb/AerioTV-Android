@@ -61,13 +61,15 @@ The card tries again every 5 s, and each try takes about 13 s, so a repaired cha
 - In round 1 the card came 1.1 s after the reload, because the wait from before the reload went on counting. The fourth commit starts it again.
 - OK on Retry was pressed too late, after the card had tried again by itself, so it says nothing about the button. The check is quicker now.
 
-**Last emulator check, 2026-12-26, run 51975795186, the fourth commit, three rounds of 150 s** (`after.txt`, `after-card.png`): the card came 3 of 3 times,
+**Last emulator check, 2026-12-26, run 51975795186, the fourth commit, three rounds of 150 s** (`after-card.png`): the card came 3 of 3 times,
 after 36, 30 and 34 s, and in round 1 it came 12.3 s after the reload. OK on Retry opened the channel at once, 3 of 3, before the countdown did. The
 undamaged feed was opened once in 60 s. Crashes: 0. Only the fixed build ran; the parent's build had been stuck 13 of 13 times by then.
 
 **Review for EnhancedMain, 2026-12-26, the fifth commit (48cbed4b).** Found by reading, not seen happen: a server that needs over 12 s to send
 anything after the reload would have had its channel stopped as the first media arrived, so the wait now starts when there is enough media to show a
-picture. The rule also stays out of Live Rewind and catch-up now. Its emulator check and the parent's full tests are still to come.
+picture. The rule also stays out of Live Rewind and catch-up now. The parent's full tests passed on it (run 52006979470).
+Emulator check, run 52006979544, three rounds of 150 s (`after.txt`): the card 3 of 3, after 37, 36 and 36 s; OK on Retry opened the channel at once, 3 of 3;
+the undamaged feed was opened once in 60 s. Crashes: 0.
 
 **The card tries again for good, every 5 s, like the app's other cards.** That is on purpose, so a repaired channel comes back by itself. On a device that can
 never decode the channel it means a new try about every 17 s until the viewer leaves. The fork's own card for a black picture (bug 9) does not try again.

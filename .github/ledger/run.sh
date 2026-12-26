@@ -10,6 +10,9 @@ elif [ "$item" = nameless ]; then python3 "$here/disp.py" 8094 2 0 20 filler cha
 elif [ "$item" = cold ]; then python3 "$here/disp.py" 8094 2 0 20 channels=7800 > "$out/server.log" 2>&1 &
 elif [ "$item" = filler ]; then python3 "$here/disp.py" 8094 2 0 20 filler > "$out/server.log" 2>&1 &
 elif [ "$item" = history ]; then python3 "$here/disp.py" 8094 2 0 20 filler channels=200 guided=200 history=14 > "$out/server.log" 2>&1 &
+elif [ "$item" = startover ]; then
+  python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
+  python3 "$here/disp.py" 8094 2 0 20 filler channels=20 guided=20 history=3 > "$out/server.log" 2>&1 &
 elif [ "$item" = buttons ]; then python3 "$here/disp.py" 8094 2 0 20 "versions=$apks/movie.mp4" > "$out/server.log" 2>&1 &
 elif [ "$item" = hints ] || [ "$item" = infobar ] || [ "$item" = stale ]; then
   python3 "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!

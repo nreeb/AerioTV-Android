@@ -1,0 +1,615 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AiringCatchup.kt b/app/src/main/java/com/aeriotv/android/core/playback/AiringCatchup.kt
+new file mode 100644
+index 00000000..fe9a2a4f
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AiringCatchup.kt
+@@ -0,0 +1,88 @@
++package com.aeriotv.android.core.playback
++
++/**
++ * "Watch from Start" on a program that is still on. Its archive is being written while it plays,
++ * so there is nothing past the live moment to seek to, and a provider may answer with only what
++ * is there already: that stream ends in the middle of the program, and asking again from the same
++ * place gets the part written since. Others send the whole length at once; then none of this acts.
++ *
++ * A program that was over before it was opened is left alone: it plays, seeks and ends as
++ * catch-up always did.
++ */
++object AiringCatchup {
++    /** Archives run behind live by about this much. A guess, not measured on a provider. */
++    const val EDGE_MS = 60_000L
++
++    /** A program that has only just begun is as good as live. */
++    const val MIN_AIRED_MS = 2 * 60_000L
++
++    private var onAir: String? = null
++
++    fun offered(startMs: Long, endMs: Long, nowMs: Long): Boolean =
++        nowMs < endMs && nowMs - startMs >= MIN_AIRED_MS
++
++    /** Whether [key] was being watched while it was on, also once it is over. A player asks every
++     *  second; kept here because a mini player and its way back are different screens. */
++    @Synchronized
++    fun watchedWhileOn(key: String, endMs: Long, nowMs: Long): Boolean {
++        if (nowMs < endMs) onAir = key
++        return onAir == key
++    }
++
++    /** The furthest place a seek may go. Where the viewer is, at [positionMs], is always allowed. */
++    fun seekLimit(positionMs: Long, startMs: Long, endMs: Long, nowMs: Long): Long {
++        val end = (endMs - startMs - 5_000L).coerceAtLeast(0L)
++        return if (nowMs < endMs) minOf(end, maxOf(nowMs - startMs - EDGE_MS, positionMs, 0L)) else end
++    }
++
++    /**
++     * Where a seek to [targetMs] goes, or null when it asks for more than there is and the viewer at
++     * [positionMs] is already at the limit: skipping forward must not go back or load again.
++     */
++    fun seekTarget(targetMs: Long, positionMs: Long, startMs: Long, endMs: Long, nowMs: Long): Long? {
++        val limit = seekLimit(positionMs, startMs, endMs, nowMs)
++        if (nowMs < endMs && targetMs > positionMs && limit <= positionMs) return null
++        return targetMs.coerceIn(0L, limit)
++    }
++
++    enum class Step { LEAVE, WAIT, ASK, GIVE_UP }
++
++    /** Decides, once a second while the stream stands ended, whether to ask for the next part. */
++    class Continuation {
++        private var lastFrom = Long.MIN_VALUE
++        private var lastAskedAt = 0L
++        private var emptyTries = 0
++        private var gaveUp = false
++
++        /**
++         * [positionMs] is where the stream ended. ASK: ask for the program again from there. WAIT:
++         * nothing new can be there yet. GIVE_UP comes once, after [MAX_EMPTY_TRIES] tries a minute
++         * apart that brought nothing. LEAVE: this is the end.
++         */
++        fun next(positionMs: Long, startMs: Long, endMs: Long, nowMs: Long): Step {
++            val length = endMs - startMs
++            if (positionMs >= length - TAIL_MS) return Step.LEAVE
++            val empty = lastFrom != Long.MIN_VALUE && positionMs - lastFrom < PROGRESS_MS
++            if (!empty) { emptyTries = 0; gaveUp = false }
++            if (gaveUp) return Step.LEAVE
++            val written = minOf(length, nowMs - startMs - EDGE_MS)
++            if (written < minOf(length, positionMs + EDGE_MS)) return Step.WAIT
++            if (empty) {
++                if (nowMs - lastAskedAt < RETRY_MS) return Step.WAIT
++                emptyTries += 1
++                if (emptyTries >= MAX_EMPTY_TRIES) { gaveUp = true; return Step.GIVE_UP }
++            }
++            lastFrom = positionMs
++            lastAskedAt = nowMs
++            return Step.ASK
++        }
++    }
++
++    /** This close to the end is the end: a stream rarely runs to the last second. */
++    private const val TAIL_MS = 30_000L
++
++    /** An end this close to where the last try began brought nothing new. */
++    private const val PROGRESS_MS = 5_000L
++    private const val RETRY_MS = 60_000L
++    private const val MAX_EMPTY_TRIES = 3
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/CatchupResumeStore.kt b/app/src/main/java/com/aeriotv/android/core/playback/CatchupResumeStore.kt
+index 0e14ccd5..62de97c6 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/CatchupResumeStore.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/CatchupResumeStore.kt
+@@ -29,8 +29,19 @@ object CatchupResumeStore {
+     fun isResumable(positionMs: Long, durationMs: Long): Boolean =
+         durationMs > 0L && positionMs > MIN_POSITION_MS && positionMs < durationMs - END_MARGIN_MS
+ 
++    /** Where a player that opens starts. Null too right after "Play from Beginning" ([CatchupStartOver]). */
+     @Synchronized
+     fun get(context: Context, channelId: String, programStartMillis: Long, durationMs: Long): Long? {
++        if (channelId.isNotBlank() && CatchupStartOver.take(key(channelId, programStartMillis))) {
++            android.util.Log.i(TAG, "[CATCHUP] playing from the beginning")
++            return null
++        }
++        return saved(context, channelId, programStartMillis, durationMs)
++    }
++
++    /** The saved position, for a menu that offers "Play from Beginning" only when there is one. */
++    @Synchronized
++    fun saved(context: Context, channelId: String, programStartMillis: Long, durationMs: Long): Long? {
+         if (channelId.isBlank()) return null
+         val all = load(context)
+         val e = all.optJSONObject(key(channelId, programStartMillis)) ?: return null
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/CatchupStartOver.kt b/app/src/main/java/com/aeriotv/android/core/playback/CatchupStartOver.kt
+new file mode 100644
+index 00000000..7d9fd014
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/CatchupStartOver.kt
+@@ -0,0 +1,37 @@
++package com.aeriotv.android.core.playback
++
++/**
++ * "Play from Beginning" on a catch-up program with a saved position. The saved position is not
++ * removed when the button is pressed: a mini player still showing the same program would save its
++ * own position again as it closes. Instead the player that opens next finds no saved position,
++ * once, and from then on the program resumes as usual.
++ *
++ * The menu asks ([request]), every catch-up start passes [opening], and the player takes the answer
++ * ([take]). A plain Watch passes [opening] too, so a request whose player never came (the program
++ * could not be opened, or the question where to play was canceled) does not reach a later Watch.
++ */
++object CatchupStartOver {
++    private var asked: String? = null
++    private var pending: String? = null
++
++    /** [key] is [CatchupResumeStore.key]. */
++    @Synchronized
++    fun request(key: String) {
++        asked = key
++    }
++
++    /** A catch-up program is about to open, asked for from its start or not. */
++    @Synchronized
++    fun opening(key: String) {
++        pending = key.takeIf { asked == key }
++        asked = null
++    }
++
++    /** True once for the program asked for. Any other program opening drops the request. */
++    @Synchronized
++    fun take(key: String): Boolean {
++        val mine = pending == key
++        pending = null
++        return mine
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+index 7c07dda3..10c1f5f7 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+@@ -1624,6 +1624,19 @@ internal fun ChannelRow(
+             // row is reachable with a remote via the Favorites tab) and as
+             // the anchored DropdownMenu on phone. Same actions either way.
+             val flagVm: PlaylistViewModel? = if (menuOpen) hiltViewModel() else null
++            val watchFromStart: TvMenuAction? = nowProgramme?.takeIf { now ->
++                menuOpen && channel.hasCatchup && onWatchPast != null && !now.isPlaceholder &&
++                    com.aeriotv.android.core.playback.AiringCatchup.offered(
++                        now.startMillis, now.endMillis, System.currentTimeMillis(),
++                    )
++            }?.let { now ->
++                TvMenuAction("Watch from Start", Icons.Outlined.Replay) {
++                    com.aeriotv.android.core.playback.CatchupStartOver.request(
++                        com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, now.startMillis),
++                    )
++                    onWatchPast?.invoke(now)
++                }
++            }
+             if (isTv) {
+                 if (menuOpen && flagVm != null) {
+                     TvActionMenuDialog(
+@@ -1634,6 +1647,7 @@ internal fun ChannelRow(
+                             if (com.aeriotv.android.feature.player.RadioSelect.picksOpenRadio(channel)) {
+                                 add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onPlay() } })
+                             }
++                            watchFromStart?.let { add(it) }
+                             com.aeriotv.android.feature.player.radioMenuAction(context, channel, nowProgramme?.title.orEmpty())?.let { add(it) }
+                             com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, flagVm.state.value.playlist, flagVm)?.let { add(it) }
+                             add(
+@@ -1718,6 +1732,7 @@ internal fun ChannelRow(
+                     subtitle = nowProgramme?.title ?: " ",
+                     actions = buildList {
+                         add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onPlay() } })
++                        watchFromStart?.let { add(it) }
+                         com.aeriotv.android.feature.player.radioMenuAction(context, channel, nowProgramme?.title.orEmpty())?.let { add(it) }
+                         com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, flagVm.state.value.playlist, flagVm)?.let { add(it) }
+                         add(
+@@ -2104,7 +2119,17 @@ private fun UpcomingProgrammeRow(
+             // Catch-up (task #137): a replayable aired programme leads with
+             // Watch, mirroring the guide-cell menu.
+             onWatch?.let { watch ->
+-                add(TvMenuAction("Watch", Icons.Outlined.Replay) { watch() })
++                add(TvMenuAction("Watch", Icons.Outlined.History) { watch() })
++                // Watch resumes a program watched in part; this is the way back to its start.
++                val resumes = menuOpen && com.aeriotv.android.core.playback.CatchupResumeStore.saved(
++                    context, channelId, programme.startMillis, programme.endMillis - programme.startMillis,
++                ) != null
++                if (resumes) add(TvMenuAction("Play from Beginning", Icons.Outlined.Replay) {
++                    com.aeriotv.android.core.playback.CatchupStartOver.request(
++                        com.aeriotv.android.core.playback.CatchupResumeStore.key(channelId, programme.startMillis),
++                    )
++                    watch()
++                })
+             }
+             add(TvMenuAction("Program Info", Icons.Outlined.Info) { onTap() })
+             if (!isPast) add(
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+index 12aba3eb..840f162e 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.StarOutline
+ import androidx.compose.material.icons.outlined.Notifications
+ import androidx.compose.material.icons.outlined.Info
+ import androidx.compose.material.icons.outlined.History
++import androidx.compose.material.icons.outlined.Replay
+ import androidx.compose.material.icons.outlined.GridView
+ import androidx.compose.material.icons.outlined.FiberManualRecord
+ import androidx.compose.material.icons.outlined.CreateNewFolder
+@@ -1960,6 +1961,31 @@ fun GuideScreen(
+         // Apple TV order (Logan 2026-09-02): Favorites, Multiview, Collection,
+         // Program Info, Record from Now, then the Android-only extras.
+         val watchFromStart: () -> Unit = { startCatchup(channel, cell) }
++        val watchFromStartAction: TvMenuAction? =
++            if (!cell.isPlaceholder && channel.hasCatchup &&
++                com.aeriotv.android.core.playback.AiringCatchup.offered(cell.startMillis, cell.endMillis, nowMs)
++            ) {
++                TvMenuAction("Watch from Start", Icons.Outlined.Replay) {
++                    com.aeriotv.android.core.playback.CatchupStartOver.request(
++                        com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, cell.startMillis),
++                    )
++                    startCatchup(channel, cell)
++                }
++            } else null
++        // Watch resumes a program watched in part; this is the way back to its start.
++        val startOver: TvMenuAction? = if (replayable && remember(channel.id, cell.startMillis) {
++                com.aeriotv.android.core.playback.CatchupResumeStore.saved(
++                    context, channel.id, cell.startMillis, cell.endMillis - cell.startMillis,
++                ) != null
++            }
++        ) {
++            TvMenuAction("Play from Beginning", Icons.Outlined.Replay) {
++                com.aeriotv.android.core.playback.CatchupStartOver.request(
++                    com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, cell.startMillis),
++                )
++                startCatchup(channel, cell)
++            }
++        } else null
+         val reminderSet = key in reminderKeys
+         val toggleReminder: () -> Unit = {
+             if (reminderSet) remindersVm.cancelReminder(key)
+@@ -1972,8 +1998,9 @@ fun GuideScreen(
+             val sheetActions = buildList {
+                 // Apple guideMenuItems: a replayable aired program leads with
+                 // Watch (catch-up), else a live program leads with Watch.
+-                if (replayable) add(TvMenuAction("Watch", Icons.Outlined.History, onClick = watchFromStart))
++                if (replayable) { add(TvMenuAction("Watch", Icons.Outlined.History, onClick = watchFromStart)); startOver?.let { add(it) } }
+                 else if (isLive && channel.url.isNotBlank()) add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onChannelClick(channel) } })
++                watchFromStartAction?.let { add(it) }
+                 com.aeriotv.android.feature.player.radioMenuAction(context, channel, if (isLive) cell.title else "") { miniPlayerVm.dismiss() }?.let { add(it) }
+             com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, state.playlist, viewModel)?.let { add(it) }
+                 add(TvMenuAction(if (isFavorite) "Remove from Favorites" else "Add to Favorites", if (isFavorite) Icons.Outlined.StarOutline else Icons.Filled.Star) { favoritesVm.toggle(channel) })
+@@ -2001,9 +2028,11 @@ fun GuideScreen(
+             // and Favorites.
+             if (replayable) {
+                 add(TvMenuAction("Watch", onClick = watchFromStart))
++                startOver?.let { add(it) }
+             } else if (isLive && channel.url.isNotBlank()) {
+                 add(TvMenuAction("Watch", Icons.Filled.PlayArrow) { com.aeriotv.android.feature.player.RadioSelect.watchAsVideo { onChannelClick(channel) } })
+             }
++            watchFromStartAction?.let { add(it) }
+             com.aeriotv.android.feature.player.radioMenuAction(context, channel, if (isLive) cell.title else "") { miniPlayerVm.dismiss() }?.let { add(it) }
+             com.aeriotv.android.feature.player.radioFlagMenuAction(context, channel, state.playlist, viewModel)?.let { add(it) }
+             add(TvMenuAction(if (isFavorite) "Remove from Favorites" else "Add to Favorites") { favoritesVm.toggle(channel) })
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/CatchupNextPart.kt b/app/src/main/java/com/aeriotv/android/feature/player/CatchupNextPart.kt
+new file mode 100644
+index 00000000..25bd8230
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/player/CatchupNextPart.kt
+@@ -0,0 +1,56 @@
++package com.aeriotv.android.feature.player
++
++import android.content.Context
++import android.util.Log
++import android.widget.Toast
++import androidx.media3.common.Player
++import com.aeriotv.android.core.playback.AiringCatchup
++
++/**
++ * Watch from Start: when the stream ends where the provider's archive ended, asks for the program
++ * from there again ([AiringCatchup.Continuation]) and says what the still picture is waiting for.
++ * Both players run it once a second.
++ */
++internal class CatchupNextPart(
++    private val context: Context,
++    private val key: String,
++    private val startMs: Long,
++    private val endMs: Long,
++) {
++    private val rule = AiringCatchup.Continuation()
++    private var told = false
++
++    /**
++     * True when the ended stream is not the end of the program, so its saved position stays.
++     * [busy]: a new session is being made already. A paused player asks for nothing.
++     */
++    fun tick(player: Player?, positionMs: Long, busy: Boolean, ask: (Long) -> Unit): Boolean {
++        val now = System.currentTimeMillis()
++        if (!AiringCatchup.watchedWhileOn(key, endMs, now)) return false
++        if (player == null || player.playbackState != Player.STATE_ENDED) return false
++        if (busy || !player.playWhenReady) return true
++        when (rule.next(positionMs, startMs, endMs, now)) {
++            AiringCatchup.Step.LEAVE -> return false
++            AiringCatchup.Step.WAIT -> if (!told) {
++                told = true
++                say("Waiting for more of this program")
++            }
++            AiringCatchup.Step.ASK -> {
++                told = false
++                Log.i(TAG, "[CATCHUP] archive ended at ${positionMs / 1000}s while the program is on; asking for the next part")
++                ask(positionMs)
++            }
++            AiringCatchup.Step.GIVE_UP -> {
++                Log.w(TAG, "[CATCHUP] nothing after ${positionMs / 1000}s came, giving up")
++                say("No more of this program is available yet")
++            }
++        }
++        return true
++    }
++
++    private fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
++
++    private companion object {
++        const val TAG = "CatchupNextPart"
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PhoneVodMini.kt b/app/src/main/java/com/aeriotv/android/feature/player/PhoneVodMini.kt
+index 4c6738b0..fd85b3d4 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PhoneVodMini.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PhoneVodMini.kt
+@@ -392,10 +392,12 @@ private fun saveMiniProgress(
+ ) {
+     // Catch-up: the mini's own save (expand, X close) keeps the resume entry
+     // current while the full player is not mounted.
++    // A stream that ended in the middle of the program has a place to come back to as well.
++    val pos = s.catchupOffsetMs + s.player.contentPosition.coerceAtLeast(0L)
+     if (s.info.catchupChannelId.isNotBlank() && s.info.catchupDurationMs > 0L &&
+-        s.player.playbackState != Player.STATE_ENDED
++        (s.player.playbackState != Player.STATE_ENDED ||
++            com.aeriotv.android.core.playback.CatchupResumeStore.isResumable(pos, s.info.catchupDurationMs))
+     ) {
+-        val pos = s.catchupOffsetMs + s.player.contentPosition.coerceAtLeast(0L)
+         com.aeriotv.android.core.playback.CatchupResumeStore.save(
+             context, s.info.catchupChannelId, s.info.catchupStartMillis, pos, s.info.catchupDurationMs,
+         )
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 6c1fe73e..1d630023 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -1504,8 +1504,10 @@ fun PlayerScreen(
+     // (serialized; rapid skips coalesce to the latest target - see
+     // VODPlayerScreen's twin); XC rebuilds the wall-clock URL at the floored
+     // minute (the URL format has nothing finer).
+-    val commitScrubCatchup: (Long) -> Unit = { target ->
+-        val clamped = target.coerceIn(0L, (catchupDurationMs - 5_000L).coerceAtLeast(0L))
++    val commitScrubCatchup: (Long) -> Unit = commit@{ target ->
++        val clamped = com.aeriotv.android.core.playback.AiringCatchup.seekTarget(
++            target, catchupPositionMs, catchupStartMillis, catchupEndMillis, System.currentTimeMillis(),
++        ) ?: return@commit
+         if (isNativeCatchup) {
+             if (nativeRemintInFlight) {
+                 nativeRemintPendingMs = clamped
+@@ -1582,8 +1584,12 @@ fun PlayerScreen(
+     }
+     LaunchedEffect(Unit) {
+         if (!isCatchupMode) return@LaunchedEffect
++        val nextPart = CatchupNextPart(
++            context, com.aeriotv.android.core.playback.CatchupResumeStore.key(initialChannelId, catchupStartMillis), catchupStartMillis, catchupEndMillis,
++        )
+         while (true) {
+             delay(1_000L)
++            if (nextPart.tick(exoHolder.player, catchupPositionMs, nativeRemintInFlight, commitScrubCatchup)) continue
+             // ENDED alone is not "reached the end": a revoked session or a
+             // dropped TS connection also ends the progressive source mid-program.
+             if (exoHolder.player?.playbackState == androidx.media3.common.Player.STATE_ENDED &&
+@@ -1628,7 +1634,12 @@ fun PlayerScreen(
+         if (isCatchupMode) {
+             // Catch-up domain: PROGRAMME-relative ms in [0, duration].
+             val base = scrubTargetWallMs ?: catchupPositionMs
+-            scrubTargetWallMs = (base + SkipIntervals.scrubDeltaMs(dir, isRepeat, mult)).coerceIn(0L, catchupDurationMs)
++            scrubTargetWallMs = (base + SkipIntervals.scrubDeltaMs(dir, isRepeat, mult)).coerceIn(
++                0L,
++                com.aeriotv.android.core.playback.AiringCatchup.seekLimit(
++                    catchupPositionMs, catchupStartMillis, catchupEndMillis, System.currentTimeMillis(),
++                ),
++            )
+         } else {
+             val w = timeshiftController.activeWriter
+             val head = w?.headWallMs ?: tsState.headWallMs
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
+index 885564da..a729b63d 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
+@@ -678,8 +678,9 @@ fun VODPlayerScreen(
+             positionMs = target
+             return@seek
+         }
+-        val progLenMs = catchupEndMillis - catchupStartMillis
+-        val target = rawTarget.coerceIn(0L, (progLenMs - 5_000L).coerceAtLeast(0L))
++        val target = com.aeriotv.android.core.playback.AiringCatchup.seekTarget(
++            rawTarget, positionMs, catchupStartMillis, catchupEndMillis, System.currentTimeMillis(),
++        ) ?: return@seek
+         // NO in-buffer fast path: the catch-up stream reports LENGTH_UNSET
+         // (UnboundedLengthDataSource) so TsExtractor emits an UNSEEKABLE
+         // SeekMap and media3 collapses every seekTo into t=0 - which, with
+@@ -1352,7 +1353,14 @@ fun VODPlayerScreen(
+                                         }
+                                         return
+                                     }
+-                                    if (status in 400..499 && !isNativeCatchup) {
++                                    // In the middle of a program still on, the next part may only
++                                    // not be there yet: the card below, with Retry, not the door.
++                                    val nextPartRefused = catchupOffsetMs > 0L &&
++                                        com.aeriotv.android.core.playback.AiringCatchup.watchedWhileOn(
++                                            com.aeriotv.android.core.playback.CatchupResumeStore.key(catchupChannelId, catchupStartMillis),
++                                            catchupEndMillis, System.currentTimeMillis(),
++                                        )
++                                    if (status in 400..499 && !isNativeCatchup && !nextPartRefused) {
+                                         android.widget.Toast.makeText(
+                                             ctx,
+                                             "Catch-up isn't available for this program on your provider.",
+@@ -1636,8 +1644,12 @@ fun VODPlayerScreen(
+         LaunchedEffect(exoPlayer) {
+             val player = exoPlayer ?: return@LaunchedEffect
+             if (!isCatchup || catchupChannelId.isBlank()) return@LaunchedEffect
++            val nextPart = CatchupNextPart(
++                context, com.aeriotv.android.core.playback.CatchupResumeStore.key(catchupChannelId, catchupStartMillis), catchupStartMillis, catchupEndMillis,
++            )
+             while (true) {
+                 delay(1_000L)
++                if (nextPart.tick(player, positionMs, nativeRemintInFlight, seekPlayer)) continue
+                 // ENDED alone is not "reached the end": a revoked session or a
+                 // dropped TS connection also ends the source mid-program.
+                 if (player.playbackState == androidx.media3.common.Player.STATE_ENDED &&
+diff --git a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+index f79137b4..8ddfc2b5 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+@@ -2379,6 +2379,9 @@ class PlaylistViewModel @Inject constructor(
+         programme: com.aeriotv.android.core.data.EPGProgramme,
+         onResult: (Result<com.aeriotv.android.core.playback.CatchupPlaybackResolver.Playback>) -> Unit,
+     ) {
++        com.aeriotv.android.core.playback.CatchupStartOver.opening(
++            com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, programme.startMillis),
++        )
+         viewModelScope.launch {
+             val active = repository.activePlaylist()
+                 ?: return@launch onResult(
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/AiringCatchupTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/AiringCatchupTest.kt
+new file mode 100644
+index 00000000..396ef4e0
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/AiringCatchupTest.kt
+@@ -0,0 +1,83 @@
++package com.aeriotv.android.core.playback
++
++import com.aeriotv.android.core.playback.AiringCatchup.Step
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** A one hour program that began at [start]. */
++class AiringCatchupTest {
++    private val min = 60_000L
++    private val start = 1_000 * min
++    private val end = start + 60 * min
++
++    @Test fun offeredWhileItIsOnAndHasBegun() {
++        assertFalse("not yet on", AiringCatchup.offered(start, end, start - min))
++        assertFalse("just begun", AiringCatchup.offered(start, end, start + min))
++        assertTrue(AiringCatchup.offered(start, end, start + 20 * min))
++        assertFalse("over, plain catch-up has it", AiringCatchup.offered(start, end, end))
++    }
++
++    @Test fun aSeekStopsBeforeTheLiveMoment() {
++        assertEquals(19 * min, AiringCatchup.seekLimit(0L, start, end, start + 20 * min))
++        assertEquals(0L, AiringCatchup.seekLimit(0L, start, end, start + 10_000))
++    }
++
++    @Test fun aProgramThatIsOverSeeksAsBefore() {
++        assertEquals(60 * min - 5_000, AiringCatchup.seekLimit(0L, start, end, end))
++        assertEquals(60 * min - 5_000, AiringCatchup.seekLimit(0L, start, end, end + 500 * min))
++    }
++
++    @Test fun aSkipAtTheLimitGoesNowhere() {
++        val now = start + 20 * min
++        assertNull("already there", AiringCatchup.seekTarget(19 * min + 40_000, 19 * min + 10_000, start, end, now))
++        assertEquals("as far as there is", 19 * min, AiringCatchup.seekTarget(30 * min, 10 * min, start, end, now))
++        assertEquals("back works", 18 * min, AiringCatchup.seekTarget(18 * min, 19 * min + 10_000, start, end, now))
++        assertEquals("the same place again, as Retry does", 19 * min + 10_000, AiringCatchup.seekTarget(19 * min + 10_000, 19 * min + 10_000, start, end, now))
++        assertEquals("over, as before", 60 * min - 5_000, AiringCatchup.seekTarget(61 * min, 60 * min - 1_000, start, end, end))
++    }
++
++    @Test fun onlyAProgramSeenWhileOnIsContinued() {
++        assertFalse(AiringCatchup.watchedWhileOn("a", end, end + min))
++        assertTrue(AiringCatchup.watchedWhileOn("a", end, end - min))
++        assertTrue("it ended while watched", AiringCatchup.watchedWhileOn("a", end, end + min))
++        assertTrue(AiringCatchup.watchedWhileOn("b", end, end - min))
++        assertFalse("another one since", AiringCatchup.watchedWhileOn("a", end, end + min))
++    }
++
++    @Test fun aPartThatEndedIsContinuedFromThere() {
++        val c = AiringCatchup.Continuation()
++        assertEquals(Step.ASK, c.next(20 * min, start, end, start + 40 * min))
++        assertEquals(Step.ASK, c.next(39 * min, start, end, end + min))
++    }
++
++    @Test fun itWaitsUntilThereIsMore() {
++        val c = AiringCatchup.Continuation()
++        assertEquals(Step.WAIT, c.next(20 * min, start, end, start + 21 * min))
++        assertEquals(Step.ASK, c.next(20 * min, start, end, start + 22 * min))
++    }
++
++    @Test fun itAsksOnceAMinuteAndGivesUpOnce() {
++        val c = AiringCatchup.Continuation()
++        val steps = (0L..600L).map { it to c.next(20 * min, start, end, start + 40 * min + it * 1_000) }
++        assertEquals(listOf(0L, 60L, 120L), steps.filter { it.second == Step.ASK }.map { it.first })
++        assertEquals(listOf(180L), steps.filter { it.second == Step.GIVE_UP }.map { it.first })
++        assertEquals(Step.LEAVE, steps.last().second)
++    }
++
++    @Test fun somethingNewAfterAnEmptyTryStartsTheCountAgain() {
++        val c = AiringCatchup.Continuation()
++        assertEquals(Step.ASK, c.next(20 * min, start, end, start + 40 * min))
++        assertEquals(Step.ASK, c.next(20 * min, start, end, start + 41 * min))
++        assertEquals(Step.ASK, c.next(35 * min, start, end, start + 41 * min + 5_000))
++    }
++
++    @Test fun theLastMinutesAreAskedForButNotTheLastSeconds() {
++        val c = AiringCatchup.Continuation()
++        assertEquals(Step.WAIT, c.next(58 * min + 30_000, start, end, end))
++        assertEquals(Step.ASK, c.next(58 * min + 30_000, start, end, end + min))
++        assertEquals(Step.LEAVE, c.next(59 * min + 40_000, start, end, end + 5 * min))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/CatchupStartOverTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/CatchupStartOverTest.kt
+new file mode 100644
+index 00000000..baef5cd5
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/CatchupStartOverTest.kt
+@@ -0,0 +1,49 @@
++package com.aeriotv.android.core.playback
++
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Test
++
++class CatchupStartOverTest {
++    private val news = "7|1000"
++    private val film = "8|2000"
++
++    @Before fun nothingAskedFor() {
++        CatchupStartOver.opening("none")
++    }
++
++    @Test fun theProgramAskedForStartsOverOnce() {
++        CatchupStartOver.request(news)
++        CatchupStartOver.opening(news)
++        assertTrue(CatchupStartOver.take(news))
++        assertFalse("the next time it resumes", CatchupStartOver.take(news))
++    }
++
++    @Test fun aPlainWatchResumes() {
++        CatchupStartOver.opening(news)
++        assertFalse(CatchupStartOver.take(news))
++    }
++
++    @Test fun aRequestWhosePlayerNeverCameDoesNotReachALaterWatch() {
++        CatchupStartOver.request(news)
++        CatchupStartOver.opening(news)
++        // Canceled here: no player took it. Then Watch.
++        CatchupStartOver.opening(news)
++        assertFalse(CatchupStartOver.take(news))
++    }
++
++    @Test fun anotherProgramOpeningDropsIt() {
++        CatchupStartOver.request(news)
++        CatchupStartOver.opening(film)
++        assertFalse(CatchupStartOver.take(film))
++        assertFalse(CatchupStartOver.take(news))
++    }
++
++    @Test fun onlyAPositionWorthResumingOffersIt() {
++        val hour = 3_600_000L
++        assertFalse(CatchupResumeStore.isResumable(30_000L, hour))
++        assertTrue(CatchupResumeStore.isResumable(600_000L, hour))
++        assertFalse(CatchupResumeStore.isResumable(hour - 60_000L, hour))
++    }
++}
