@@ -1,6 +1,6 @@
 # The Channel Preview banner counts down an empty guide slot
 
-**Bug 13.** Branch `ready/guide-empty-slot-time`, cut from the parent's main 75b8ca52, two commits with their tests. Not logged.
+**Bug 13.** Branch `ready/guide-empty-slot-time`, cut from the parent's main 75b8ca52, three commits with their tests. Not logged.
 
 **What was seen.** In the owner's own app (a fork build) on a Chromecast HD, once, 2026-12-25, just after opening: "1440 h 13 min left" on a slot
 shown as 10:30 to 10:45. The real program came about a minute later. Not reproduced since, and no picture.
@@ -26,6 +26,11 @@ No channel had a guide in that run, by a gap in the test. The repeat has a guide
 | Steps on a channel with a guide that show its times | 15 of 15 | 15 of 15 |
 
 Pictures `before-banner.png`, `after-banner.png`. All words `before-banner.txt`, `after-banner.txt`. The issue text is ready: `issue-draft.md`.
+
+**Found in review, 2026-12-26, by reading the parent's code.** The channel list, Favorites, the cast card, Radio Mode and a half-folded phone take the
+same slot for a program, so Record from Now there can run for days too. A third commit on the branch covers them: no times, and Record takes one hour.
+The list keeps the slot's text, because a channel named after an event shows "Starts Sat 7:00 PM" there. `listrow` in `drive.py` checks the list on a
+phone emulator, the parent's build and the branch, and is in the queue. The cast card, Radio Mode and the half-folded phone are only read.
 
 **Other apps.** Apple TV should not have it: an empty row there is not a program, and the banner is only given real ones (read, not run). Roku: not checked.
 

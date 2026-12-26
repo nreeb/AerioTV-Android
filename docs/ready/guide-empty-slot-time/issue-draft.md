@@ -25,7 +25,9 @@
 
 Channels with a guide kept their times in 15 of 15 steps with the fix. The info card and Record were tried once on each version, and nothing was recorded.
 
-**Cause:** A channel without guide data gets one empty slot that runs to the end of the guide. The guide hides its times, but the banner, the info card and Record use them.
+**Cause:** A channel without guide data gets one empty slot that runs to the end of the guide. The guide hides its times, but the other screens use them.
+
+From reading the code, Record from the channel list, the cast card and Radio Mode uses the same slot. I have not seen those yet.
 
 **Logs / screenshots:**
 
@@ -33,7 +35,7 @@ Channels with a guide kept their times in 15 of 15 steps with the fix. The info 
 
 ![Record sets up 24 h 34 min](https://raw.githubusercontent.com/nreeb/AerioTV-Android/5cabde10/docs/ready/guide-empty-slot-time/before-record.png)
 
-**Not tried:** a phone. I saw the banner once on a real Chromecast HD, in my own build.
+**Not tried yet:** a phone. I saw the banner once on a real Chromecast HD, in my own build.
 
 **Apple app:** From reading the code, the Apple TV banner should not have this. I have not checked Record there.
 

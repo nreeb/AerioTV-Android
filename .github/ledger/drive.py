@@ -1216,5 +1216,24 @@ def banner():
     say(f'{LABEL}: "left" of 3 hours or more in {len(wrong)} of 24 steps, no program is longer than 1 hour: {wrong}; a real program with its times in {real} steps, no times at all in {bare}')
     if not real: stop('no channel showed a real program, so the guide did not load')
 
-{'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def listrow():
+    """The channel list on a phone: the row, and Record from the row's menu, on a channel with a guide (1) and without (2). Nothing is recorded."""
+    install(); add_playlist(guide=True); open_app('Live TV'); time.sleep(12)
+    if find('Show List', wait=3): tap('Show List'); time.sleep(4)
+    if not find('Show Guide', wait=5): stop('the channel list is not on screen')
+    mark = re.compile(r'\d+ ?h|\d+ ?m(in)?\b|\d{1,2}:\d\d'); shot('listrow-1-list')
+    for name, kind in (('Channel 1', 'with a guide'), ('Channel 2', 'without a guide')):
+        ns = [n for n in nodes() if n['text']]; at = next((n for n in ns if n['text'] == name), None) or stop(f'no {name} in the list')
+        # A row is as high as the way to the next channel's name.
+        below = min((n['y'] for n in ns if re.fullmatch(r'Channel \d+', n['text']) and n['text'] != name and n['y'] > at['y'] + 60), default=at['y'] + 250)
+        say(f"{LABEL} / {name}, {kind}: row {[n['text'] for n in ns if at['y'] - 40 <= n['y'] < below - 40]}")
+        sh(f'input swipe {at["x"]} {at["y"]} {at["x"]} {at["y"]} 1200'); time.sleep(2); w = words(); shot(f'listrow-{name[-1]}-menu')
+        button = next((x for x in w if x in ('Record from Now', 'Record')), None) or stop(f'no Record in the menu: {w}')
+        say(f"{LABEL} / {name}: menu says {button!r}, Program Info {'offered' if 'Program Info' in w else 'not offered'}")
+        tap(button); time.sleep(3); w = words(); shot(f'listrow-{name[-1]}-record')
+        if not any('Records ' in x for x in w): stop(f'the Record page did not open: {w}')
+        say(f'{LABEL} / {name}: Record page, times {[x for x in w if mark.search(x) and not re.fullmatch(r"[0-9]+ min", x)]}')
+        key('BACK'); time.sleep(3)
+
+{'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
