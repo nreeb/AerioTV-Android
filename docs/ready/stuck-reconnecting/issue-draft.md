@@ -22,7 +22,7 @@
 | "Channel Unavailable" with Retry | 0 of 13 | 3 of 3, after 30 to 36 s |
 | OK on Retry opens the channel again | no Retry | 3 of 3 |
 
-I watched `main` for 90 to 180 s in 12 of the 13 runs and 100 s in the other. The fix was watched for 150 s each time. The same feed with a good picture played as before.
+I watched each run for 90 to 180 s, and for 150 s with the fix. The same feed with a good picture played as before.
 
 **Cause:** From the log and the code: the player reports ready for 5 s without a first frame and then goes back to buffering, with about 5 s of media ahead. The check for a black picture also needs 5 s, and only counts while the player is playing, so it is always just too late. The reload only runs when the buffer is nearly empty.
 
