@@ -29,11 +29,11 @@ I stopped watching after those 44 seconds, so I don't know how long it stays ope
 
 The countdown on `main`:
 
-![The countdown](https://raw.githubusercontent.com/nreeb/AerioTV-Android/SHA/docs/ready/stale-retune/before-1-counting.png)
+![The countdown](https://raw.githubusercontent.com/nreeb/AerioTV-Android/29c4318c/docs/ready/stale-retune/before-1-counting.png)
 
 `main` while the stream is open, with no player on screen:
 
-![Only the guide is on screen](https://raw.githubusercontent.com/nreeb/AerioTV-Android/SHA/docs/ready/stale-retune/before-4-stream-open.png)
+![Only the guide is on screen](https://raw.githubusercontent.com/nreeb/AerioTV-Android/29c4318c/docs/ready/stale-retune/before-4-stream-open.png)
 
 **Not tried:** a phone, a real TV, a real server, or picking another channel during the countdown.
 
