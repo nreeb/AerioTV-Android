@@ -1,33 +1,111 @@
 before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
-before / round 1: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 45 seconds.']; closed 9 s after the channel was picked, media state then []; channel asked for again 1 times in the next 80 s; media state at the end []; on screen ['10:15 PM', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
-    12-25 22:14:29.537 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
-    12-25 22:14:30.045 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
-    12-25 22:14:30.882 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 44s left
-    12-25 22:14:33.158 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 42s left
-    12-25 22:14:35.899 I AerioTV : [RETAIN] TV mini close via hold-right
-    12-25 22:14:41.819 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 33s left
-    12-25 22:15:00.323 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
-    12-25 22:15:11.823 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 3s left
-    12-25 22:15:15.689 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
-before / round 2: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 45 seconds.']; closed 8 s after the channel was picked, media state then []; channel asked for again 1 times in the next 80 s; media state at the end []; on screen ['10:17 PM', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
-    12-25 22:16:23.878 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
-    12-25 22:16:24.292 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
-    12-25 22:16:25.236 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 44s left
-    12-25 22:16:28.083 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 41s left
-    12-25 22:16:29.934 I AerioTV : [RETAIN] TV mini close via hold-right
-    12-25 22:16:36.762 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 33s left
-    12-25 22:16:54.377 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
-    12-25 22:17:06.748 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 3s left
-    12-25 22:17:09.858 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
-before / round 3: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 45 seconds.']; closed 8 s after the channel was picked, media state then []; channel asked for again 1 times in the next 80 s; media state at the end []; on screen ['10:19 PM', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
-    12-25 22:18:18.039 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
-    12-25 22:18:18.369 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
-    12-25 22:18:19.123 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 44s left
-    12-25 22:18:21.668 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 42s left
-    12-25 22:18:23.868 I AerioTV : [RETAIN] TV mini close via hold-right
-    12-25 22:18:30.593 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 33s left
-    12-25 22:18:48.756 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
-    12-25 22:19:00.590 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 3s left
-    12-25 22:19:03.847 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
-before: the closed channel started again by itself 3 of 3 times
+before / round 1: the stream at 03:13:17: [('03:12:33', 'still open')]
+       12-26 03:12:32.847 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
+       12-26 03:12:32.850 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 1200 ms (learned 0 ms)
+       12-26 03:12:32.850 I AerioTrace: [TUNE] playUrl ch=Channel 4 +0ms url-kind=live
+       12-26 03:12:32.851 I AerioLiveSource: live factory headers=[Authorization,X-API-Key] auth=X-API-Key uaCustom=false
+       12-26 03:12:32.859 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+       12-26 03:12:32.860 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned none, first attempt)
+       12-26 03:12:32.861 I AerioLiveSource: live source open host=<host> url=http://<host>/proxy/ts/stream/00000000-0000-4000-8000-000000000004 dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+       12-26 03:12:32.863 I AerioTrace: [TUNE] open +12ms
+       12-26 03:12:32.885 I AerioRedirectAuth: [REDIRECT] cross-port hop: dropped X-API-Key
+       12-26 03:12:32.890 I AerioLiveSource: [LIVE] redirect -> same-host content=ts
+       12-26 03:12:32.892 I AerioLiveSource: live source response finalUrl=http://<host>/live/4.ts type=null len=-1
+       12-26 03:12:32.900 I AerioLiveSource: live source first bytes +39ms n=8 sync0x47=true hex=474000100000b00d
+       12-26 03:12:32.900 I AerioTrace: [TUNE] firstByte +49ms
+       12-26 03:12:32.901 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 41ms; learning
+       12-26 03:12:33.094 I AerioPlayerDiag: video decoder -> c2.goldfish.h264.decoder (init 106ms)
+       12-26 03:12:33.095 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.goldfish.h264.decoder
+       12-26 03:12:33.095 I AerioPlayerDiag: video format -> video/avc 640x360 @-1.0fps -1bps codecs=avc1.42C01E
+       12-26 03:12:33.263 I AerioFpsMatch: [AerioFpsMatch] new tune (new media item)
+       12-26 03:12:33.341 I AerioPlayerDiag: video size -> 640x360
+       12-26 03:12:33.350 I AerioExoPlayer: first video frame rendered ch=disp:00000000-0000-4000-8000-000000000004 (+500ms)
+       12-26 03:12:33.423 I AerioTrace: [TUNE] ready +572ms
+       12-26 03:12:33.424 I AerioTrace: [TUNE] press->firstFrame 500ms ch=Channel 4 | playUrl=0 open=12 firstByte=49 ready=572 frame=500
+       12-26 03:12:33.424 I AerioExoPlayer: ExoPlayer state -> READY
+       12-26 03:12:35.021 I AerioFpsMatch: [AerioFpsMatch] measured 28.800 (n=30, source=pts) -> class 57.60 (outside the standard windows: raw, not snapped)
+       12-26 03:12:35.021 I AerioFpsMatch: [AerioFpsMatch] vote 57.60 (measured 28.80, source=pts, first of tune)
+before / round 1: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 45 seconds.']; closed 8 s after the channel was picked, media state then []; channel asked for again 1 times in the next 80 s; media state at the end []; on screen ['3:12 AM', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
+    12-26 03:11:46.821 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
+    12-26 03:11:47.368 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
+    12-26 03:11:48.741 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 44s left
+    12-26 03:11:50.945 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 41s left
+    12-26 03:11:53.065 I AerioTV : [RETAIN] TV mini close via hold-right
+    12-26 03:12:00.389 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 32s left
+    12-26 03:12:17.350 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
+    12-26 03:12:30.384 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 2s left
+    12-26 03:12:32.847 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
+before / round 2: the stream at 03:15:09: [('03:14:25', 'still open')]
+       12-26 03:14:25.019 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
+       12-26 03:14:25.022 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 1200 ms (learned 0 ms)
+       12-26 03:14:25.023 I AerioTrace: [TUNE] playUrl ch=Channel 4 +0ms url-kind=live
+       12-26 03:14:25.024 I AerioLiveSource: live factory headers=[Authorization,X-API-Key] auth=X-API-Key uaCustom=false
+       12-26 03:14:25.031 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+       12-26 03:14:25.032 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned 41ms, first attempt)
+       12-26 03:14:25.034 I AerioLiveSource: live source open host=<host> url=http://<host>/proxy/ts/stream/00000000-0000-4000-8000-000000000004 dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+       12-26 03:14:25.035 I AerioTrace: [TUNE] open +12ms
+       12-26 03:14:25.055 I AerioRedirectAuth: [REDIRECT] cross-port hop: dropped X-API-Key
+       12-26 03:14:25.059 I AerioLiveSource: [LIVE] redirect -> same-host content=ts
+       12-26 03:14:25.060 I AerioLiveSource: live source response finalUrl=http://<host>/live/4.ts type=null len=-1
+       12-26 03:14:25.069 I AerioLiveSource: live source first bytes +36ms n=8 sync0x47=true hex=474000100000b00d
+       12-26 03:14:25.069 I AerioTrace: [TUNE] firstByte +46ms
+       12-26 03:14:25.070 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 39ms; learning
+       12-26 03:14:25.193 I AerioPlayerDiag: video decoder -> c2.goldfish.h264.decoder (init 36ms)
+       12-26 03:14:25.195 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.goldfish.h264.decoder
+       12-26 03:14:25.195 I AerioPlayerDiag: video format -> video/avc 640x360 @-1.0fps -1bps codecs=avc1.42C01E
+       12-26 03:14:25.326 I AerioFpsMatch: [AerioFpsMatch] new tune (new media item)
+       12-26 03:14:25.329 I AerioPlayerDiag: video size -> 640x360
+       12-26 03:14:25.331 I AerioExoPlayer: first video frame rendered ch=disp:00000000-0000-4000-8000-000000000004 (+308ms)
+       12-26 03:14:25.409 I AerioTrace: [TUNE] ready +386ms
+       12-26 03:14:25.409 I AerioTrace: [TUNE] press->firstFrame 308ms ch=Channel 4 | playUrl=0 open=12 firstByte=46 ready=386 frame=308
+       12-26 03:14:25.409 I AerioExoPlayer: ExoPlayer state -> READY
+       12-26 03:14:27.288 I AerioFpsMatch: [AerioFpsMatch] measured 24.828 (n=30, source=pts) -> class 50.00
+       12-26 03:14:27.289 I AerioFpsMatch: [AerioFpsMatch] vote 50.00 (measured 24.83, source=pts, first of tune)
+before / round 2: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 45 seconds.']; closed 8 s after the channel was picked, media state then []; channel asked for again 1 times in the next 80 s; media state at the end []; on screen ['3:15 AM', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
+    12-26 03:13:39.205 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
+    12-26 03:13:39.501 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
+    12-26 03:13:42.111 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 43s left
+    12-26 03:13:43.933 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 41s left
+    12-26 03:13:44.749 I AerioTV : [RETAIN] TV mini close via hold-right
+    12-26 03:13:53.079 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 32s left
+    12-26 03:14:09.861 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
+    12-26 03:14:23.065 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 2s left
+    12-26 03:14:25.019 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
+before / round 3: the stream at 03:17:04: [('03:16:20', 'still open')]
+       12-26 03:16:19.521 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
+       12-26 03:16:19.524 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 1200 ms (learned 0 ms)
+       12-26 03:16:19.524 I AerioTrace: [TUNE] playUrl ch=Channel 4 +0ms url-kind=live
+       12-26 03:16:19.525 I AerioLiveSource: live factory headers=[Authorization,X-API-Key] auth=X-API-Key uaCustom=false
+       12-26 03:16:19.532 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+       12-26 03:16:19.534 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned 40ms, first attempt)
+       12-26 03:16:19.535 I AerioLiveSource: live source open host=<host> url=http://<host>/proxy/ts/stream/00000000-0000-4000-8000-000000000004 dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+       12-26 03:16:19.536 I AerioTrace: [TUNE] open +11ms
+       12-26 03:16:19.561 I AerioRedirectAuth: [REDIRECT] cross-port hop: dropped X-API-Key
+       12-26 03:16:19.568 I AerioLiveSource: [LIVE] redirect -> same-host content=ts
+       12-26 03:16:19.570 I AerioLiveSource: live source response finalUrl=http://<host>/live/4.ts type=null len=-1
+       12-26 03:16:19.583 I AerioLiveSource: live source first bytes +49ms n=8 sync0x47=true hex=474000100000b00d
+       12-26 03:16:19.584 I AerioTrace: [TUNE] firstByte +59ms
+       12-26 03:16:19.586 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 52ms; learning
+       12-26 03:16:19.693 I AerioPlayerDiag: video decoder -> c2.goldfish.h264.decoder (init 33ms)
+       12-26 03:16:19.695 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.goldfish.h264.decoder
+       12-26 03:16:19.706 I AerioPlayerDiag: video format -> video/avc 640x360 @-1.0fps -1bps codecs=avc1.42C01E
+       12-26 03:16:19.824 I AerioFpsMatch: [AerioFpsMatch] new tune (new media item)
+       12-26 03:16:19.825 I AerioPlayerDiag: video size -> 640x360
+       12-26 03:16:19.827 I AerioExoPlayer: first video frame rendered ch=disp:00000000-0000-4000-8000-000000000004 (+303ms)
+       12-26 03:16:19.947 I AerioTrace: [TUNE] ready +422ms
+       12-26 03:16:19.947 I AerioTrace: [TUNE] press->firstFrame 302ms ch=Channel 4 | playUrl=0 open=11 firstByte=59 ready=422 frame=302
+       12-26 03:16:19.947 I AerioExoPlayer: ExoPlayer state -> READY
+       12-26 03:16:21.761 I AerioFpsMatch: [AerioFpsMatch] measured 25.714 (n=30, source=pts) -> class 50.00
+       12-26 03:16:21.762 I AerioFpsMatch: [AerioFpsMatch] vote 50.00 (measured 25.71, source=pts, first of tune)
+before / round 3: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 45 seconds.']; closed 8 s after the channel was picked, media state then []; channel asked for again 1 times in the next 80 s; media state at the end []; on screen ['3:16 AM', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
+    12-26 03:15:33.787 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
+    12-26 03:15:34.072 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
+    12-26 03:15:36.887 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 42s left
+    12-26 03:15:37.873 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 41s left
+    12-26 03:15:39.591 I AerioTV : [RETAIN] TV mini close via hold-right
+    12-26 03:15:47.144 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 32s left
+    12-26 03:16:04.516 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
+    12-26 03:16:17.154 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 2s left
+    12-26 03:16:19.521 I AerioExoPlayer: [RATE] pause over; retrying once ch=disp:00000000-0000-4000-8000-000000000004
+before: the closed channel started again by itself 3 of 3 times, and its stream was still open at the end 3 of 3 times
 finished; crashes while starting: 0

@@ -1,4 +1,4 @@
-<!-- Draft for the parent's bug form. Not logged. -->
+<!-- ON HOLD, not to be logged: the numbers and the cause are being checked again, see README. -->
 **Title:** [Bug]: On a TV, moving a group in Manage Groups hides it
 
 **App Version:** 0.5.15 (main at 75b8ca52)

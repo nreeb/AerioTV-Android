@@ -2,6 +2,11 @@
 
 Bug 15. Branch `ready/group-move` on the fork, cut from parent main 75b8ca52, three commits. From A230 (closed).
 
+**On hold since 2026-12-26.** The script pressed keys with `input keyevent`, whose down and up come in the same instant. In run 51861349532 a group
+put down with Back was Off on the parent's build too, which the cause in the draft does not explain. The release of the press that picks a group up
+may be what turned it Off. The check is repeated with keys held as a hand holds them, two groups put down with OK and two with Back. Until then the
+"Off" lines below show that a group ends up hidden, not why or how often it does for a person.
+
 | TV emulator, Android 14, 2026-12-25, run 51839615511, one run of three moves | Parent's build | With the fix |
 |---|---|---|
 | Group is Off after it is put down with OK | 3 of 3 | 0 of 3 |

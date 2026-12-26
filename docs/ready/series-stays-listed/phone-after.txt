@@ -1,0 +1,14 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / 0-nothing-watched: Continue Watching on the tab: False; launcher row: no such row on a phone; saved (show|episode|at|of|finished): []; on screen ['All TV Shows', '6', 'All', 'Shows', '5.0', 'Show 1', '2001', '5.0', 'Show 2', '2001', '5.0', 'Show 3', '2001', '5.0', 'Show 4', '2001', '5.0', 'Show 5', '2001', '5.0', 'Show 6', '2001', 'This product uses the TMDB API but is not endorsed or certified by TMDB.', 'TMDB data is used only after configuring a TMDB API key in Settings > Movies & TV Shows.', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+  crashed while starting (crash 1 so far), opened again
+  Show 1: pressed 'E1 · Story 1-1'
+after / 1-part-watched: Continue Watching on the tab: True; launcher row: no such row on a phone; saved (show|episode|at|of|finished): ['1|1|67|420|0']; on screen ['Continue Watching', 'Show 1', '2001 · S1 E1 · 7 min · Drama', ' · ★ 5.0', 'Resume', '5 min left', 'All TV Shows', '6', 'All', 'Shows', '5.0', 'Show 1', '2001', '5.0', 'Show 2', '2001', '5.0', 'Show 3', '2001', '5.0', '5.0', '5.0', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+  Show 1: pressed 'E1 · Story 1-1'
+after / 1-episode-finished: Continue Watching on the tab: True; launcher row: no such row on a phone; saved (show|episode|at|of|finished): ['1|1|183|420|1', '1|2|0|0|0']; on screen ['Continue Watching', 'Show 1', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Play', 'All TV Shows', '6', 'All', 'Shows', '5.0', 'Show 1', '2001', '5.0', 'Show 2', '2001', '5.0', 'Show 3', '2001', '5.0', '5.0', '5.0', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+  Show 2: pressed 'E1 · Story 1-1'
+after / 2-part-watched: Continue Watching on the tab: True; launcher row: no such row on a phone; saved (show|episode|at|of|finished): ['2|1|67|420|0', '1|1|183|420|1', '1|2|0|0|0']; on screen ['Continue Watching', 'Show 1', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Show 2', '2001 · S1 E1 · 7 min · Drama', ' · ★ 5.0', 'Resume', '5 min left', 'All TV Shows', '6', 'All', 'Shows', '5.0', 'Show 1', '2001', '5.0', 'Show 2', '2001', '5.0', 'Show 3', '2001', '5.0', '5.0', '5.0', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+  Show 2: pressed 'E1 · Story 1-1'
+  crashed while starting (crash 2 so far), opened again
+  Show 2: pressed 'E1 · Story 1-1'
+after / 2-episode-finished: Continue Watching on the tab: True; launcher row: no such row on a phone; saved (show|episode|at|of|finished): ['2|1|186|420|1', '2|2|0|0|0', '1|1|183|420|1', '1|2|0|0|0']; on screen ['Continue Watching', 'Show 1', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Show 2', '2001 · S1 E2 · Drama', ' · ★ 5.0', 'Play', 'All TV Shows', '6', 'All', 'Shows', '5.0', 'Show 1', '2001', '5.0', 'Show 2', '2001', '5.0', 'Show 3', '2001', '5.0', '5.0', '5.0', 'Live TV', 'Movies', 'TV Shows', 'Settings']
+finished; crashes while starting: 2
