@@ -2,7 +2,7 @@ package com.aeriotv.android.feature.ondemand
 
 import com.aeriotv.android.core.data.db.entity.WatchProgressEntity
 import com.aeriotv.android.core.network.DispatcharrVODEpisode
-import com.aeriotv.android.feature.watchprogress.WatchProgressViewModel.SeasonEpisode
+import com.aeriotv.android.feature.watchprogress.SeasonEpisode
 
 /** The rules behind "Mark Season 1 as Watched" and "Mark Season 1 as Unwatched". */
 object SeasonMarking {

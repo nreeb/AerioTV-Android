@@ -90,6 +90,14 @@ interface NavEntryPoint {
 }
 
 object Routes {
+    /** Whether opening [route] closes an open search. Title pages are not players: Back returns to the search. */
+    fun closesSearch(route: String?): Boolean =
+        route != null && route != MAIN && route != MOVIE_DETAIL && route != SERIES_DETAIL && !isMediaServerPage(route)
+
+    /** Media server title and library pages and request pages, which are browse screens too. */
+    private fun isMediaServerPage(route: String): Boolean =
+        route == "media/plex" || route.startsWith("media/plex/item/") || route.startsWith("media/seerr/")
+
     const val PLAYLIST_GRAPH = "playlist_graph"
     const val BOOTSTRAP = "bootstrap"
     const val WELCOME = "welcome"
@@ -332,14 +340,7 @@ fun AerioTVNavHost(
     // route (live, catch-up, recording, on demand) and every tab.
     val dlRoute = dlCurrentEntry?.destination?.route
     LaunchedEffect(dlRoute) {
-        // Detail screens are not players: backing out of one keeps the
-        // Movies / TV Shows search the user had open.
-        if (dlRoute != null && dlRoute != Routes.MAIN &&
-            dlRoute != Routes.MOVIE_DETAIL && dlRoute != Routes.SERIES_DETAIL &&
-            // Plex item / library and Seerr title pages are browse screens too.
-            !dlRoute.startsWith("media/plex/item/") && dlRoute != "media/plex" &&
-            !dlRoute.startsWith("media/seerr/")
-        ) {
+        if (Routes.closesSearch(dlRoute)) {
             com.aeriotv.android.ui.search.SearchDismissSignal.dismissAll()
         }
     }

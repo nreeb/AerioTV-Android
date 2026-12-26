@@ -210,23 +210,16 @@ object RemoteControlHints {
         /** Radio Mode on the guide (Apple TV parity): Play/Pause switches to
          *  video and hold Right or Back twice stops, as the banner's two buttons. */
         radioActive: Boolean = false,
-        /** The account may record: lead with how, since nothing else on the
-         *  guide says that holding Select reaches Record. */
+        /** Record is offered here: lead with it, since nothing else on the
+         *  guide says that holding Select reaches it. */
         canRecord: Boolean = false,
-        /** Upcoming programs can be scheduled (Dispatcharr server DVR). */
-        canRecordLater: Boolean = false,
     ): List<RemoteHint> = buildList {
         val okLong = map.guideAction(RemoteSlot.OK_LONG, sidebarGroups)
-        if (canRecord &&
+        // The mini player's own pairs need the room (see the end of this list).
+        if (canRecord && !miniActive &&
             (okLong == GuideRemoteAction.PROGRAM_MENU || okLong == GuideRemoteAction.PROGRAM_INFO)
         ) {
-            add(
-                RemoteHint(
-                    slotLabel(RemoteSlot.OK_LONG),
-                    if (canRecordLater) "Record now or later" else "Record what's on now",
-                ),
-            )
-            add(RemoteHint("In player", "Record button"))
+            add(RemoteHint(slotLabel(RemoteSlot.OK_LONG), "Record"))
         }
         // Select plays by default, so only a remapped Select is worth a pair;
         // the arrows and their holds are advertised whenever they do something

@@ -34,6 +34,9 @@ Ours, on top of that:
 - Evidence: every device check leaves screenshots (and the log line that proves it) on the fork's `ledger-evidence` branch, one folder per item, with a line in that branch's README saying device, date and branch. Link the folder from the item's row here. Use those links in the issue or pull request; never commit images to a branch offered to a parent.
 - One open ask per parent at a time. The next one waits for an answer, or two weeks of silence. (2026-12-23: two feature requests are open on the Android parent, issues 237 and 238, by the fork owner's choice. No further feature request until one is answered. Six bug reports are also open, issues 239 to 244. No more until the maintainer answers. The 503 and frozen-picture rules were not logged: neither fault has been seen on a device.) (2026-12-25: the fork owner logged every backlog bug, issues 245 to 255, without waiting. Bugs 7 and 9 are left out: no fault was shown. The texts say a real TV is being tested as well and what happens with the Apple app, so those checks and fixes are owed: TV test 4, and Apple fixes for bugs 3, 4, 5, 8 and 10 and the iPhone part of 11 (written, not built).)
 - Nothing is sent that has not been built and run on a device, on each app it touches.
+- EnhancedMain carries the same fix as the `ready/` branch, in the same files and with the same tests, so that
+  using it every day also tests what is offered. Set by the fork owner 2026-12-26. When a ready branch changes,
+  EnhancedMain gets the change too. Only what EnhancedMain has on top may differ (see "Where the two differ").
 - Whoever moves an item updates its row here in the same change.
 
 ## States
@@ -95,7 +98,7 @@ Macs, one run at a time, which can take hours to start or find none. Until an Ap
 
 **Apple, one bug at a time (fork owner, 2026-12-26).** Each run builds the parent's code and the fix on one Mac and compares them against a made-up
 server: iPhone on Xcode 27, Apple TV on a regular Mac with Xcode 26 if it can be made to compile there. The workflow lives on `sim/*` branches only.
-Done: 252, and 253 on the iPhone (comment ready, not posted). Next: 249.
+Done: 252, and 253 on the iPhone (comment posted 2026-12-26). Next: 248 on the iPhone (run queued 2026-12-26), then 246 and 249.
 
 ### Feature requests still to make
 
@@ -229,6 +232,24 @@ Built together: not yet proven. On a regular Mac with Xcode 26.6 the parent's ow
   - Too risky to offer: the install profile, which changes the updater.
 - **Fork only.** Release, updater, CI, tests, guidance, this ledger.
 
+### Where the two differ
+
+Every `ready/` branch was compared with EnhancedMain on 2026-12-26 (fork PR 132). Left different on purpose, because
+of what only EnhancedMain has:
+
+| Branch | Difference |
+|---|---|
+| `recording-hints` | The player here offers Record on every playlist, so the help always names it |
+| `search-kept-on-back` | Media server and request pages keep the search too |
+| `mark-season-watched`, `series-stays-listed` | Marks also go to a media server |
+| `library-scan-stop`, `library-last-order` | Both together: the stop works on the separate connection for list reads |
+| `library-list-index`, `guide-filler`, `guide-days-size` | Database number, settings key and a shared constant |
+| `guide-save-plan` | Uses the newer index on channel and end time instead of the query change |
+| `guide-empty-slot-time`, `catchup-history`, `recommended-settings`, `settings-search` | 24-hour clock, labels and entries for features only EnhancedMain has |
+| `m3u-unchanged-skip` | The log line; the server version is read at the same time as the channels |
+| `slow-movie-group` | One comment |
+| `show-page-rows` | A smaller version of what `show-page-focus` does; EnhancedMain has the second |
+
 ### Where every merged fork pull request belongs
 
 A new merge into EnhancedMain adds its number here.
@@ -261,7 +282,7 @@ A new merge into EnhancedMain adds its number here.
 | Channel numbers above 9999, group picks (issues 246, 253) | 127 | | |
 | Recommended Settings stay current, no false times on channels without a guide (issue 261, bug 13) | 130 | | |
 | Ledger and evidence only | 131 | | |
-| A live channel that never shows a picture gets one reload, then the card (bug 22). "Mark Season 2 as Watched" names the season (issue 262) | 132 | | |
+| A live channel that never shows a picture gets one reload, then the card (bug 22). "Mark Season 2 as Watched" names the season (issue 262). The other fixes brought to their `ready/` version | 132 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide

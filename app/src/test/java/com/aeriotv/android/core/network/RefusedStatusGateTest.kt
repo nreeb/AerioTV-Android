@@ -10,8 +10,9 @@ class RefusedStatusGateTest {
     @Test fun stopsAfterThreeRefusalsForThatKeyOnly() {
         repeat(2) { RefusedStatusGate.noteFailure("a", "k1", refusal) }
         assertFalse(RefusedStatusGate.isRefused("a", "k1"))
-        RefusedStatusGate.noteFailure("a", "k1", refusal)
+        assertTrue(RefusedStatusGate.noteFailure("a", "k1", refusal))
         assertTrue(RefusedStatusGate.isRefused("a", "k1"))
+        assertFalse(RefusedStatusGate.noteFailure("a", "k1", refusal))
         assertFalse(RefusedStatusGate.isRefused("a", "k2"))
     }
 

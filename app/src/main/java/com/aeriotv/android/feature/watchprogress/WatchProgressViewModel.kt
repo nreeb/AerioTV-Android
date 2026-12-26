@@ -94,17 +94,6 @@ class WatchProgressViewModel @Inject constructor(
         }
     }
 
-    /** One episode of a season being marked, as its page shows it. */
-    class SeasonEpisode(
-        val videoId: String,
-        val title: String,
-        val posterUrl: String?,
-        val seasonNumber: Int,
-        val episodeNumber: Int,
-        /** Shown as watched now, on this device or a media server. */
-        val watched: Boolean,
-    )
-
     /**
      * [setEpisodeWatched] for every episode of a season: one write here and one pass over each
      * media server that has the show. Episodes already watched keep their own date.
@@ -134,36 +123,6 @@ class WatchProgressViewModel @Inject constructor(
             val playlistId = playlistDao.firstActive()?.id
             dao.upsertAll(change.map { finishedRow(it, seriesId, existing[it.videoId], playlistId, now).copy(profileScope = scope) })
         }
-    }
-
-    private fun finishedRow(
-        episode: SeasonEpisode,
-        seriesId: String?,
-        existing: WatchProgressEntity?,
-        playlistId: String?,
-        now: Long,
-    ): WatchProgressEntity {
-        val duration = existing?.durationMs?.takeIf { it > 0L } ?: 0L
-        return (existing ?: WatchProgressEntity(
-            videoId = episode.videoId,
-            title = episode.title,
-            posterUrl = episode.posterUrl,
-            positionMs = 0L,
-            durationMs = 0L,
-            updatedAt = now,
-            playlistId = playlistId,
-        )).copy(
-            title = episode.title,
-            posterUrl = episode.posterUrl ?: existing?.posterUrl,
-            positionMs = duration,
-            durationMs = duration,
-            updatedAt = now,
-            vodType = "episode",
-            seriesId = seriesId ?: existing?.seriesId,
-            seasonNumber = episode.seasonNumber,
-            episodeNumber = episode.episodeNumber,
-            isFinished = true,
-        )
     }
 
     /**

@@ -4550,8 +4550,14 @@ class PlaylistRepository @Inject constructor(
             }
         }
             .onSuccess { com.aeriotv.android.core.network.RefusedStatusGate.noteAnswered(playlist.id, gateKey) }
-            .onFailure { com.aeriotv.android.core.network.RefusedStatusGate.noteFailure(playlist.id, gateKey, it) }
+            .onFailure { noteStatusFailure(playlist.id, gateKey, it) }
             .getOrNull()
+    }
+
+    private fun noteStatusFailure(playlistId: String, apiKey: String, error: Throwable) {
+        if (com.aeriotv.android.core.network.RefusedStatusGate.noteFailure(playlistId, apiKey, error)) {
+            Log.i("PlaylistRepo", "channel status is not available to this account; no longer asking")
+        }
     }
 
     /** The currently-active upstream URL for a Dispatcharr channel, from
@@ -4575,7 +4581,7 @@ class PlaylistRepository @Inject constructor(
             }
         }
             .onSuccess { com.aeriotv.android.core.network.RefusedStatusGate.noteAnswered(playlist.id, gateKey) }
-            .onFailure { com.aeriotv.android.core.network.RefusedStatusGate.noteFailure(playlist.id, gateKey, it) }
+            .onFailure { noteStatusFailure(playlist.id, gateKey, it) }
             .getOrNull()
     }
 

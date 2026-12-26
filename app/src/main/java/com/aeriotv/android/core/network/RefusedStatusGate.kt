@@ -1,6 +1,5 @@
 package com.aeriotv.android.core.network
 
-import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -20,13 +19,13 @@ object RefusedStatusGate {
         refusals.remove(slot(playlistId, apiKey))
     }
 
-    /** Counts only a refusal of the endpoint: a rejected key is the key recovery's business. */
-    fun noteFailure(playlistId: String, apiKey: String, error: Throwable) {
-        if (error !is DispatcharrError.Unauthorized || error is DispatcharrError.KeyRejected) return
-        val count = refusals.merge(slot(playlistId, apiKey), 1, Int::plus)
-        if (count == REFUSALS_TO_STOP) {
-            Log.i("RefusedStatusGate", "channel status is not available to this account; no longer asking")
-        }
+    /**
+     * Counts only a refusal of the endpoint: a rejected key is the key recovery's business.
+     * True when this refusal is the one that stops the asking.
+     */
+    fun noteFailure(playlistId: String, apiKey: String, error: Throwable): Boolean {
+        if (error !is DispatcharrError.Unauthorized || error is DispatcharrError.KeyRejected) return false
+        return refusals.merge(slot(playlistId, apiKey), 1, Int::plus) == REFUSALS_TO_STOP
     }
 
     private fun slot(playlistId: String, apiKey: String) = "$playlistId|$apiKey"
