@@ -1113,7 +1113,7 @@ def nopicture():
             if re.search(r'\[BLACKSCREEN\]|\[RECOVER\]|\[UNAVAILABLE\]|\[NO-DATA\]', l): say('   ', short(l))
 
 def stuck():
-    """The feed whose every video frame is damaged, three times for 90 s: what is on screen, does the app try again, and does it end in
+    """The feed whose every video frame is damaged, three times for 150 s: what is on screen, does the app try again, and does it end in
     a card with Retry? Then Retry itself, and the same feed undamaged, which nothing may touch."""
     install(); add_playlist(); held = card = 0
     def opened(n): return len([e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts'])
@@ -1128,10 +1128,10 @@ def stuck():
         for l in adb('logcat', '-d').splitlines():
             if re.search(r'\[(STALL|BLACKSCREEN|RECOVER|UNAVAILABLE|NO-DATA|MPV-RELOAD)\]', l): say('   ', short(l))
     for r in (1, 2, 3):
-        seen = watch(21, 90); shot(f'stuck-{r}'); n = opened(21); came = next((t for t, w in seen if any('navailable' in x for x in w)), None)
+        seen = watch(21, 150); shot(f'stuck-{r}'); n = opened(21); came = next((t for t, w in seen if any('navailable' in x for x in w)), None)
         held += n == 1 and any('Reconnecting' in x for x in seen[-1][1]); card += came is not None
-        say(f'{LABEL} / round {r}: opened {n} times in 90 s; on screen, with the second it came {seen}; the card came after {came} s'); log()
-    say(f'{LABEL}: still on Reconnecting after 90 s, with no new try, {held} of 3 times; the card came {card} of 3 times')
+        say(f'{LABEL} / round {r}: opened {n} times in 150 s; on screen, with the second it came {seen}; the card came after {came} s'); log()
+    say(f'{LABEL}: still on Reconnecting after 150 s, with no new try, {held} of 3 times; the card came {card} of 3 times')
     if card:   # it counts down 5 s and tries again; OK is quicker than that
         t0 = time.time(); adb('logcat', '-c')
         while time.time() - t0 < 80 and not any('Retrying in' in w for w in words()): pass

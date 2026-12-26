@@ -32,10 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: groups, ready: group-move }
-          - { item: order, ready: all-channels-order, test: AllChannelsOrderTest }
-          - { item: choices, ready: recommended-settings, test: RecommendedSettingsStateTest }
-          - { item: listrow, ready: guide-empty-slot-time, test: PlayerProgramTest }
+          - { item: stuck, ready: stuck-reconnecting, test: NoFirstFrameStallRuleTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -129,10 +126,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: groups, ready: group-move, avd: tv_api34 }
-          - { item: order, ready: all-channels-order, avd: tv_api34 }
-          - { item: choices, ready: recommended-settings, avd: tv_api34, labels: after }
-          - { item: listrow, ready: guide-empty-slot-time, avd: phone_api34 }
+          - { item: stuck, ready: stuck-reconnecting, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

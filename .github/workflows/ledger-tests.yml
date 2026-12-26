@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [guide-empty-slot-time]
+        fix: [stuck-reconnecting, recommended-settings]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
