@@ -1816,7 +1816,7 @@ class AerioExoPlayerHolder @Inject constructor(
     private var noFrameHealAttempts = 0
     /** The one reload of [NoFirstFrameStallRule] ran on this tune. */
     private var noFirstFrameReloadSpent = false
-    /** When the player began to wait (BUFFERING, meant to play), or 0. */
+    /** See [NoFirstFrameStallRule.waitingSinceMs]. */
     private var bufferingSinceMs = 0L
     private var streamPrimedAtMs = 0L
     // GH #178 (Z Fold 5, 2026-12-09): a tune while the app is in the
@@ -1975,6 +1975,7 @@ class AerioExoPlayerHolder @Inject constructor(
         if (!p.isPlaying || p.playbackState != Player.STATE_READY) return
         videoFrameRendered = true
         noFrameHealAttempts = 0
+        noFirstFrameReloadSpent = false
         Log.i(
             TAG,
             "[AUDIO-ONLY] first audio rendered, treating as first frame ch=$currentChannelId " +
@@ -5146,12 +5147,9 @@ class AerioExoPlayerHolder @Inject constructor(
                 } else {
                     stallRunningSinceMs = 0L
                 }
-                // A pause does not count as waiting for a picture.
-                if (!p.playWhenReady || p.playbackState != Player.STATE_BUFFERING) {
-                    bufferingSinceMs = 0L
-                } else if (bufferingSinceMs == 0L) {
-                    bufferingSinceMs = now
-                }
+                bufferingSinceMs = NoFirstFrameStallRule.waitingSinceMs(
+                    bufferingSinceMs, now, p.playbackState, p.playWhenReady, bufferAheadNowMs,
+                )
                 val playheadFrozen = StallOverlayPolicy.isPlayheadFrozen(
                     now, playheadAdvanced, stallProbeAdvanceAtMs, stallRunningSinceMs,
                 )
@@ -5215,8 +5213,10 @@ class AerioExoPlayerHolder @Inject constructor(
                 // net below only counts while the player is playing, so this
                 // state had no way out of "Reconnecting...". Runs before the cold-start
                 // net: that one ends the tick while bytes flow, and after the
-                // reload this tune looks like a cold start to it.
-                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
+                // reload this tune looks like a cold start to it. Not in Live
+                // Rewind or catch-up: lastPlayUrl still names the live channel
+                // there, and forceReload refuses.
+                if (watchdogReloadEnabled && !audioOnlyHoldActive && !isTimeshifting && !isCatchup &&
                     lastPlayUrl?.let { isRawTsUrl(it) } == true
                 ) {
                     val step = NoFirstFrameStallRule.decide(
