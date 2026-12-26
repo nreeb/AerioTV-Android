@@ -18,8 +18,14 @@ guide does that; the banner does not look at it. By this, a channel that never h
 |---|---|---|
 | Steps where the banner counts down more than 3 hours | 24 of 24 ("1440 h 2 min left" beside "7:30 - 7:45") | 0 of 24, no times shown |
 
-No channel had a guide in that run, by a gap in the test, so it does not show that real programs keep their times. A repeat with a guide on
-every other channel is in the queue.
+No channel had a guide in that run, by a gap in the test. The repeat has a guide on every other channel:
+
+| TV emulator, 2026-12-25, run 51839615511, 24 steps on each build | Parent's build | With the fix |
+|---|---|---|
+| Steps on a channel without a guide that count down 1440 hours | 9 of 9 | 0 of 9, no times shown |
+| Steps on a channel with a guide that show its times | 15 of 15 | 15 of 15 |
+
+Pictures `before-banner.png`, `after-banner.png`. All words `before-banner.txt`, `after-banner.txt`. The issue text is ready: `issue-draft.md`.
 
 **Other apps.** Apple TV should not have it: an empty row there is not a program, and the banner is only given real ones (read, not run). Roku: not checked.
 

@@ -12,8 +12,10 @@ credentials: it is not.
 **The change.** One sentence for each kind of failure, with the error number where there is one. The app's own sentences, such as a rejected key or
 a rate limit, stay. The full text stays in the log. No server or setting is touched.
 
-**In the queue, 2026-12-25:** `errors` in `.github/ledger/drive.py`, phone emulator, parent's build and the branch: a server name that does not
-exist, a server that answers 503, and a refresh that fails.
+**Emulator, phone, Android 14, 2026-12-25, run 51839615511, each once on each build.** The parent's build shows "Unable to resolve host ...", "HTTP 503
+Service Unavailable from <address>" on Test Connection, and the same after "Refresh failed:". The branch shows a plain sentence in all three, without
+the server. The exact words are in `issue-draft.md`, which is ready. The check itself missed the first line on the parent's build ("no line about
+it"); the picture `before-no-server.png` shows it. Not tried: a TV, a real server.
 
 **Earlier:** one failed connection test on a TV emulator with the whole of A235 (`pr-235/after-error.png` on `ledger-evidence`), fix only.
 
