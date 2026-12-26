@@ -55,8 +55,28 @@ object NoFirstFrameStallRule {
     const val MIN_BUFFER_AHEAD_MS = AerioExoPlayerHolder.STALL_BUFFER_AHEAD_MS
 
     /**
-     * How long this opening of the channel has waited: since the player went to
-     * BUFFERING ([bufferingSinceMs], 0 when it is not), a surface arrived or
+     * When the player began to wait with enough media to show a picture, or 0
+     * while it does not. The time before the media came is the server's: one
+     * that needs 20 to 40 s to find a working stream would otherwise have used
+     * up the whole wait when its first bytes arrive.
+     */
+    fun waitingSinceMs(
+        sinceMs: Long,
+        nowMs: Long,
+        playbackState: Int,
+        playWhenReady: Boolean,
+        bufferAheadMs: Long,
+    ): Long = when {
+        // A pause does not count as waiting for a picture.
+        playbackState != Player.STATE_BUFFERING || !playWhenReady -> 0L
+        bufferAheadMs < MIN_BUFFER_AHEAD_MS -> 0L
+        sinceMs != 0L -> sinceMs
+        else -> nowMs
+    }
+
+    /**
+     * How long this opening of the channel has waited: since the player began to
+     * wait ([bufferingSinceMs], from [waitingSinceMs]), a surface arrived or
      * the channel was opened, whichever came last. A reload keeps the player
      * in BUFFERING, so without the opening the old wait went on counting: the
      * card came 1.1 s after the reload (same emulator, 2026-12-26).

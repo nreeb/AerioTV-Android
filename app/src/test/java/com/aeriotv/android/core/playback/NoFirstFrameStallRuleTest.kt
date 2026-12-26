@@ -46,6 +46,26 @@ class NoFirstFrameStallRuleTest {
         assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true, stuckMs = waited(80_631)))
     }
 
+    /** A server that needs 25 s to send anything after the reload gets its 12 s from the first media on. */
+    @Test fun aSlowServerIsNotCutOffWhenItsFirstMediaArrives() {
+        var since = 0L
+        fun tick(now: Long, aheadMs: Long, state: Int = Player.STATE_BUFFERING, play: Boolean = true): Long {
+            since = NoFirstFrameStallRule.waitingSinceMs(since, now, state, play, aheadMs)
+            return NoFirstFrameStallRule.stuckMs(now, since, surfaceSinceMs = 1, openedAtMs = 1_000)
+        }
+        assertEquals(0, tick(1_000, aheadMs = 0))
+        assertEquals(0, tick(20_000, aheadMs = 0))
+        assertEquals(0, tick(26_000, aheadMs = 1_500))
+        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true, stuckMs = tick(37_999, 9_000), aheadMs = 9_000))
+        assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true, stuckMs = tick(38_000, 9_000), aheadMs = 9_000))
+        // A pause, playing, or running dry starts it again.
+        assertEquals(0, tick(39_000, 9_000, play = false))
+        assertEquals(0, tick(40_000, 9_000))
+        assertEquals(0, tick(41_000, 9_000, state = Player.STATE_READY))
+        assertEquals(0, tick(42_000, 9_000))
+        assertEquals(0, tick(43_000, 1_499))
+    }
+
     @Test fun theWaitCountsFromTheLastThingThatHappened() {
         assertEquals(0, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 0, surfaceSinceMs = 1, openedAtMs = 1))
         assertEquals(20_000, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 70_000, surfaceSinceMs = 1, openedAtMs = 60_000))

@@ -43,7 +43,8 @@ recovery.
   `PlaybackSessionToken.current` first and gives up when it changed, so an old channel never
   starts under a new one or after a close.
 - The card `NoFrameHealLadder` raises has no auto-retry: a retry is a new tune, which runs the
-  whole ladder again, forever. It waits for Retry Now or a channel change.
+  whole ladder again, forever. It waits for Retry Now or a channel change. The card of
+  `NoFirstFrameStallRule` does auto-retry, so a feed the provider repairs comes back.
 - Failure text shown to users goes through `PlaybackFailureCopy`. No raw errors, URLs or hosts on
   screen: screenshots must not expose a user's server. One server text is allowed: the sentence in a
   JSON `error` or `detail` field, shown as "Server: ..." by `PlaybackFailureCopy.serverCardText` and
