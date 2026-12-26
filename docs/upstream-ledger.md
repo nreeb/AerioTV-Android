@@ -325,7 +325,7 @@ What is still to ask, and in what order, is in the backlog above. These rows kee
 | 4 | Stored guide size, Catch-up History limit | Wait for the answer on A226 |
 | 5 | Recording hints | Find out which playlist types hide Record, and why |
 | 6 | Blackout check | |
-| 7 | Media servers | Asked early at the fork owner's choice: jonzey231/AerioTV-Android issue 238, 2026-12-23. The request promises sign-ins stay on the device, small pieces, Plex first |
+| 7 | Media servers | Asked early at the fork owner's choice: jonzey231/AerioTV-Android issue 238, 2026-12-23. The request promises sign-ins stay on the device, small pieces, Plex first. Plan of the pieces and their sizes, 2026-12-26: `docs/ready/media-servers/plan.md`. No ready branch until he answers |
 
 Do not send again unless the maintainer raises it: everything marked `declined` above that is not
 in this queue.
