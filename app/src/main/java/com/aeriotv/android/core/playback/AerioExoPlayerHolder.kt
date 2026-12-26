@@ -5344,6 +5344,10 @@ class AerioExoPlayerHolder @Inject constructor(
                         stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
                         bufferAheadMs = bufferAheadNowMs,
                         reloadSpent = noFirstFrameReloadSpent,
+                        // The no-progress net above rebuilt the player on this
+                        // channel and no picture has come since.
+                        rebuilt = codecRebuildsThisTune > 0 &&
+                            codecRebuildChannel == (currentChannelIdForRebuild ?: currentChannelId),
                     )
                     if (step == NoFirstFrameStallRule.Step.RELOAD) {
                         // forceReload keeps its own cooldown; a refused reload

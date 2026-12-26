@@ -18,8 +18,9 @@ class NoFirstFrameStallRuleTest {
         stuckMs: Long = 12_000,
         aheadMs: Long = 5_311,
         reloadSpent: Boolean = false,
+        rebuilt: Boolean = false,
     ) = NoFirstFrameStallRule.decide(
-        state, playWhenReady, steady, frame, video, surface, switching, stuckMs, aheadMs, reloadSpent,
+        state, playWhenReady, steady, frame, video, surface, switching, stuckMs, aheadMs, reloadSpent, rebuilt,
     )
 
     @Test fun stuckWithoutAPictureReloadsOnce() = assertEquals(Step.RELOAD, decide())
@@ -43,6 +44,18 @@ class NoFirstFrameStallRuleTest {
 
     @Test fun aTuneThatNeverPlayedBelongsToTheColdStartNets() =
         assertEquals(Step.NONE, decide(steady = false))
+
+    /** 2026-12-26: the reload never got back to READY, or a rebuild cleared its mark and it ran again. */
+    @Test fun afterARebuildTheNextWaitEndsInTheCard() {
+        assertEquals(Step.UNAVAILABLE, decide(steady = false, rebuilt = true))
+        assertEquals(Step.UNAVAILABLE, decide(steady = true, reloadSpent = false, rebuilt = true))
+        assertEquals(Step.NONE, decide(steady = false, rebuilt = true, stuckMs = 11_999))
+        assertEquals(Step.NONE, decide(steady = false, rebuilt = true, frame = true))
+        assertEquals(Step.NONE, decide(steady = false, rebuilt = true, aheadMs = 1_499))
+    }
+
+    @Test fun aReloadWithoutARebuildLeavesTheTuneToTheNoProgressNet() =
+        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true))
 
     @Test fun aPlayingOrPausedPlayerIsLeftAlone() {
         assertEquals(Step.NONE, decide(state = Player.STATE_READY))
