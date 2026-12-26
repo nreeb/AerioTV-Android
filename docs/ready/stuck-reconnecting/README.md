@@ -2,7 +2,7 @@
 
 Bug 22. Branch `ready/stuck-reconnecting` on the fork, cut from parent main 75b8ca52, four commits with a test. The fork owner asked for it on
 2026-12-25. The parent's full unit tests passed on the first commit (run 51860210209, second try, at a9c9b3b9): 1452 (github)
-and 1449 (play), 0 failed, 20 skipped in each, and on the second (run 51952791313). The third passed them too (run 51964202887). The tests and the emulator check of the fourth are queued; no text for the parent before that.
+and 1449 (play), 0 failed, 20 skipped in each, and on the second (run 51952791313). The third passed them too (run 51964202887), and the fourth (run 51975795235). The text for the parent is `issue-draft.md`.
 
 | TV emulator, Android 14, parent main 75b8ca52, 2026-12-25 | Result |
 |---|---|
@@ -48,7 +48,7 @@ was stuck again 3 of 3 times, never opened again. With the second version the ch
 "Buffering..." for the rest of the time in two rounds; in the third the rebuilt player had no picture area, all black. The no-progress check ends its
 pass before the new step, so that step never ran. The third commit puts the step first and ends in the card 12 s after the one reload, before any rebuild.
 
-**Third emulator check, 2026-12-26, run 51964202901, three rounds of 150 s** (`after-third-version.txt`, `after-card.png`): **the card comes.**
+**Third emulator check, 2026-12-26, run 51964202901, three rounds of 150 s** (`after-third-version.txt`): **the card comes.**
 
 | | Parent's build | Third version of the fix |
 |---|---|---|
@@ -60,6 +60,10 @@ pass before the new step, so that step never ran. The third commit puts the step
 The card tries again every 5 s, and each try takes about 13 s, so a repaired channel comes back by itself. Two things were not right yet:
 - In round 1 the card came 1.1 s after the reload, because the wait from before the reload went on counting. The fourth commit starts it again.
 - OK on Retry was pressed too late, after the card had tried again by itself, so it says nothing about the button. The check is quicker now.
+
+**Last emulator check, 2026-12-26, run 51975795186, the fourth commit, three rounds of 150 s** (`after.txt`, `after-card.png`): the card came 3 of 3 times,
+after 36, 30 and 34 s, and in round 1 it came 12.3 s after the reload. OK on Retry opened the channel at once, 3 of 3, before the countdown did. The
+undamaged feed was opened once in 60 s. Crashes: 0. Only the fixed build ran; the parent's build had been stuck 13 of 13 times by then.
 
 **Not covered:** HLS channels, Multiview tiles.
 
