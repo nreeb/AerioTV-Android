@@ -75,5 +75,8 @@ class HalfFoldPlayerTest {
         assertNull(next)
         // A gap: nothing airing, the next program still shows.
         assertEquals(null to c, halfFoldNowNext(listOf(a, c), 150))
+        // An empty guide slot in that gap is not a program, now or next.
+        assertEquals(null to c, halfFoldNowNext(listOf(a, b.copy(isPlaceholder = true), c), 150))
+        assertEquals(a to c, halfFoldNowNext(listOf(a, b.copy(isPlaceholder = true), c), 50))
     }
 }

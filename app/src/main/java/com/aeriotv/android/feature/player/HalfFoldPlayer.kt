@@ -138,9 +138,10 @@ internal fun halfFoldNextLine(title: String, startLabel: String): String = "Next
 /** The airing program and the one after it, from a channel's guide list. */
 internal fun halfFoldNowNext(programmes: List<EPGProgramme>?, nowMs: Long): Pair<EPGProgramme?, EPGProgramme?> {
     if (programmes.isNullOrEmpty()) return null to null
-    val now = programmes.firstOrNull { it.startMillis <= nowMs && nowMs < it.endMillis }
+    // An empty guide slot is no program: its times are the guide window's.
+    val now = programmes.firstOrNull { !it.isPlaceholder && it.startMillis <= nowMs && nowMs < it.endMillis }
     val after = now?.endMillis ?: nowMs
-    val next = programmes.filter { it.startMillis >= after }.minByOrNull { it.startMillis }
+    val next = programmes.filter { !it.isPlaceholder && it.startMillis >= after }.minByOrNull { it.startMillis }
     return now to next
 }
 

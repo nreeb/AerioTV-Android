@@ -1234,21 +1234,13 @@ internal fun ChannelRow(
     }
     // Above the default: room for a 16:9 logo at the scaled logo width.
     val leadMinHeight = if (logoScale > 1f) ROW_LEAD_WIDTH * logoScale * (9f / 16f) else androidx.compose.ui.unit.Dp.Unspecified
+    // An empty guide slot keeps its text (it can name an event) but has no
+    // times of its own, so no time left, progress or Program Info.
+    val timedProgramme = nowProgramme?.takeUnless { it.isPlaceholder }
     // Shared by the phone menu item and the TV dialog action: record the
     // now-airing programme, or a 1-hour ad-hoc block when EPG is missing.
     val recordFromMenu = {
-        val now = System.currentTimeMillis()
-        val target = nowProgramme?.toInfoTarget(channel.name, channel.dispatcharrChannelId)
-            ?: ProgramInfoTarget(
-                channelName = channel.name,
-                title = "${channel.name} live recording",
-                startMillis = now,
-                endMillis = now + 3_600_000L,
-                description = "",
-                category = "",
-                channelDispatcharrId = channel.dispatcharrChannelId,
-            )
-        onShowRecord(target)
+        onShowRecord(com.aeriotv.android.feature.player.recordNowTarget(nowProgramme, channel.name, channel.dispatcharrChannelId))
     }
 
     // Category gradient runs cyan-of-card → category-tint when a now-playing
@@ -1506,10 +1498,10 @@ internal fun ChannelRow(
                         // iPhone (ChannelListView.swift:3079-3091): time left
                         // sits on the title line before the badges; the trailing
                         // column keeps only the chevron.
-                        if (phoneRow && nowProgramme != null) {
+                        if (phoneRow && timedProgramme != null) {
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = formatRemaining(nowProgramme),
+                                text = formatRemaining(timedProgramme),
                                 style = MaterialTheme.typography.labelMedium.subtext(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -1557,8 +1549,8 @@ internal fun ChannelRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.size(ROW_PROGRESS_GAP))
-                    if (nowProgramme != null) {
-                        EpgProgressBar(nowProgramme)
+                    if (timedProgramme != null) {
+                        EpgProgressBar(timedProgramme)
                     } else {
                         // Transparent placeholder keeps the 2 dp progress-
                         // bar slot reserved so all rows align even when
@@ -1571,7 +1563,7 @@ internal fun ChannelRow(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (!phoneRow) nowProgramme?.let {
+                    if (!phoneRow) timedProgramme?.let {
                         Text(
                             text = formatRemaining(it),
                             style = MaterialTheme.typography.labelMedium.subtext(),
@@ -1676,10 +1668,10 @@ internal fun ChannelRow(
                                     )
                                 }
                             }
-                            if (nowProgramme != null) {
+                            if (timedProgramme != null) {
                                 add(
                                     TvMenuAction("Program Info", Icons.Outlined.Info) {
-                                        onShowProgramInfo(nowProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
+                                        onShowProgramInfo(timedProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
                                     },
                                 )
                             }
@@ -1698,7 +1690,7 @@ internal fun ChannelRow(
                             if (dvrCanRecord && channel.url.isNotBlank()) {
                                 add(
                                     TvMenuAction(
-                                        if (nowProgramme != null) "Record from Now" else "Record",
+                                        if (timedProgramme != null) "Record from Now" else "Record",
                                         Icons.Outlined.FiberManualRecord,
                                     ) { recordFromMenu() },
                                 )
@@ -1748,13 +1740,13 @@ internal fun ChannelRow(
                                 add(TvMenuAction("Remove from All Collections", Icons.Outlined.Folder, destructive = true) { cm.onRemoveFromAll(channel.id) })
                             }
                         }
-                        if (nowProgramme != null) {
+                        if (timedProgramme != null) {
                             add(TvMenuAction("Program Info", Icons.Outlined.Info) {
-                                onShowProgramInfo(nowProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
+                                onShowProgramInfo(timedProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
                             })
                         }
                         if (dvrCanRecord && channel.url.isNotBlank()) {
-                            add(TvMenuAction(if (nowProgramme != null) "Record from Now" else "Record", Icons.Outlined.FiberManualRecord) { recordFromMenu() })
+                            add(TvMenuAction(if (timedProgramme != null) "Record from Now" else "Record", Icons.Outlined.FiberManualRecord) { recordFromMenu() })
                         }
                     },
                     onDismiss = { menuOpen = false },
@@ -1809,7 +1801,7 @@ private fun ChannelGuidePanel(
     val upcoming = remember(programmes, current) {
         programmes
             .asSequence()
-            .filter { it.endMillis > now && it != current }
+            .filter { it.endMillis > now && it != current && !it.isPlaceholder }
             .sortedBy { it.startMillis }
             .toList()
     }

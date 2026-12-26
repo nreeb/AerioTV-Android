@@ -25,6 +25,23 @@ class PlayerProgramTest {
         assertNull(listOf(slot).playerProgram(now))
     }
 
+    @Test
+    fun `Record from Now runs to the end of a real program`() {
+        val target = recordNowTarget(program(isPlaceholder = false).copy(endMillis = now + 2 * hour), "Channel 5", 7, now)
+        assertEquals("Channel 5" to now + 2 * hour, target.title to target.endMillis)
+        assertEquals(7, target.channelDispatcharrId)
+    }
+
+    @Test
+    fun `Record from Now is one hour on an empty guide slot and without a guide`() {
+        for (program in listOf(program(isPlaceholder = true), null)) {
+            val target = recordNowTarget(program, "Channel 5", 7, now)
+            assertEquals("Channel 5 live recording", target.title)
+            assertEquals(now to now + hour, target.startMillis to target.endMillis)
+            assertEquals(7, target.channelDispatcharrId)
+        }
+    }
+
     private fun program(isPlaceholder: Boolean) = EPGProgramme(
         channelId = "a", title = "Channel 5", description = "",
         startMillis = now - hour, endMillis = now + 53 * hour, category = "", isPlaceholder = isPlaceholder,
