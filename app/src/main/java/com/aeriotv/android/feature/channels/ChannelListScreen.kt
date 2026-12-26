@@ -2104,7 +2104,17 @@ private fun UpcomingProgrammeRow(
             // Catch-up (task #137): a replayable aired programme leads with
             // Watch, mirroring the guide-cell menu.
             onWatch?.let { watch ->
-                add(TvMenuAction("Watch", Icons.Outlined.Replay) { watch() })
+                add(TvMenuAction("Watch", Icons.Outlined.History) { watch() })
+                // Watch resumes a program watched in part; this is the way back to its start.
+                val resumes = menuOpen && com.aeriotv.android.core.playback.CatchupResumeStore.saved(
+                    context, channelId, programme.startMillis, programme.endMillis - programme.startMillis,
+                ) != null
+                if (resumes) add(TvMenuAction("Play from Beginning", Icons.Outlined.Replay) {
+                    com.aeriotv.android.core.playback.CatchupStartOver.request(
+                        com.aeriotv.android.core.playback.CatchupResumeStore.key(channelId, programme.startMillis),
+                    )
+                    watch()
+                })
             }
             add(TvMenuAction("Program Info", Icons.Outlined.Info) { onTap() })
             if (!isPast) add(
