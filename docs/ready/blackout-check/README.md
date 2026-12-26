@@ -51,7 +51,23 @@ another one, the first was ruled out without being tried. Now it is tried last.
 
 GitHub shows both as failed: each stopped in the test script. On the phone channel 8 was below the edge of the screen. On the TV the script
 taps the screen, after which Android drops the next key; the log shows the same before the check was used, so it is not the feature. The
-whole check runs again with both corrected. No real broadcaster's notice and no real server was tried.
+whole check ran again with both corrected, below. No real broadcaster's notice and no real server was tried.
+
+**The whole check again** (run 51861349532, 2026-12-26, the same set-up, one run on each device, every step reached, both passed):
+
+| Step | Phone | TV |
+|---|---|---|
+| Button, two notices and then a program | 3 of 3 | 1 of 1; two presses do not count |
+| Button, a notice on both streams | "All streams are blacked out for this channel.", back on the channel | does not count; worked in the run above |
+| Button, two different notices, then a program | the second press finds the program | the same |
+| A channel with one stream | no button | no button |
+| By itself, two notices and then a program | 3 of 3, about 65 s after the watch began | 3 of 3, about 60 s |
+| By itself, a notice on both streams | "No other feed is playing either.", back on the channel | the same |
+| By itself, a program on both streams, 2 minutes | left alone, no stream opened | the same |
+
+The three TV presses that do not count: the emulator's "Set up Google TV" window covered the app during the check, no stream was tried and the
+log has no line. The app crashed 3 times while starting on the phone, which is issue 245 and is in the parent's build too. Some steps have no final
+message in the script's words; the log line and the picture show the switch. Pictures: `tv-*.png`. Words: `phone.txt`, `tv.txt`.
 
 **Earlier tries without a result. First** (run 51784726238, 2026-12-25). The phone check stopped on the parent's build, before the feature was used: the test could not
 open the player's menu. `uiautomator dump` waits until nothing on screen moves, and by then the controls are hidden again. So nothing is
