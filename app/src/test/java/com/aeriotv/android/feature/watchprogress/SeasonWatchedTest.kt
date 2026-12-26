@@ -120,7 +120,7 @@ class SeasonWatchedTest {
         assertTrue(SeasonMarking.allWatched(episodes, one + ("ep-2" to row("ep-2", 1, true, 2))))
         assertFalse(SeasonMarking.allWatched(emptyList(), one))
         assertEquals(listOf(true, false), SeasonMarking.episodes(episodes, one).map { it.watched })
-        assertEquals("Mark Season as Watched", SeasonMarking.label(false))
-        assertEquals("Mark Season as Unwatched", SeasonMarking.label(true))
+        assertEquals("Mark Season 2 as Watched", SeasonMarking.label(2, false))
+        assertEquals("Mark Season 2 as Unwatched", SeasonMarking.label(2, true))
     }
 }

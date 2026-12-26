@@ -403,7 +403,7 @@ class MediaServerE2eTest {
 
         holdSeason("Season 2")
         snap("season-menu")
-        choose("Mark Season as Watched")
+        choose("Mark Season 2 as Watched")
         awaitRequest("pms", "GET", "/:/scrobble")
         Thread.sleep(3_000)
         assertEquals("only the 3 episodes the playlist has", 3, requestsMatching("pms", "GET", "/:/scrobble").size)
@@ -411,14 +411,14 @@ class MediaServerE2eTest {
 
         // Every episode is watched now, so the menu offers the way back, and asks first.
         holdSeason("Season 2")
-        choose("Mark Season as Unwatched")
+        choose("Mark Season 2 as Unwatched")
         require("Clear all Season 2 progress?")
         snap("season-confirm")
         choose("Mark as Unwatched")
         awaitRequest("pms", "GET", "/:/unscrobble")
         snap("season-unwatched")
         holdSeason("Season 2")
-        require("Mark Season as Watched")
+        require("Mark Season 2 as Watched")
         choose("Cancel")
     }
 
