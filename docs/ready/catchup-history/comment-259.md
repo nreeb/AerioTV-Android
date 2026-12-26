@@ -21,7 +21,7 @@ So the past can get shorter without a shorter guide ahead. Catch-up History work
 
 The settings, on the TV and on the phone:
 
-![Catch-up History on a TV](https://raw.githubusercontent.com/nreeb/AerioTV-Android/SHA/docs/ready/catchup-history/tv-setting.png)
+![Catch-up History on a TV](https://raw.githubusercontent.com/nreeb/AerioTV-Android/fb0f40ce/docs/ready/catchup-history/tv-setting.png)
 
 ![Catch-up History in Settings](https://raw.githubusercontent.com/nreeb/AerioTV-Android/1c5df157/docs/ready/catchup-history/phone-setting.png)
 

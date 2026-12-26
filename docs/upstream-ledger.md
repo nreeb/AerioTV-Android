@@ -243,7 +243,11 @@ A new merge into EnhancedMain adds its number here.
 | Recording hints | 25 | | |
 | Blackout check | 32, 50 | | |
 | Speed or look, kept on the fork (62 and 24 are bugs 7 and 8) | 6, 24, 26, 42, 43, 54, 62, 98 | 11, 12, 41 | 30 |
-| Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
+| Movie groups that do not answer (bug 2) | 123 | | |
+| Search in Settings (issue 260) | 124 | | |
+| Blackout check without the text library (feature 6) | 125 | | |
+| Channel numbers above 9999, group picks (issues 246, 253) | 127 | | |
+| Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
 Style, the releases, or a pull request above, except the three commits named in the bug list.
