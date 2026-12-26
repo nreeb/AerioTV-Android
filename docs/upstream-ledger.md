@@ -95,7 +95,7 @@ Macs, one run at a time, which can take hours to start or find none. Until an Ap
 
 **Apple, one bug at a time (fork owner, 2026-12-26).** Each run builds the parent's code and the fix on one Mac and compares them against a made-up
 server: iPhone on Xcode 27, Apple TV on a regular Mac with Xcode 26 if it can be made to compile there. The workflow lives on `sim/*` branches only.
-Done: 252. Under way: 253.
+Done: 252, and 253 on the iPhone (comment ready, not posted). Next: 249.
 
 ### Feature requests still to make
 
@@ -260,6 +260,7 @@ A new merge into EnhancedMain adds its number here.
 | Blackout check without the text library (feature 6) | 125 | | |
 | Channel numbers above 9999, group picks (issues 246, 253) | 127 | | |
 | Recommended Settings stay current, no false times on channels without a guide (issue 261, bug 13) | 130 | | |
+| Ledger and evidence only | 131 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
