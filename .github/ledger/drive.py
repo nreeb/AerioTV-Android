@@ -1044,12 +1044,15 @@ def order():
     after it was put down, a fault of its own (groups), it is turned On again first. Channels 1 to 8 are News, 9 to 16 Sports."""
     install(); add_playlist()
     def panel():
-        open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2); rows = [n['desc'] for n in nodes() if re.match(r'[\d.]+, Channel', n['desc'])]; shot(f'order-{len(done)}-guide')
+        seen = lambda: [n['desc'] for n in nodes() if re.match(r'[\d.]+, Channel', n['desc'])]
+        open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2); opened = seen()
+        # The guide can open further down than its first row, with a moved group above what is on screen.
+        key('DPAD_UP', 20); time.sleep(2); rows = f'{seen()} (as it opened: {opened})'; shot(f'order-{len(done)}-guide'); key('DPAD_DOWN', 2)
         for _ in range(3):
             sh('input keyevent --longpress KEYCODE_DPAD_LEFT'); time.sleep(2)
             if find('Groups', wait=1): return rows
         stop('Hold Left did not open the Groups panel')
-    done = []; say(f'{LABEL} / at first: the guide starts with {panel()}')
+    done = []; say(f'{LABEL} / at first: the top of the guide is {panel()}')
     n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
     sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach('Sports')
     pick_up('Sports'); press(19, .1); time.sleep(1); press(4, .1); time.sleep(1); shot('order-put-down')
@@ -1058,7 +1061,7 @@ def order():
         if state('Sports') != 'On': stop(f'Sports is not On after it was put down, it says {state("Sports")}')
         key('BACK')
     time.sleep(4); done.append('Sports')
-    for r in (1, 2, 3): say(f'{LABEL} / Sports above News, start {r}: the guide starts with {panel()}; Sports is there: {"Sports" in words()}')
+    for r in (1, 2, 3): say(f'{LABEL} / Sports above News, start {r}: the top of the guide is {panel()}; Sports is there: {"Sports" in words()}')
 
 def stale():
     """A Dispatcharr channel put off with the server's lockout answer (429, wait 45 s), closed while the app counts down.
