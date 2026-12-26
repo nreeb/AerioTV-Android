@@ -33,6 +33,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: listrow, ready: guide-empty-slot-time, test: PlayerProgramTest }
+          - { item: stuck, ready: stuck-reconnecting, test: NoFirstFrameStallRuleTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -127,6 +128,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: listrow, ready: guide-empty-slot-time, avd: phone_api34 }
+          - { item: stuck, ready: stuck-reconnecting, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

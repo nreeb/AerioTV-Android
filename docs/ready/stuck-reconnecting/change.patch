@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
-index 77206071..c0ad2e43 100644
+index 77206071..a0ddcbbc 100644
 --- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 @@ -1814,6 +1814,10 @@ class AerioExoPlayerHolder @Inject constructor(
@@ -34,14 +34,16 @@ index 77206071..c0ad2e43 100644
                  val playheadFrozen = StallOverlayPolicy.isPlayheadFrozen(
                      now, playheadAdvanced, stallProbeAdvanceAtMs, stallRunningSinceMs,
                  )
-@@ -5314,6 +5325,48 @@ class AerioExoPlayerHolder @Inject constructor(
-                 ) {
-                     continue
-                 }
+@@ -5199,6 +5210,50 @@ class AerioExoPlayerHolder @Inject constructor(
+                 if (audioOnlyHoldActive) tickAudioOnlyHold(p, now)
+                 tickForceHlsCushion(p, now)
+ 
 +                // Never a first picture, and Media3 already back in BUFFERING
 +                // with media ahead (NoFirstFrameStallRule): the black-screen
 +                // net below only counts while the player is playing, so this
-+                // state had no way out of "Reconnecting...".
++                // state had no way out of "Reconnecting...". Runs before the cold-start
++                // net: that one ends the tick while bytes flow, and after the
++                // reload this tune looks like a cold start to it.
 +                if (watchdogReloadEnabled && !audioOnlyHoldActive &&
 +                    lastPlayUrl?.let { isRawTsUrl(it) } == true
 +                ) {
@@ -57,7 +59,7 @@ index 77206071..c0ad2e43 100644
 +                        stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
 +                        bufferAheadMs = bufferAheadNowMs,
 +                        reloadSpent = noFirstFrameReloadSpent,
-+                        // The no-progress net above rebuilt the player on this
++                        // The no-progress net below rebuilt the player on this
 +                        // channel and no picture has come since.
 +                        rebuilt = codecRebuildsThisTune > 0 &&
 +                            codecRebuildChannel == (currentChannelIdForRebuild ?: currentChannelId),
@@ -80,10 +82,10 @@ index 77206071..c0ad2e43 100644
 +                        continue
 +                    }
 +                }
-                 // Black-screen net. Runs before the position check because an
-                 // advancing audio position is exactly what masks this failure.
-                 // videoFormat != null excludes radio/audio-only feeds; the
-@@ -6108,6 +6161,7 @@ class AerioExoPlayerHolder @Inject constructor(
+                 // Cold-start NO-DATA net (never-started stream). Runs INDEPENDENT
+                 // of hasReachedPlaybackRestart: a dead Dispatcharr proxy stream
+                 // delivers zero bytes, never reaches READY, and would otherwise be
+@@ -6108,6 +6163,7 @@ class AerioExoPlayerHolder @Inject constructor(
          val art = lastPlayArtworkUri
          val chan = currentChannelId
          val attempts = noFrameHealAttempts
@@ -91,7 +93,7 @@ index 77206071..c0ad2e43 100644
          destroy()
          // GH #107: a recreate that keeps the OLD SurfaceView re-binds the fresh
          // codec to the same (possibly dead) native window. Ask the persistent
-@@ -6120,6 +6174,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -6120,6 +6176,7 @@ class AerioExoPlayerHolder @Inject constructor(
          // escalation ladder and the screen's channel identity.
          currentChannelId = chan
          noFrameHealAttempts = attempts
@@ -99,7 +101,7 @@ index 77206071..c0ad2e43 100644
      }
  
      /** GH #8 audio self-heal: full teardown + rebuild (acquireOrCreate now
-@@ -6157,6 +6212,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -6157,6 +6214,7 @@ class AerioExoPlayerHolder @Inject constructor(
          videoFrameRendered = false
          resetAudioOnly()
          noFrameHealAttempts = 0
@@ -109,10 +111,10 @@ index 77206071..c0ad2e43 100644
          stoppingFirstAtMs = 0L
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
 new file mode 100644
-index 00000000..4d41d3f7
+index 00000000..3b92fe9c
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/NoFirstFrameStallRule.kt
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,89 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
@@ -139,13 +141,14 @@ index 00000000..4d41d3f7
 + * countdown, like every other recovery in the holder. A feed that is repaired
 + * at its source comes back by itself that way.
 + *
-+ * After the reload the player often never says READY again, so the tune belongs
-+ * to the no-progress net, which rebuilds the player after 15 s: a fair second
-+ * try, with a fresh decoder. That net rebuilds twice and then waits out the
-+ * 50 s cold-start ceiling, and its rebuild clears the reload mark, so on the
-+ * same emulator (2026-12-26) the reload could run again and no card had come
-+ * after 90 s, 3 of 3. Hence [decide]'s `rebuilt`: the next wait after a rebuild
-+ * ends in the card.
++ * After the reload the player often never says READY again, and to the
++ * holder the tune then looks like one that never started. Its no-progress net
++ * rebuilds the player after 15 s, twice, and shows no card for as long as bytes
++ * flow inside its 50 s ceiling. Leaving the tune to it did not work on the same
++ * emulator, 2026-12-26: "Buffering..." for the rest of 150 s in 2 of 3 runs,
++ * and a rebuilt player without a surface, all black, in the third. So a spent
++ * reload counts like steady playback here, and the card comes first, 12 s after
++ * the reload. [decide]'s `rebuilt` covers a rebuild that ran all the same.
 + *
 + * What it leaves alone: a tune that has shown a picture, a buffer that is
 + * still low (the network's problem), a running stream switch (the new source
@@ -195,7 +198,7 @@ index 00000000..4d41d3f7
 +        rebuilt: Boolean,
 +    ): Step {
 +        if (playbackState != Player.STATE_BUFFERING || !playWhenReady) return Step.NONE
-+        if ((!reachedSteadyPlayback && !rebuilt) || firstFrameRendered) return Step.NONE
++        if ((!reachedSteadyPlayback && !reloadSpent && !rebuilt) || firstFrameRendered) return Step.NONE
 +        if (!videoExpected || !surfaceVisible || switching) return Step.NONE
 +        if (bufferAheadMs < MIN_BUFFER_AHEAD_MS || stuckMs < STUCK_MS) return Step.NONE
 +        return if (reloadSpent || rebuilt) Step.UNAVAILABLE else Step.RELOAD
@@ -203,10 +206,10 @@ index 00000000..4d41d3f7
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
 new file mode 100644
-index 00000000..a4f700a6
+index 00000000..6019c9bc
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/NoFirstFrameStallRuleTest.kt
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,77 @@
 +package com.aeriotv.android.core.playback
 +
 +import androidx.media3.common.Player
@@ -263,8 +266,11 @@ index 00000000..a4f700a6
 +        assertEquals(Step.NONE, decide(steady = false, rebuilt = true, aheadMs = 1_499))
 +    }
 +
-+    @Test fun aReloadWithoutARebuildLeavesTheTuneToTheNoProgressNet() =
-+        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true))
++    /** 2026-12-26: the player was still BUFFERING after the reload, and "Buffering..." stayed for good. */
++    @Test fun aReloadThatNeverPlayedEndsInTheCardToo() {
++        assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true))
++        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true, stuckMs = 11_999))
++    }
 +
 +    @Test fun aPlayingOrPausedPlayerIsLeftAlone() {
 +        assertEquals(Step.NONE, decide(state = Player.STATE_READY))
