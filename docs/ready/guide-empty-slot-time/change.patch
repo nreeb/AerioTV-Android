@@ -1,3 +1,138 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/cast/CastTransportCard.kt b/app/src/main/java/com/aeriotv/android/feature/cast/CastTransportCard.kt
+index afb8f7f7..47b7488e 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/cast/CastTransportCard.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/cast/CastTransportCard.kt
+@@ -475,15 +475,15 @@ fun CastTransportCard(
+         // The program airing now on the cast channel, in the shape the guide and
+         // channel list hand to the shared Record sheet, so recording from the
+         // remote goes through exactly the same Dispatcharr / local paths.
+-        val recordableTarget = currentChannel?.takeIf { programmeEndMs > System.currentTimeMillis() }?.let { ch ->
+-            com.aeriotv.android.core.data.ProgramInfoTarget(
+-                channelName = ch.name,
++        // Without a program on now it is one hour, as in the channel list.
++        val recordableTarget = currentChannel?.let { ch ->
++            val hour = com.aeriotv.android.feature.player.recordNowTarget(null, ch.name, ch.dispatcharrChannelId)
++            if (programmeEndMs <= System.currentTimeMillis()) hour else hour.copy(
+                 title = programmeTitle.orEmpty(),
+                 startMillis = programmeStartMs,
+                 endMillis = programmeEndMs,
+                 description = castProgramme?.description.orEmpty(),
+                 category = castProgramme?.category.orEmpty(),
+-                channelDispatcharrId = ch.dispatcharrChannelId,
+             )
+         }
+         CastRemoteSheet(
+diff --git a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+index 7c07dda3..421d0d24 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+@@ -1234,21 +1234,13 @@ internal fun ChannelRow(
+     }
+     // Above the default: room for a 16:9 logo at the scaled logo width.
+     val leadMinHeight = if (logoScale > 1f) ROW_LEAD_WIDTH * logoScale * (9f / 16f) else androidx.compose.ui.unit.Dp.Unspecified
++    // An empty guide slot keeps its text (it can name an event) but has no
++    // times of its own, so no time left, progress or Program Info.
++    val timedProgramme = nowProgramme?.takeUnless { it.isPlaceholder }
+     // Shared by the phone menu item and the TV dialog action: record the
+     // now-airing programme, or a 1-hour ad-hoc block when EPG is missing.
+     val recordFromMenu = {
+-        val now = System.currentTimeMillis()
+-        val target = nowProgramme?.toInfoTarget(channel.name, channel.dispatcharrChannelId)
+-            ?: ProgramInfoTarget(
+-                channelName = channel.name,
+-                title = "${channel.name} live recording",
+-                startMillis = now,
+-                endMillis = now + 3_600_000L,
+-                description = "",
+-                category = "",
+-                channelDispatcharrId = channel.dispatcharrChannelId,
+-            )
+-        onShowRecord(target)
++        onShowRecord(com.aeriotv.android.feature.player.recordNowTarget(nowProgramme, channel.name, channel.dispatcharrChannelId))
+     }
+ 
+     // Category gradient runs cyan-of-card → category-tint when a now-playing
+@@ -1506,10 +1498,10 @@ internal fun ChannelRow(
+                         // iPhone (ChannelListView.swift:3079-3091): time left
+                         // sits on the title line before the badges; the trailing
+                         // column keeps only the chevron.
+-                        if (phoneRow && nowProgramme != null) {
++                        if (phoneRow && timedProgramme != null) {
+                             Spacer(Modifier.width(8.dp))
+                             Text(
+-                                text = formatRemaining(nowProgramme),
++                                text = formatRemaining(timedProgramme),
+                                 style = MaterialTheme.typography.labelMedium.subtext(),
+                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                 maxLines = 1,
+@@ -1557,8 +1549,8 @@ internal fun ChannelRow(
+                         overflow = TextOverflow.Ellipsis,
+                     )
+                     Spacer(Modifier.size(ROW_PROGRESS_GAP))
+-                    if (nowProgramme != null) {
+-                        EpgProgressBar(nowProgramme)
++                    if (timedProgramme != null) {
++                        EpgProgressBar(timedProgramme)
+                     } else {
+                         // Transparent placeholder keeps the 2 dp progress-
+                         // bar slot reserved so all rows align even when
+@@ -1571,7 +1563,7 @@ internal fun ChannelRow(
+                     horizontalAlignment = Alignment.End,
+                     verticalArrangement = Arrangement.spacedBy(4.dp),
+                 ) {
+-                    if (!phoneRow) nowProgramme?.let {
++                    if (!phoneRow) timedProgramme?.let {
+                         Text(
+                             text = formatRemaining(it),
+                             style = MaterialTheme.typography.labelMedium.subtext(),
+@@ -1676,10 +1668,10 @@ internal fun ChannelRow(
+                                     )
+                                 }
+                             }
+-                            if (nowProgramme != null) {
++                            if (timedProgramme != null) {
+                                 add(
+                                     TvMenuAction("Program Info", Icons.Outlined.Info) {
+-                                        onShowProgramInfo(nowProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
++                                        onShowProgramInfo(timedProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
+                                     },
+                                 )
+                             }
+@@ -1698,7 +1690,7 @@ internal fun ChannelRow(
+                             if (dvrCanRecord && channel.url.isNotBlank()) {
+                                 add(
+                                     TvMenuAction(
+-                                        if (nowProgramme != null) "Record from Now" else "Record",
++                                        if (timedProgramme != null) "Record from Now" else "Record",
+                                         Icons.Outlined.FiberManualRecord,
+                                     ) { recordFromMenu() },
+                                 )
+@@ -1748,13 +1740,13 @@ internal fun ChannelRow(
+                                 add(TvMenuAction("Remove from All Collections", Icons.Outlined.Folder, destructive = true) { cm.onRemoveFromAll(channel.id) })
+                             }
+                         }
+-                        if (nowProgramme != null) {
++                        if (timedProgramme != null) {
+                             add(TvMenuAction("Program Info", Icons.Outlined.Info) {
+-                                onShowProgramInfo(nowProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
++                                onShowProgramInfo(timedProgramme.toInfoTarget(channel.name, channel.dispatcharrChannelId))
+                             })
+                         }
+                         if (dvrCanRecord && channel.url.isNotBlank()) {
+-                            add(TvMenuAction(if (nowProgramme != null) "Record from Now" else "Record", Icons.Outlined.FiberManualRecord) { recordFromMenu() })
++                            add(TvMenuAction(if (timedProgramme != null) "Record from Now" else "Record", Icons.Outlined.FiberManualRecord) { recordFromMenu() })
+                         }
+                     },
+                     onDismiss = { menuOpen = false },
+@@ -1809,7 +1801,7 @@ private fun ChannelGuidePanel(
+     val upcoming = remember(programmes, current) {
+         programmes
+             .asSequence()
+-            .filter { it.endMillis > now && it != current }
++            .filter { it.endMillis > now && it != current && !it.isPlaceholder }
+             .sortedBy { it.startMillis }
+             .toList()
+     }
 diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuidePreviewBanner.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuidePreviewBanner.kt
 index 2962d435..53233a39 100644
 --- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuidePreviewBanner.kt
@@ -38,24 +173,109 @@ index 2962d435..53233a39 100644
                      }
                      // SEASON / EPISODE lives HERE now, in the meta line, right
                      // after the time left and before the LIVE / NEW badges
+diff --git a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+index 5aa2e35a..57fedc08 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+@@ -125,7 +125,7 @@ import com.aeriotv.android.feature.onboarding.ConfigureSourceScreen
+ import com.aeriotv.android.feature.ondemand.OnDemandTabContent
+ import com.aeriotv.android.feature.ondemand.OnDemandViewModel
+ import com.aeriotv.android.feature.playlist.PlaylistViewModel
+-import com.aeriotv.android.feature.playlist.nowPlaying
++import com.aeriotv.android.feature.player.playerProgram
+ import com.aeriotv.android.feature.settings.AddMoreCategoriesScreen
+ import com.aeriotv.android.feature.settings.AddPlaylistWizardStep
+ import com.aeriotv.android.feature.settings.AppearanceSettingsScreen
+@@ -661,7 +661,7 @@ fun MainScaffold(
+         val ch = state.channels.firstOrNull { it.id == id }
+         if (ch == null) { companionRemote.setNowPlayingDetails(null); return@LaunchedEffect }
+         while (true) {
+-            val now = state.epgByChannel[ch.guideMatchKey]?.nowPlaying()
++            val now = state.epgByChannel[ch.guideMatchKey]?.playerProgram()
+             companionRemote.setNowPlayingDetails(
+                 com.aeriotv.android.core.cast.companion.CompanionRemoteController.NowPlayingDetails(
+                     channelId = id,
+@@ -1896,7 +1896,7 @@ fun MainScaffold(
+                             companionRemote = companionRemote,
+                             channels = state.channels,
+                             nowProgramme = { ch ->
+-                                state.epgByChannel[ch.guideMatchKey]?.nowPlaying()
++                                state.epgByChannel[ch.guideMatchKey]?.playerProgram()
+                             },
+                             onCastChannel = onCastChannel,
+                             loadChannelStreams = { channelIntPk ->
+@@ -1941,7 +1941,7 @@ fun MainScaffold(
+                             inRow = radioRow,
+                             frameWidth = dockCardWidth,
+                             tablet = tabletNav,
+-                            nowProgramme = { ch -> state.epgByChannel[ch.guideMatchKey]?.nowPlaying() },
++                            nowProgramme = { ch -> state.epgByChannel[ch.guideMatchKey]?.playerProgram() },
+                             loadChannelStreams = { channelIntPk ->
+                                 val m3uNames = viewModel.loadM3uAccountNames()
+                                 viewModel.loadChannelStreams(channelIntPk).map { st ->
+@@ -1991,7 +1991,7 @@ fun MainScaffold(
+                     exoWindowMode != com.aeriotv.android.feature.player.ExoWindowState.Mode.Mini
+                 ) {
+                     val channel = miniState.channel
+-                    val nowProgramme = state.epgByChannel[channel.guideMatchKey]?.nowPlaying()
++                    val nowProgramme = state.epgByChannel[channel.guideMatchKey]?.playerProgram()
+                     // The nav bar's frame, like every card above it.
+                     Box(
+                         modifier = Modifier.dockGate().then(if (dockCardWidth != null) Modifier.width(dockCardWidth)
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/HalfFoldPlayer.kt b/app/src/main/java/com/aeriotv/android/feature/player/HalfFoldPlayer.kt
+index a1dfe9cf..68fff818 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/HalfFoldPlayer.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/HalfFoldPlayer.kt
+@@ -138,9 +138,10 @@ internal fun halfFoldNextLine(title: String, startLabel: String): String = "Next
+ /** The airing program and the one after it, from a channel's guide list. */
+ internal fun halfFoldNowNext(programmes: List<EPGProgramme>?, nowMs: Long): Pair<EPGProgramme?, EPGProgramme?> {
+     if (programmes.isNullOrEmpty()) return null to null
+-    val now = programmes.firstOrNull { it.startMillis <= nowMs && nowMs < it.endMillis }
++    // An empty guide slot is no program: its times are the guide window's.
++    val now = programmes.firstOrNull { !it.isPlaceholder && it.startMillis <= nowMs && nowMs < it.endMillis }
+     val after = now?.endMillis ?: nowMs
+-    val next = programmes.filter { it.startMillis >= after }.minByOrNull { it.startMillis }
++    val next = programmes.filter { !it.isPlaceholder && it.startMillis >= after }.minByOrNull { it.startMillis }
+     return now to next
+ }
+ 
 diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerProgram.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerProgram.kt
 new file mode 100644
-index 00000000..e249eb15
+index 00000000..d139904d
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerProgram.kt
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,31 @@
 +package com.aeriotv.android.feature.player
 +
 +import com.aeriotv.android.core.data.EPGProgramme
++import com.aeriotv.android.core.data.ProgramInfoTarget
++import com.aeriotv.android.core.data.toInfoTarget
 +import com.aeriotv.android.feature.playlist.nowPlaying
 +
 +/**
-+ * The program on now for the player's info card, timeline and Record. Null for
++ * The program on now, for anything that shows its times or records it. Null for
 + * an empty guide slot, as for a channel with no entry at all: its times are the
 + * guide window's, so the card said "53h 40m" and Record would run that long.
 + */
 +internal fun List<EPGProgramme>.playerProgram(nowMs: Long = System.currentTimeMillis()): EPGProgramme? =
 +    nowPlaying(nowMs)?.takeUnless { it.isPlaceholder }
++
++/** What Record from Now records: the program on now, or one hour when there is none or only an empty slot. */
++internal fun recordNowTarget(
++    program: EPGProgramme?,
++    channelName: String,
++    channelDispatcharrId: Int?,
++    nowMs: Long = System.currentTimeMillis(),
++): ProgramInfoTarget = program?.takeUnless { it.isPlaceholder }?.toInfoTarget(channelName, channelDispatcharrId)
++    ?: ProgramInfoTarget(
++        channelName = channelName,
++        title = "$channelName live recording",
++        startMillis = nowMs,
++        endMillis = nowMs + 3_600_000L,
++        description = "",
++        category = "",
++        channelDispatcharrId = channelDispatcharrId,
++    )
 diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
 index 6c1fe73e..13016328 100644
 --- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
@@ -69,6 +289,27 @@ index 6c1fe73e..13016328 100644
              }
          }
      }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/RadioSheet.kt b/app/src/main/java/com/aeriotv/android/feature/player/RadioSheet.kt
+index b0634fe3..e7ebe9dc 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/RadioSheet.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/RadioSheet.kt
+@@ -28,7 +28,6 @@ import androidx.media3.common.TrackSelectionOverride
+ import com.aeriotv.android.core.cast.CastControl
+ import com.aeriotv.android.core.data.EPGProgramme
+ import com.aeriotv.android.core.data.M3UChannel
+-import com.aeriotv.android.core.data.toInfoTarget
+ import com.aeriotv.android.feature.cast.CastRemoteSheet
+ import com.aeriotv.android.feature.main.MainScaffoldEntryPoint
+ import com.aeriotv.android.feature.main.floatingNavChrome
+@@ -290,7 +289,7 @@ fun RadioTransportCard(
+                 }
+             },
+             recordProgramTitle = programme?.title,
+-            onRecordCurrentProgram = programme?.takeIf { dvrCanRecord }?.let { pr -> { recordTarget = pr.toInfoTarget(channel.name, channel.dispatcharrChannelId) } },
++            onRecordCurrentProgram = if (dvrCanRecord) ({ recordTarget = recordNowTarget(programme, channel.name, channel.dispatcharrChannelId) }) else null,
+             onSeekBy = { delta -> RadioMode.seekToWall(context, RadioMode.positionWallMs(context) + delta) },
+             onSeekToWall = { target -> RadioMode.seekToWall(context, target) },
+             onGoLive = { RadioMode.goLive(context) },
 diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/grid/PreviewTimeLeftTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/grid/PreviewTimeLeftTest.kt
 new file mode 100644
 index 00000000..bfdbb2c4
@@ -114,12 +355,25 @@ index 00000000..bfdbb2c4
 +        assertNull(previewTimeLeft(slot(-30, 15, empty = true), now))
 +    }
 +}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/player/HalfFoldPlayerTest.kt b/app/src/test/java/com/aeriotv/android/feature/player/HalfFoldPlayerTest.kt
+index ecb6b8b5..e7cb1c19 100644
+--- a/app/src/test/java/com/aeriotv/android/feature/player/HalfFoldPlayerTest.kt
++++ b/app/src/test/java/com/aeriotv/android/feature/player/HalfFoldPlayerTest.kt
+@@ -75,5 +75,8 @@ class HalfFoldPlayerTest {
+         assertNull(next)
+         // A gap: nothing airing, the next program still shows.
+         assertEquals(null to c, halfFoldNowNext(listOf(a, c), 150))
++        // An empty guide slot in that gap is not a program, now or next.
++        assertEquals(null to c, halfFoldNowNext(listOf(a, b.copy(isPlaceholder = true), c), 150))
++        assertEquals(a to c, halfFoldNowNext(listOf(a, b.copy(isPlaceholder = true), c), 50))
+     }
+ }
 diff --git a/app/src/test/java/com/aeriotv/android/feature/player/PlayerProgramTest.kt b/app/src/test/java/com/aeriotv/android/feature/player/PlayerProgramTest.kt
 new file mode 100644
-index 00000000..43b545de
+index 00000000..20fc834e
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/feature/player/PlayerProgramTest.kt
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,49 @@
 +package com.aeriotv.android.feature.player
 +
 +import com.aeriotv.android.core.data.EPGProgramme
@@ -145,6 +399,23 @@ index 00000000..43b545de
 +    fun `an empty guide slot is not a program`() {
 +        val slot = program(isPlaceholder = true)
 +        assertNull(listOf(slot).playerProgram(now))
++    }
++
++    @Test
++    fun `Record from Now runs to the end of a real program`() {
++        val target = recordNowTarget(program(isPlaceholder = false).copy(endMillis = now + 2 * hour), "Channel 5", 7, now)
++        assertEquals("Channel 5" to now + 2 * hour, target.title to target.endMillis)
++        assertEquals(7, target.channelDispatcharrId)
++    }
++
++    @Test
++    fun `Record from Now is one hour on an empty guide slot and without a guide`() {
++        for (program in listOf(program(isPlaceholder = true), null)) {
++            val target = recordNowTarget(program, "Channel 5", 7, now)
++            assertEquals("Channel 5 live recording", target.title)
++            assertEquals(now to now + hour, target.startMillis to target.endMillis)
++            assertEquals(7, target.channelDispatcharrId)
++        }
 +    }
 +
 +    private fun program(isPlaceholder: Boolean) = EPGProgramme(

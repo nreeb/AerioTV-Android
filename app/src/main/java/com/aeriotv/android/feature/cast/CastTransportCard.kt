@@ -475,15 +475,15 @@ fun CastTransportCard(
         // The program airing now on the cast channel, in the shape the guide and
         // channel list hand to the shared Record sheet, so recording from the
         // remote goes through exactly the same Dispatcharr / local paths.
-        val recordableTarget = currentChannel?.takeIf { programmeEndMs > System.currentTimeMillis() }?.let { ch ->
-            com.aeriotv.android.core.data.ProgramInfoTarget(
-                channelName = ch.name,
+        // Without a program on now it is one hour, as in the channel list.
+        val recordableTarget = currentChannel?.let { ch ->
+            val hour = com.aeriotv.android.feature.player.recordNowTarget(null, ch.name, ch.dispatcharrChannelId)
+            if (programmeEndMs <= System.currentTimeMillis()) hour else hour.copy(
                 title = programmeTitle.orEmpty(),
                 startMillis = programmeStartMs,
                 endMillis = programmeEndMs,
                 description = castProgramme?.description.orEmpty(),
                 category = castProgramme?.category.orEmpty(),
-                channelDispatcharrId = ch.dispatcharrChannelId,
             )
         }
         CastRemoteSheet(

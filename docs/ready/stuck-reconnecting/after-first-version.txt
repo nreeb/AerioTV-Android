@@ -1,0 +1,66 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / round 1: opened 4 times in 90 s; on screen, with the second it came [(2, []), (9, ['Reconnecting...']), (22, ['Buffering...'])]; the card came after None s
+    12-26 03:40:18.144 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 4520ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+    12-26 03:40:30.323 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
+    12-26 03:40:30.323 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
+    12-26 03:40:31.353 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
+    12-26 03:40:45.389 W AerioExoPlayer: [NO-DATA] bytes flowing (1028 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:40:45.389 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
+    12-26 03:40:45.390 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
+    12-26 03:41:01.542 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:01.542 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=2 settle=1800ms
+    12-26 03:41:01.542 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 21
+    12-26 03:41:18.664 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:19.667 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:20.668 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:21.670 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:22.671 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:23.672 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:24.679 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:25.680 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:26.682 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:27.684 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:28.686 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:41:29.688 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+after / round 2: opened 4 times in 90 s; on screen, with the second it came [(1, ['Buffering...']), (4, []), (8, ['Reconnecting...']), (21, ['Buffering...'])]; the card came after None s
+    12-26 03:42:12.523 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 4801ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+    12-26 03:42:24.553 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
+    12-26 03:42:24.553 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
+    12-26 03:42:25.575 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
+    12-26 03:42:39.598 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:42:39.598 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
+    12-26 03:42:39.598 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
+    12-26 03:42:55.718 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:42:55.718 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=2 settle=1800ms
+    12-26 03:42:55.718 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 21
+    12-26 03:43:12.907 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:13.908 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:14.910 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:15.911 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:16.913 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:17.914 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:18.916 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:19.917 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:20.918 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:21.919 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:22.920 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:43:23.921 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+after / round 3: opened 5 times in 90 s; on screen, with the second it came [(1, []), (8, ['Reconnecting...']), (22, ['Buffering...']), (36, []), (43, ['Reconnecting...']), (53, ['Buffering...']), (67, [])]; the card came after None s
+    12-26 03:44:06.588 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 4294ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+    12-26 03:44:18.655 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
+    12-26 03:44:18.655 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
+    12-26 03:44:19.685 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
+    12-26 03:44:33.719 W AerioExoPlayer: [NO-DATA] bytes flowing (1028 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:44:33.719 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=1 settle=600ms
+    12-26 03:44:33.719 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 21
+    12-26 03:44:39.854 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 3396ms, ingest quiet 0ms ch=m3u:c21; showing Reconnecting
+    12-26 03:44:51.893 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c21 reason=no-first-frame-stall attempt=1
+    12-26 03:44:51.893 W AerioTrace: [RECOVER] in-place reload reason=no-first-frame-stall attempt=1 ch=Channel 21
+    12-26 03:44:52.937 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3854ms ch=m3u:c21; hiding Reconnecting
+    12-26 03:45:06.956 W AerioExoPlayer: [NO-DATA] bytes flowing (1024 KB in budget) but no decoded progress; rebuilding player ch=m3u:c21
+    12-26 03:45:06.956 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c21 attempt=2 settle=1800ms
+    12-26 03:45:06.956 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 21
+    12-26 03:45:14.077 I AerioExoPlayer: [RECOVER] no first frame but no visible surface (appStarted=true surface=0x0); not a dead surface, no-frame net waits for a surface ch=m3u:c21
+after: still on Reconnecting after 90 s, with no new try, 0 of 3 times; the card came 0 of 3 times
+after / the undamaged feed: opened 1 times in 60 s; on screen [(2, [])]
+finished; crashes while starting: 0

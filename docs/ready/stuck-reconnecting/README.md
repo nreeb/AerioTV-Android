@@ -1,8 +1,8 @@
 # A channel without a usable picture stays on "Reconnecting..."
 
-Bug 22. Branch `ready/stuck-reconnecting` on the fork, cut from parent main 75b8ca52, one commit with a test. The fork owner asked for it on
-2026-12-25. The parent's full unit tests pass on it (run 51860210209, second try, at a9c9b3b9): 1452 (github) and
-1449 (play), 0 failed, 20 skipped in each. The emulator check is queued; no text for the parent before that.
+Bug 22. Branch `ready/stuck-reconnecting` on the fork, cut from parent main 75b8ca52, three commits with a test. The fork owner asked for it on
+2026-12-25. The parent's full unit tests passed on the first commit (run 51860210209, second try, at a9c9b3b9): 1452 (github)
+and 1449 (play), 0 failed, 20 skipped in each, and on the second (run 51952791313). Tests and the emulator check of the third are queued; no text for the parent before that.
 
 | TV emulator, Android 14, parent main 75b8ca52, 2026-12-25 | Result |
 |---|---|
@@ -29,6 +29,24 @@ Unavailable" card, with its countdown of 5 s and Retry. It follows the setting f
 **Review, 2026-12-25.** A first version had a card without a countdown. The mini player and the Radio Mode sheet read "no countdown" as "Reconnecting...",
 and Radio Mode chosen from that card would have stayed silent, so the usual card is used. Also changed then: a pause no longer counts as waiting, a
 rebuilt player does not get a second reload, and the card no longer says that the device is at fault, which the app cannot know.
+
+**First emulator check of the fix, 2026-12-26, run 51861349532, three rounds of 90 s** (`after-first-version.txt`):
+
+| | Parent's build | First version of the fix |
+|---|---|---|
+| Still on "Reconnecting...", never tried again | 3 of 3 | 0 of 3 |
+| Opened in 90 s | 1 time, 3 of 3 | 4, 4 and 5 times |
+| Card with Retry within 90 s | 0 of 3 | 0 of 3 |
+| The undamaged feed opened, 60 s | 1 time | 1 time |
+
+So the app no longer gives up, but the card did not come as this file had said. After the reload the player mostly never got back to READY, the parent's own
+no-progress check rebuilt it twice, and that check waits up to 50 s more before its card. In round 3 the rebuild also cleared the mark of the one reload,
+which ran again. The second commit ends in the card at the next wait after a rebuild. The check now watches for 150 s.
+
+**Second emulator check, 2026-12-26, run 51954853053, three rounds of 150 s** (`after-second-version.txt`): **still no card.** The parent's build
+was stuck again 3 of 3 times, never opened again. With the second version the channel was opened 4, 4 and 3 times and "Reconnecting..." turned into
+"Buffering..." for the rest of the time in two rounds; in the third the rebuilt player had no picture area, all black. The no-progress check ends its
+pass before the new step, so that step never ran. The third commit puts the step first and ends in the card 12 s after the one reload, before any rebuild.
 
 **Not covered:** HLS channels, Multiview tiles.
 

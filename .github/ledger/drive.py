@@ -721,11 +721,12 @@ def settings_root():
 
 def words(): return [n['text'] for n in nodes() if n['text']]
 
-def reach(name, way='DPAD_DOWN', n=25):
-    """Moves the remote's focus until [name] has it."""
-    for _ in range(n):
-        if name in focused()[0]: return
-        key(way)
+def reach(name, way='DPAD_DOWN', n=25, back=False):
+    """Moves the remote's focus until [name] has it; with [back] also the other way, for a list opened in its middle."""
+    for w in (way, 'DPAD_UP') if back else (way,):
+        for _ in range(n if w == way else 2 * n):
+            if name in focused()[0]: return
+            key(w)
     stop(f'the focus never reached {name}, it is on {focused()}')
 
 def open_page(name):
@@ -990,12 +991,35 @@ def watchnext():
         else: stop(f'the episode never counted as finished: {rows()}')
         note(f'{show[-1]}-episode-finished')
 
+def state(name):
+    """What the TV's Manage Groups says beside a group."""
+    ns = nodes(); r = next((n for n in ns if n['text'] == name), None)
+    return next((n['text'] for n in ns if r and abs(n['y'] - r['y']) < 20 and n['text'] in ('On', 'Off', 'Moving')), 'not found')
+
+KEYS = os.environ.get('LEDGER_KEYS', ''); keys_there = False
+def press(code, seconds):
+    """One key, down for [seconds] as a hand holds it; see KeyPress.java for why not `input keyevent`."""
+    global keys_there
+    if not keys_there: adb('push', KEYS, '/data/local/tmp/keys.jar'); keys_there = True
+    x = sh(f'CLASSPATH=/data/local/tmp/keys.jar:/system/framework/android.test.runner.jar:/system/framework/uiautomator.jar app_process /system/bin KeyPress {code} {int(seconds * 1000)} 2>&1')
+    if 'sent' not in x: stop(f'key {code} was not sent: {x[-300:]}')
+    return x.strip().splitlines()[-1]
+
+def pick_up(name):
+    """Holds OK on a group until it says Moving after the release, up to 8 times; returns what it said after each hold.
+    The holds differ in length, because a hand does not let go at the same repeat each time."""
+    said = []
+    for n in range(8):
+        how = press(23, .9 + .035 * n); time.sleep(1); now = state(name); said.append(f'{now} ({how})')
+        if now == 'Moving': return said
+        if now == 'Off': key('DPAD_CENTER'); time.sleep(1)
+        if state(name) != 'On': stop(f'{name} cannot be turned On again, it says {state(name)}')
+    stop(f'{name} was not picked up in 8 holds of OK: {said}')
+
 def groups():
-    """Moves three groups in Manage Groups with Manual order, and reads what each is after it was put down."""
+    """Moves four groups in Manage Groups with Manual order, two put down with OK and two with Back, with keys that are
+    down as long as a hand holds them, and reads what each is after it was put down."""
     install(); add_playlist()
-    def state(name):
-        ns = nodes(); r = next((n for n in ns if n['text'] == name), None)
-        return next((n['text'] for n in ns if r and abs(n['y'] - r['y']) < 20 and n['text'] in ('On', 'Off', 'Moving')), 'not found')
     def panel():
         """The guide of a TV with its Groups panel open, which is behind a held Left; returns the first channels on the guide."""
         open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2); rows = [n['desc'] for n in nodes() if re.match(r'[\d.]+, Channel', n['desc'])]
@@ -1004,41 +1028,40 @@ def groups():
             if find('Groups', wait=1): return rows
         stop('Hold Left did not open the Groups panel')
     def shown(): w = words(); return [g for g in ('News', 'Sports', 'Films', 'Kids', 'Music') if g in w]
-    first = panel(); shot('groups-0-panel'); say(f'{LABEL}: groups at first {shown()}; the guide starts with {first}'); off = gone = 0
-    for r, name in enumerate(('Sports', 'Kids', 'Music'), 1):
+    first = panel(); shot('groups-0-panel'); say(f'{LABEL}: groups at first {shown()}; the guide starts with {first}'); off = {'OK': 0, 'Back': 0}; gone = 0
+    for r, (name, down) in enumerate((('Sports', 'OK'), ('Kids', 'Back'), ('Music', 'OK'), ('Films', 'Back')), 1):
         n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
         sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach(name); a = state(name)
-        sh('input keyevent --longpress KEYCODE_DPAD_CENTER'); time.sleep(1.5); b = state(name); shot(f'groups-{r}-moving')
-        if b != 'Moving': stop(f'{name} was not picked up, it says {b}')
-        key('DPAD_UP'); c = state(name); key('DPAD_CENTER'); time.sleep(1); d = state(name); shot(f'groups-{r}-put-down')
-        key('BACK'); time.sleep(4); first = panel(); shot(f'groups-{r}-panel'); left = shown(); off += d == 'Off'; gone += name not in left
-        say(f'{LABEL} / {name}: before {a}, picked up {b}, moved up {c}, put down with OK {d}; groups then {left}; All Channels starts with {first}')
-    say(f'{LABEL}: put down and Off {off} of 3, gone from the groups {gone} of 3')
+        b = pick_up(name); shot(f'groups-{r}-moving')
+        press(19, .1); time.sleep(1); c = state(name); press(23 if down == 'OK' else 4, .1); time.sleep(1); d = state(name); shot(f'groups-{r}-put-down')
+        if not find('Manual', wait=1): stop('Manage Groups closed when the group was put down')
+        key('BACK'); time.sleep(4); first = panel(); shot(f'groups-{r}-panel'); left = shown(); off[down] += d == 'Off'; gone += name not in left
+        say(f'{LABEL} / {name}: before {a}, after each hold of OK {b}, moved up {c}, put down with {down} {d}; groups then {left}; All Channels starts with {first}')
+    say(f'{LABEL}: Off after it was put down with OK {off["OK"]} of 2, with Back {off["Back"]} of 2; gone from the groups {gone} of 4')
 
 def order():
-    """Which channels All Channels starts with after a group was moved to the top in Manual order. The group is put down
-    with Back, because on the parent's build OK hides it. Channels 1 to 8 are News, 9 to 16 Sports."""
+    """Which channels All Channels starts with after a group was moved to the top in Manual order. If the group is Off
+    after it was put down, a fault of its own (groups), it is turned On again first. Channels 1 to 8 are News, 9 to 16 Sports."""
     install(); add_playlist()
     def panel():
-        open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2); rows = [n['desc'] for n in nodes() if re.match(r'[\d.]+, Channel', n['desc'])]; shot(f'order-{len(done)}-guide')
+        seen = lambda: [n['desc'] for n in nodes() if re.match(r'[\d.]+, Channel', n['desc'])]
+        open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2); opened = seen()
+        # The guide can open further down than its first row, with a moved group above what is on screen.
+        key('DPAD_UP', 20); time.sleep(2); rows = f'{seen()} (as it opened: {opened})'; shot(f'order-{len(done)}-guide'); key('DPAD_DOWN', 2)
         for _ in range(3):
             sh('input keyevent --longpress KEYCODE_DPAD_LEFT'); time.sleep(2)
             if find('Groups', wait=1): return rows
         stop('Hold Left did not open the Groups panel')
-    def state(name):
-        ns = nodes(); r = next((n for n in ns if n['text'] == name), None)
-        return next((n['text'] for n in ns if r and abs(n['y'] - r['y']) < 20 and n['text'] in ('On', 'Off', 'Moving')), 'not found')
-    done = []; say(f'{LABEL} / at first: the guide starts with {panel()}')
+    done = []; say(f'{LABEL} / at first: the top of the guide is {panel()}')
     n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
     sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3); reach('Sports')
-    sh('input keyevent --longpress KEYCODE_DPAD_CENTER'); time.sleep(1.5)
-    if state('Sports') != 'Moving': stop(f'Sports was not picked up, it says {state("Sports")}')
-    key('DPAD_UP'); key('BACK'); time.sleep(1); shot('order-put-down')
+    pick_up('Sports'); press(19, .1); time.sleep(1); press(4, .1); time.sleep(1); shot('order-put-down')
     if find('Manual', wait=1):
+        if state('Sports') == 'Off': say('  Sports was Off after it was put down, turned On again'); key('DPAD_CENTER'); time.sleep(1)
         if state('Sports') != 'On': stop(f'Sports is not On after it was put down, it says {state("Sports")}')
         key('BACK')
     time.sleep(4); done.append('Sports')
-    for r in (1, 2, 3): say(f'{LABEL} / Sports above News, start {r}: the guide starts with {panel()}; Sports is there: {"Sports" in words()}')
+    for r in (1, 2, 3): say(f'{LABEL} / Sports above News, start {r}: the top of the guide is {panel()}; Sports is there: {"Sports" in words()}')
 
 def stale():
     """A Dispatcharr channel put off with the server's lockout answer (429, wait 45 s), closed while the app counts down.
@@ -1084,7 +1107,7 @@ def nopicture():
             if re.search(r'\[BLACKSCREEN\]|\[RECOVER\]|\[UNAVAILABLE\]|\[NO-DATA\]', l): say('   ', short(l))
 
 def stuck():
-    """The feed whose every video frame is damaged, three times for 90 s: what is on screen, does the app try again, and does it end in
+    """The feed whose every video frame is damaged, three times for 150 s: what is on screen, does the app try again, and does it end in
     a card with Retry? Then Retry itself, and the same feed undamaged, which nothing may touch."""
     install(); add_playlist(); held = card = 0
     def opened(n): return len([e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts'])
@@ -1099,10 +1122,10 @@ def stuck():
         for l in adb('logcat', '-d').splitlines():
             if re.search(r'\[(STALL|BLACKSCREEN|RECOVER|UNAVAILABLE|NO-DATA|MPV-RELOAD)\]', l): say('   ', short(l))
     for r in (1, 2, 3):
-        seen = watch(21, 90); shot(f'stuck-{r}'); n = opened(21); came = next((t for t, w in seen if any('navailable' in x for x in w)), None)
+        seen = watch(21, 150); shot(f'stuck-{r}'); n = opened(21); came = next((t for t, w in seen if any('navailable' in x for x in w)), None)
         held += n == 1 and any('Reconnecting' in x for x in seen[-1][1]); card += came is not None
-        say(f'{LABEL} / round {r}: opened {n} times in 90 s; on screen, with the second it came {seen}; the card came after {came} s'); log()
-    say(f'{LABEL}: still on Reconnecting after 90 s, with no new try, {held} of 3 times; the card came {card} of 3 times')
+        say(f'{LABEL} / round {r}: opened {n} times in 150 s; on screen, with the second it came {seen}; the card came after {came} s'); log()
+    say(f'{LABEL}: still on Reconnecting after 150 s, with no new try, {held} of 3 times; the card came {card} of 3 times')
     if card:   # it counts down 5 s and tries again; OK is quicker than that
         t0 = time.time(); adb('logcat', '-c')
         while time.time() - t0 < 80 and not any('Retrying in' in w for w in words()): pass
@@ -1125,7 +1148,7 @@ def rail():
 
 def pick(setting, value):
     """Sets one value on the Player page."""
-    rail(); open_page('Player'); reach(setting); key('DPAD_CENTER'); time.sleep(1.5); reach(value); key('DPAD_CENTER'); time.sleep(1.5); say(f'   {setting}: chose {value!r}; on screen {words()[-14:]}')
+    rail(); open_page('Player'); reach(setting, back=True); key('DPAD_CENTER'); time.sleep(1.5); reach(value, n=8, back=True); key('DPAD_CENTER'); time.sleep(1.5); say(f'   {setting}: chose {value!r}; on screen {words()[-14:]}')
 
 def choices():
     """Recommended Settings on a TV: does it check on every opening, and does an unticked suggestion stay unticked."""
@@ -1216,5 +1239,25 @@ def banner():
     say(f'{LABEL}: "left" of 3 hours or more in {len(wrong)} of 24 steps, no program is longer than 1 hour: {wrong}; a real program with its times in {real} steps, no times at all in {bare}')
     if not real: stop('no channel showed a real program, so the guide did not load')
 
-{'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def listrow():
+    """The channel list on a phone: the row, and Record from the row's menu, on a channel with a guide (1) and without (2). Nothing is recorded."""
+    install(); add_playlist(guide=True); open_app('Live TV'); time.sleep(12)
+    if find('Show List', wait=3): tap('Show List'); time.sleep(4)
+    if not find('Show Guide', wait=5): stop('the channel list is not on screen')
+    mark = re.compile(r'\d+ ?h|\d+ ?m(in)?\b|\d{1,2}:\d\d'); shot('listrow-1-list')
+    for name, kind in (('Channel 1', 'with a guide'), ('Channel 2', 'without a guide')):
+        ns = [n for n in nodes() if n['text']]; at = next((n for n in ns if n['text'] == name), None) or stop(f'no {name} in the list')
+        # A row is as high as the way to the next channel's name.
+        below = min((n['y'] for n in ns if re.fullmatch(r'Channel \d+', n['text']) and n['text'] != name and n['y'] > at['y'] + 60), default=at['y'] + 250)
+        say(f"{LABEL} / {name}, {kind}: row {[n['text'] for n in ns if at['y'] - 40 <= n['y'] < below - 40]}")
+        sh(f'input swipe {at["x"]} {at["y"]} {at["x"]} {at["y"]} 1200'); time.sleep(2); w = words(); shot(f'listrow-{name[-1]}-menu')
+        button = next((x for x in w if x in ('Record from Now', 'Record')), None) or stop(f'no Record in the menu: {w}')
+        say(f"{LABEL} / {name}: menu says {button!r}, Program Info {'offered' if 'Program Info' in w else 'not offered'}")
+        tap(button); time.sleep(3); w = words(); shot(f'listrow-{name[-1]}-record')
+        # A program shows its times here, a channel without one says how long it records.
+        if 'End Late' not in w and not any('Records ' in x for x in w): stop(f'the Record page did not open: {w}')
+        say(f'{LABEL} / {name}: Record page, times {[x for x in w if mark.search(x) and not re.fullmatch(r"[0-9]+ min", x)]}')
+        key('BACK'); time.sleep(3)
+
+{'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

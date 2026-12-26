@@ -32,13 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: blackout, ready: blackout-check, test: BlackoutWalkerTest }
-          - { item: watchnext, ready: series-stays-listed }
-          - { item: choices, ready: recommended-settings, test: RecommendedSettingsStateTest }
           - { item: order, ready: all-channels-order, test: AllChannelsOrderTest }
-          - { item: stale, ready: stale-retune }
-          - { item: stuck, ready: stuck-reconnecting, test: NoFirstFrameStallRuleTest }
-          - { item: history, ready: catchup-history, test: GuideStorageTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -113,8 +107,8 @@ jobs:
       - name: Screen reader for the player's controls
         run: |
           sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}; lib=$(ls -d "$sdk"/platforms/android-3[4-9]/android.jar | tail -1); d8=$(ls -d "$sdk"/build-tools/3[4-9]*/d8 | tail -1)
-          mkdir -p reader; javac --release 11 -cp "$lib" -d reader fork/.github/ledger/reader/ScreenNow.java
-          "$d8" --min-api 30 --lib "$lib" --output apks/now.jar reader/ScreenNow.class
+          mkdir -p reader; javac --release 11 -cp "$lib" -d reader fork/.github/ledger/reader/*.java
+          "$d8" --min-api 30 --lib "$lib" --output apks/now.jar reader/*.class
       - uses: actions/upload-artifact@v4
         with:
           name: apks-${{ matrix.item }}
@@ -132,14 +126,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: blackout, ready: blackout-check, avd: tv_api34, labels: after }
-          - { item: blackout, ready: blackout-check, avd: phone_api34, labels: after }
-          - { item: watchnext, ready: series-stays-listed, avd: phone_api34 }
-          - { item: choices, ready: recommended-settings, avd: tv_api34, labels: after }
           - { item: order, ready: all-channels-order, avd: tv_api34 }
-          - { item: stale, ready: stale-retune, avd: tv_api34 }
-          - { item: stuck, ready: stuck-reconnecting, avd: tv_api34 }
-          - { item: history, ready: catchup-history, avd: tv_api34, labels: after }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

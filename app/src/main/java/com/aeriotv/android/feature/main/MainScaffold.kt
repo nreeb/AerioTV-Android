@@ -126,7 +126,7 @@ import com.aeriotv.android.feature.onboarding.ConfigureSourceScreen
 import com.aeriotv.android.feature.ondemand.OnDemandTabContent
 import com.aeriotv.android.feature.ondemand.OnDemandViewModel
 import com.aeriotv.android.feature.playlist.PlaylistViewModel
-import com.aeriotv.android.feature.playlist.nowPlaying
+import com.aeriotv.android.feature.player.playerProgram
 import com.aeriotv.android.feature.settings.AddMoreCategoriesScreen
 import com.aeriotv.android.feature.settings.AddPlaylistWizardStep
 import com.aeriotv.android.feature.settings.AppearanceSettingsScreen
@@ -690,7 +690,7 @@ fun MainScaffold(
         if (ch == null) { companionRemote.setNowPlayingDetails(null); return@LaunchedEffect }
         androidx.compose.runtime.snapshotFlow { state.epgByChannel }.collectLatest { epgByChannel ->
         while (true) {
-            val now = epgByChannel[ch.guideMatchKey]?.nowPlaying()
+            val now = epgByChannel[ch.guideMatchKey]?.playerProgram()
             companionRemote.setNowPlayingDetails(
                 com.aeriotv.android.core.cast.companion.CompanionRemoteController.NowPlayingDetails(
                     channelId = id,
@@ -1945,7 +1945,7 @@ fun MainScaffold(
                             companionRemote = companionRemote,
                             channels = state.channels,
                             nowProgramme = { ch ->
-                                state.epgByChannel[ch.guideMatchKey]?.nowPlaying()
+                                state.epgByChannel[ch.guideMatchKey]?.playerProgram()
                             },
                             onCastChannel = onCastChannel,
                             loadChannelStreams = { channelIntPk ->
@@ -1990,7 +1990,7 @@ fun MainScaffold(
                             inRow = radioRow,
                             frameWidth = dockCardWidth,
                             tablet = tabletNav,
-                            nowProgramme = { ch -> state.epgByChannel[ch.guideMatchKey]?.nowPlaying() },
+                            nowProgramme = { ch -> state.epgByChannel[ch.guideMatchKey]?.playerProgram() },
                             loadChannelStreams = { channelIntPk ->
                                 val m3uNames = viewModel.loadM3uAccountNames()
                                 viewModel.loadChannelStreams(channelIntPk).map { st ->
@@ -2040,7 +2040,7 @@ fun MainScaffold(
                     exoWindowMode != com.aeriotv.android.feature.player.ExoWindowState.Mode.Mini
                 ) {
                     val channel = miniState.channel
-                    val nowProgramme = state.epgByChannel[channel.guideMatchKey]?.nowPlaying()
+                    val nowProgramme = state.epgByChannel[channel.guideMatchKey]?.playerProgram()
                     // The nav bar's frame, like every card above it.
                     Box(
                         modifier = Modifier.dockGate().then(if (dockCardWidth != null) Modifier.width(dockCardWidth)

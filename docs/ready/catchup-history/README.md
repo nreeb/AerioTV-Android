@@ -23,7 +23,17 @@ Issue 259. Two branches on the fork, the second on top of the first: `ready/catc
 
 All words: `phone.txt`. `comment-259.md` is for the issue, not posted.
 
-**TV:** the first try stopped, because the emulator put its own "Set up Google TV" window over the app. In the queue again.
+**TV emulator, Android 14, 2026-12-26, run 51861349532, one run, no crash** (`tv-after.txt`, `tv-setting.png`):
 
-**Read, not seen:** on a TV the choices are in the page and the line under the setting's name, "Past programs kept on this device. Older ones are
-removed.", is not drawn there. The pictures will show it.
+| | Past programs | To come | Database |
+|---|---|---|---|
+| All, as it comes | 67400 | 72400 | 55 MB |
+| Catch-up History 3 Days | 14600 | 72400 | 34 MB |
+| The app opened again | 15000 | 72000 | 34 MB |
+| Guide Days 3 Days, saved | 14800 | 72200 | 34 MB |
+| Catch-up History 14 Days, the app opened again | 14800 | 23400 | 16 MB |
+
+An earlier try stopped, because the emulator put its own "Set up Google TV" window over the app.
+
+**Seen:** on a TV the choices are in the page and the line under the setting's name, "Past programs kept on this device. Older ones are
+removed.", is not drawn there.

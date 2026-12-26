@@ -167,6 +167,17 @@ fun GuidePreviewBanner(
     )
 }
 
+/**
+ * "12 min left" for the program on now, null for any other. Null for an empty
+ * slot too: its end is the end of the guide window or the next program, up to
+ * 60 days away, and the banner said "1440 h 13 min left".
+ */
+internal fun previewTimeLeft(program: EPGProgramme, nowMs: Long): String? {
+    if (program.isPlaceholder || nowMs < program.startMillis || nowMs >= program.endMillis) return null
+    val left = ((program.endMillis - nowMs) / 60_000L).toInt().coerceAtLeast(1)
+    return if (left >= 60) "${left / 60} h ${left % 60} min left" else "$left min left"
+}
+
 @Composable
 fun GuidePreviewBanner(
     program: EPGProgramme?,
@@ -368,12 +379,15 @@ fun GuidePreviewBanner(
                     Text(sub, fontSize = 11.sp.subtext(), lineHeight = 15.sp.subtext(), fontWeight = FontWeight.Medium, fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(Modifier.height(16.dp * ProgramArtSlot.scale), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    val range = remember(program.startMillis, program.endMillis, clockMode) { ClockFormat.range(program.startMillis, program.endMillis, clockMode) }
+                    // An empty slot has no times of its own (EPGProgramme.isPlaceholder).
+                    val range = remember(program.startMillis, program.endMillis, program.isPlaceholder, clockMode) {
+                        if (program.isPlaceholder) "" else ClockFormat.range(program.startMillis, program.endMillis, clockMode)
+                    }
                     Text(range, fontSize = 10.sp.subtext(), lineHeight = 14.sp.subtext(), fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant, maxLines = 1)
-                    if (program.startMillis <= nowMs && nowMs < program.endMillis) {
-                        val left = ((program.endMillis - nowMs) / 60_000L).toInt().coerceAtLeast(1)
+                    val timeLeft = previewTimeLeft(program, nowMs)
+                    if (timeLeft != null) {
                         Text("·", fontSize = 10.sp.subtext(), color = colors.tertiary)
-                        Text(if (left >= 60) "${left / 60} h ${left % 60} min left" else "$left min left", fontSize = 10.sp.subtext(), fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
+                        Text(timeLeft, fontSize = 10.sp.subtext(), fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
                     }
                     // SEASON / EPISODE lives HERE now, in the meta line, right
                     // after the time left and before the LIVE / NEW badges
