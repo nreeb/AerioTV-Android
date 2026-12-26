@@ -38,6 +38,20 @@ class NoFirstFrameStallRuleTest {
         assertEquals(Step.NONE, decide(stuckMs = 11_999, reloadSpent = true))
     }
 
+    /** 2026-12-26, in ms after 16:19:00: BUFFERING at 56526, reload at 68631, and the card had come at 69704. */
+    @Test fun aReloadStartsTheWaitAgain() {
+        fun waited(now: Long) = NoFirstFrameStallRule.stuckMs(now, bufferingSinceMs = 56_526, surfaceSinceMs = 40_000, openedAtMs = 68_631)
+        assertEquals(1_073, waited(69_704))
+        assertEquals(Step.NONE, decide(steady = false, reloadSpent = true, stuckMs = waited(69_704)))
+        assertEquals(Step.UNAVAILABLE, decide(steady = false, reloadSpent = true, stuckMs = waited(80_631)))
+    }
+
+    @Test fun theWaitCountsFromTheLastThingThatHappened() {
+        assertEquals(0, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 0, surfaceSinceMs = 1, openedAtMs = 1))
+        assertEquals(20_000, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 70_000, surfaceSinceMs = 1, openedAtMs = 60_000))
+        assertEquals(5_000, NoFirstFrameStallRule.stuckMs(90_000, bufferingSinceMs = 70_000, surfaceSinceMs = 85_000, openedAtMs = 60_000))
+    }
+
     @Test fun aLowBufferIsTheNetworksProblem() = assertEquals(Step.NONE, decide(aheadMs = 1_499))
 
     @Test fun aChannelThatShowedAPictureIsLeftAlone() = assertEquals(Step.NONE, decide(frame = true))

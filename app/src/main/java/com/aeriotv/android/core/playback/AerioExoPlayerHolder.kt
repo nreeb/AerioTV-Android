@@ -5228,7 +5228,9 @@ class AerioExoPlayerHolder @Inject constructor(
                             !p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO),
                         surfaceVisible = surfaceLiveSinceMs != 0L,
                         switching = inSwitchWindow(),
-                        stuckMs = if (bufferingSinceMs == 0L) 0L else now - maxOf(bufferingSinceMs, surfaceLiveSinceMs),
+                        stuckMs = NoFirstFrameStallRule.stuckMs(
+                            now, bufferingSinceMs, surfaceLiveSinceMs, openedAtMs = streamPrimedAtMs,
+                        ),
                         bufferAheadMs = bufferAheadNowMs,
                         reloadSpent = noFirstFrameReloadSpent,
                         // The no-progress net below rebuilt the player on this

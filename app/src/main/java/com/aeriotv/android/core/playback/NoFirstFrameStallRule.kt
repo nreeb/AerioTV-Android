@@ -55,13 +55,22 @@ object NoFirstFrameStallRule {
     const val MIN_BUFFER_AHEAD_MS = AerioExoPlayerHolder.STALL_BUFFER_AHEAD_MS
 
     /**
+     * How long this opening of the channel has waited: since the player went to
+     * BUFFERING ([bufferingSinceMs], 0 when it is not), a surface arrived or
+     * the channel was opened, whichever came last. A reload keeps the player
+     * in BUFFERING, so without the opening the old wait went on counting: the
+     * card came 1.1 s after the reload (same emulator, 2026-12-26).
+     */
+    fun stuckMs(nowMs: Long, bufferingSinceMs: Long, surfaceSinceMs: Long, openedAtMs: Long): Long =
+        if (bufferingSinceMs == 0L) 0L else nowMs - maxOf(bufferingSinceMs, surfaceSinceMs, openedAtMs)
+
+    /**
      * @param reachedSteadyPlayback the tune has been READY and playing.
      * @param firstFrameRendered a picture (or, on radio, sound) was shown.
      * @param videoExpected a video format is known and video is not turned off.
      * @param surfaceVisible there is a surface to paint on.
      * @param switching a stream switch is still settling.
-     * @param stuckMs time in BUFFERING while meant to play, or since a surface
-     *  arrived when that is later.
+     * @param stuckMs see [stuckMs].
      * @param bufferAheadMs bufferedPosition minus currentPosition.
      * @param reloadSpent the one reload already ran on this tune.
      * @param rebuilt the no-progress net rebuilt the player on this channel, and
