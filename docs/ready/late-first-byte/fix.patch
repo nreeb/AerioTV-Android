@@ -1,0 +1,261 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..e2a905d6 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -5239,7 +5239,8 @@ class AerioExoPlayerHolder @Inject constructor(
+                     val codecErrDue = codecErr != 0L && codecErr >= streamPrimedAtMs &&
+                         now - codecErr >= CODEC_ERROR_REBUILD_MS
+                     val verdict = LiveNoProgressPolicy.decide(
+-                        elapsedMs, coldStartCeilingMs, feedBytes, sinceLastByte, decodedProgress = false,
++                        elapsedMs, tracer.feedFlowingForMs(), coldStartCeilingMs, feedBytes, sinceLastByte,
++                        decodedProgress = false,
+                     )
+                     if (flowing && (verdict == LiveNoProgressPolicy.Verdict.REBUILD || codecErrDue)) {
+                         Log.w(
+@@ -5259,6 +5260,7 @@ class AerioExoPlayerHolder @Inject constructor(
+                     // inside its budget: never declare the stream unavailable.
+                     if (flowing) {
+                         if (codecRebuildsThisTune >= MAX_CODEC_REBUILDS_PER_TUNE &&
++                            verdict == LiveNoProgressPolicy.Verdict.REBUILD &&
+                             elapsedMs >= coldStartCeilingMs
+                         ) {
+                             Log.w(
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/FeedStartClock.kt b/app/src/main/java/com/aeriotv/android/core/playback/FeedStartClock.kt
+new file mode 100644
+index 00000000..5ba6f864
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/FeedStartClock.kt
+@@ -0,0 +1,41 @@
++package com.aeriotv.android.core.playback
++
++/**
++ * When the feed of the current tune began to flow, for [LiveNoProgressPolicy]:
++ * the time the server needs to find a working source is not the decoder's.
++ *
++ * A source can also send a little, die before there was a picture, and be
++ * replaced by the server on the same connection; and a last burst of the
++ * channel before this one can land after the reset. Either way the old start
++ * is followed by a long silence, so the first byte after one starts the clock
++ * again. Only once per tune: on a feed that is silent that long every time, a
++ * dead decoder would otherwise never be found.
++ *
++ * Not thread safe; the caller holds its own lock.
++ */
++class FeedStartClock {
++    private var startedAtMs = 0L
++    private var restarted = false
++
++    /** A new connection is being opened. */
++    fun reset() {
++        startedAtMs = 0L
++        restarted = false
++    }
++
++    /**
++     * @param totalBytes bytes of this tune, these included.
++     * @param gapMs time without bytes before these.
++     */
++    fun onBytes(totalBytes: Long, gapMs: Long, nowMs: Long) {
++        if (startedAtMs == 0L) {
++            if (totalBytes >= LiveNoProgressPolicy.MIN_FLOWING_BYTES) startedAtMs = nowMs
++        } else if (!restarted && gapMs > LiveNoProgressPolicy.FLOWING_RECENT_MS) {
++            restarted = true
++            startedAtMs = nowMs
++        }
++    }
++
++    /** 0 while the feed has not begun. */
++    fun flowingForMs(nowMs: Long): Long = if (startedAtMs == 0L) 0L else nowMs - startedAtMs
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/LiveNoProgressPolicy.kt b/app/src/main/java/com/aeriotv/android/core/playback/LiveNoProgressPolicy.kt
+index 02bd358b..460acd9c 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/LiveNoProgressPolicy.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/LiveNoProgressPolicy.kt
+@@ -10,6 +10,13 @@ package com.aeriotv.android.core.playback
+  * flowing with no decoded progress is a local decoder fault (rebuild the
+  * player); only true network silence is a dead stream (walk / unavailable).
+  *
++ * The decoder's time starts when the feed does, not when the channel was
++ * opened. Sony TV (Android 9) 2026-12-26: the server spent 20 s on a dead
++ * source before it moved to a good one, the first byte came 20.5 s after the
++ * opening, and 0.3 s later the player was rebuilt because its 15 s were over.
++ * That dropped the connection, so the server started its search again and
++ * the picture took 43.5 s instead of about 21 s.
++ *
+  * Pure logic so the decision table is unit tested.
+  */
+ object LiveNoProgressPolicy {
+@@ -23,7 +30,7 @@ object LiveNoProgressPolicy {
+      *  8 to 9.5 s Dispatcharr proxy burst cadence. */
+     const val FLOWING_RECENT_MS = 12_000L
+ 
+-    /** Time after the prime a flowing feed gets to show a decoded sample. */
++    /** Time a feed gets to show a decoded sample, from when it began to flow. */
+     const val NO_PROGRESS_BUDGET_MS = 15_000L
+ 
+     fun isFlowing(bytesInBudget: Long, msSinceLastByte: Long): Boolean =
+@@ -31,11 +38,14 @@ object LiveNoProgressPolicy {
+ 
+     /**
+      * @param elapsedMs time since the stream was primed.
++     * @param flowingForMs time since the feed delivered [MIN_FLOWING_BYTES], 0
++     *  before that. The wait for the server is not the decoder's.
+      * @param silenceBudgetMs the existing no-bytes ceiling before unavailable.
+      * @param decodedProgress a frame rendered or the playhead advanced.
+      */
+     fun decide(
+         elapsedMs: Long,
++        flowingForMs: Long,
+         silenceBudgetMs: Long,
+         bytesInBudget: Long,
+         msSinceLastByte: Long,
+@@ -43,7 +53,7 @@ object LiveNoProgressPolicy {
+     ): Verdict {
+         if (decodedProgress) return Verdict.WAIT
+         if (isFlowing(bytesInBudget, msSinceLastByte)) {
+-            return if (elapsedMs >= NO_PROGRESS_BUDGET_MS) Verdict.REBUILD else Verdict.WAIT
++            return if (flowingForMs >= NO_PROGRESS_BUDGET_MS) Verdict.REBUILD else Verdict.WAIT
+         }
+         return if (elapsedMs >= silenceBudgetMs) Verdict.WALK else Verdict.WAIT
+     }
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
+index dd0eb43a..26fd877d 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
+@@ -81,6 +81,8 @@ class PlaybackTracer {
+     private val feedGaps = ArrayDeque<Pair<Long, Long>>()
+     /** Bytes delivered on this tune. */
+     private var feedBytesTotal = 0L
++    /** When this tune's feed began to flow. Guarded by [feedLock]. */
++    private val feedStart = FeedStartClock()
+     private var lastGapWarnAtMs = 0L
+ 
+     // ---- media-time progress window ----
+@@ -206,6 +208,7 @@ class PlaybackTracer {
+             feedGaps.clear()
+             lastGapWarnAtMs = 0L
+             feedBytesTotal = 0L
++            feedStart.reset()
+         }
+         synchronized(mediaLock) { mediaSamples.clear() }
+         Log.i(TAG, "[TUNE] playUrl ch=$channelName +${sincePress(n)}ms url-kind=$kind")
+@@ -247,6 +250,12 @@ class PlaybackTracer {
+         feedBytesTotal to (now() - lastByteAtMs)
+     }
+ 
++    /** Ms since this tune's feed began to flow, 0 while it has not. The
++     *  server's search for a working source comes before it. */
++    fun feedFlowingForMs(): Long = synchronized(feedLock) {
++        feedStart.flowingForMs(now())
++    }
++
+     /** Fired once per tune, on a loader thread, when the FIRST byte arrives.
+      *  [LiveStreamFailover] cancels its first-byte deadline against it. */
+     @Volatile var onFirstByte: (() -> Unit)? = null
+@@ -278,6 +287,7 @@ class PlaybackTracer {
+             feedBuckets[feedBucketIndex] += count
+             feedBytesTotal += count
+             val gap = n - lastByteAtMs
++            feedStart.onBytes(totalBytes = feedBytesTotal, gapMs = gap, nowMs = n)
+             if (gap >= FEED_GAP_RECORD_MS) {
+                 feedGaps.addLast(n to gap)
+                 if (n - lastGapWarnAtMs >= FEED_GAP_WARN_COOLDOWN_MS) {
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/FeedStartClockTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/FeedStartClockTest.kt
+new file mode 100644
+index 00000000..57899ea9
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/FeedStartClockTest.kt
+@@ -0,0 +1,52 @@
++package com.aeriotv.android.core.playback
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class FeedStartClockTest {
++    private val clock = FeedStartClock()
++    private val kb = 1024L
++
++    @Test fun waitForTheServerIsNotCounted() {
++        assertEquals(0L, clock.flowingForMs(120_000))
++        // Sony TV 2026-12-26: opened at 100 s here, first byte 20.5 s later.
++        clock.onBytes(totalBytes = 1028 * kb, gapMs = 20_500, nowMs = 120_500)
++        assertEquals(300L, clock.flowingForMs(120_800))
++    }
++
++    @Test fun aFewPacketsDoNotStartIt() {
++        clock.onBytes(totalBytes = 1 * kb, gapMs = 500, nowMs = 100_500)
++        assertEquals(0L, clock.flowingForMs(110_000))
++        clock.onBytes(totalBytes = 64 * kb, gapMs = 19_500, nowMs = 120_000)
++        assertEquals(1_000L, clock.flowingForMs(121_000))
++    }
++
++    @Test fun shortSilencesKeepTheStart() {
++        clock.onBytes(totalBytes = 64 * kb, gapMs = 100, nowMs = 100_000)
++        clock.onBytes(totalBytes = 900 * kb, gapMs = 9_500, nowMs = 109_500)
++        assertEquals(15_000L, clock.flowingForMs(115_000))
++    }
++
++    @Test fun aSecondSourceAfterALongSilenceStartsItAgain() {
++        clock.onBytes(totalBytes = 200 * kb, gapMs = 2_000, nowMs = 102_000)
++        clock.onBytes(totalBytes = 210 * kb, gapMs = 22_000, nowMs = 124_000)
++        assertEquals(1_000L, clock.flowingForMs(125_000))
++    }
++
++    @Test fun onlyOncePerTune() {
++        clock.onBytes(totalBytes = 200 * kb, gapMs = 100, nowMs = 100_000)
++        clock.onBytes(totalBytes = 300 * kb, gapMs = 13_000, nowMs = 113_000)
++        clock.onBytes(totalBytes = 400 * kb, gapMs = 13_000, nowMs = 126_000)
++        assertEquals(15_000L, clock.flowingForMs(128_000))
++    }
++
++    @Test fun aNewConnectionBeginsAtZero() {
++        clock.onBytes(totalBytes = 200 * kb, gapMs = 100, nowMs = 100_000)
++        clock.onBytes(totalBytes = 300 * kb, gapMs = 13_000, nowMs = 113_000)
++        clock.reset()
++        assertEquals(0L, clock.flowingForMs(114_000))
++        clock.onBytes(totalBytes = 200 * kb, gapMs = 100, nowMs = 115_000)
++        clock.onBytes(totalBytes = 300 * kb, gapMs = 13_000, nowMs = 128_000)
++        assertEquals(1_000L, clock.flowingForMs(129_000))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/LiveNoProgressPolicyTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/LiveNoProgressPolicyTest.kt
+index 411109c2..a107b169 100644
+--- a/app/src/test/java/com/aeriotv/android/core/playback/LiveNoProgressPolicyTest.kt
++++ b/app/src/test/java/com/aeriotv/android/core/playback/LiveNoProgressPolicyTest.kt
+@@ -8,8 +8,14 @@ class LiveNoProgressPolicyTest {
+     private val budget = 50_000L
+     private val mb = 1024L * 1024L
+ 
+-    private fun decide(elapsed: Long, bytes: Long, sinceLast: Long, progress: Boolean = false) =
+-        LiveNoProgressPolicy.decide(elapsed, budget, bytes, sinceLast, progress)
++    /** [flowingFor] is the whole time unless the server let the player wait. */
++    private fun decide(
++        elapsed: Long,
++        bytes: Long,
++        sinceLast: Long,
++        progress: Boolean = false,
++        flowingFor: Long = elapsed,
++    ) = LiveNoProgressPolicy.decide(elapsed, flowingFor, budget, bytes, sinceLast, progress)
+ 
+     @Test fun bytesFlowingNoProgressRebuilds() {
+         // The 18:20 Streamer case: 47 MB delivered, last byte just now.
+@@ -21,6 +27,19 @@ class LiveNoProgressPolicyTest {
+         assertEquals(Verdict.WAIT, decide(elapsed = 5_000, bytes = 4 * mb, sinceLast = 100))
+     }
+ 
++    @Test fun lateFirstByteGetsTheWholeBudget() {
++        // Sony TV 2026-12-26: first byte 20.5 s after the opening, rebuilt 0.3 s later with 1028 KB in.
++        assertEquals(Verdict.WAIT, decide(elapsed = 20_800, bytes = 1028 * 1024L, sinceLast = 10, flowingFor = 300))
++        assertEquals(Verdict.WAIT, decide(elapsed = 35_499, bytes = 9 * mb, sinceLast = 10, flowingFor = 14_999))
++    }
++
++    @Test fun deadDecoderBehindALateFirstByteStillRebuilds() {
++        assertEquals(Verdict.REBUILD, decide(elapsed = 35_500, bytes = 9 * mb, sinceLast = 10, flowingFor = 15_000))
++        // Even when the first byte came just before the no-bytes ceiling.
++        assertEquals(Verdict.WAIT, decide(elapsed = 51_000, bytes = 2 * mb, sinceLast = 10, flowingFor = 2_000))
++        assertEquals(Verdict.REBUILD, decide(elapsed = 64_000, bytes = 9 * mb, sinceLast = 10, flowingFor = 15_000))
++    }
++
+     @Test fun noBytesWalksAtSilenceBudget() {
+         assertEquals(Verdict.WALK, decide(elapsed = 50_000, bytes = 0, sinceLast = 50_000))
+         assertEquals(Verdict.WAIT, decide(elapsed = 20_000, bytes = 0, sinceLast = 20_000))

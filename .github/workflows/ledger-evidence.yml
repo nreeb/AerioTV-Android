@@ -32,7 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: learn, ready: bursty-streams, test: FeedRatePolicyTest }
+          - { item: late, ready: late-first-byte, test: LiveNoProgressPolicyTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -126,7 +126,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: learn, ready: bursty-streams, avd: phone_api34 }
+          - { item: late, ready: late-first-byte, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

@@ -4,6 +4,7 @@ drive.py refresh <label> <apk> <out>   background refresh, with the made-up chan
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
 drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
 drive.py learn both <apk-dir> <out>       is a start buffer learned from silences that did not stop the picture (port 8092)
+drive.py late <label> <apk> <out>       a channel whose server sends nothing for its first 20 s (port 8092)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
 drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
 drive.py digits <label> <apk> <out>     a five digit channel number typed on the TV remote (port 8092)
@@ -1153,6 +1154,28 @@ def stuck():
             say(f"{LABEL} / OK on Retry {r}, at {[w for w in seen if 'Retrying' in w]}: opened {n} times within 1.5 s; tried by itself first: {'auto-retry firing' in adb('logcat', '-d')}"); log()
     seen = watch(23, 60); shot('stuck-whole'); say(f'{LABEL} / the undamaged feed: opened {opened(23)} times in 60 s; on screen {seen}'); log()
 
+def late():
+    """A server that needs 20 s before it sends anything, on every connection, and then a good stream: how often does the app connect, and
+    when is there a picture? Then the same channel without the wait, and a feed that cannot be decoded, which must still get its new player."""
+    install(); add_playlist(); told = {}
+    def watch(name, n, wait, seconds):
+        open_app('Live TV'); time.sleep(10); ctl(8092, f'silent?s={wait}'); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1)
+        adb('logcat', '-c'); ctl(8092, 'reset'); t0 = float(sh('date +%s.%N')); key('DPAD_CENTER'); time.sleep(seconds); shot(f'late-{name}'); ctl(8092, 'silent?s=0')
+        raw = adb('logcat', '-d', '-v', 'epoch').splitlines(); at = lambda l: float(l.split()[0]) - t0
+        log = [l for l in raw if re.search(r'\[(TUNE|NO-DATA|CODEC|RECOVER|STALL|FAILOVER|UNAVAILABLE|MPV-RELOAD)\]', l)]
+        open(f'{OUT}/{LABEL}-late-{name}.log', 'w').write('\n'.join(log) + '\n'); asks = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts']
+        when = lambda q: [round(at(l), 1) for l in log if q in l]; picture = when('press->firstFrame'); rebuilt = when('rebuilding player ch=')
+        if not asks: stop(f'{name}: channel {n} was never asked for')
+        say(f'{LABEL} / {name}: {seconds} s; connections {len(asks)} {[(e["at"], e.get("ended", "open")) for e in asks]}; first bytes after {when("[TUNE] firstByte")} s; rebuilt after {rebuilt} s; picture after {picture} s; on screen {[w for w in words() if re.search("econnecting|uffering|navailable|Retry", w)]}')
+        for l in log:
+            if not re.search(r'\[TUNE\] (playUrl|open|format)', l): say(f'    {at(l):6.1f}', re.sub(r'^\s*[\d.]+\s+\d+\s+\d+ ', '', l)[:210])
+        told.setdefault(re.sub(r'-\d$', '', name), []).append((len(asks), picture[0] if picture else None, len(rebuilt)))
+    for r in (1, 2, 3, 4, 5): watch(f'waits-20s-{r}', 1 + r, 20, 90)
+    for r in (1, 2, 3): watch(f'no-wait-{r}', 1 + r, 0, 30)
+    for r in (1, 2): watch(f'cannot-be-decoded-{r}', 30, 0, 60)
+    watch('waits-20s-cannot-be-decoded-1', 30, 20, 60)
+    for k, v in told.items(): say(f'{LABEL} / {k}: (connections, seconds to the picture, new players) {v}')
+
 def rail():
     """Back to the settings list on a TV, from any page, without a new start of the app."""
     for i in range(8):
@@ -1325,5 +1348,5 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

@@ -10,6 +10,13 @@ package com.aeriotv.android.core.playback
  * flowing with no decoded progress is a local decoder fault (rebuild the
  * player); only true network silence is a dead stream (walk / unavailable).
  *
+ * The decoder's time starts when the feed does, not when the channel was
+ * opened. Sony TV (Android 9) 2026-12-26: the server spent 20 s on a dead
+ * source before it moved to a good one, the first byte came 20.5 s after the
+ * opening, and 0.3 s later the player was rebuilt because its 15 s were over.
+ * That dropped the connection, so the server started its search again and
+ * the picture took 43.5 s instead of about 21 s.
+ *
  * Pure logic so the decision table is unit tested.
  */
 object LiveNoProgressPolicy {
@@ -23,7 +30,7 @@ object LiveNoProgressPolicy {
      *  8 to 9.5 s Dispatcharr proxy burst cadence. */
     const val FLOWING_RECENT_MS = 12_000L
 
-    /** Time after the prime a flowing feed gets to show a decoded sample. */
+    /** Time a feed gets to show a decoded sample, from when it began to flow. */
     const val NO_PROGRESS_BUDGET_MS = 15_000L
 
     fun isFlowing(bytesInBudget: Long, msSinceLastByte: Long): Boolean =
@@ -31,11 +38,14 @@ object LiveNoProgressPolicy {
 
     /**
      * @param elapsedMs time since the stream was primed.
+     * @param flowingForMs time since the feed delivered [MIN_FLOWING_BYTES], 0
+     *  before that. The wait for the server is not the decoder's.
      * @param silenceBudgetMs the existing no-bytes ceiling before unavailable.
      * @param decodedProgress a frame rendered or the playhead advanced.
      */
     fun decide(
         elapsedMs: Long,
+        flowingForMs: Long,
         silenceBudgetMs: Long,
         bytesInBudget: Long,
         msSinceLastByte: Long,
@@ -43,7 +53,7 @@ object LiveNoProgressPolicy {
     ): Verdict {
         if (decodedProgress) return Verdict.WAIT
         if (isFlowing(bytesInBudget, msSinceLastByte)) {
-            return if (elapsedMs >= NO_PROGRESS_BUDGET_MS) Verdict.REBUILD else Verdict.WAIT
+            return if (flowingForMs >= NO_PROGRESS_BUDGET_MS) Verdict.REBUILD else Verdict.WAIT
         }
         return if (elapsedMs >= silenceBudgetMs) Verdict.WALK else Verdict.WAIT
     }
