@@ -12,7 +12,12 @@ connection. In 3 of 3 runs each tile dropped its connection at 15 s, showed "Pla
 **The fix.** `TileStallClock`: a tile that has received under 64 KB waits 50 s, the full player's limit for a silent channel, and then shows the card at once. When the video flows, the
 15 s start. A tile that stops getting data while it plays is opened again after 15 s, as today (the case the check was written for).
 
-**The price:** a server that never answers is reported after 50 s and not 35 s.
+A review of the first version, 2026-12-27, found two gaps, both closed: the tile's connection itself ended after 30 s without data (8 s after Change Channel), so the real
+limit was 30 s; it is 55 s now, as in the full player, and the time to connect is unchanged. And a change from one silent channel to another left the new one only the rest of
+the wait; each opening now has its own.
+
+**The price:** a server that never answers is reported after 50 s and not 35 s. A server that goes silent for good while the tile plays: opened again after 15 s as today, and the
+card after about 66 s and not 31 s, by reading.
 
 **Not changed:** the card's own retries, so a server that needs more than 50 s still meets them. A tile whose account may switch streams: that one waits already.
 

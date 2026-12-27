@@ -1212,6 +1212,7 @@ def tiles():
         told.setdefault(re.sub(r'-\d$', '', name), []).append((sum(map(len, by.values())), picture, failed))
     for r in (1, 2, 3): watch(f'waits-20s-{r}', 20, 110)
     for r in (1, 2): watch(f'no-wait-{r}', 0, 40)
+    watch('waits-35s-1', 35, 110)   # longer than the 30 s the tile's connection used to get
     watch('never-sends-1', 600, 80)   # the tile must still say so
     for k, v in told.items(): say(f'{LABEL} / {k}, two tiles: (connections, seconds to a picture, seconds to a failure card) {v}')
 

@@ -2557,7 +2557,12 @@ private fun ExoTile(
                                 liveCalls.newFactory(
                                     headers,
                                     tileUserAgent,
-                                    if (failover.canWalk(liveTileIdRef.value)) {
+                                    timeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
+                                        com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
+                                    } else {
+                                        TileStallClock.READ_TIMEOUT_MS
+                                    },
+                                    connectTimeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
                                         com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
                                     } else {
                                         30_000
@@ -3238,13 +3243,19 @@ private fun ExoTile(
                                 )
                                 DefaultDataSource.Factory(view.context, com.aeriotv.android.core.playback.StreamGate.Factory(swapHttp, headers))
                             } else {
-                                // DefaultHttpDataSource defaults: 8 s connect + read.
+                                // 8 s to connect, as DefaultHttpDataSource; a read may wait
+                                // as long as the tile does.
                                 com.aeriotv.android.core.playback.ServerHlsGuard.Factory(
                                     forceHlsTile.wrap(
                                         liveCalls.newFactory(
                                             headers,
                                             "AerioTV/${com.aeriotv.android.BuildConfig.VERSION_NAME} (Android; ${android.os.Build.MODEL})",
-                                            if (failover.canWalk(liveTileIdRef.value)) {
+                                            timeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
+                                                com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
+                                            } else {
+                                                TileStallClock.READ_TIMEOUT_MS
+                                            },
+                                            connectTimeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
                                                 com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
                                             } else {
                                                 8_000
@@ -3347,10 +3358,12 @@ private fun ExoTile(
                 // 10 s resume gate can buffer for two bursts (~19 s) while
                 // its buffer grows; that is progress, not a stall.
                 val buffered = p.totalBufferedDuration
+                val feed = tracer.loadingSnapshot()
                 val stall = stallClock.onBuffering(
                     nowMs = android.os.SystemClock.elapsedRealtime(),
+                    openedAtMs = feed.openedAtMs,
                     bufferedMs = buffered,
-                    feedBytes = tracer.loadingSnapshot().bytes,
+                    feedBytes = feed.bytes,
                 )
                 if (stall != null) {
                     val stalledMs = stall.stalledMs
@@ -3369,7 +3382,10 @@ private fun ExoTile(
                     }
                 }
             } else {
-                stallClock.reset()
+                stallClock.onNotBuffering(
+                    openedAtMs = tracer.loadingSnapshot().openedAtMs,
+                    ready = p.playbackState == androidx.media3.common.Player.STATE_READY,
+                )
             }
             if (forcedHlsTile) {
                 // A new source (swap, retry, reconnect) is a new prime.

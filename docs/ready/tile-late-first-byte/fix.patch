@@ -1,5 +1,26 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
+index dd0eb43a..b3446770 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackTrace.kt
+@@ -231,13 +231,15 @@ class PlaybackTracer {
+         /** elapsedRealtime stamp of the response, 0 when not connected. */
+         val connectedAtMs: Long,
+         val bytes: Long,
++        /** elapsedRealtime stamp of this opening ([markTuneStart]); another one means another opening. */
++        val openedAtMs: Long = 0L,
+     )
+ 
+     /** Thread-safe snapshot for the loading detail line. */
+     fun loadingSnapshot(): LoadingSnapshot {
+         val bytes = synchronized(feedLock) { feedBytesTotal }
+         val at = connectedAtMs
+-        return LoadingSnapshot(connected = at != 0L || bytes > 0L, connectedAtMs = at, bytes = bytes)
++        return LoadingSnapshot(connected = at != 0L || bytes > 0L, connectedAtMs = at, bytes = bytes, openedAtMs = playUrlAtMs)
+     }
+ 
+     /** Bytes read since the last [markTuneStart] and ms since the newest
 diff --git a/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt b/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt
-index 8e48e690..372da491 100644
+index 8e48e690..8d4c2e59 100644
 --- a/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt
 +++ b/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt
 @@ -2281,8 +2281,8 @@ private fun tileFailureText(
@@ -22,7 +43,43 @@ index 8e48e690..372da491 100644
      return com.aeriotv.android.core.playback.PlaybackFailureCopy.text(
          category,
          com.aeriotv.android.core.playback.FailureNoun.CHANNEL,
-@@ -3323,11 +3323,10 @@ private fun ExoTile(
+@@ -2556,7 +2556,12 @@ private fun ExoTile(
+                                 liveCalls.newFactory(
+                                     headers,
+                                     tileUserAgent,
+-                                    if (failover.canWalk(liveTileIdRef.value)) {
++                                    timeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
++                                        com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
++                                    } else {
++                                        TileStallClock.READ_TIMEOUT_MS
++                                    },
++                                    connectTimeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
+                                         com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
+                                     } else {
+                                         30_000
+@@ -3233,13 +3238,19 @@ private fun ExoTile(
+                                 )
+                                 DefaultDataSource.Factory(view.context, com.aeriotv.android.core.playback.StreamGate.Factory(swapHttp, headers))
+                             } else {
+-                                // DefaultHttpDataSource defaults: 8 s connect + read.
++                                // 8 s to connect, as DefaultHttpDataSource; a read may wait
++                                // as long as the tile does.
+                                 com.aeriotv.android.core.playback.ServerHlsGuard.Factory(
+                                     forceHlsTile.wrap(
+                                         liveCalls.newFactory(
+                                             headers,
+                                             "AerioTV/${com.aeriotv.android.BuildConfig.VERSION_NAME} (Android; ${android.os.Build.MODEL})",
+-                                            if (failover.canWalk(liveTileIdRef.value)) {
++                                            timeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
++                                                com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
++                                            } else {
++                                                TileStallClock.READ_TIMEOUT_MS
++                                            },
++                                            connectTimeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
+                                                 com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
+                                             } else {
+                                                 8_000
+@@ -3323,11 +3334,10 @@ private fun ExoTile(
          // a tile's loader stopped receiving bytes with no error and no clean
          // end (last [FEED] gap 21:05:31, then nothing), so the tile sat in
          // BUFFERING with frames=0 forever; only errors and clean ends ever
@@ -38,7 +95,7 @@ index 8e48e690..372da491 100644
          while (true) {
              kotlinx.coroutines.delay(1_000L)
              tracer.tick(p)
-@@ -3342,18 +3341,19 @@ private fun ExoTile(
+@@ -3342,18 +3352,21 @@ private fun ExoTile(
                  // Only a SILENT loader re-primes: a tile refilling toward the
                  // 10 s resume gate can buffer for two bursts (~19 s) while
                  // its buffer grows; that is progress, not a stall.
@@ -50,10 +107,12 @@ index 8e48e690..372da491 100644
 -                } else if (nowMs - bufferingSinceMs >= TILE_STALL_REPRIME_MS) {
 -                    val stalledMs = nowMs - bufferingSinceMs
 -                    bufferingSinceMs = 0L
++                val feed = tracer.loadingSnapshot()
 +                val stall = stallClock.onBuffering(
 +                    nowMs = android.os.SystemClock.elapsedRealtime(),
++                    openedAtMs = feed.openedAtMs,
 +                    bufferedMs = buffered,
-+                    feedBytes = tracer.loadingSnapshot().bytes,
++                    feedBytes = feed.bytes,
 +                )
 +                if (stall != null) {
 +                    val stalledMs = stall.stalledMs
@@ -68,16 +127,19 @@ index 8e48e690..372da491 100644
                          // (5 s, 10 s, 20 s, 30 s) keeps retrying, and READY
                          // clears it.
                          tileStallReprimes[0] = 0
-@@ -3364,7 +3364,7 @@ private fun ExoTile(
+@@ -3364,7 +3377,10 @@ private fun ExoTile(
                      }
                  }
              } else {
 -                bufferingSinceMs = 0L
-+                stallClock.reset()
++                stallClock.onNotBuffering(
++                    openedAtMs = tracer.loadingSnapshot().openedAtMs,
++                    ready = p.playbackState == androidx.media3.common.Player.STATE_READY,
++                )
              }
              if (forcedHlsTile) {
                  // A new source (swap, retry, reconnect) is a new prime.
-@@ -3829,9 +3829,6 @@ private const val LIVE_TILE_MAX_BUFFER_MS = 20_000
+@@ -3829,9 +3845,6 @@ private const val LIVE_TILE_MAX_BUFFER_MS = 20_000
  private const val LIVE_TILE_START_BUFFER_MS = 2_000
  private const val LIVE_TILE_REBUFFER_MS = 10_000
  
@@ -87,12 +149,55 @@ index 8e48e690..372da491 100644
  /** Dev-only: `adb shell setprop debug.aerio.tile_scaling crop|fit` for SurfaceView tiles. */
  private val tileScalingIsCrop: Boolean by lazy { readDebugProp("debug.aerio.tile_scaling") == "crop" }
  
+diff --git a/app/src/main/java/com/aeriotv/android/feature/multiview/TileLiveCalls.kt b/app/src/main/java/com/aeriotv/android/feature/multiview/TileLiveCalls.kt
+index fe0f31e9..b54f197f 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/multiview/TileLiveCalls.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/multiview/TileLiveCalls.kt
+@@ -63,15 +63,16 @@ internal class TileLiveCalls {
+     /** Live sources built for this tile whose connections are not retired. */
+     private val trackers = CopyOnWriteArrayList<Tracker>()
+ 
+-    /** A fresh tracked OkHttp factory for ONE live source. [timeoutMs] is used
+-     *  for both connect and read, matching the HttpURLConnection factories it
+-     *  replaces. The User-Agent header (if any) wins over [fallbackUserAgent]. */
++    /** A fresh tracked OkHttp factory for ONE live source. [timeoutMs] is
++     *  the read timeout, and the connect timeout unless [connectTimeoutMs] says
++     *  otherwise. The User-Agent header (if any) wins over [fallbackUserAgent]. */
+     fun newFactory(
+         headers: Map<String, String>,
+         fallbackUserAgent: String,
+         timeoutMs: Int,
++        connectTimeoutMs: Int = timeoutMs,
+     ): DataSource.Factory {
+-        val tracker = Tracker(clientFor(timeoutMs)).also { trackers.add(it) }
++        val tracker = Tracker(clientFor(timeoutMs, connectTimeoutMs)).also { trackers.add(it) }
+         val headerUa = headers.entries
+             .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+             ?.value
+@@ -127,13 +128,13 @@ internal class TileLiveCalls {
+     }
+ 
+     private companion object {
+-        /** Shared per timeout so every tile reuses one pool / dispatcher. */
+-        private val clients = ConcurrentHashMap<Int, OkHttpClient>()
++        /** Shared per timeouts so every tile reuses one pool / dispatcher. */
++        private val clients = ConcurrentHashMap<Pair<Int, Int>, OkHttpClient>()
+         private val baseClient: OkHttpClient by lazy { OkHttpClient() }
+ 
+-        fun clientFor(timeoutMs: Int): OkHttpClient = clients.getOrPut(timeoutMs) {
++        fun clientFor(timeoutMs: Int, connectTimeoutMs: Int): OkHttpClient = clients.getOrPut(timeoutMs to connectTimeoutMs) {
+             baseClient.newBuilder()
+-                .connectTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
++                .connectTimeout(connectTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                 .readTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                 // A tile opening a channel another tile or the player still
+                 // holds waits up to 3 s for that connection to go
 diff --git a/app/src/main/java/com/aeriotv/android/feature/multiview/TileStallClock.kt b/app/src/main/java/com/aeriotv/android/feature/multiview/TileStallClock.kt
 new file mode 100644
-index 00000000..e05f7fe3
+index 00000000..d54bd95e
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/feature/multiview/TileStallClock.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,80 @@
 +package com.aeriotv.android.feature.multiview
 +
 +import com.aeriotv.android.core.playback.LiveNoProgressPolicy
@@ -108,38 +213,54 @@ index 00000000..e05f7fe3
 + * next ones off, so a picture that was ready after 21 s came after 76 to
 + * 108 s (TV emulator, 2026-12-27). So a silent start gets the time the full
 + * player gives one, and the shorter limit counts from when the feed flows.
++ * Every opening starts afresh: a tile moved from a silent channel to another
++ * must not give the new one only what was left.
 + *
 + * Pure logic so it is unit tested. One per player; the caller polls it.
 + */
 +class TileStallClock {
++    private var openedAtMs = 0L
 +    private var sinceMs = 0L
 +    private var bufferedAtMs = 0L
-+    private var flowing = false
 +
-+    /** The tile plays, is paused, or something else owns its recovery. */
-+    fun reset() {
-+        sinceMs = 0L
-+    }
++    /** This opening has delivered a feed, or has played. */
++    private var started = false
 +
 +    /** What is wrong, and for how long; null while the tile may go on. */
 +    data class Stall(val stalledMs: Long, val nothingCame: Boolean)
 +
++    /** The tile plays, is paused, or something else owns its recovery. */
++    fun onNotBuffering(openedAtMs: Long, ready: Boolean) {
++        follow(openedAtMs)
++        if (ready) started = true
++        sinceMs = 0L
++    }
++
 +    /**
++     * @param openedAtMs when the channel was last opened, to tell openings apart.
 +     * @param bufferedMs media ahead of the playhead.
-+     * @param feedBytes bytes delivered since the channel was last opened.
++     * @param feedBytes bytes delivered since that opening.
 +     */
-+    fun onBuffering(nowMs: Long, bufferedMs: Long, feedBytes: Long): Stall? {
-+        val flows = feedBytes >= LiveNoProgressPolicy.MIN_FLOWING_BYTES
-+        if (sinceMs == 0L || flows != flowing || bufferedMs > bufferedAtMs + GROWTH_MS) {
++    fun onBuffering(nowMs: Long, openedAtMs: Long, bufferedMs: Long, feedBytes: Long): Stall? {
++        follow(openedAtMs)
++        val begins = !started && feedBytes >= LiveNoProgressPolicy.MIN_FLOWING_BYTES
++        if (begins) started = true
++        if (sinceMs == 0L || begins || bufferedMs > bufferedAtMs + GROWTH_MS) {
 +            sinceMs = nowMs
 +            bufferedAtMs = bufferedMs
-+            flowing = flows
 +            return null
 +        }
 +        val stalledMs = nowMs - sinceMs
-+        if (stalledMs < if (flows) STALL_MS else SILENT_START_MS) return null
++        if (stalledMs < if (started) STALL_MS else SILENT_START_MS) return null
 +        sinceMs = 0L
-+        return Stall(stalledMs, nothingCame = !flows)
++        return Stall(stalledMs, nothingCame = !started)
++    }
++
++    private fun follow(openedAtMs: Long) {
++        if (openedAtMs == this.openedAtMs) return
++        this.openedAtMs = openedAtMs
++        started = false
++        sinceMs = 0L
 +    }
 +
 +    companion object {
@@ -149,20 +270,25 @@ index 00000000..e05f7fe3
 +        /** The full player's limit for a channel that sends nothing. */
 +        const val SILENT_START_MS = 50_000L
 +
++        /** Read timeout of a tile's connection, the full player's. Above
++         *  [SILENT_START_MS], or the connection would end before the wait. */
++        const val READ_TIMEOUT_MS = 55_000
++
 +        /** Growth that counts: a tile refilling toward its resume gate. */
 +        private const val GROWTH_MS = 500L
 +    }
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/feature/multiview/TileStallClockTest.kt b/app/src/test/java/com/aeriotv/android/feature/multiview/TileStallClockTest.kt
 new file mode 100644
-index 00000000..28f6d1b4
+index 00000000..7e424546
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/feature/multiview/TileStallClockTest.kt
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,91 @@
 +package com.aeriotv.android.feature.multiview
 +
 +import org.junit.Assert.assertEquals
 +import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
 +import org.junit.Test
 +
 +class TileStallClockTest {
@@ -173,11 +299,12 @@ index 00000000..28f6d1b4
 +    private fun firstStall(
 +        fromS: Int,
 +        toS: Int,
++        opened: (Int) -> Long = { 1L },
 +        buffered: (Int) -> Long = { 0L },
 +        bytes: (Int) -> Long,
 +    ): Pair<Int, TileStallClock.Stall>? {
 +        for (s in fromS..toS) {
-+            clock.onBuffering(s * 1_000L, buffered(s), bytes(s))?.let { return s to it }
++            clock.onBuffering(s * 1_000L, opened(s), buffered(s), bytes(s))?.let { return s to it }
 +        }
 +        return null
 +    }
@@ -211,12 +338,35 @@ index 00000000..28f6d1b4
 +    @Test fun anotherOpeningStartsTheWaitAgain() {
 +        assertNull(firstStall(1, 10) { flowing })
 +        // Opened again at 11 s: the bytes count from zero, and so does the wait.
-+        assertEquals(61 to TileStallClock.Stall(50_000L, nothingCame = true), firstStall(11, 120) { 0L })
++        assertEquals(61 to TileStallClock.Stall(50_000L, nothingCame = true), firstStall(11, 120, opened = { 11_000L }) { 0L })
++    }
++
++    @Test fun aSilentChannelDoesNotUseUpTheWaitOfTheNextOne() {
++        // Change Channel after 40 s of nothing, to a channel that is silent too.
++        assertNull(firstStall(1, 40) { 0L })
++        assertEquals(91 to TileStallClock.Stall(50_000L, nothingCame = true), firstStall(41, 200, opened = { 41_000L }) { 0L })
++    }
++
++    @Test fun aSlowFeedThatPlayedIsNotASilentStart() {
++        // Radio at 32 kbps plays after 4 s, long before 64 KB have come.
++        assertNull(firstStall(1, 4) { it * 4_000L })
++        clock.onNotBuffering(1L, ready = true)
++        assertEquals(21 to TileStallClock.Stall(15_000L, nothingCame = false), firstStall(6, 120) { 20_000L })
++    }
++
++    @Test fun aPauseBeforeAnythingCameIsStillASilentStart() {
++        assertNull(firstStall(1, 10) { 0L })
++        clock.onNotBuffering(1L, ready = false)
++        assertEquals(62 to TileStallClock.Stall(50_000L, nothingCame = true), firstStall(12, 120) { 0L })
++    }
++
++    @Test fun theConnectionOutlivesTheWait() {
++        assertTrue(TileStallClock.READ_TIMEOUT_MS > TileStallClock.SILENT_START_MS)
 +    }
 +
 +    @Test fun playingInBetweenClearsTheWait() {
 +        assertNull(firstStall(1, 14) { flowing })
-+        clock.reset()
++        clock.onNotBuffering(1L, ready = true)
 +        assertEquals(35 to TileStallClock.Stall(15_000L, nothingCame = false), firstStall(20, 120) { flowing })
 +    }
 +

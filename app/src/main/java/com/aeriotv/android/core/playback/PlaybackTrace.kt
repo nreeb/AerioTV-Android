@@ -254,13 +254,15 @@ class PlaybackTracer {
         /** elapsedRealtime stamp of the response, 0 when not connected. */
         val connectedAtMs: Long,
         val bytes: Long,
+        /** elapsedRealtime stamp of this opening ([markTuneStart]); another one means another opening. */
+        val openedAtMs: Long = 0L,
     )
 
     /** Thread-safe snapshot for the loading detail line. */
     fun loadingSnapshot(): LoadingSnapshot {
         val bytes = synchronized(feedLock) { feedBytesTotal }
         val at = connectedAtMs
-        return LoadingSnapshot(connected = at != 0L || bytes > 0L, connectedAtMs = at, bytes = bytes)
+        return LoadingSnapshot(connected = at != 0L || bytes > 0L, connectedAtMs = at, bytes = bytes, openedAtMs = playUrlAtMs)
     }
 
     /** Bytes read since the last [markTuneStart] and ms since the newest
