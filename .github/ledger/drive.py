@@ -755,6 +755,11 @@ def open_page(name):
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
     tap(name); time.sleep(3)
 
+def playlist_page():
+    """From the settings list on a TV to the page of the playlist "Test", with the remote on Refresh Playlist. The row "Playlists" says
+    Test as well, so the card on its page is told by what kind of playlist it is."""
+    open_page('Playlists'); time.sleep(2); reach('M3U Playlist', back=True); key('DPAD_CENTER'); time.sleep(3); reach('Refresh Playlist', back=True)
+
 def search():
     """Types five searches, writes down what is found, and opens the first result of each."""
     add_dispatcharr('sweep: generation'); time.sleep(15); settings_root(); shot('search-1-root'); say(f'{LABEL}: on the settings page: {words()[:12]}')
@@ -1159,10 +1164,10 @@ def jump():
     """Issue 257. Refresh Playlist with a list that takes 60 s, channel 3, then channel 2 before the list is there: does the player stay on 2?"""
     install(); add_playlist(); back = 0
     for r in (1, 2, 3):
-        open_app('Settings'); tab('Settings'); time.sleep(3); open_page('Test'); time.sleep(3); reach('Refresh Playlist'); ctl(8092, 'reset'); ctl(8092, 'slow?s=60'); key('DPAD_CENTER'); time.sleep(2)
+        open_app('Settings'); tab('Settings'); time.sleep(3); playlist_page(); ctl(8092, 'reset'); ctl(8092, 'slow?s=60'); key('DPAD_CENTER'); time.sleep(2)
         ask = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; live = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/live/')]
         if not ask(): stop('Refresh Playlist did not ask for the list')
-        t0 = ask()[0]['t']; key('BACK'); time.sleep(1); tab('Live TV'); time.sleep(3); key('DPAD_DOWN'); typed('3'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(9)
+        t0 = ask()[0]['t']; key('BACK', 2); tab('Live TV'); time.sleep(3); key('DPAD_DOWN'); typed('3'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(9)
         for _ in range(4):
             if live() and live()[-1]['path'] == '/live/2.ts': break
             key('DPAD_DOWN'); time.sleep(3)
@@ -1397,7 +1402,7 @@ def errors():
     ctl(8092, 'mode?m=down'); test('2-server-answers-503', 'http://localhost:8092/list.m3u'); ctl(8092, 'mode?m=ok')
     install(); add_playlist(); open_app('Settings')
     if TV:
-        tab('Settings'); time.sleep(3); open_page('Test'); time.sleep(3); reach('Refresh Playlist'); ctl(8092, 'mode?m=down')
+        tab('Settings'); time.sleep(3); playlist_page(); ctl(8092, 'mode?m=down')
         key('DPAD_CENTER'); note('3-refresh-fails'); ctl(8092, 'mode?m=ok'); return
     tap('Settings', last=True); time.sleep(3); tap('Test'); time.sleep(3)
     ctl(8092, 'mode?m=down')
