@@ -8,6 +8,7 @@ once, 4 delivers 0.7 s of video per second. Their clock starts at the first requ
 12 s of video at once and never more than that ahead. From second 75 to 95 they send 0.3 s of video per second.
 /ctl/silent?s=20 makes every live stream send nothing for its first 20 s, each time it is asked for; s=0 ends it. Channel 30
 sends frames without the setup a decoder needs, so bytes come and nothing can be decoded.
+/ctl/slow?s=40 makes the list take 40 s to arrive, a line a second in between; s=0 ends it.
 /ctl/cut?n=2&how=closed&silent=0&left=1 cuts channel 2 off for whoever watches it now: "closed" ends the connection, "quiet" keeps
 it open and sends nothing more. The next [left] connections send nothing for [silent] s, or for ever with 0; later ones are good.
 With "gaps" every other channel has no guide.
@@ -17,7 +18,7 @@ import json,os,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 from nopicture import feed
-NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}; cut={}
+NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}; cut={}; slow=0
 SOUND=next((open(a[6:],'rb').read() for a in sys.argv if a.startswith('sound=')),None); FILES={21:feed(SOUND,'damaged'),22:feed(SOUND,'missing'),23:SOUND} if SOUND else {}; LENGTH=240   # seconds the file lasts
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
@@ -95,7 +96,7 @@ class H(BaseHTTPRequestHandler):
         s.connection.settimeout(None); return gone
     def do_HEAD(s): s.do_GET()
     def do_GET(s):
-        global version,mode,delay,feeds,AHEAD,silent
+        global version,mode,delay,feeds,AHEAD,silent,slow
         u=urlparse(s.path); p=u.path
         if p=='/ctl/log': return s.r(200,json.dumps(log).encode())
         if p=='/ctl/reset': log.clear(); return s.r(200,b'ok')
@@ -103,11 +104,20 @@ class H(BaseHTTPRequestHandler):
         if p=='/ctl/change': version+=1; return s.r(200,b'ok')
         if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/silent': silent=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
+        if p=='/ctl/slow': slow=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/mode': mode=parse_qs(u.query)['m'][0]; return s.r(200,b'ok')
         if p=='/ctl/limit': q=parse_qs(u.query); limit[int(q['n'][0])]=int(q['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/cut': q=parse_qs(u.query); cut[int(q['n'][0])]={'t':time.time(),'how':q['how'][0],'silent':int(q['silent'][0]),'left':int(q['left'][0])}; return s.r(200,b'ok')
         e={'at':time.strftime('%H:%M:%S'),'t':time.time(),'path':p,'mode':mode}; log.append(e)
         if p=='/list.m3u':
+            if slow and s.command!='HEAD':
+                b=m3u(); s.send_response(200); s.send_header('Content-Type','text/plain'); s.send_header('Content-Length',str(len(b)+slow+1)); s.end_headers()
+                try:
+                    k=b.index(b'\n')+1; s.wfile.write(b[:k])
+                    for _ in range(slow): s.wfile.write(b'\n'); s.wfile.flush(); time.sleep(1)
+                    s.wfile.write(b[k:]+b'\n'); e['sent']=time.strftime('%H:%M:%S'); e['sent_t']=time.time()
+                except OSError: e['cut_short']=True
+                return
             time.sleep(delay); e['sent']=time.strftime('%H:%M:%S'); return s.r(200,m3u()) if mode!='down' else s.r(503)
         if p=='/guide.xml': return s.r(200,guide(),'application/xml')
         if not p.startswith('/live/'): return s.r(404)
