@@ -1,0 +1,276 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/CurrentChannelTracker.kt b/app/src/main/java/com/aeriotv/android/feature/player/CurrentChannelTracker.kt
+new file mode 100644
+index 00000000..43f42f2d
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/player/CurrentChannelTracker.kt
+@@ -0,0 +1,80 @@
++package com.aeriotv.android.feature.player
++
++/**
++ * Which channel the full-screen player is on, kept as the channel's ID so it
++ * survives the channel list being replaced.
++ *
++ * Why this exists. PlayerScreen used to remember only an index, re-seeded from
++ * the channel the player was OPENED on every time the list instance changed.
++ * A playlist refresh hands over a new list, so after the viewer had zapped
++ * from A to B a mid-watch refresh put the index back on A and the tune effect
++ * (keyed on the current channel's id) re-tuned A under the viewer.
++ *
++ * The index is still what the screen's flip, digit entry and channel-list
++ * paths write. This class only answers "where is the channel I was on in the
++ * list I have now", and remembers the last channel that actually resolved.
++ *
++ * Not thread safe: composition (main thread) only.
++ */
++class CurrentChannelTracker(initialChannelId: String) {
++
++    /** The channel the viewer is on. Starts as the channel the player was
++     *  opened on; follows every channel the index lands on. */
++    var channelId: String = initialChannelId
++        private set
++
++    /** The index [channelId] last resolved to; -1 before it ever did. */
++    var lastIndex: Int = -1
++        private set
++
++    /** Composition reports the channel the index points at. A miss (the id is
++     *  not in the list: an empty list during hydration, or a channel the
++     *  refresh removed) reports nothing, so the wanted channel is kept and
++     *  re-resolves when a later list has it. */
++    fun onResolved(index: Int, id: String) {
++        channelId = id
++        lastIndex = index
++    }
++
++    /**
++     * A new list arrived: where is the viewer's channel in [items]?
++     *
++     * [previous] and [previousIndex] are the list the index was last seeded
++     * against and the index's value right now. A channel change writes the
++     * index at once, but [onResolved] only runs in the next composition; when
++     * the new list lands before that composition, this is the only place the
++     * change can still be seen, so it is taken in first. Without it the
++     * reseed went back to the channel the viewer had just left.
++     */
++    fun <T> reseed(previous: List<T>?, previousIndex: Int, items: List<T>, idOf: (T) -> String): Int {
++        previous?.getOrNull(previousIndex)?.let { onResolved(previousIndex, idOf(it)) }
++        return indexIn(items, idOf)
++    }
++
++    /** Index of [channelId] in [items]; see [indexOf]. */
++    fun <T> indexIn(items: List<T>, idOf: (T) -> String): Int =
++        indexOf(items, channelId, lastIndex, idOf)
++
++    companion object {
++        /**
++         * Index of the item whose id is [channelId], or -1 when the list does
++         * not hold it. NEVER coerces a miss to 0: that silently played the
++         * first channel (the user report behind PlayerScreen's own comment).
++         *
++         * Duplicate ids: when the slot the viewer was on ([previousIndex])
++         * still holds the id, it wins, so a refresh does not move the viewer
++         * between two rows of the same channel. Otherwise the first match.
++         */
++        fun <T> indexOf(
++            items: List<T>,
++            channelId: String,
++            previousIndex: Int,
++            idOf: (T) -> String,
++        ): Int {
++            if (previousIndex in items.indices && idOf(items[previousIndex]) == channelId) {
++                return previousIndex
++            }
++            return items.indexOfFirst { idOf(it) == channelId }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 6c1fe73e..948a153e 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -267,12 +267,29 @@ fun PlayerScreen(
+     // silently played channels[0] (the user report: picking World Cup #5200
+     // played channel #1). getOrNull(-1) renders the loading state instead,
+     // and the remember(channels) below re-resolves when the list lands.
+-    val initialIndex = remember(channels, initialChannelId) {
+-        channels.indexOfFirst { it.id == initialChannelId }
++    // A new list instance (playlist refresh mid-watch) re-resolves the channel
++    // the viewer is ON, not the one the player was opened on: the tracker
++    // follows every channel the index lands on (CurrentChannelTracker).
++    val channelTracker = remember { CurrentChannelTracker(initialChannelId) }
++    // The index state the previous list was resolved into, and that list. A
++    // zap writes the index at once but the tracker only hears of it in the
++    // next composition; when a new list lands in that same frame, the reseed
++    // below reads the old state's latest value first so the zap is kept.
++    val liveIndex = remember { LiveIndexRef() }
++    val currentIndexState = remember(channels) {
++        val seeded = channelTracker.reseed(
++            previous = liveIndex.channels,
++            previousIndex = liveIndex.state?.intValue ?: -1,
++            items = channels,
++        ) { it.id }
++        mutableIntStateOf(seeded).also {
++            liveIndex.state = it
++            liveIndex.channels = channels
++        }
+     }
+-    val currentIndexState = remember(channels) { mutableIntStateOf(initialIndex) }
+     var currentIndex by currentIndexState
+     val currentChannel = channels.getOrNull(currentIndex)
++    if (currentChannel != null) channelTracker.onResolved(currentIndex, currentChannel.id)
+ 
+     // Task #148 milestone B: catch-up mode state. scrubTargetWallMs (below)
+     // holds PROGRAMME-relative ms in this mode instead of wall-clock.
+@@ -306,10 +323,13 @@ fun PlayerScreen(
+     // re-resolve when it lands); a NON-empty list that's missing the id is a
+     // real miss -- surface it and offer the way out instead of dying quietly.
+     if (channels.isNotEmpty() && currentChannel == null) {
+-        LaunchedEffect(initialChannelId) {
++        // The channel the viewer is on, which after a zap is not the one the
++        // player was opened on.
++        val missingId = channelTracker.channelId
++        LaunchedEffect(missingId) {
+             Log.w(
+                 TAG,
+-                "[TUNE] channel id $initialChannelId not in active list " +
++                "[TUNE] channel id $missingId not in active list " +
+                     "(n=${channels.size}) -- surfacing not-found instead of idling",
+             )
+         }
+@@ -3508,3 +3528,11 @@ internal fun switchStreamFailureMessage(action: String, deniedMessage: String, e
+     }
+     return "Couldn't $action: ${error.message ?: error.javaClass.simpleName}"
+ }
++
++/** The index state PlayerScreen last seeded and the list it was seeded
++ *  against, so the next reseed can read a channel change that composition
++ *  has not reported to [CurrentChannelTracker] yet. Composition only. */
++private class LiveIndexRef {
++    var state: MutableIntState? = null
++    var channels: List<M3UChannel>? = null
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/player/CurrentChannelTrackerTest.kt b/app/src/test/java/com/aeriotv/android/feature/player/CurrentChannelTrackerTest.kt
+new file mode 100644
+index 00000000..df001269
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/player/CurrentChannelTrackerTest.kt
+@@ -0,0 +1,119 @@
++package com.aeriotv.android.feature.player
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class CurrentChannelTrackerTest {
++
++    private val id: (String) -> String = { it }
++
++    /** What PlayerScreen does each composition: resolve, then report the
++     *  channel the index landed on. Returns the index. */
++    private fun CurrentChannelTracker.compose(list: List<String>, index: Int = indexIn(list, id)): Int {
++        list.getOrNull(index)?.let { onResolved(index, it) }
++        return index
++    }
++
++    @Test fun opensOnTheChannelItWasGiven() {
++        val t = CurrentChannelTracker("b")
++        assertEquals(1, t.compose(listOf("a", "b", "c")))
++    }
++
++    /** The bug: zap from A to B, then a playlist refresh hands over a new
++     *  list instance. The viewer must stay on B, not go back to A. */
++    @Test fun listRefreshKeepsTheZappedChannel() {
++        val t = CurrentChannelTracker("a")
++        val first = listOf("a", "b", "c")
++        assertEquals(0, t.compose(first))
++        // The viewer flips to "b": the screen writes index 1.
++        t.compose(first, index = 1)
++        assertEquals("b", t.channelId)
++        val refreshed = listOf("a", "b", "c")
++        assertEquals(1, t.compose(refreshed))
++    }
++
++    /** The zap wrote the index, but the new list landed before the next
++     *  composition could report it: the reseed must still see the zap. */
++    @Test fun zapNotYetComposedSurvivesANewList() {
++        val t = CurrentChannelTracker("a")
++        val first = listOf("a", "b", "c")
++        assertEquals(0, t.compose(first))
++        // Index written to 2 ("c"); no composition, so no onResolved.
++        assertEquals("a", t.channelId)
++        val refreshed = listOf("x", "a", "b", "c")
++        assertEquals(3, t.reseed(first, 2, refreshed, id))
++        assertEquals("c", t.channelId)
++    }
++
++    @Test fun reseedWithNoEarlierListOrAMissKeepsTheWantedChannel() {
++        val t = CurrentChannelTracker("b")
++        // First list ever: nothing to read back.
++        assertEquals(1, t.reseed(null, -1, listOf("a", "b"), id))
++        // The index was a miss (-1) against an empty list: keep "b".
++        assertEquals(0, t.reseed(emptyList(), -1, listOf("b", "a"), id))
++        // An index past the old list's end reads nothing either.
++        assertEquals(0, t.reseed(listOf("a"), 7, listOf("b", "a"), id))
++        assertEquals("b", t.channelId)
++    }
++
++    @Test fun refreshThatReordersFollowsTheChannel() {
++        val t = CurrentChannelTracker("a")
++        val first = listOf("a", "b", "c")
++        t.compose(first)
++        t.compose(first, index = 2)
++        assertEquals(0, t.compose(listOf("c", "x", "a", "b")))
++        assertEquals("c", t.channelId)
++    }
++
++    /** A removed channel is a miss (-1), never channel 0, and the wanted
++     *  channel is kept so a later list that has it resolves again. */
++    @Test fun channelRemovedFromListIsAMissNotChannelZero() {
++        val t = CurrentChannelTracker("a")
++        val first = listOf("a", "b", "c")
++        t.compose(first)
++        t.compose(first, index = 1)
++        assertEquals(-1, t.compose(listOf("a", "c")))
++        assertEquals("b", t.channelId)
++        assertEquals(2, t.compose(listOf("a", "c", "b")))
++    }
++
++    /** Hydration race: the list is empty when the player opens. */
++    @Test fun listArrivesLater() {
++        val t = CurrentChannelTracker("c")
++        assertEquals(-1, t.compose(emptyList()))
++        assertEquals("c", t.channelId)
++        assertEquals(2, t.compose(listOf("a", "b", "c")))
++    }
++
++    @Test fun unknownIdStaysAMiss() {
++        val t = CurrentChannelTracker("zz")
++        assertEquals(-1, t.compose(listOf("a", "b")))
++        assertEquals(-1, t.compose(listOf("a", "b", "c")))
++    }
++
++    /** Two rows share an id: the viewer's own row wins while it still holds
++     *  the id, so a refresh does not move them to the other row. */
++    @Test fun duplicateIdsKeepTheViewersRow() {
++        val t = CurrentChannelTracker("a")
++        val first = listOf("a", "dup", "b", "dup")
++        t.compose(first)
++        t.compose(first, index = 3)
++        assertEquals(3, t.compose(listOf("a", "dup", "b", "dup")))
++    }
++
++    @Test fun duplicateIdsFallBackToTheFirstMatch() {
++        val t = CurrentChannelTracker("dup")
++        // Never resolved before: first match.
++        assertEquals(1, t.compose(listOf("a", "dup", "b", "dup")))
++        // The viewer's row no longer holds the id: first match.
++        val first = listOf("a", "dup", "b", "dup")
++        t.compose(first, index = 3)
++        assertEquals(1, t.compose(listOf("a", "dup", "b")))
++        assertEquals(0, t.compose(listOf("dup")))
++    }
++
++    @Test fun pureLookupNeverCoercesAMiss() {
++        assertEquals(-1, CurrentChannelTracker.indexOf(listOf("a", "b"), "c", 0, id))
++        assertEquals(-1, CurrentChannelTracker.indexOf(emptyList(), "a", 5, id))
++    }
++}

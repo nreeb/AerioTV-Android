@@ -1,0 +1,946 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackHttp.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackHttp.kt
+index aff237f5..2fbce40f 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackHttp.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackHttp.kt
+@@ -75,22 +75,27 @@ object PlaybackHttp {
+         // cannot alter a request. Same pool, dispatcher, interceptors, and
+         // timeouts as the shared client.
+         eventListenerFactory: okhttp3.EventListener.Factory? = null,
++        // Movies and episodes: shorter waits on a silent connection.
++        stallGuard: VodStallGuard? = null,
+     ): DataSource.Factory {
+         val headerUa = headers.entries
+             .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+             ?.value
+         val shared = client(connectTimeoutMs, readTimeoutMs)
+-        val httpClient = if (eventListenerFactory == null) {
++        val httpClient = if (eventListenerFactory == null && stallGuard == null) {
+             shared
+         } else {
+-            shared.newBuilder().eventListenerFactory(eventListenerFactory).build()
++            shared.newBuilder().apply {
++                eventListenerFactory?.let { eventListenerFactory(it) }
++                stallGuard?.let { addInterceptor(it.interceptor) }
++            }.build()
+         }
+         val factory = OkHttpDataSource.Factory(httpClient)
+             .setUserAgent(safeUserAgent(headerUa ?: fallbackUserAgent, fallbackUserAgent))
+         val rest = safeHeaders(headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) })
+         if (rest.isNotEmpty()) factory.setDefaultRequestProperties(rest)
+         if (transferListener != null) factory.setTransferListener(transferListener)
+-        return factory
++        return stallGuard?.sessions?.wrap(factory) ?: factory
+     }
+ 
+     /** GH #32 parity with the live holder: okhttp3 throws on header characters
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/StreamGate.kt b/app/src/main/java/com/aeriotv/android/core/playback/StreamGate.kt
+index 191b68ca..acd28975 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/StreamGate.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/StreamGate.kt
+@@ -335,6 +335,10 @@ object StreamGate {
+         }
+     }
+ 
++    /** [LoadErrorPolicy] over the movie player's own retry rules, when it has any. */
++    fun loadErrorPolicy(stallGuard: VodStallGuard?): LoadErrorPolicy =
++        if (stallGuard == null) LoadErrorPolicy() else LoadErrorPolicy(stallGuard.loadErrorPolicy)
++
+     const val TAG = "AerioStreamGate"
+ 
+     /** Log sink (tests replace it; android.util.Log is not available on the JVM). */
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/VodDeadSpot.kt b/app/src/main/java/com/aeriotv/android/core/playback/VodDeadSpot.kt
+new file mode 100644
+index 00000000..8d23d448
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/VodDeadSpot.kt
+@@ -0,0 +1,79 @@
++package com.aeriotv.android.core.playback
++
++import kotlin.math.abs
++
++/**
++ * Tells one stretch of a movie file the server will not send apart from a
++ * server that is slow or gone.
++ *
++ * Seen 2026-12-21: an episode stopped at the same byte twice, a minute apart,
++ * while requests for other parts of the file were answered at once. Four
++ * requests at or just before that byte got nothing, so reconnecting there, or
++ * a little earlier, only replays up to it again.
++ *
++ * Written on the loader thread, read on the main thread; methods are locked.
++ */
++class VodDeadSpot(private val clock: () -> Long) {
++    private var spot = -1L
++    private var spotFile = ""
++    private var file = ""
++    private var failures = 0
++    private var openedAt = 0L
++    private var at = 0L
++    private var lastByteAtMs = -1L
++    private var renewedAtFailure = 0
++
++    /** [url] keeps the segments of an HLS title apart: each starts at byte 0. */
++    @Synchronized fun onOpen(url: String, position: Long) {
++        file = url
++        openedAt = position
++        at = position
++    }
++
++    @Synchronized fun onBytes(count: Int) {
++        at += count
++        lastByteAtMs = clock()
++        // Read straight through it: the spot loads after all.
++        if (failures > 0 && file == spotFile && openedAt <= spot + WINDOW_BYTES && at > spot + WINDOW_BYTES) clear()
++    }
++
++    /** The server took the connection, then sent nothing. */
++    @Synchronized fun onSilence() {
++        if (failures > 0 && near(at)) {
++            failures++
++        } else {
++            clear()
++            spot = at
++            spotFile = file
++            failures = 1
++        }
++    }
++
++    /** True on every second failure in a row at one spot, once each. */
++    @Synchronized fun takeRenewal(): Boolean {
++        val due = failures >= STUCK_FAILURES && failures % STUCK_FAILURES == 0 &&
++            failures != renewedAtFailure && near(at)
++        if (due) renewedAtFailure = failures
++        return due
++    }
++
++    /** The player is waiting on a spot that has failed at least twice. */
++    @Synchronized fun isStuck(): Boolean = failures >= STUCK_FAILURES && near(at)
++
++    /** Time since the last byte; 0 before the first one ever arrives. */
++    @Synchronized fun silentMs(): Long = if (lastByteAtMs < 0L) 0L else clock() - lastByteAtMs
++
++    private fun near(position: Long) = file == spotFile && abs(position - spot) <= WINDOW_BYTES
++
++    private fun clear() {
++        spot = -1L
++        failures = 0
++        renewedAtFailure = 0
++    }
++
++    companion object {
++        const val STUCK_FAILURES = 2
++        /** The two stops of 2026-12-21 were 9.5 KB apart. */
++        const val WINDOW_BYTES = 2_000_000L
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/VodSessionRenewal.kt b/app/src/main/java/com/aeriotv/android/core/playback/VodSessionRenewal.kt
+new file mode 100644
+index 00000000..047e7ae0
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/VodSessionRenewal.kt
+@@ -0,0 +1,98 @@
++package com.aeriotv.android.core.playback
++
++import android.net.Uri
++import android.util.Log
++import androidx.annotation.OptIn
++import androidx.media3.common.C
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.datasource.DataSource
++import androidx.media3.datasource.DataSpec
++import androidx.media3.datasource.HttpDataSource
++import androidx.media3.datasource.TransferListener
++import java.io.IOException
++import java.util.concurrent.ConcurrentHashMap
++import kotlin.random.Random
++
++/**
++ * Moves a movie stuck at a [VodDeadSpot] to a new Dispatcharr session.
++ *
++ * Dispatcharr keeps the provider address it was redirected to for the life of
++ * a session, so every reopen on that session asks the same provider server for
++ * the part it will not send. A new session follows the provider's redirect
++ * again and may land elsewhere. The ID must be new: the address without one
++ * hands back the viewer's previous session.
++ *
++ * A server that refuses the extra session (stream limit, no provider slot)
++ * gets the old address in the same open, so a refusal never reaches the
++ * player. This sits under StreamGate, which would otherwise pause the server.
++ */
++@OptIn(UnstableApi::class)
++class VodSessionRenewal(
++    private val spot: VodDeadSpot,
++    private val newId: () -> String = { "vod_${System.currentTimeMillis()}_${Random.nextInt(1_000, 10_000)}" },
++    private val log: (String) -> Unit = { Log.w("AerioTrace", it) },
++) {
++    /** The player's address to the one its session moved to. */
++    private val moved = ConcurrentHashMap<String, String>()
++
++    fun wrap(base: DataSource.Factory): DataSource.Factory =
++        DataSource.Factory { Source(base.createDataSource()) }
++
++    private inner class Source(private val upstream: DataSource) : DataSource {
++        override fun open(dataSpec: DataSpec): Long {
++            val original = dataSpec.uri.toString()
++            spot.onOpen(original, dataSpec.position)
++            val current = moved[original] ?: original
++            val fresh = if (spot.takeRenewal()) renewed(current, newId()) else null
++            if (fresh != null) {
++                log("[RECOVER] same spot failed again; new server session at @${dataSpec.position}")
++                try {
++                    val length = watched { upstream.open(dataSpec.at(fresh)) }
++                    moved[original] = fresh
++                    return length
++                } catch (e: HttpDataSource.InvalidResponseCodeException) {
++                    log("[RECOVER] new server session refused (${e.responseCode}); staying on the old one")
++                    runCatching { upstream.close() }
++                }
++            }
++            return watched { upstream.open(dataSpec.at(current)) }
++        }
++
++        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
++            val read = watched { upstream.read(buffer, offset, length) }
++            if (read != C.RESULT_END_OF_INPUT && read > 0) spot.onBytes(read)
++            return read
++        }
++
++        override fun addTransferListener(transferListener: TransferListener) =
++            upstream.addTransferListener(transferListener)
++        override fun getUri(): Uri? = upstream.uri
++        override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
++        override fun close() = upstream.close()
++
++        private fun DataSpec.at(url: String): DataSpec =
++            if (url == uri.toString()) this else withUri(Uri.parse(url))
++    }
++
++    private inline fun <T> watched(block: () -> T): T = try {
++        block()
++    } catch (e: IOException) {
++        if (isServerSilence(e)) spot.onSilence()
++        throw e
++    }
++
++    companion object {
++        private val SESSION = Regex("(/proxy/vod/(?:movie|episode)/[^/?]+/)vod_\\d+_\\d+")
++
++        /** [url] on session [id], or null when it is not a Dispatcharr session address. */
++        internal fun renewed(url: String, id: String): String? =
++            if (SESSION.containsMatchIn(url)) SESSION.replace(url) { it.groupValues[1] + id } else null
++
++        /** Silence after connecting. A connect timeout means the server or the
++         *  network is gone, which no other part of the file would cure. */
++        internal fun isServerSilence(error: Throwable?): Boolean =
++            VodStallGuard.isSilence(error) &&
++                generateSequence(error) { it.cause }.take(8)
++                    .none { it.message?.contains("connect", ignoreCase = true) == true }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/VodSkipPolicy.kt b/app/src/main/java/com/aeriotv/android/core/playback/VodSkipPolicy.kt
+new file mode 100644
+index 00000000..196931ba
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/VodSkipPolicy.kt
+@@ -0,0 +1,92 @@
++package com.aeriotv.android.core.playback
++
++import kotlin.math.abs
++
++/**
++ * When a movie frozen at a [VodDeadSpot] jumps ahead, and how far. The last
++ * resort, after [VodSessionRenewal]: it costs the viewer part of the title.
++ *
++ * Each jump gets [ANSWER_MS] to load before the next, longer one. If none of
++ * them loads, the whole file is unavailable, so the viewer goes back to where
++ * the picture froze and the normal retry and error card take over.
++ */
++class VodSkipPolicy {
++    data class Sample(
++        val nowMs: Long,
++        /** Wants to play, is buffering, and has no error. */
++        val waiting: Boolean,
++        val stuck: Boolean,
++        val silentMs: Long,
++        val positionMs: Long,
++        val durationMs: Long,
++    )
++
++    sealed interface Action {
++        data class Skip(val toMs: Long) : Action
++        data class GoBack(val toMs: Long) : Action
++        /** A jump loaded: tell the viewer. */
++        data object Skipped : Action
++    }
++
++    private var frozenAtMs = NONE
++    private var originMs = NONE
++    private var targetMs = NONE
++    private var skippedAtMs = NONE
++    private var skips = 0
++    private var gaveUp = false
++
++    fun onTick(s: Sample): Action? {
++        if (!s.waiting) {
++            val loaded = skips > 0
++            reset()
++            return if (loaded) Action.Skipped else null
++        }
++        // The viewer moved while it was frozen: their seek starts afresh.
++        if (targetMs != NONE && abs(s.positionMs - targetMs) > SEEK_SLACK_MS) reset()
++        if (frozenAtMs == NONE) {
++            frozenAtMs = s.nowMs
++            targetMs = s.positionMs
++        }
++        if (gaveUp) return null
++        val due = if (skips == 0) {
++            s.stuck && s.nowMs - frozenAtMs >= FROZEN_MS && s.silentMs >= FROZEN_MS
++        } else {
++            s.nowMs - skippedAtMs >= ANSWER_MS && s.silentMs >= ANSWER_MS
++        }
++        if (!due) return null
++        if (skips == 0) originMs = s.positionMs
++        val to = STEPS_MS.getOrNull(skips)?.let { s.positionMs + it }
++        // Never into the end of the title: that would count it as watched.
++        // An unknown length is a large negative number.
++        if (to == null || s.durationMs <= 0L || to > s.durationMs - END_GUARD_MS) {
++            val tried = skips > 0
++            gaveUp = true
++            skips = 0
++            targetMs = originMs
++            return if (tried) Action.GoBack(originMs) else null
++        }
++        skips++
++        skippedAtMs = s.nowMs
++        targetMs = to
++        return Action.Skip(to)
++    }
++
++    private fun reset() {
++        frozenAtMs = NONE
++        originMs = NONE
++        targetMs = NONE
++        skippedAtMs = NONE
++        skips = 0
++        gaveUp = false
++    }
++
++    companion object {
++        private const val NONE = Long.MIN_VALUE
++        const val FROZEN_MS = 5_000L
++        const val ANSWER_MS = 10_000L
++        /** 2 minutes in all. */
++        val STEPS_MS = listOf(10_000L, 20_000L, 30_000L, 60_000L)
++        const val END_GUARD_MS = 60_000L
++        private const val SEEK_SLACK_MS = 2_000L
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/VodSkipper.kt b/app/src/main/java/com/aeriotv/android/core/playback/VodSkipper.kt
+new file mode 100644
+index 00000000..9bc5d48a
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/VodSkipper.kt
+@@ -0,0 +1,65 @@
++package com.aeriotv.android.core.playback
++
++import android.content.Context
++import android.os.Handler
++import android.os.SystemClock
++import android.util.Log
++import android.widget.Toast
++import androidx.annotation.OptIn
++import androidx.media3.common.Player
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.exoplayer.ExoPlayer
++import androidx.media3.exoplayer.analytics.AnalyticsListener
++
++/**
++ * Runs [VodSkipPolicy] on a movie player until it is released. Tied to the
++ * player, not the screen, so it also covers the phone's floating mini player.
++ */
++@OptIn(UnstableApi::class)
++object VodSkipper {
++    private const val TICK_MS = 500L
++
++    /** No-op without a [guard] (recordings, catch-up). */
++    fun attach(player: ExoPlayer, guard: VodStallGuard?, context: Context) {
++        guard ?: return
++        val app = context.applicationContext
++        val policy = VodSkipPolicy()
++        val handler = Handler(player.applicationLooper)
++        val tick = object : Runnable {
++            override fun run() {
++                val action = policy.onTick(
++                    VodSkipPolicy.Sample(
++                        nowMs = SystemClock.elapsedRealtime(),
++                        waiting = player.playWhenReady && player.playerError == null &&
++                            player.playbackState == Player.STATE_BUFFERING &&
++                            player.isCurrentMediaItemSeekable,
++                        stuck = guard.deadSpot.isStuck(),
++                        silentMs = guard.deadSpot.silentMs(),
++                        positionMs = player.currentPosition,
++                        durationMs = player.duration,
++                    ),
++                )
++                when (action) {
++                    is VodSkipPolicy.Action.Skip -> {
++                        Log.w("AerioTrace", "[RECOVER] frozen on a part that will not load; skipping to ${action.toMs}ms")
++                        guard.leaveLoad { player.seekTo(action.toMs) }
++                    }
++                    is VodSkipPolicy.Action.GoBack -> {
++                        Log.w("AerioTrace", "[RECOVER] nothing ahead loads either; back to ${action.toMs}ms")
++                        guard.leaveLoad { player.seekTo(action.toMs) }
++                    }
++                    VodSkipPolicy.Action.Skipped -> if (player.playbackState == Player.STATE_READY) {
++                        Toast.makeText(app, "Skipped a part that wouldn't load", Toast.LENGTH_LONG).show()
++                    }
++                    null -> Unit
++                }
++                handler.postDelayed(this, TICK_MS)
++            }
++        }
++        player.addAnalyticsListener(object : AnalyticsListener {
++            override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) =
++                handler.removeCallbacks(tick)
++        })
++        handler.postDelayed(tick, TICK_MS)
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/VodStallGuard.kt b/app/src/main/java/com/aeriotv/android/core/playback/VodStallGuard.kt
+new file mode 100644
+index 00000000..a1ce1f62
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/VodStallGuard.kt
+@@ -0,0 +1,114 @@
++package com.aeriotv.android.core.playback
++
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
++import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
++import java.net.SocketTimeoutException
++import java.util.concurrent.TimeUnit
++import okhttp3.Call
++import okhttp3.Interceptor
++import okhttp3.Response
++
++/**
++ * Gets a movie or episode past a connection that goes silent while the buffer
++ * still has video in it. One instance per player.
++ *
++ * Seen 2026-12-20: the server stopped sending mid-file with the socket open.
++ * The shared 30 s read timeout is longer than the buffer often was, and the
++ * reopen then waited up to 30 s more, so the picture froze until the user
++ * skipped.
++ *
++ * Once this player has received a response, silence ends a connection after
++ * [quickMs], and so does a reopen that is not answered. From the third failure
++ * in a row the wait returns to [patientMs], so a slow server still gets its
++ * chance. The first open always waits [patientMs].
++ *
++ * [quickMs] must stay above Dispatcharr's own recovery: its VOD proxy gives
++ * the provider 10 s of silence, then reopens at the same byte without the
++ * client noticing. Hanging up at 10 s would cut off a server about to recover.
++ */
++@UnstableApi
++class VodStallGuard(
++    private val quickMs: Int = QUICK_TIMEOUT_MS,
++    private val patientMs: Int = PlaybackHttp.DEFAULT_TIMEOUT_MS,
++) {
++    @Volatile private var answered = false
++    @Volatile private var failures = 0
++    @Volatile private var lastWasSilence = false
++    @Volatile private var load: Call? = null
++
++    /** The part of the file that keeps failing, if there is one. */
++    val deadSpot = VodDeadSpot { System.nanoTime() / 1_000_000 }
++
++    /** Under the player's HTTP source: a new server session for a dead spot. */
++    val sessions = VodSessionRenewal(deadSpot)
++
++    internal fun timeoutMs(): Int =
++        if (answered && failures < PATIENT_FROM_FAILURE) quickMs else patientMs
++
++    /** Media3 counts [errorCount] from the last load that made progress. */
++    internal fun onLoadError(error: Throwable?, errorCount: Int) {
++        failures = errorCount
++        lastWasSilence = isSilence(error)
++    }
++
++    /** Shorter waits use retries up sooner, so silence gets more of them and
++     *  the error card comes no earlier than it did with 30 s waits. */
++    internal fun retryCount(base: Int): Int =
++        if (answered && lastWasSilence) maxOf(base, SILENCE_RETRIES) else base
++
++    /**
++     * Runs [seek], then ends the request that was open before it. Media3 opens
++     * nothing at the new place until the old request returns, and a silent one
++     * returns only at its timeout. Seeking first makes Media3 treat the ended
++     * request as one it canceled, not as another failure.
++     */
++    internal fun leaveLoad(seek: () -> Unit) {
++        val old = load
++        seek()
++        old?.cancel()
++    }
++
++    val interceptor = Interceptor { chain ->
++        load = chain.call()
++        val waitMs = timeoutMs()
++        val response: Response = chain
++            .withReadTimeout(waitMs, TimeUnit.MILLISECONDS)
++            .proceed(chain.request())
++        failures = 0
++        // The body of a first open is no longer an open: it may go quick.
++        if (!answered) {
++            answered = true
++            response.body?.source()?.timeout()?.timeout(quickMs.toLong(), TimeUnit.MILLISECONDS)
++        }
++        response
++    }
++
++    val loadErrorPolicy: LoadErrorHandlingPolicy = object : DefaultLoadErrorHandlingPolicy() {
++        override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
++            onLoadError(loadErrorInfo.exception, loadErrorInfo.errorCount)
++            return super.getRetryDelayMsFor(loadErrorInfo)
++        }
++
++        override fun getMinimumLoadableRetryCount(dataType: Int): Int =
++            retryCount(super.getMinimumLoadableRetryCount(dataType))
++    }
++
++    companion object {
++        const val QUICK_TIMEOUT_MS = 15_000
++        private const val PATIENT_FROM_FAILURE = 3
++        /** 3 waits of 15 s and 3 of 30 s, against 4 of 30 s before. */
++        internal const val SILENCE_RETRIES = 5
++
++        /** Keep the reserve full. Letting it drain to 15 s before refilling
++         *  left less video than one timeout. */
++        const val MIN_BUFFER_MS = 50_000
++
++        internal fun isSilence(error: Throwable?): Boolean =
++            generateSequence(error) { it.cause }.take(8).any { it is SocketTimeoutException }
++
++        /** Movies and episodes only; recordings and catch-up keep the shared waits. */
++        fun forTitle(isDvr: Boolean, isCatchup: Boolean): VodStallGuard? =
++            if (isDvr || isCatchup) null else VodStallGuard()
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
+index 885564da..cd43861b 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/VODPlayerScreen.kt
+@@ -1191,9 +1191,12 @@ fun VODPlayerScreen(
+                 // buffer at 15 s, so start, resume and seek fetch only what is
+                 // about to play from a playlist the server is still writing.
+                 val inProgressDvr = dvrActive && !dvrMigrated
++                // Movies and episodes: recover from a silent connection before
++                // the buffer runs out (VodStallGuard). Null for the rest.
++                val stallGuard = com.aeriotv.android.core.playback.VodStallGuard.forTitle(isDvr, isCatchup)
+                 val loadControl = DefaultLoadControl.Builder()
+                     .setBufferDurationsMs(
+-                        /* minBufferMs */ 15_000,
++                        /* minBufferMs */ if (stallGuard == null) 15_000 else com.aeriotv.android.core.playback.VodStallGuard.MIN_BUFFER_MS,
+                         /* maxBufferMs */ if (inProgressDvr) 15_000 else 50_000,
+                         /* bufferForPlaybackMs */ 2_000,
+                         /* bufferForPlaybackAfterRebufferMs */ 5_000,
+@@ -1211,6 +1214,7 @@ fun VODPlayerScreen(
+                     httpHeaders,
+                     "AerioTV/${com.aeriotv.android.BuildConfig.VERSION_NAME} (Android; ${android.os.Build.MODEL})",
+                     eventListenerFactory = httpTrace.eventListenerFactory,
++                    stallGuard = stallGuard,
+                 )
+ 
+                 val renderersFactory =
+@@ -1256,7 +1260,7 @@ fun VODPlayerScreen(
+                     .setDataSourceFactory(tracedFactory)
+                     // A rate-limited or stream-limited open is never re-GET by
+                     // Media3 itself (StreamGate, VodStreamRefusal).
+-                    .setLoadErrorHandlingPolicy(com.aeriotv.android.core.playback.StreamGate.LoadErrorPolicy())
++                    .setLoadErrorHandlingPolicy(com.aeriotv.android.core.playback.StreamGate.loadErrorPolicy(stallGuard))
+ 
+                 // Phone mini expand (PhoneVodMini.kt): adopt the instance that
+                 // kept playing in the floating mini instead of building one.
+@@ -1272,6 +1276,8 @@ fun VODPlayerScreen(
+                         // Always-on tune/stall/feed tracer (tag AerioTrace).
+                         addAnalyticsListener(tracer.analyticsListener)
+                         com.aeriotv.android.core.playback.VodHttpTrace.attach(this, httpTrace)
++                        // An adopted player still has its own from its first screen.
++                        if (!PhoneVodMini.isAdopted(this)) com.aeriotv.android.core.playback.VodSkipper.attach(this, stallGuard, ctx)
+                         tracer.tracedPlayer = this
+                         addListener(object : Player.Listener {
+                             // The tracer's AnalyticsListener does not observe
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/VodDeadSpotTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/VodDeadSpotTest.kt
+new file mode 100644
+index 00000000..a7836777
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/VodDeadSpotTest.kt
+@@ -0,0 +1,68 @@
++package com.aeriotv.android.core.playback
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class VodDeadSpotTest {
++    private var now = 0L
++    private val spot = VodDeadSpot { now }
++
++    private fun failAt(position: Long, file: String = "a") {
++        spot.onOpen(file, position)
++        spot.onSilence()
++    }
++
++    /** The byte offsets of 2026-12-21: the second stop came 9.5 KB later, after stepping back. */
++    @Test fun steppingBackAndStoppingAgainIsTheSameSpot() {
++        spot.onOpen("a", 8_257)
++        spot.onBytes(2_058_518_528)
++        spot.onSilence()
++        assertFalse(spot.isStuck())
++        spot.onOpen("a", 2_029_782_401)
++        assertFalse(spot.isStuck())
++        spot.onBytes(28_753_920)
++        spot.onSilence()
++        assertTrue(spot.isStuck())
++    }
++
++    @Test fun anotherPartOfTheFileIsNotStuck() {
++        repeat(2) { failAt(100_000_000) }
++        spot.onOpen("a", 180_000_000)
++        assertFalse(spot.isStuck())
++        assertFalse(spot.takeRenewal())
++    }
++
++    @Test fun readingPastTheSpotForgetsIt() {
++        repeat(2) { failAt(100_000_000) }
++        spot.onOpen("a", 100_000_000)
++        spot.onBytes(3_000_000)
++        failAt(100_000_000)
++        assertFalse(spot.isStuck())
++    }
++
++    @Test fun twoHlsSegmentsAreTwoSpots() {
++        failAt(0, "seg1")
++        failAt(0, "seg2")
++        assertFalse(spot.isStuck())
++    }
++
++    @Test fun renewsOnceOnEverySecondFailure() {
++        val due = List(5) {
++            failAt(100_000_000)
++            spot.takeRenewal() to spot.takeRenewal()
++        }
++        assertEquals(listOf(false, true, false, true, false), due.map { it.first })
++        assertTrue(due.none { it.second })
++    }
++
++    @Test fun silenceCountsFromTheLastByte() {
++        now = 5_000
++        assertEquals(0, spot.silentMs())
++        spot.onOpen("a", 0)
++        spot.onBytes(10)
++        now = 12_000
++        assertEquals(7_000, spot.silentMs())
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/VodSessionRenewalTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/VodSessionRenewalTest.kt
+new file mode 100644
+index 00000000..c040eb9a
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/VodSessionRenewalTest.kt
+@@ -0,0 +1,28 @@
++package com.aeriotv.android.core.playback
++
++import java.io.IOException
++import java.net.SocketTimeoutException
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class VodSessionRenewalTest {
++    private val new = "vod_2_2"
++
++    @Test fun onlyDispatcharrSessionAddressesAreRenewed() {
++        assertEquals(
++            "http://h/proxy/vod/movie/u/$new?a=1",
++            VodSessionRenewal.renewed("http://h/proxy/vod/movie/u/vod_17_99?a=1", new),
++        )
++        assertNull(VodSessionRenewal.renewed("http://h/proxy/vod/movie/u", new))
++        assertNull(VodSessionRenewal.renewed("http://h/movie/user/pass/12.mkv", new))
++    }
++
++    @Test fun aLostNetworkIsNotServerSilence() {
++        assertTrue(VodSessionRenewal.isServerSilence(IOException(SocketTimeoutException("timeout"))))
++        assertFalse(VodSessionRenewal.isServerSilence(IOException(SocketTimeoutException("failed to connect to /1.2.3.4"))))
++        assertFalse(VodSessionRenewal.isServerSilence(IOException("reset")))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/VodSkipPolicyTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/VodSkipPolicyTest.kt
+new file mode 100644
+index 00000000..f5b5aaaa
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/VodSkipPolicyTest.kt
+@@ -0,0 +1,89 @@
++package com.aeriotv.android.core.playback
++
++import com.aeriotv.android.core.playback.VodSkipPolicy.Action
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class VodSkipPolicyTest {
++    private val policy = VodSkipPolicy()
++    private var now = 0L
++    private var position = 2_211_697L
++    private var duration = 2_574_336L
++    private var stuck = true
++    /** Null: nothing has arrived for a long time. */
++    private var lastByteAt: Long? = null
++
++    private fun tick(waiting: Boolean = true): Action? {
++        now += 500
++        val action = policy.onTick(
++            VodSkipPolicy.Sample(now, waiting, stuck, now - (lastByteAt ?: -60_000L), position, duration),
++        )
++        when (action) {
++            is Action.Skip -> position = action.toMs
++            is Action.GoBack -> position = action.toMs
++            else -> Unit
++        }
++        return action
++    }
++
++    private fun run(seconds: Int): List<Pair<Long, Action>> =
++        (1..seconds * 2).mapNotNull { tick()?.let { a -> now to a } }
++
++    @Test fun jumpsTenSecondsAfterFiveFrozen() {
++        assertEquals(listOf(5_500L to Action.Skip(2_221_697L)), run(6))
++        assertEquals(Action.Skipped, tick(waiting = false))
++        assertNull(tick(waiting = false))
++    }
++
++    @Test fun unansweredJumpsGrowThenGoBackToWhereItFroze() {
++        val actions = run(120).map { it.second }
++        assertEquals(
++            listOf(
++                Action.Skip(2_221_697), Action.Skip(2_241_697), Action.Skip(2_271_697), Action.Skip(2_331_697),
++                Action.GoBack(2_211_697),
++            ),
++            actions,
++        )
++        // Going back is not a skip, so it says nothing.
++        assertNull(tick(waiting = false))
++    }
++
++    @Test fun slowButArrivingIsNeverSkipped() {
++        repeat(120) {
++            lastByteAt = now
++            assertNull(tick())
++        }
++    }
++
++    @Test fun aJumpThatStartsLoadingIsLeftAlone() {
++        run(6)
++        repeat(60) {
++            lastByteAt = now
++            assertNull(tick())
++        }
++    }
++
++    @Test fun notStuckIsNeverSkipped() {
++        stuck = false
++        assertTrue(run(60).isEmpty())
++    }
++
++    @Test fun neverJumpsIntoTheEnd() {
++        position = duration - 65_000
++        assertTrue(run(60).isEmpty())
++    }
++
++    @Test fun unknownLengthIsNeverSkipped() {
++        duration = Long.MIN_VALUE + 1
++        assertTrue(run(60).isEmpty())
++    }
++
++    @Test fun theViewersOwnSeekStartsAfresh() {
++        run(6)
++        position = 1_000_000
++        stuck = false
++        assertTrue(run(30).isEmpty())
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/VodStallGuardTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/VodStallGuardTest.kt
+new file mode 100644
+index 00000000..c4bc2f97
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/VodStallGuardTest.kt
+@@ -0,0 +1,165 @@
++package com.aeriotv.android.core.playback
++
++import java.io.ByteArrayOutputStream
++import java.io.IOException
++import java.net.InetAddress
++import java.net.ServerSocket
++import java.net.Socket
++import java.net.SocketTimeoutException
++import java.util.concurrent.ExecutionException
++import java.util.concurrent.TimeUnit
++import kotlin.concurrent.thread
++import okhttp3.OkHttpClient
++import okhttp3.Protocol
++import okhttp3.Request
++import org.junit.After
++import org.junit.Assert.assertArrayEquals
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertThrows
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Test
++
++/** The two freezes of 2026-12-20, replayed against a local server that goes silent. */
++class VodStallGuardTest {
++    private val file = ByteArray(9_000) { (it % 251).toByte() }
++    private lateinit var server: ServerSocket
++    private val sockets = mutableListOf<Socket>()
++    /** Bytes connection n sends before going silent; -1 never answers at all. */
++    @Volatile private var script: List<Int> = emptyList()
++    private val offsets = mutableListOf<Int>()
++
++    private val guard = VodStallGuard(quickMs = 300, patientMs = 5_000)
++    private val client = OkHttpClient.Builder()
++        .protocols(listOf(Protocol.HTTP_1_1))
++        .readTimeout(5_000, TimeUnit.MILLISECONDS)
++        .addInterceptor(guard.interceptor)
++        .build()
++
++    @Before fun setUp() {
++        server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
++        thread(isDaemon = true) {
++            var n = 0
++            while (!server.isClosed) {
++                val socket = runCatching { server.accept() }.getOrNull() ?: break
++                synchronized(sockets) { sockets += socket }
++                val index = n++
++                thread(isDaemon = true) { runCatching { serve(socket, index) } }
++            }
++        }
++    }
++
++    @After fun tearDown() {
++        server.close()
++        synchronized(sockets) { sockets.forEach { runCatching { it.close() } } }
++    }
++
++    private fun serve(socket: Socket, index: Int) {
++        val head = generateSequence(socket.getInputStream().bufferedReader()::readLine)
++            .takeWhile { it.isNotEmpty() }.toList()
++        val from = head.first { it.startsWith("Range:", true) }.substringAfter("bytes=").substringBefore("-").toInt()
++        synchronized(offsets) { offsets += from }
++        val send = script.getOrElse(index) { Int.MAX_VALUE }
++        if (send < 0) return
++        val rest = file.size - from
++        val out = socket.getOutputStream()
++        out.write("HTTP/1.1 206 Partial Content\r\nContent-Length: $rest\r\n\r\n".toByteArray())
++        out.write(file, from, minOf(send, rest))
++        out.flush()
++    }
++
++    /** Media3's loop: reopen at the byte reached, counting errors since progress. */
++    private fun playThrough(maxOpens: Int = 8): ByteArray {
++        val got = ByteArrayOutputStream()
++        var errors = 0
++        repeat(maxOpens) {
++            val before = got.size()
++            try {
++                val request = Request.Builder().url("http://127.0.0.1:${server.localPort}/movie")
++                    .header("Range", "bytes=$before-").build()
++                client.newCall(request).execute().use { response ->
++                    val input = response.body!!.byteStream()
++                    val chunk = ByteArray(512)
++                    while (true) {
++                        val read = input.read(chunk)
++                        if (read < 0) return got.toByteArray()
++                        got.write(chunk, 0, read)
++                    }
++                }
++            } catch (e: IOException) {
++                errors = if (got.size() > before) 1 else errors + 1
++                guard.onLoadError(e, errors)
++            }
++        }
++        return got.toByteArray()
++    }
++
++    @Test fun silenceMidFileThenAnUnansweredReopenStillFinishesTheFile() {
++        script = listOf(3_000, -1)
++        val start = System.nanoTime()
++        assertArrayEquals(file, playThrough())
++        assertEquals(listOf(0, 3_000, 3_000), synchronized(offsets) { offsets.toList() })
++        val tookMs = (System.nanoTime() - start) / 1_000_000
++        assertTrue("took $tookMs ms: a patient wait was used", tookMs < 4_000)
++    }
++
++    @Test fun jumpingAheadEndsTheSilentRequestAtOnce() {
++        script = listOf(3_000)
++        val patient = VodStallGuard(quickMs = 5_000, patientMs = 5_000)
++        val client = client.newBuilder().apply { interceptors().clear() }.addInterceptor(patient.interceptor).build()
++        fun open(from: Int) = client.newCall(
++            Request.Builder().url("http://127.0.0.1:${server.localPort}/movie").header("Range", "bytes=$from-").build(),
++        ).execute()
++        val silent = open(0).body!!.byteStream()
++        repeat(3_000) { silent.read() }
++        var seeked = false
++        val start = System.nanoTime()
++        thread(isDaemon = true) { Thread.sleep(200); patient.leaveLoad { seeked = true } }
++        assertThrows(IOException::class.java) { silent.read() }
++        val tookMs = (System.nanoTime() - start) / 1_000_000
++        assertTrue("took $tookMs ms: waited for the timeout", tookMs < 3_000)
++        assertTrue(seeked)
++        assertArrayEquals(file.copyOfRange(6_000, 9_000), open(6_000).use { it.body!!.bytes() })
++    }
++
++    @Test fun firstOpenWaitsPatiently() {
++        assertEquals(5_000, guard.timeoutMs())
++        guard.onLoadError(SocketTimeoutException(), 1)
++        assertEquals(5_000, guard.timeoutMs())
++        assertEquals(3, guard.retryCount(3))
++    }
++
++    @Test fun repeatedSilenceGoesBackToThePatientWaitWithMoreRetries() {
++        playThrough()
++        guard.onLoadError(SocketTimeoutException(), 2)
++        assertEquals(300, guard.timeoutMs())
++        guard.onLoadError(SocketTimeoutException(), 3)
++        assertEquals(5_000, guard.timeoutMs())
++        assertEquals(VodStallGuard.SILENCE_RETRIES, guard.retryCount(3))
++        guard.onLoadError(IOException("HTTP 404"), 1)
++        assertEquals(3, guard.retryCount(3))
++    }
++
++    @Test fun errorCardComesNoSoonerThanWithThirtySecondWaits() {
++        val real = VodStallGuard()
++        val quick = VodStallGuard.QUICK_TIMEOUT_MS
++        val total = 3 * quick + (VodStallGuard.SILENCE_RETRIES + 1 - 3) * PlaybackHttp.DEFAULT_TIMEOUT_MS
++        assertTrue(total >= 4 * PlaybackHttp.DEFAULT_TIMEOUT_MS)
++        assertEquals(PlaybackHttp.DEFAULT_TIMEOUT_MS, real.timeoutMs())
++    }
++
++    @Test fun wrappedTimeoutCountsAsSilence() {
++        assertTrue(VodStallGuard.isSilence(IOException(ExecutionException(SocketTimeoutException("timeout")))))
++        assertFalse(VodStallGuard.isSilence(IOException("Connection reset")))
++        assertFalse(VodStallGuard.isSilence(null))
++    }
++
++    @Test fun onlyMoviesAndEpisodes() {
++        assertNotNull(VodStallGuard.forTitle(isDvr = false, isCatchup = false))
++        assertNull(VodStallGuard.forTitle(isDvr = true, isCatchup = false))
++        assertNull(VodStallGuard.forTitle(isDvr = false, isCatchup = true))
++    }
++}

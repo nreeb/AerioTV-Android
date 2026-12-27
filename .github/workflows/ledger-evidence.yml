@@ -32,8 +32,10 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: tiles, ready: tile-late-first-byte, test: TileStallClockTest }
-          - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
+          - { item: cutslow, ready: silent-after-cut, test: CutOffReconnectTest }
+          - { item: jump, ready: channel-jump-back, test: CurrentChannelTrackerTest }
+          - { item: sync, ready: audio-sync-per-channel, test: AudioSyncOffsetTest }
+          - { item: late, ready: late-first-byte, test: LiveNoProgressPolicyTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -49,7 +51,7 @@ jobs:
         id: apks
         with:
           path: apks
-          key: ledger-apks-${{ env.PARENT }}-${{ matrix.item }}-${{ hashFiles(format('fork/docs/ready/{0}/*.patch', matrix.ready)) }}-1
+          key: ledger-apks-${{ env.PARENT }}-${{ matrix.item }}-${{ hashFiles(format('fork/docs/ready/{0}/*.patch', matrix.ready)) }}-2
       - uses: actions/checkout@v4
         if: steps.apks.outputs.cache-hit != 'true'
         with:
@@ -71,6 +73,8 @@ jobs:
           mkdir -p ../apks
           # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          # A download that failed once must not cost the whole check. Only the downloads are tried again, never a build or a test.
+          for n in 1 2 3; do ./gradlew --no-daemon help && break; [ $n = 3 ] || sleep $((n * 30)); done
           apk=app/build/outputs/apk/github/debug/app-github-debug.apk
           # Timing logs for a check that needs them, in the test builds only.
           m=../fork/docs/ready/$READY/measure
@@ -80,6 +84,7 @@ jobs:
           git status --short | tee ../apks/parent-changes.txt
           cp $apk ../apks/before-$ITEM.apk
           if [ -f $m-before.patch ]; then git apply -R $m-before.patch; fi
+          [ -f $FIX ] || exit 0   # a fault that is only being reproduced has no fix yet
           # Taking the timing logs out again leaves the files the same but newer, which git apply --index refuses.
           git update-index -q --refresh || true
           git apply --index $FIX
@@ -100,6 +105,9 @@ jobs:
           sudo apt-get install -y ffmpeg >/dev/null
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 2 -c:v libx264 -profile:v baseline -bf 0 -g 60 \
             -x264-params slices=1:scenecut=0 -b:v 300k -bsf:v h264_mp4toannexb -f h264 apks/clip.h264
+          # 4 Mbit/s and a whole picture every 2 s, as an HD channel has.
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 2 -vf noise=alls=30:allf=t -c:v libx264 -profile:v baseline -bf 0 -g 60 \
+            -x264-params slices=1:scenecut=0 -b:v 4M -maxrate 4M -bufsize 2M -bsf:v h264_mp4toannexb -f h264 apks/joined.h264
           # A quarter of an hour, because the app offers Resume only with more than 5 minutes left.
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -t 900 -c:v libx264 -profile:v baseline -b:v 100k -movflags +faststart apks/movie.mp4
           ffmpeg -loglevel error -i apks/movie.mp4 -t 420 -c copy -movflags +faststart apks/episode.mp4
@@ -118,6 +126,8 @@ jobs:
 
   evidence:
     needs: build
+    # One item whose build failed must not skip the others; its own job stops when there is no app to download.
+    if: ${{ !cancelled() && github.repository == 'nreeb/AerioTV-Android' }}
     runs-on: [self-hosted, Linux, X64, android-emulator]
     timeout-minutes: 130
     strategy:
@@ -127,8 +137,10 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: tiles, ready: tile-late-first-byte, avd: tv_api34 }
-          - { item: errors, ready: plain-error-text, avd: tv_api34 }
+          - { item: cutslow, ready: silent-after-cut, avd: tv_api34 }
+          - { item: jump, ready: channel-jump-back, avd: tv_api34 }
+          - { item: sync, ready: audio-sync-per-channel, avd: tv_api34 }
+          - { item: late, ready: late-first-byte, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

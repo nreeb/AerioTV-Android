@@ -25,9 +25,11 @@ elif [ "$item" = status ]; then
   "$PY" "$here/disp.py" 8094 2 0 20 viewer > "$out/server.log" 2>&1 &
 elif [ "$item" = search ] || [ "$item" = recommend ] || [ "$item" = choices ]; then "$PY" "$here/disp.py" 8094 2 0 20 > "$out/server.log" 2>&1 &
 elif [ "$item" = season ] || [ "$item" = place ] || [ "$item" = rows ] || [ "$item" = reopen ]; then "$PY" "$here/disp.py" 8094 2 0 20 shows > "$out/server.log" 2>&1 &
+elif [ "$item" = silentpart ]; then "$PY" "$here/vod.py" 8094 "$apks/clip.h264" > "$out/server.log" 2>&1 &
 elif [ "$item" = watchnext ]; then "$PY" "$here/disp.py" 8094 2 0 20 shows "versions=$apks/episode.mp4" > "$out/server.log" 2>&1 &
 elif [ "$item" = groups ] || [ "$item" = order ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" groups > "$out/server.log" 2>&1 &
 elif [ "$item" = banner ] || [ "$item" = listrow ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" gaps > "$out/server.log" 2>&1 &
+elif [ "$item" = late ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" "joined=$apks/joined.h264" > "$out/server.log" 2>&1 &
 elif [ "$item" = nopicture ] || [ "$item" = stuck ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" "sound=$apks/sound.ts" > "$out/server.log" 2>&1 &
 elif [ "$item" = digits ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" numbers > "$out/server.log" 2>&1 &
 elif [ "$item" != library ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &

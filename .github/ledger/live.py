@@ -8,14 +8,19 @@ once, 4 delivers 0.7 s of video per second. Their clock starts at the first requ
 12 s of video at once and never more than that ahead. From second 75 to 95 they send 0.3 s of video per second.
 /ctl/silent?s=20 makes every live stream send nothing for its first 20 s, each time it is asked for; s=0 ends it. Channel 30
 sends frames without the setup a decoder needs, so bytes come and nothing can be decoded.
+/ctl/slow?s=40 makes the list take 40 s to arrive, a line a second in between; s=0 ends it.
+/ctl/cut?n=2&how=closed&silent=0&left=1 cuts channel 2 off for whoever watches it now: "closed" ends the connection, "quiet" keeps
+it open and sends nothing more. The next [left] connections send nothing for [silent] s, or for ever with 0; later ones are good.
 With "gaps" every other channel has no guide.
 With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
+With "joined=<clip.h264>" channels 31 to 35 start as a real channel does that is joined while it runs: half a second after a whole picture,
+so the next one is 1.5 s away, at the speed of the channel and with nothing sent ahead.
 With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
 import json,os,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 from nopicture import feed
-NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}
+NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}; cut={}; slow=0
 SOUND=next((open(a[6:],'rb').read() for a in sys.argv if a.startswith('sound=')),None); FILES={21:feed(SOUND,'damaged'),22:feed(SOUND,'missing'),23:SOUND} if SOUND else {}; LENGTH=240   # seconds the file lasts
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
@@ -28,6 +33,7 @@ def units(raw,setup=True):
     return aus
 aus=units(raw)
 BLANK=units(raw,False)
+JOINED=next((units(open(a[7:],'rb').read()) for a in sys.argv if a.startswith('joined=')),None)
 # Channels 901 and 902 show a still notice each, as a blacked out feed does.
 STILL={900+k: units(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'notice{k}.h264'),'rb').read()) for k in (1,2)}
 def crc(b):
@@ -68,7 +74,7 @@ def ready(n,t):
 def ts(s): return time.strftime('%Y%m%d%H%M%S +0000',time.gmtime(s))
 def m3u():
     o=[f'#EXTM3U url-tvg="http://127.0.0.1:{PORT}/guide.xml"']
-    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="{GROUPS[(i-1)//8%len(GROUPS)]}",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/live/{i}.ts']
+    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="{GROUPS[(i-1)//8%len(GROUPS)]}",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/'+(f'proxy/ts/stream/{i}' if 36<=i<=39 else f'live/{i}.ts')]
     return '\n'.join(o).encode()
 def guide():
     b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]
@@ -84,20 +90,37 @@ class H(BaseHTTPRequestHandler):
     def r(s,c,b=b'',t='text/plain'):
         s.send_response(c); s.send_header('Content-Type',t); s.send_header('Content-Length',str(len(b))); s.end_headers()
         if s.command!='HEAD': s.wfile.write(b)
+    def hung_up(s,seconds):
+        "Sends nothing for so long, or until the app hangs up (None); true if it did."
+        s.connection.settimeout(seconds)
+        try: gone=not s.connection.recv(1)
+        except TimeoutError: gone=False
+        except OSError: gone=True
+        s.connection.settimeout(None); return gone
     def do_HEAD(s): s.do_GET()
     def do_GET(s):
-        global version,mode,delay,feeds,AHEAD,silent
-        u=urlparse(s.path); p=u.path
+        global version,mode,delay,feeds,AHEAD,silent,slow
+        u=urlparse(s.path); p=re.sub(r'^/proxy/ts/stream/(\d+)$',r'/live/\1.ts',u.path)   # channels 36 to 39 have a Dispatcharr address
         if p=='/ctl/log': return s.r(200,json.dumps(log).encode())
         if p=='/ctl/reset': log.clear(); return s.r(200,b'ok')
         if p=='/ctl/feeds': feeds=True; AHEAD=int(parse_qs(u.query).get('ahead',['0'])[0]); begun.clear(); return s.r(200,b'ok')
         if p=='/ctl/change': version+=1; return s.r(200,b'ok')
         if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/silent': silent=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
+        if p=='/ctl/slow': slow=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/mode': mode=parse_qs(u.query)['m'][0]; return s.r(200,b'ok')
         if p=='/ctl/limit': q=parse_qs(u.query); limit[int(q['n'][0])]=int(q['s'][0]); return s.r(200,b'ok')
-        e={'at':time.strftime('%H:%M:%S'),'path':p,'mode':mode}; log.append(e)
+        if p=='/ctl/cut': q=parse_qs(u.query); cut[int(q['n'][0])]={'t':time.time(),'how':q['how'][0],'silent':int(q['silent'][0]),'left':int(q['left'][0])}; return s.r(200,b'ok')
+        e={'at':time.strftime('%H:%M:%S'),'t':time.time(),'path':p,'mode':mode}; log.append(e)
         if p=='/list.m3u':
+            if slow and s.command!='HEAD':
+                b=m3u(); s.send_response(200); s.send_header('Content-Type','text/plain'); s.send_header('Content-Length',str(len(b)+slow+1)); s.end_headers()
+                try:
+                    k=b.index(b'\n')+1; s.wfile.write(b[:k])
+                    for _ in range(slow): s.wfile.write(b'\n'); s.wfile.flush(); time.sleep(1)
+                    s.wfile.write(b[k:]+b'\n'); e['sent']=time.strftime('%H:%M:%S'); e['sent_t']=time.time()
+                except OSError: e['cut_short']=True
+                return
             time.sleep(delay); e['sent']=time.strftime('%H:%M:%S'); return s.r(200,m3u()) if mode!='down' else s.r(503)
         if p=='/guide.xml': return s.r(200,guide(),'application/xml')
         if not p.startswith('/live/'): return s.r(404)
@@ -117,7 +140,12 @@ class H(BaseHTTPRequestHandler):
             except OSError: gone=True
             s.connection.settimeout(None)
             if gone: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True; return
-        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=BLANK if n==30 else STILL.get(n,aus); uneven=feeds and 2<=n<=8
+        c=cut.get(int(re.sub(r'\D','',p) or 0)); born=time.time()
+        if c and c['left']>0:
+            c['left']-=1; e['silent']=c['silent'] or 'for ever'
+            if s.hung_up(c['silent'] or None): e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True; return
+        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=BLANK if n==30 else STILL.get(n,aus); uneven=feeds and 2<=n<=8; joined=JOINED and 31<=n<=35; ahead=90
+        if joined: clip=JOINED; i=ahead=15
         if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-(AHEAD or 3)*30)//60*60; e['from']=i
         try:
             if n in FILES:
@@ -131,9 +159,15 @@ class H(BaseHTTPRequestHandler):
                 else: time.sleep(.01)
             most=int(parse_qs(u.query).get('seconds',['0'])[0])*30
             while not most or i<most:
+                c=cut.get(n)
+                if c and born<c['t']:
+                    e['cut']=c['how']
+                    if c['how']=='quiet': s.hung_up(None)
+                    break
+                e.setdefault('first',time.time())
                 b,cc=frame(i,cc,clip); s.wfile.write(b); i+=1
-                d=t0+max(0,i-90)/30-time.time()
+                d=t0+max(0,i-ahead)/30-time.time()
                 if d>0: time.sleep(d)
-            e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True
-        except OSError: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True
+            e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True
+        except OSError: e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True
 print(len(aus),'frames'); ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()

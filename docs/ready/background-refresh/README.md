@@ -21,6 +21,9 @@ refresh job that is due. Same steps on both builds. Full output: `before.txt`, `
 - "Background refresh threw ... Job was cancelled" in the killed case, on both builds, is followed by a refresh
   that worked two seconds later. Not looked into.
 - Full unit tests, both flavors: 0 failures with the fix, 0 without.
-- The issue says it is being tested on a real TV. It is not yet: that needs 6.5 hours of idle TV.
-- Not tried: a TV, a physical phone, or waiting a real 6 hours.
+- **Chromecast HD, 2026-12-27** (TV test 4 part F, by the laptop session; `tv-test-4/part-f` on `ledger-evidence`; interval 1 hour, about
+  77 minutes for each build, the fixed one with all fixes together): parent main put off 2 of 2 with nothing played, 0 downloads; with the
+  fixes the due refresh ran, 1 of 1, but only when the TV was woken 25 minutes later. Android holds the job in deep sleep on both.
+  Text to post: `comment-250.md`.
+- Not tried: a whole night on a TV, a physical phone, or waiting a real 6 hours.
 - Apple and Roku: no counterpart, by reading their code. Neither has a background playlist refresh.

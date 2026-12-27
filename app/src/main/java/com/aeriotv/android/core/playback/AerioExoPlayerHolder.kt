@@ -1877,7 +1877,8 @@ class AerioExoPlayerHolder @Inject constructor(
     // completes. So live gets a longer read timeout (kept ABOVE the ceiling) and
     // a longer no-data ceiling; and for live we DON'T reconnect at the ceiling (a
     // fresh GET would only abandon the connection the proxy is still advancing
-    // on) -- if nothing arrived by then the whole channel is dead.
+    // on) -- if nothing arrived by then the whole channel is dead. Only the first
+    // connection after a cut-off is given up before it, once (CutOffReconnect).
     private val liveNoDataStartupThresholdMs = 50_000L
     private val liveReadTimeoutMs = 55_000
     /** Read timeout for the CURRENT live tune's ingest: [liveReadTimeoutMs], or
@@ -1888,6 +1889,8 @@ class AerioExoPlayerHolder @Inject constructor(
     /** True while the current live tune can walk member streams. */
     @Volatile private var liveTuneCanWalk = false
     private var noDataHealAttempts = 0
+    /** The shorter wait of the first connection after a cut-off. */
+    private val cutOffReconnect = CutOffReconnect()
     /** Same-url retries already spent on a "Channel is stopping" 503 this tune.
      *  Reset by [resetWatchdogStateForNewStream] like every other heal budget. */
     private var stoppingRetries = 0
@@ -5482,6 +5485,23 @@ class AerioExoPlayerHolder @Inject constructor(
                         continue
                     }
                 }
+                // The first connection after a cut-off has a shorter wait.
+                if (coldStartUrl != null && coldStartIsLive && cutOffReconnect.isDue(
+                        currentPrimeMs = streamPrimedAtMs,
+                        nowMs = now,
+                        feedBytes = tracer.feedSinceTune().first,
+                        waitMs = CutOffReconnect.waitMs(coldStartUrl, currentChannelId?.let { learnedFirstByteFor(it) }),
+                        waitingForVideo = p.playWhenReady && !hasReachedPlaybackRestart && !videoFrameRendered &&
+                            p.playbackState == Player.STATE_BUFFERING && stoppingRetryJob?.isActive != true,
+                        // Now as well as at the tune: the walk becomes possible
+                        // when the full player opens over the mini player.
+                        canWalk = liveTuneCanWalk || liveFailover.canWalk(currentChannelId),
+                    ) && forceReload("silent ${now - streamPrimedAtMs}ms after a cut-off")
+                ) {
+                    liveFailover.onReopened()
+                    liveFailover.publishServerStatus("Reconnecting...")
+                    continue
+                }
                 if (coldStartUrl != null && p.playWhenReady && !hasReachedPlaybackRestart &&
                     !videoFrameRendered && p.playbackState == Player.STATE_BUFFERING &&
                     p.currentPosition <= 0L && p.bufferedPosition <= 0L &&
@@ -5763,6 +5783,7 @@ class AerioExoPlayerHolder @Inject constructor(
         clearPauseStamp("re-prime")
         tracer.recover("in-place reload reason=$reason attempt=$consecutiveReloads")
         tracer.markTuneStart(lastPlayTitle, PlaybackTracer.urlKind(url))
+        cutOffReconnect.onReconnect(now, hadPlayed = hasReachedPlaybackRestart || videoFrameRendered)
         // Disarm until the re-primed stream reaches steady playback again.
         hasReachedPlaybackRestart = false
         lastKnownPositionMs = 0L
@@ -6093,6 +6114,7 @@ class AerioExoPlayerHolder @Inject constructor(
             1
         }
         val streak = cleanEndStreak
+        val hadPlayed = hasReachedPlaybackRestart || videoFrameRendered
         val backoffMs = StreamEndVerifier.backoffMs(streak)
         val channelUuid = StreamEndVerifier.channelUuidFromUrl(url)
         val connectedAtSec = liveTuneWallSec
@@ -6137,6 +6159,7 @@ class AerioExoPlayerHolder @Inject constructor(
                     target, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri,
                     drmLicenseType = lastPlayDrmType, drmLicenseKey = lastPlayDrmKey,
                 )
+                cutOffReconnect.onReconnect(streamPrimedAtMs, hadPlayed)
             }
         }
         return true

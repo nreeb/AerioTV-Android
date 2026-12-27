@@ -755,6 +755,11 @@ def open_page(name):
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
     tap(name); time.sleep(3)
 
+def playlist_page():
+    """From the settings list on a TV to the page of the playlist "Test", with the remote on Refresh Playlist. The row "Playlists" says
+    Test as well, so the card on its page is told by what kind of playlist it is."""
+    open_page('Playlists'); time.sleep(2); reach('M3U Playlist', back=True); key('DPAD_CENTER'); time.sleep(3); reach('Refresh Playlist', back=True)
+
 def search():
     """Types five searches, writes down what is found, and opens the first result of each."""
     add_dispatcharr('sweep: generation'); time.sleep(15); settings_root(); shot('search-1-root'); say(f'{LABEL}: on the settings page: {words()[:12]}')
@@ -1155,9 +1160,134 @@ def stuck():
             say(f"{LABEL} / OK on Retry {r}, at {[w for w in seen if 'Retrying' in w]}: opened {n} times within 1.5 s; tried by itself first: {'auto-retry firing' in adb('logcat', '-d')}"); log()
     seen = watch(23, 60); shot('stuck-whole'); say(f'{LABEL} / the undamaged feed: opened {opened(23)} times in 60 s; on screen {seen}'); log()
 
+def jump():
+    """Issue 257. Refresh Playlist with a list that takes 60 s, channel 3, then channel 2 before the list is there: does the player stay on 2?
+    The names of the channels are other ones in every new list: the app only looks for its channel again when the list has changed."""
+    install(); add_playlist(); back = 0
+    for r in (1, 2, 3):
+        open_app('Settings'); tab('Settings'); time.sleep(3); playlist_page(); ctl(8092, 'reset'); ctl(8092, 'change'); ctl(8092, 'slow?s=60'); key('DPAD_CENTER'); time.sleep(2)
+        ask = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; live = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/live/')]
+        if not ask(): stop('Refresh Playlist did not ask for the list')
+        t0 = ask()[0]['t']; key('BACK', 2); tab('Live TV'); time.sleep(3); key('DPAD_DOWN'); typed('3'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(9)
+        for _ in range(4):
+            if live() and live()[-1]['path'] == '/live/2.ts': break
+            key('DPAD_DOWN'); time.sleep(3)
+        else: stop(f'could not change from channel 3 to 2, the server saw {live()}')
+        if any('sent_t' in e for e in ask()): stop('the list came before the change to channel 2, so this round says nothing')
+        shot(f'jump-{r}-before-the-list')
+        while not any('sent_t' in e for e in ask()):
+            if time.time() - t0 > 120: stop(f'the list never arrived: {ask()}')
+            time.sleep(1)
+        sent = ask()[0]['sent_t']; time.sleep(15); shot(f'jump-{r}-after-the-list'); ctl(8092, 'slow?s=0')
+        tunes = [(round(e['t'] - t0, 1), e['path'][6:-3]) for e in live()]; late = [n for t, n in tunes if t0 + t >= sent - .5]; back += '3' in late
+        say(f'{LABEL} / round {r}: list asked for at 0, there after {sent - t0:.1f} s; channels opened (second, channel) {tunes}; opened by itself after the list: {late or "none"}')
+        for l in adb('logcat', '-d').splitlines():
+            if re.search(r'\[TUNE\] press->firstFrame', l): say('   ', short(l))
+    say(f'{LABEL}: went back to channel 3 by itself {back} of 3 times')
+
+def silentpart():
+    """Issue 256. A movie whose server accepts requests for second 60 to 75 and never answers them, played from the start for 230 s."""
+    install(); tap('Other source types'); tap('Xtream Codes'); field('Name', 'Test'); field('Server URL', 'http://127.0.0.1:8094'); field('Username', 't'); field('Password', 'test')
+    for _ in range(6):
+        if tap('Test Connection', wait=1, need=False): break
+        sh(f'input swipe {W//2} {H*7//10} {W//2} {H*3//10} 300'); time.sleep(1)
+    asked_for(8094, '/player_api.php'); time.sleep(25); shot('playlist-added'); told = []
+    for r in (1, 2, 3):
+        open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(8)
+        n = next((n['text'] or n['desc'] for n in nodes() if 'Silent Stretch' in n['text'] + n['desc']), None) or stop('the movie is not on screen')
+        tap('Details' if find('Continue Watching', wait=1) else n); time.sleep(7)
+        begun = 'Play from Beginning' in words()
+        if begun: reach('Play from Beginning', 'DPAD_RIGHT')
+        else:
+            for _ in range(4):
+                if focused()[0].split(' ')[0] == 'Play': break
+                key('DPAD_UP')
+            else: stop(f'could not reach Play, on {focused()}')
+        shot(f'silentpart-{r}-page'); adb('logcat', '-c'); ctl(8094, 'reset'); key('DPAD_CENTER'); t0 = time.time(); seen = []
+        for at in (45, 70, 90, 120, 170, 200, 230):
+            time.sleep(max(0, t0 + at - time.time())); shot(f'silentpart-{r}-{at}s'); seen.append((at, [w for w in words() if re.search('Problem|Retry|uffering|econnecting|skipped|Skipped', w)]))
+        raw = adb('logcat', '-d').splitlines(); open(f'{OUT}/{LABEL}-silentpart-{r}.log', 'w').write('\n'.join(l for l in raw if 'AerioTrace' in l or 'VODPlayerScreen' in l) + '\n')
+        asks = [e for e in json.loads(ctl(8094, 'log')) if e['path'] == '/movie']
+        if not any(e['silent'] for e in asks): stop(f'the app never reached the silent part: {asks}')
+        past = [round(e['t'] - t0, 1) for e in asks if e['from_s'] >= 75 and e['sent'] > 500000]; card = next((a for a, w in seen if any('Problem' in x for x in w)), None); told.append((past[0] if past else None, card))
+        say(f'{LABEL} / round {r}: requests (second asked for, sent MB, silent, asked at) {[(e["from_s"], round(e["sent"] / 1e6, 1), e["silent"], round(e["t"] - t0, 1)) for e in asks]}; on screen {seen}')
+        for l in raw:
+            if re.search(r'\[(STALL|RECOVER|FAILURE)\]|press->firstFrame', l): say('   ', short(l))
+        key('BACK'); time.sleep(3)
+    say(f'{LABEL}: (second at which the movie went on past the silent part, picture on which Playback Problem was first seen) {told}')
+
+def tv_player_menu(known):
+    """Opens the player's Options menu on a TV. The controls hide again while the screen is being read, so the button is looked up once and
+    kept in [known]; from then on the controls are brought up and the button pressed in one command. The letter ends touch mode, in which the
+    next key of a remote would be lost, and does nothing else."""
+    wake = 'input keyevent KEYCODE_A; sleep 0.3; input keyevent KEYCODE_DPAD_CENTER'
+    for _ in range(8):
+        if known: sh(f'{wake}; sleep 0.8; input tap {known[0]} {known[1]}'); time.sleep(1.5)
+        else:
+            sh(wake); n = find('Options', wait=1)
+            if n: known[:] = [n['x'], n['y']]
+        if known and 'Audio Track' in words(): return
+        time.sleep(8)   # until the controls are hidden again, or the next press would hide them
+    say('   on screen:', words()); stop('the player menu did not open')
+
+def sync():
+    """Issue 258. Audio Sync set on channel 1 with Left and Right and with the button, then looked at on channel 2, and on both after a restart."""
+    install(); add_playlist(); known = []
+    def value(): return next((w for w in words() if re.fullmatch(r'(0|[+-]\d+) ms', w) and w not in ('+100 ms', '-100 ms')), '100 (or not shown)')
+    def panel(n, name):
+        open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(12)
+        tv_player_menu(known); tap('Audio Track'); time.sleep(2); sh('input keyevent KEYCODE_A'); time.sleep(.5)
+        shot(f'sync-{name}'); say(f'{LABEL} / {name}: Audio Sync on channel {n} says {value()}; {[w for w in words() if "Positive" in w]}')
+    panel(1, '1-channel-1-first'); reach('+100 ms', back=True); key('DPAD_UP'); say(f'   the remote is on {focused()}')
+    key('DPAD_RIGHT', 4); say(f'{LABEL} / Right four times on the slider: {value()}'); shot('sync-2-after-right')
+    reach('-100 ms', back=True); key('DPAD_RIGHT'); key('DPAD_CENTER', 13); say(f'{LABEL} / then +100 ms thirteen times: {value()}'); shot('sync-3-after-button'); time.sleep(3)
+    panel(2, '4-channel-2-after-a-restart'); panel(1, '5-channel-1-after-a-restart')
+    for l in adb('logcat', '-d').splitlines():
+        if 'AudioSyncChannel' in l: say('   ', short(l))
+
+def cutoff(slow=False):
+    """A channel that plays and is cut off, and whose next connection stays silent for ever, while the one after that has video at once:
+    how long is the picture gone? The server either ends the first connection or just stops sending on it. For comparison the same cut
+    with a good next connection, and with a server that needs 20 s after the cut, which must not be asked to start over.
+    With [slow] only the servers that need 20 or 40 s after the cut, twice each."""
+    install(); add_playlist(); told = {}
+    def watch(name, n, how, silent, left, seconds):
+        ctl(8092, f'cut?n={n}&how=closed&silent=0&left=0')   # the build before this one used the same server and left the channel slow
+        open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(30)
+        shot(f'cutoff-{name}-playing'); adb('logcat', '-c'); before = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts']
+        if not before or 'end' in before[-1] or 'silent' in before[-1] or 'first' not in before[-1]: stop(f'{name}: channel {n} does not play before the cut')
+        t0 = float(sh('date +%s.%N')); ctl(8092, f'cut?n={n}&how={how}&silent={silent}&left={left}'); cut = time.time(); seen = []
+        for at in (10, 30, 50, 70, seconds):
+            time.sleep(max(0, cut + at - time.time())); shot(f'cutoff-{name}-{at}s'); seen.append((at, [w for w in words() if re.search('econnecting|uffering|aiting|navailable|Retry|Problem', w)]))
+        raw = adb('logcat', '-d', '-v', 'epoch').splitlines(); at = lambda l: float(l.split()[0]) - t0
+        log = [l for l in raw if re.search(r'\[(TUNE|NO-DATA|CODEC|RECOVER|STALL|FAILOVER|UNAVAILABLE|MPV-RELOAD|RETUNE|FAILURE|LIVE-END)\]', l)]
+        open(f'{OUT}/{LABEL}-cutoff-{name}.log', 'w').write('\n'.join(raw) + '\n')
+        asks = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts' and e['t'] > cut - .5]; since = lambda e, k: round(e[k] - cut, 1) if k in e else None
+        good = [since(e, 'first') for e in asks if 'first' in e]; silences = [round(e['end'] - e['t'], 1) for e in asks if 'silent' in e and 'end' in e]
+        picture = [round(at(l), 1) for l in log if 'press->firstFrame' in l]
+        say(f'{LABEL} / {name}: cut at 0, watched {seconds} s; next connections (opened, silent, first video sent, ended) {[(since(e, "t"), e.get("silent", "no"), since(e, "first"), since(e, "end")) for e in asks]}; pictures after {picture} s; on screen {seen}')
+        for l in log:
+            if not re.search(r'\[TUNE\] (playUrl|open|format)', l): say(f'    {at(l):6.1f}', re.sub(r'^\s*[\d.]+\s+\d+\s+\d+ ', '', l)[:210])
+        told.setdefault(re.sub(r'-\d$', '', name), []).append((len(asks), silences, good[0] if good else None, picture[-1] if picture else None))
+    if slow:
+        for r in (1, 2):
+            watch(f'closed-then-20s-{r}', 5 + r, 'closed', 20, 9, 100)
+            watch(f'closed-then-40s-{r}', 15 + r, 'closed', 40, 9, 120)
+            watch(f'dispatcharr-then-40s-{r}', 37 + r, 'closed', 40, 9, 110)
+    else:
+        for r in (1, 2, 3): watch(f'closed-then-silent-{r}', 1 + r, 'closed', 0, 1, 110)
+        for r in (1, 2, 3): watch(f'quiet-then-silent-{r}', 11 + r, 'quiet', 0, 1, 130)
+        watch('closed-then-good-1', 5, 'closed', 0, 0, 80); watch('quiet-then-good-1', 15, 'quiet', 0, 0, 80)
+        watch('closed-then-20s-1', 6, 'closed', 20, 9, 100)
+        watch('closed-then-40s-1', 7, 'closed', 40, 9, 120)   # what a shorter wait costs: this server is asked to start over once
+        # The same with a Dispatcharr address, whose server may need up to 40 s and must not be asked to start over.
+        for r in (1, 2): watch(f'dispatcharr-then-silent-{r}', 35 + r, 'closed', 0, 1, 110)
+        watch('dispatcharr-then-40s-1', 38, 'closed', 40, 9, 110)
+    for k, v in told.items(): say(f'{LABEL} / {k}: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) {v}')
+
 def late():
     """A server that needs 20 s before it sends anything, on every connection, and then a good stream: how often does the app connect, and
-    when is there a picture? Then the same channel without the wait, and a feed that cannot be decoded, which must still get its new player."""
+    when is there a picture? Then the same for a channel that is joined while it runs, both without the wait, and a feed that cannot be decoded, which must still get its new player."""
     install(); add_playlist(); told = {}
     def watch(name, n, wait, seconds):
         open_app('Live TV'); time.sleep(10); ctl(8092, f'silent?s={wait}'); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1)
@@ -1173,6 +1303,8 @@ def late():
         told.setdefault(re.sub(r'-\d$', '', name), []).append((len(asks), picture[0] if picture else None, len(rebuilt)))
     for r in (1, 2, 3, 4, 5): watch(f'waits-20s-{r}', 1 + r, 20, 90)
     for r in (1, 2, 3): watch(f'no-wait-{r}', 1 + r, 0, 30)
+    for r in (1, 2, 3): watch(f'joined-20s-{r}', 30 + r, 20, 90)
+    for r in (1, 2): watch(f'joined-no-wait-{r}', 33 + r, 0, 30)
     for r in (1, 2): watch(f'cannot-be-decoded-{r}', 30, 0, 60)
     watch('waits-20s-cannot-be-decoded-1', 30, 20, 60)
     for k, v in told.items(): say(f'{LABEL} / {k}: (connections, seconds to the picture, new players) {v}')
@@ -1275,8 +1407,8 @@ def errors():
     install(); tap('Other source types'); tap('M3U Playlist'); field('Name', 'Test'); first = True
     words_of_failure = re.compile(r'HTTP \d|esolve|://|localhost|example|rror|can.t reach|ailed|could not|too long', re.I)
     def note(name):
-        """Waits up to 45 s for a line about the failure; every line that names the server is counted."""
-        end = time.time() + 45; w = []
+        """Waits up to 90 s for a line about the failure; every line that names the server is counted."""
+        end = time.time() + 90; w = []
         while time.time() < end:
             w = [x for x in words() if words_of_failure.search(x) and not re.match(r'https?://', x)]
             if w: break
@@ -1299,7 +1431,7 @@ def errors():
     ctl(8092, 'mode?m=down'); test('2-server-answers-503', 'http://localhost:8092/list.m3u'); ctl(8092, 'mode?m=ok')
     install(); add_playlist(); open_app('Settings')
     if TV:
-        tab('Settings'); time.sleep(3); open_page('Test'); time.sleep(3); reach('Refresh Playlist'); ctl(8092, 'mode?m=down')
+        tab('Settings'); time.sleep(3); playlist_page(); ctl(8092, 'mode?m=down')
         key('DPAD_CENTER'); note('3-refresh-fails'); ctl(8092, 'mode?m=ok'); return
     tap('Settings', last=True); time.sleep(3); tap('Test'); time.sleep(3)
     ctl(8092, 'mode?m=down')
@@ -1392,5 +1524,5 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

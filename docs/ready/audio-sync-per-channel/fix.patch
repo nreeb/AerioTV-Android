@@ -1,0 +1,441 @@
+diff --git a/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt b/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt
+index 6f34cf1b..e64d6a3b 100644
+--- a/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt
++++ b/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt
+@@ -164,6 +164,8 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
+         profileManager.start()
+         // Dispatcharr Sync: idle unless Settings > Sync uses Dispatcharr.
+         dispatcharrSync.start()
++        // Audio Sync: the live player's per-channel values.
++        com.aeriotv.android.core.playback.AudioSyncChannelStore.init(this)
+         // Drive backup update: finish categories that waited for the VOD catalog.
+         driveSync.startIdUpdateRetry()
+         appScope.launch { driveSync.launchCredentialsPull() }
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..215385a8 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -230,8 +230,13 @@ class AerioExoPlayerHolder @Inject constructor(
+     private var audioSinkFallback = false
+ 
+     /** Most-recent channel id played, so a resuming PlayerScreen knows
+-     *  whether to skip the setMediaItem re-init. */
++     *  whether to skip the setMediaItem re-init. Every tune stamps it, so it
++     *  also tells Audio Sync which channel's saved value to use. */
+     var currentChannelId: String? = null
++        set(value) {
++            field = value
++            AudioSyncOffset.tuned(value)
++        }
+ 
+     /** The URL the player is currently primed on (last [playUrl]); read by the
+      *  LAN/WAN re-tune effect to skip a flip that resolves to the same base. */
+@@ -3276,6 +3281,7 @@ class AerioExoPlayerHolder @Inject constructor(
+             context,
+             audioPassthrough,
+             forceVideoCodecReinit = true,
++            audioSyncPerChannel = true,
+         )
+ 
+         // LoadControl: live-stream buffer durations. The ExoPlayer defaults
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioRenderers.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioRenderers.kt
+index 999b5241..e9a23ecf 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioRenderers.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioRenderers.kt
+@@ -70,6 +70,9 @@ fun aerioRenderersFactory(
+     // is untouched; a single finite VOD stream is a few % of one core, video
+     // stays hardware-decoded. MUST stay false for the live holder + multiview.
+     preferSoftwareAudio: Boolean = false,
++    // Live holder only: apply the per-channel Audio Sync value
++    // (AudioSyncOffset.channelMs) instead of the session one.
++    audioSyncPerChannel: Boolean = false,
+     // Multiview tiles only: a gate that swallows audio while the tile is not
+     // the audio-focused one, so the audio TRACK stays selected (no track
+     // re-selection, no source re-load on a focus switch) while no AudioTrack
+@@ -94,12 +97,12 @@ fun aerioRenderersFactory(
+                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                     .build()
+                 tileAudioSinkWrapper?.let { return it(tileSink) }
+-                return GatedTileAudioSink(AudioSyncShiftSink(PtsSmoothingAudioSink(tileSink)), tileAudioGate)
++                return GatedTileAudioSink(AudioSyncShiftSink(PtsSmoothingAudioSink(tileSink), perChannel = false), tileAudioGate)
+             }
+             if (audioPassthrough) {
+                 android.util.Log.i("AerioPlayerDiag", "audio sink -> stock context sink (passthrough on)")
+                 return super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)
+-                    ?.let { AudioSyncShiftSink(it) }
++                    ?.let { AudioSyncShiftSink(it, audioSyncPerChannel) }
+             }
+             android.util.Log.i("AerioPlayerDiag", "audio sink -> forced-PCM no-context sink + PTS-smoothing (passthrough off)")
+             @Suppress("DEPRECATION")
+@@ -108,7 +111,7 @@ fun aerioRenderersFactory(
+                 .setEnableFloatOutput(enableFloatOutput)
+                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                 .build()
+-            return AudioSyncShiftSink(PtsSmoothingAudioSink(pcmSink))
++            return AudioSyncShiftSink(PtsSmoothingAudioSink(pcmSink), audioSyncPerChannel)
+         }
+ 
+         override fun buildAudioRenderers(
+@@ -262,21 +265,68 @@ fun aerioRenderersFactory(
+ }
+ 
+ /**
+- * Task #184: session-wide user audio sync offset (positive = audio later),
+- * mirrored on iOS/tvOS as mpv's audio-delay. Shared by every player built
+- * from [aerioRenderersFactory] and reset only on app restart - matching
+- * the Apple side, where the offset lives on the warm mpv instance. Not
+- * persisted to disk.
++ * Task #184: the user's Audio Sync offset (positive = audio later), mirrored on
++ * iOS/tvOS as mpv's audio-delay. Shared by every player built from
++ * [aerioRenderersFactory].
++ *
++ * Two values. [channelMs] is the live player's and belongs to the channel
++ * playing: a feed whose sound is off is off on every device (measured
++ * 2026-12-20: TSN 3's sound was ahead of the picture on a phone and on the
++ * Chromecast alike, with passthrough on or off), so the fix is per channel.
++ * [tuned] loads the value saved for a channel, and setting [channelMs] saves it
++ * for that channel through [store]. [sessionMs] is for on-demand playback
++ * (movies, episodes, recordings): it lasts until the app closes.
++ *
++ * Range +/-3000 ms: the old +/-1000 ms could not bring TSN 3 back in sync.
+  */
+ object AudioSyncOffset {
+-    const val MIN_MS = -1000L
+-    const val MAX_MS = 1000L
++    const val MIN_MS = -3000L
++    const val MAX_MS = 3000L
++
++    /** Where per-channel values are kept; see [AudioSyncChannelStore]. */
++    interface Store {
++        fun load(key: String): Long
++        fun save(key: String, ms: Long)
++    }
++
++    @Volatile var store: Store? = null
++
++    private val _session = kotlinx.coroutines.flow.MutableStateFlow(0L)
++    private val _channel = kotlinx.coroutines.flow.MutableStateFlow(0L)
++    @Volatile private var channelKey: String? = null
++
++    val session: kotlinx.coroutines.flow.StateFlow<Long> = _session
++    val channel: kotlinx.coroutines.flow.StateFlow<Long> = _channel
+ 
+-    @Volatile
+-    var offsetMs: Long = 0L
+-        set(value) {
+-            field = value.coerceIn(MIN_MS, MAX_MS)
++    var sessionMs: Long
++        get() = _session.value
++        set(value) { _session.value = value.coerceIn(MIN_MS, MAX_MS) }
++
++    /** The live channel's offset. Setting it saves it for that channel. */
++    var channelMs: Long
++        get() = _channel.value
++        @Synchronized set(value) {
++            val ms = value.coerceIn(MIN_MS, MAX_MS)
++            _channel.value = ms
++            channelKey?.let { store?.save(it, ms) }
+         }
++
++    /** The live player moved to channel [key]: use the value saved for it.
++     *  A null key (the player stopping between tunes) keeps the current one. */
++    @Synchronized fun tuned(key: String?) {
++        if (key.isNullOrBlank() || key == channelKey) return
++        channelKey = key
++        _channel.value = (store?.load(key) ?: 0L).coerceIn(MIN_MS, MAX_MS)
++    }
++
++    internal fun offsetFor(perChannel: Boolean): Long = if (perChannel) channelMs else sessionMs
++
++    internal fun resetForTest() {
++        store = null
++        channelKey = null
++        _channel.value = 0L
++        _session.value = 0L
++    }
+ }
+ 
+ /**
+@@ -286,14 +336,17 @@ object AudioSyncOffset {
+  * makes video run X early, i.e. audio plays X LATER relative to video
+  * (positive = audio later, matching mpv audio-delay). ExoPlayer has no
+  * first-class audio-delay knob; this clock shift is the established
+- * Media3 pattern. Changes mid-playback re-sync within a frame or two.
++ * Media3 pattern. Changes mid-playback re-sync within a frame or two
++ * (measured on the Chromecast HD 2026-12-20: stepping +1000 to 0 held the
++ * picture back about 58 frames in all, one second at 60 fps).
++ * [perChannel] picks the live player's per-channel value.
+  */
+ @OptIn(UnstableApi::class)
+-private class AudioSyncShiftSink(sink: AudioSink) : ForwardingAudioSink(sink) {
++private class AudioSyncShiftSink(sink: AudioSink, private val perChannel: Boolean) : ForwardingAudioSink(sink) {
+     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+         val p = super.getCurrentPositionUs(sourceEnded)
+         if (p == AudioSink.CURRENT_POSITION_NOT_SET) return p
+-        return (p + AudioSyncOffset.offsetMs * 1000L).coerceAtLeast(0L)
++        return (p + AudioSyncOffset.offsetFor(perChannel) * 1000L).coerceAtLeast(0L)
+     }
+ }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AudioSyncChannelStore.kt b/app/src/main/java/com/aeriotv/android/core/playback/AudioSyncChannelStore.kt
+new file mode 100644
+index 00000000..b0e88959
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AudioSyncChannelStore.kt
+@@ -0,0 +1,37 @@
++package com.aeriotv.android.core.playback
++
++import android.content.Context
++import android.content.SharedPreferences
++import android.util.Log
++
++/**
++ * Keeps the live player's Audio Sync value per channel ([AudioSyncOffset.channelMs]),
++ * keyed by channel id, across launches. Device-local like the other per-channel
++ * playback memories (AudioOnlyChannelMemory): a feed's offset is a property of the
++ * feed, but how it sounds depends on this device's output, so it is not synced.
++ * Only non-zero values are stored; setting a channel back to 0 removes its entry.
++ */
++object AudioSyncChannelStore : AudioSyncOffset.Store {
++    private const val TAG = "AudioSyncChannel"
++    private const val PREFS = "aerio_audio_sync_channels"
++
++    @Volatile private var prefs: SharedPreferences? = null
++
++    fun init(context: Context) {
++        if (prefs != null) return
++        prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
++        AudioSyncOffset.store = this
++    }
++
++    override fun load(key: String): Long {
++        val ms = prefs?.getLong(key, 0L) ?: 0L
++        if (ms != 0L) Log.i(TAG, "restoring audio sync $ms ms for ch=$key")
++        return ms
++    }
++
++    override fun save(key: String, ms: Long) {
++        val p = prefs ?: return
++        if (ms == 0L) p.edit().remove(key).apply() else p.edit().putLong(key, ms).apply()
++        Log.i(TAG, "audio sync $ms ms saved for ch=$key")
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+index 8de81fe3..0d7e2245 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
+@@ -82,6 +82,7 @@ import androidx.compose.material3.darkColorScheme
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableLongStateOf
+ import androidx.compose.runtime.mutableStateOf
+@@ -98,6 +99,8 @@ import androidx.compose.ui.focus.onFocusChanged
+ import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.input.key.onPreviewKeyEvent
++import androidx.compose.ui.input.key.key
++import androidx.compose.ui.input.key.type
+ import androidx.compose.ui.layout.onSizeChanged
+ import androidx.compose.ui.platform.LocalConfiguration
+ import androidx.compose.ui.platform.LocalContext
+@@ -2220,6 +2223,9 @@ fun AudioTracksSheet(
+     currentTrackId: Int?,
+     onSelect: (Int) -> Unit,
+     onDismiss: () -> Unit,
++    // Live TV: Audio Sync edits the playing channel's saved value. On-demand
++    // playback keeps one value until the app closes.
++    audioSyncPerChannel: Boolean = false,
+ ) {
+     com.aeriotv.android.ui.FormFactorModal(onDismiss = onDismiss) {
+         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+@@ -2255,7 +2261,7 @@ fun AudioTracksSheet(
+                     )
+                 }
+             }
+-            // Task #184: Audio Sync (session-wide, positive = audio later).
++            // Task #184: Audio Sync (positive = audio later).
+             // Reads/writes the AudioSyncOffset singleton directly - it is a
+             // global playback knob shared by every player instance, so
+             // threading it through each caller would add plumbing for no
+@@ -2263,16 +2269,38 @@ fun AudioTracksSheet(
+             Spacer(Modifier.height(14.dp))
+             HorizontalDivider(color = MaterialTheme.colorScheme.decorSecondary.copy(alpha = 0.2f))
+             Spacer(Modifier.height(10.dp))
+-            var syncMs by remember {
+-                mutableStateOf(com.aeriotv.android.core.playback.AudioSyncOffset.offsetMs)
+-            }
++            // The live player's value is the playing channel's (saved per
++            // channel); on-demand playback uses the session value.
++            val syncOffset = com.aeriotv.android.core.playback.AudioSyncOffset
++            val syncMs by (if (audioSyncPerChannel) syncOffset.channel else syncOffset.session)
++                .collectAsState()
+             fun applySync(newMs: Long) {
+-                val clamped = newMs.coerceIn(
+-                    com.aeriotv.android.core.playback.AudioSyncOffset.MIN_MS,
+-                    com.aeriotv.android.core.playback.AudioSyncOffset.MAX_MS,
+-                )
+-                syncMs = clamped
+-                com.aeriotv.android.core.playback.AudioSyncOffset.offsetMs = clamped
++                if (audioSyncPerChannel) syncOffset.channelMs = newMs else syncOffset.sessionMs = newMs
++            }
++            // TV remote: the slider's own arrow-key step is 1% of the range
++            // (20 ms), which the 50 ms rounding below snapped straight back,
++            // so LEFT/RIGHT never moved it. Handle them here as one 50 ms
++            // step, and ring every focused control: without a ring the
++            // slider and the text buttons showed no focus on the dark panel.
++            val syncIsTv = rememberIsTvDevice()
++            @Composable
++            fun syncTvRing(): Modifier = if (syncIsTv) {
++                Modifier.dpadFocusRing(androidx.compose.foundation.shape.RoundedCornerShape(50))
++            } else {
++                Modifier
++            }
++            val sliderKeys = if (syncIsTv) {
++                Modifier.onPreviewKeyEvent { e ->
++                    val step = when (e.key) {
++                        androidx.compose.ui.input.key.Key.DirectionLeft -> -50L
++                        androidx.compose.ui.input.key.Key.DirectionRight -> 50L
++                        else -> return@onPreviewKeyEvent false
++                    }
++                    if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) applySync(syncMs + step)
++                    true
++                }
++            } else {
++                Modifier
+             }
+             Row(verticalAlignment = Alignment.CenterVertically) {
+                 Text(
+@@ -2291,19 +2319,21 @@ fun AudioTracksSheet(
+             Slider(
+                 value = syncMs.toFloat(),
+                 onValueChange = { applySync((it / 50f).roundToInt() * 50L) },
++                modifier = sliderKeys.then(syncTvRing()),
+                 valueRange = com.aeriotv.android.core.playback.AudioSyncOffset.MIN_MS.toFloat()..
+                     com.aeriotv.android.core.playback.AudioSyncOffset.MAX_MS.toFloat(),
+             )
+             Row(verticalAlignment = Alignment.CenterVertically) {
+-                TextButton(onClick = { applySync(syncMs - 100L) }) { Text("-100 ms") }
+-                TextButton(onClick = { applySync(syncMs + 100L) }) { Text("+100 ms") }
++                TextButton(onClick = { applySync(syncMs - 100L) }, modifier = syncTvRing()) { Text("-100 ms") }
++                TextButton(onClick = { applySync(syncMs + 100L) }, modifier = syncTvRing()) { Text("+100 ms") }
+                 Spacer(Modifier.weight(1f))
+                 if (syncMs != 0L) {
+-                    TextButton(onClick = { applySync(0L) }) { Text("Reset") }
++                    TextButton(onClick = { applySync(0L) }, modifier = syncTvRing()) { Text("Reset") }
+                 }
+             }
+             Text(
+-                text = "Positive plays audio later; negative plays it earlier.",
++                text = "Positive plays audio later; negative plays it earlier. " +
++                    if (audioSyncPerChannel) "Saved for this channel." else "Applies until the app closes.",
+                 style = MaterialTheme.typography.bodySmall.subtext(),
+                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+             )
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 6c1fe73e..6a3c9eaa 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -2600,6 +2600,7 @@ private fun PlayerSheets(
+                 audioTracks = null
+             },
+             onDismiss = { audioTracks = null },
++            audioSyncPerChannel = true,
+         )
+     }
+     switchStream?.let { state ->
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/AudioSyncOffsetTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/AudioSyncOffsetTest.kt
+new file mode 100644
+index 00000000..b6d556b6
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/AudioSyncOffsetTest.kt
+@@ -0,0 +1,87 @@
++package com.aeriotv.android.core.playback
++
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Before
++import org.junit.Test
++
++class AudioSyncOffsetTest {
++
++    private class MemoryStore : AudioSyncOffset.Store {
++        val saved = mutableMapOf<String, Long>()
++        override fun load(key: String): Long = saved[key] ?: 0L
++        override fun save(key: String, ms: Long) {
++            if (ms == 0L) saved.remove(key) else saved[key] = ms
++        }
++    }
++
++    private lateinit var store: MemoryStore
++
++    @Before fun setUp() {
++        AudioSyncOffset.resetForTest()
++        store = MemoryStore()
++        AudioSyncOffset.store = store
++    }
++
++    @After fun tearDown() = AudioSyncOffset.resetForTest()
++
++    @Test fun `a value set on a channel is saved for that channel`() {
++        AudioSyncOffset.tuned("disp:tsn3")
++        AudioSyncOffset.channelMs = 450L
++        assertEquals(450L, store.saved["disp:tsn3"])
++    }
++
++    @Test fun `each channel gets its own value back when tuned`() {
++        AudioSyncOffset.tuned("disp:tsn3")
++        AudioSyncOffset.channelMs = 450L
++        AudioSyncOffset.tuned("disp:ctv")
++        assertEquals(0L, AudioSyncOffset.channelMs)
++        AudioSyncOffset.channelMs = -200L
++        AudioSyncOffset.tuned("disp:tsn3")
++        assertEquals(450L, AudioSyncOffset.channelMs)
++        AudioSyncOffset.tuned("disp:ctv")
++        assertEquals(-200L, AudioSyncOffset.channelMs)
++    }
++
++    @Test fun `a value saved in an earlier run comes back`() {
++        store.saved["disp:tsn3"] = 800L
++        AudioSyncOffset.tuned("disp:tsn3")
++        assertEquals(800L, AudioSyncOffset.offsetFor(perChannel = true))
++    }
++
++    @Test fun `the player stopping between tunes keeps the channel's value`() {
++        AudioSyncOffset.tuned("disp:tsn3")
++        AudioSyncOffset.channelMs = 300L
++        AudioSyncOffset.tuned(null)
++        assertEquals(300L, AudioSyncOffset.channelMs)
++        AudioSyncOffset.tuned("disp:tsn3")
++        assertEquals(300L, AudioSyncOffset.channelMs)
++    }
++
++    @Test fun `setting a channel back to zero forgets it`() {
++        AudioSyncOffset.tuned("disp:tsn3")
++        AudioSyncOffset.channelMs = 300L
++        AudioSyncOffset.channelMs = 0L
++        assertFalse(store.saved.containsKey("disp:tsn3"))
++    }
++
++    @Test fun `on-demand playback uses the session value and saves nothing`() {
++        AudioSyncOffset.tuned("disp:tsn3")
++        AudioSyncOffset.channelMs = 300L
++        AudioSyncOffset.sessionMs = -150L
++        assertEquals(-150L, AudioSyncOffset.offsetFor(perChannel = false))
++        assertEquals(300L, AudioSyncOffset.offsetFor(perChannel = true))
++        assertEquals(mapOf("disp:tsn3" to 300L), store.saved)
++    }
++
++    @Test fun `values are clamped, saved ones included`() {
++        store.saved["disp:old"] = 5_000L
++        AudioSyncOffset.tuned("disp:old")
++        assertEquals(AudioSyncOffset.MAX_MS, AudioSyncOffset.channelMs)
++        AudioSyncOffset.channelMs = -9_000L
++        assertEquals(AudioSyncOffset.MIN_MS, store.saved["disp:old"])
++        AudioSyncOffset.sessionMs = 9_000L
++        assertEquals(AudioSyncOffset.MAX_MS, AudioSyncOffset.sessionMs)
++    }
++}
