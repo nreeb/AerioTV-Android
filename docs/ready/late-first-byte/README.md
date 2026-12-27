@@ -32,6 +32,13 @@ The one opening the parent kept had its picture 0.7 s after the first byte, befo
 fix; 3 openings each are too few to say that it is real. By reading, the change decides nothing for a channel that starts within 15 s. The parent's build crashed
 once while starting (issue 245). Not tried: a real TV with the fix, a phone, HLS. No pictures kept: the end of every run looks the same.
 
+**Chromecast HD, 2026-12-27: begun and paused, not a result** ([folder](https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-6/late)). Only the parent build was tried, and not all of its checks. With 20 s of
+nothing it kept the connection in 5 of 5 openings, so **the fault has not been seen on this TV**. In 4 of the 5 the first picture was made 0.5 to 0.7 s after
+the first byte. The parent only rebuilds when 64 KB have come and nothing is decoded at one of its looks, so a TV that is quick enough escapes, like the one
+opening it kept on the emulator. The fifth had its picture 5.2 s after the first byte and was kept too; the link between the server and the TV was slow, so the
+64 KB may not have come in time, but the log does not say. The 28 s budget in that log is for a silent server and is another rule. The TV has to be tried again
+from the start on a good link, with both builds. If the parent keeps the channel there as well, issue 272 has to say so.
+
 **The other apps, by reading.** Apple (0b82d855): its watchdog starts with the player item, which is made once the first video has been stored, so the server's
 wait is not in it. Roku (17b05bf): opens a direct channel again after 25 s without playing, a Dispatcharr channel after 60 s, on purpose. Not the same fault.
 **Noticed, not part of this, by reading:** multiview tiles have the same fault (bug 24). And the 50 s limit for a silent channel looks at the time only, so a

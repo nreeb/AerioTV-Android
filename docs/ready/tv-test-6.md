@@ -1,5 +1,9 @@
 # TV test 6: the logged bugs and features on a real TV
 
+**Paused by the fork owner on 2026-12-27, for a couple of days**, during the first item. It goes on when the laptop is on the same network as the TV, and `late`
+starts again from the beginning: over the slow link its video stalled. Before going on, look at one picture and at the TV itself: the pictures of `late` have
+black blocks, also without a wait, and it is not known whether the screenshot or the TV makes them.
+
 Asked for by the fork owner, 2026-12-27: every open issue without a result from a real TV gets one, on the Chromecast HD.
 The laptop session runs it; the same script as on the emulator does the pressing (`.github/ledger/real-tv.sh`).
 
