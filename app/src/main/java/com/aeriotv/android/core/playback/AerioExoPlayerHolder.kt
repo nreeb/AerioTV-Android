@@ -5448,7 +5448,8 @@ class AerioExoPlayerHolder @Inject constructor(
                     val codecErrDue = codecErr != 0L && codecErr >= streamPrimedAtMs &&
                         now - codecErr >= CODEC_ERROR_REBUILD_MS
                     val verdict = LiveNoProgressPolicy.decide(
-                        elapsedMs, coldStartCeilingMs, feedBytes, sinceLastByte, decodedProgress = false,
+                        elapsedMs, tracer.feedFlowingForMs(), coldStartCeilingMs, feedBytes, sinceLastByte,
+                        decodedProgress = false,
                     )
                     if (flowing && (verdict == LiveNoProgressPolicy.Verdict.REBUILD || codecErrDue)) {
                         Log.w(
@@ -5468,6 +5469,7 @@ class AerioExoPlayerHolder @Inject constructor(
                     // inside its budget: never declare the stream unavailable.
                     if (flowing) {
                         if (codecRebuildsThisTune >= MAX_CODEC_REBUILDS_PER_TUNE &&
+                            verdict == LiveNoProgressPolicy.Verdict.REBUILD &&
                             elapsedMs >= coldStartCeilingMs
                         ) {
                             Log.w(

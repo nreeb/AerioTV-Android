@@ -4,6 +4,10 @@ With "numbers" channels 11 and 12 are numbered 1241 and 12417.
 /ctl/feeds turns some channels uneven, from their start each time: 2, 3 and 5 to 8 go silent now and then and catch up at
 once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects.
 /live/N.ts?seconds=20 ends after 20 s of video.
+/ctl/feeds?ahead=12 makes them all silent for 9 s of every 20 s, from the 10th second on, and catch up at once: each request gets
+12 s of video at once and never more than that ahead. From second 75 to 95 they send 0.3 s of video per second.
+/ctl/silent?s=20 makes every live stream send nothing for its first 20 s, each time it is asked for; s=0 ends it. Channel 30
+sends frames without the setup a decoder needs, so bytes come and nothing can be decoded.
 With "gaps" every other channel has no guide.
 With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
 With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
@@ -11,18 +15,19 @@ import json,os,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 from nopicture import feed
-NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; begun={}; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}
+NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}
 SOUND=next((open(a[6:],'rb').read() for a in sys.argv if a.startswith('sound=')),None); FILES={21:feed(SOUND,'damaged'),22:feed(SOUND,'missing'),23:SOUND} if SOUND else {}; LENGTH=240   # seconds the file lasts
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
-def units(raw):
+def units(raw,setup=True):
     nals=[n for n in re.split(b'\x00\x00\x00\x01|\x00\x00\x01',raw) if n]
-    cfg=b''.join(b'\0\0\0\1'+n for n in nals if n[0]&31 in(7,8))[:400]; aus=[]
+    cfg=b''.join(b'\0\0\0\1'+n for n in nals if n[0]&31 in(7,8))[:400]*setup; aus=[]
     for n in nals:
         t=n[0]&31
         if t in(1,5): aus.append(b'\0\0\0\1\x09\xf0'+(cfg if t==5 else b'')+b'\0\0\0\1'+n)
     return aus
 aus=units(raw)
+BLANK=units(raw,False)
 # Channels 901 and 902 show a still notice each, as a blacked out feed does.
 STILL={900+k: units(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'notice{k}.h264'),'rb').read()) for k in (1,2)}
 def crc(b):
@@ -52,6 +57,10 @@ def frame(i,cc,aus=aus):
     return b''.join(out),cc
 def ready(n,t):
     """Seconds of video channel n has sent t seconds after its first request; 3 s ahead at best."""
+    if AHEAD:
+        slow=max(0,min(t,95)-75)*.7 if t<95 else 0   # what the slow spell holds back until it is over
+        if t%20>=10 and t%20<19: t-=t%20-10
+        return AHEAD+t-slow
     if n==4: return 3+.7*t
     k=int(t//30)-2
     if k>=0 and t%30<GAPS[k%len(GAPS)]: t-=t%30
@@ -77,13 +86,14 @@ class H(BaseHTTPRequestHandler):
         if s.command!='HEAD': s.wfile.write(b)
     def do_HEAD(s): s.do_GET()
     def do_GET(s):
-        global version,mode,delay,feeds
+        global version,mode,delay,feeds,AHEAD,silent
         u=urlparse(s.path); p=u.path
         if p=='/ctl/log': return s.r(200,json.dumps(log).encode())
         if p=='/ctl/reset': log.clear(); return s.r(200,b'ok')
-        if p=='/ctl/feeds': feeds=True; begun.clear(); return s.r(200,b'ok')
+        if p=='/ctl/feeds': feeds=True; AHEAD=int(parse_qs(u.query).get('ahead',['0'])[0]); begun.clear(); return s.r(200,b'ok')
         if p=='/ctl/change': version+=1; return s.r(200,b'ok')
         if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
+        if p=='/ctl/silent': silent=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/mode': mode=parse_qs(u.query)['m'][0]; return s.r(200,b'ok')
         if p=='/ctl/limit': q=parse_qs(u.query); limit[int(q['n'][0])]=int(q['s'][0]); return s.r(200,b'ok')
         e={'at':time.strftime('%H:%M:%S'),'path':p,'mode':mode}; log.append(e)
@@ -99,8 +109,16 @@ class H(BaseHTTPRequestHandler):
             return
         s.send_response(200); s.send_header('Content-Type','video/mp2t'); s.send_header('Connection','close'); s.end_headers()
         if s.command=='HEAD': return
-        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=STILL.get(n,aus); uneven=feeds and 2<=n<=8
-        if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-90)//60*60; e['from']=i
+        if silent:
+            # Watches for the app hanging up meanwhile, as the real server does.
+            s.connection.settimeout(silent); e['silent']=silent
+            try: gone=not s.connection.recv(1)
+            except TimeoutError: gone=False
+            except OSError: gone=True
+            s.connection.settimeout(None)
+            if gone: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True; return
+        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=BLANK if n==30 else STILL.get(n,aus); uneven=feeds and 2<=n<=8
+        if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-(AHEAD or 3)*30)//60*60; e['from']=i
         try:
             if n in FILES:
                 data=FILES[n]; rate=len(data)/LENGTH; at=0

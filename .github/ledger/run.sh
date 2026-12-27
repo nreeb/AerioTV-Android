@@ -42,6 +42,7 @@ adb shell settings put global verifier_verify_adb_installs 0 || true
 adb shell settings put global package_verifier_enable 0 || true
 if [ "$item" = scan ]; then python3 "$here/drive.py" scan all "$apks" "$out"; exit; fi
 if [ "$item" = bursty ]; then python3 "$here/drive.py" bursty both "$apks" "$out"; exit; fi
+if [ "$item" = learn ]; then python3 "$here/drive.py" learn both "$apks" "$out"; exit; fi
 if [ "$item" = filler ]; then python3 "$here/drive.py" filler both "$apks" "$out"; exit; fi
 if [ "$item" = cold ]; then python3 "$here/drive.py" cold both "$apks" "$out"; exit; fi
 if [ "$item" = startup ]; then python3 "$here/drive.py" startup both "$apks" "$out"; exit; fi

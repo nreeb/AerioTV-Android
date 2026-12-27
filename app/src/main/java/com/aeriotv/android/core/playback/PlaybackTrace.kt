@@ -93,6 +93,8 @@ class PlaybackTracer {
     private val feedGaps = ArrayDeque<Pair<Long, Long>>()
     /** Bytes delivered on this tune. */
     private var feedBytesTotal = 0L
+    /** When this tune's feed began to flow. Guarded by [feedLock]. */
+    private val feedStart = FeedStartClock()
     private var lastGapWarnAtMs = 0L
 
     // ---- media-time progress window ----
@@ -223,6 +225,7 @@ class PlaybackTracer {
             feedGaps.clear()
             lastGapWarnAtMs = 0L
             feedBytesTotal = 0L
+            feedStart.reset()
         }
         synchronized(mediaLock) {
             mediaSamples.clear()
@@ -267,6 +270,12 @@ class PlaybackTracer {
         feedBytesTotal to (now() - lastByteAtMs)
     }
 
+    /** Ms since this tune's feed began to flow, 0 while it has not. The
+     *  server's search for a working source comes before it. */
+    fun feedFlowingForMs(): Long = synchronized(feedLock) {
+        feedStart.flowingForMs(now())
+    }
+
     /** Fired once per tune, on a loader thread, when the FIRST byte arrives.
      *  [LiveStreamFailover] cancels its first-byte deadline against it. */
     @Volatile var onFirstByte: (() -> Unit)? = null
@@ -298,6 +307,7 @@ class PlaybackTracer {
             feedBuckets[feedBucketIndex] += count
             feedBytesTotal += count
             val gap = n - lastByteAtMs
+            feedStart.onBytes(totalBytes = feedBytesTotal, gapMs = gap, nowMs = n)
             if (gap >= FEED_GAP_RECORD_MS) {
                 feedGaps.addLast(n to gap)
                 if (n - lastGapWarnAtMs >= FEED_GAP_WARN_COOLDOWN_MS) {

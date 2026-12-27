@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [catchup-start-over, catchup-watch-from-start]
+        fix: [late-first-byte]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

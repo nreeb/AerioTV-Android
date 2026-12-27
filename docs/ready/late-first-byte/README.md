@@ -1,0 +1,38 @@
+# A channel that starts late has its player rebuilt, and the wait starts again
+
+Bug 23. Branch `ready/late-first-byte` on the fork, cut from parent main 75b8ca52, one commit with tests. Found by the fork owner on 2026-12-26.
+
+**Seen once on a real TV** (Sony, Android 9, the owner's own build, not parent code): the server spent about 20 s on a dead source. First byte after 20.5 s,
+player rebuilt 0.3 s later, connection dropped, the server searched again, picture after 43.5 s. Without the rebuild it would have been about 21 s.
+
+**Cause.** `LiveNoProgressPolicy` gives a feed 15 s to show something decoded, counted from the opening of the channel. A channel whose first bytes come after
+that is over its time as soon as it starts to flow. The rule is there for a decoder that died (2026-11-01, see its comment).
+
+**The fix.** The 15 s count from when the feed flows: 64 KB in, the policy's own line for that. For a normal stream that is the first moment after its first
+byte. The silence ceiling still counts from the opening. After its rebuilds are spent, a feed also gets these 15 s before the unavailable card.
+
+A silence of more than 12 s before the first picture starts the 15 s again, once per opening (`FeedStartClock`): a first source that sent a little and died,
+or a last burst of the channel before. A review asked for that on 2026-12-27. Only once, so that a dead decoder on a feed with such silences is still found.
+
+**The price:** when nothing can be decoded and the server is slow each time, the new player and the unavailable card come later by the server's wait.
+
+**Checks:** the parent's full unit tests pass, both flavors: 1450 and 1447, 0 failed, 20 skipped in each (run 52039857709).
+
+**TV emulator, 2026-12-27** (run 52039857736, Android 14, item `late`; `before.txt`, `after.txt`). A made-up server sends nothing for 20 s on every connection:
+
+| | Parent main | With the fix |
+|---|---|---|
+| 20 s of nothing, 5 openings: connection dropped when the video came | 4 of 5 (one of them twice) | 0 of 5 |
+| Picture after | 43.7, 65.6, 43.3, 22.0, 43.5 s | 22.1, 22.4, 21.5, 22.2, 21.8 s |
+| No wait, 3 openings: picture after | 4.0 to 4.3 s | 4.2 to 5.0 s |
+| Cannot be decoded, 2 openings: first new player after | 16.6 and 16.5 s | 17.1 and 16.5 s |
+| 20 s of nothing and cannot be decoded, 1 opening: first new player after | 22.0 s | 37.0 s |
+
+The one opening the parent kept had its picture 0.7 s after the first byte, before the next look. The start without a wait is 0.5 s slower on average with the
+fix; 3 openings each are too few to say that it is real. By reading, the change decides nothing for a channel that starts within 15 s. The parent's build crashed
+once while starting (issue 245). Not tried: a real TV with the fix, a phone, HLS. No pictures kept: the end of every run looks the same.
+
+**The other apps, by reading.** Apple (0b82d855): its watchdog starts with the player item, which is made once the first video has been stored, so the server's
+wait is not in it. Roku (17b05bf): opens a direct channel again after 25 s without playing, a Dispatcharr channel after 60 s, on purpose. Not the same fault.
+**Noticed, not part of this, by reading:** multiview tiles have the same fault (bug 24). And the 50 s limit for a silent channel looks at the time only, so a
+channel whose first few bytes come in the last moment is still called unavailable.

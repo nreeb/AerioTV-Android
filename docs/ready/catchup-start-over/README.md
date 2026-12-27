@@ -11,6 +11,17 @@ movies and recordings already use. The saved position is skipped once, not delet
 again as it closes (`CatchupStartOver`).
 Played from the beginning for less than a minute and closed, the old position is gone, as after rewinding today.
 
-**Checks:** the parent's full unit tests and the TV emulator, queued 2026-12-26 (item `startover`).
+**Checks:** the parent's full unit tests pass, both flavors (run 52012625644). TV emulator, Android 14, made-up Dispatcharr, 2026-12-27 (run 52029396530,
+item `startover`; `before.txt`, `after.txt`). A program that is over was watched for 100 s and closed, then its menu opened:
+
+| | Parent main | With the change |
+|---|---|---|
+| Menu before it was ever watched | Watch | Watch |
+| Menu afterwards | Watch | Watch, Play from Beginning |
+| Watch goes to | 118 s (once) | 111 s (once) |
+| Play from Beginning goes to | not there | 0 s (once) |
+
+One round each. The repeats did not run: each play from the beginning was closed after 25 s, which drops the saved position (above). Not tried: a phone,
+the list's menu, a real server. The build with the change crashed twice while starting, the parent's known crash (issue 245).
 
 **Apple:** by reading, the same: it resumes, and has no such button for catch-up. Not built. **Roku:** not checked.
