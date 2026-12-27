@@ -129,7 +129,7 @@ EnhancedMain has the code of those three.
 | Closed | Issue | Ready branch | Tried on the parent's code |
 |---|---|---|---|
 | A217 | 245 | `playlist-init-crash` | emulator, crash seen; not on the TV |
-| A218 | [258](https://github.com/jonzey231/AerioTV-Android/issues/258) | `audio-sync-per-channel` | feature: emulator and Chromecast HD |
+| A218 | [258](https://github.com/jonzey231/AerioTV-Android/issues/258) | `audio-sync-per-channel` | feature: emulator and Chromecast HD. 2026-12-27: a TV remote cannot leave the Audio Sync slider, on the parent and in the first version of the branch; fixed in the branch and EnhancedMain (PR 139), check running |
 | A227 | [256](https://github.com/jonzey231/AerioTV-Android/issues/256) | `movie-silent-part` | TV emulator, 2026-12-27: frozen 3 of 3, with the fix it goes on after 16 s 3 of 3; not on a TV |
 | A234 | [257](https://github.com/jonzey231/AerioTV-Android/issues/257) for the jump back | `channel-jump-back` | TV emulator, 2026-12-27: 3 of 3 when the new list differs from the old one, 0 of 3 with the fix (and 0 of 3 on the parent when the list is the same); not on a TV |
 | A234, the other two faults | 265 for bug 16; none for bug 17 | `stale-retune`, `no-picture-card` | 16: emulator, happened 3 of 3; 17 did not happen on parent code |

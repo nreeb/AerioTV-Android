@@ -221,7 +221,7 @@ index 00000000..b0e88959
 +    }
 +}
 diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
-index 8de81fe3..0d7e2245 100644
+index 8de81fe3..0c875093 100644
 --- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
 +++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerChromeOverlay.kt
 @@ -82,6 +82,7 @@ import androidx.compose.material3.darkColorScheme
@@ -241,7 +241,15 @@ index 8de81fe3..0d7e2245 100644
  import androidx.compose.ui.layout.onSizeChanged
  import androidx.compose.ui.platform.LocalConfiguration
  import androidx.compose.ui.platform.LocalContext
-@@ -2220,6 +2223,9 @@ fun AudioTracksSheet(
+@@ -123,6 +126,7 @@ import com.aeriotv.android.ui.settings.dpadFocusRing
+ import com.aeriotv.android.ui.settings.rememberIsTvDevice
+ import com.aeriotv.android.ui.theme.LocalAppTheme
+ import com.aeriotv.android.ui.theme.TextPrimary
++import com.aeriotv.android.ui.tv.dpadFocusEscape
+ import com.aeriotv.android.ui.tv.tvFocusScale
+ import java.text.DateFormat
+ import java.util.Date
+@@ -2220,6 +2224,9 @@ fun AudioTracksSheet(
      currentTrackId: Int?,
      onSelect: (Int) -> Unit,
      onDismiss: () -> Unit,
@@ -251,7 +259,7 @@ index 8de81fe3..0d7e2245 100644
  ) {
      com.aeriotv.android.ui.FormFactorModal(onDismiss = onDismiss) {
          Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-@@ -2255,7 +2261,7 @@ fun AudioTracksSheet(
+@@ -2255,7 +2262,7 @@ fun AudioTracksSheet(
                      )
                  }
              }
@@ -260,7 +268,7 @@ index 8de81fe3..0d7e2245 100644
              // Reads/writes the AudioSyncOffset singleton directly - it is a
              // global playback knob shared by every player instance, so
              // threading it through each caller would add plumbing for no
-@@ -2263,16 +2269,38 @@ fun AudioTracksSheet(
+@@ -2263,16 +2270,44 @@ fun AudioTracksSheet(
              Spacer(Modifier.height(14.dp))
              HorizontalDivider(color = MaterialTheme.colorScheme.decorSecondary.copy(alpha = 0.2f))
              Spacer(Modifier.height(10.dp))
@@ -286,6 +294,8 @@ index 8de81fe3..0d7e2245 100644
 +            // so LEFT/RIGHT never moved it. Handle them here as one 50 ms
 +            // step, and ring every focused control: without a ring the
 +            // slider and the text buttons showed no focus on the dark panel.
++            // UP/DOWN leave the slider (dpadFocusEscape). It would take them as a
++            // change of the value too, and the buttons below could not be reached.
 +            val syncIsTv = rememberIsTvDevice()
 +            @Composable
 +            fun syncTvRing(): Modifier = if (syncIsTv) {
@@ -298,6 +308,10 @@ index 8de81fe3..0d7e2245 100644
 +                    val step = when (e.key) {
 +                        androidx.compose.ui.input.key.Key.DirectionLeft -> -50L
 +                        androidx.compose.ui.input.key.Key.DirectionRight -> 50L
++                        // Nothing to move to on that side: still not a change of the value.
++                        androidx.compose.ui.input.key.Key.DirectionUp,
++                        androidx.compose.ui.input.key.Key.DirectionDown,
++                        -> return@onPreviewKeyEvent true
 +                        else -> return@onPreviewKeyEvent false
 +                    }
 +                    if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) applySync(syncMs + step)
@@ -308,11 +322,11 @@ index 8de81fe3..0d7e2245 100644
              }
              Row(verticalAlignment = Alignment.CenterVertically) {
                  Text(
-@@ -2291,19 +2319,21 @@ fun AudioTracksSheet(
+@@ -2291,19 +2326,21 @@ fun AudioTracksSheet(
              Slider(
                  value = syncMs.toFloat(),
                  onValueChange = { applySync((it / 50f).roundToInt() * 50L) },
-+                modifier = sliderKeys.then(syncTvRing()),
++                modifier = Modifier.dpadFocusEscape().then(sliderKeys).then(syncTvRing()),
                  valueRange = com.aeriotv.android.core.playback.AudioSyncOffset.MIN_MS.toFloat()..
                      com.aeriotv.android.core.playback.AudioSyncOffset.MAX_MS.toFloat(),
              )

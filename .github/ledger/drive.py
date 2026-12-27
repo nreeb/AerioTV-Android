@@ -1231,26 +1231,34 @@ def tv_player_menu(known):
     say('   on screen:', words()); stop('the player menu did not open')
 
 def sync():
-    """Issue 258. Audio Sync set on channel 1 with Left and Right and with the button, then looked at on channel 2, and on both after a restart."""
+    """Issue 258. Audio Sync on channel 1 with a remote: can the focus leave the slider, do Left and Right move it, do the buttons work? Then what
+    channel 2 shows, and both after a restart. Where the remote cannot reach a button it is pressed by touch, so that the rest can be compared."""
     install(); add_playlist(); known = []
     def value(): return next((w for w in words() if re.fullmatch(r'(0|[+-]\d+) ms', w) and w not in ('+100 ms', '-100 ms')), '100 (or not shown)')
     def panel(n, name):
         open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(12)
         tv_player_menu(known); tap('Audio Track'); time.sleep(2); sh('input keyevent KEYCODE_A'); time.sleep(.5)
         shot(f'sync-{name}'); say(f'{LABEL} / {name}: Audio Sync on channel {n} says {value()}; {[w for w in words() if "Positive" in w]}')
-    def button(want):
-        """From the slider Down to the two buttons under it, which stand side by side, and then over to [want]."""
-        path = []
-        for way in ('DPAD_DOWN',) * 3 + ('DPAD_RIGHT' if want[0] == '+' else 'DPAD_LEFT',) * 2:
-            at = focused()[0]; path.append(at)
-            if want in at: return
-            if way == 'DPAD_DOWN' and '100 ms' in at: continue
-            key(way)
-        if want not in focused()[0]: stop(f'the focus never reached {want}, it went over {path} to {focused()}')
-    panel(1, '1-channel-1-first'); button('+100 ms'); key('DPAD_UP'); say(f'   the remote is on {focused()}')
-    key('DPAD_RIGHT', 4); say(f'{LABEL} / Right four times on the slider: {value()}'); shot('sync-2-after-right')
-    button('+100 ms'); key('DPAD_CENTER', 13); say(f'{LABEL} / then +100 ms thirteen times: {value()}'); shot('sync-3-after-button'); time.sleep(3)
-    panel(2, '4-channel-2-after-a-restart'); panel(1, '5-channel-1-after-a-restart')
+    where = lambda: 'the slider' if focused()[0] == 'no words' and focused()[1][2] - focused()[1][0] > W // 4 else focused()[0]
+    def button():
+        """Down from the slider and over to +100 ms; False if the focus never gets there."""
+        path = [where()]
+        for way in ('DPAD_DOWN',) * 3 + ('DPAD_RIGHT',):
+            if '100 ms' in path[-1] and way == 'DPAD_DOWN': continue
+            if '+100 ms' in path[-1]: break
+            key(way); path.append(where())
+        say(f'{LABEL} / the remote went over {path}; the value is {value()}'); return '+100 ms' in path[-1]
+    panel(1, '1-channel-1-first'); there = button(); shot('sync-2-after-down')
+    for _ in range(3):
+        if where() == 'the slider': break
+        key('DPAD_UP')
+    say(f'{LABEL} / Up again: on {where()}'); key('DPAD_RIGHT', 4); say(f'{LABEL} / Right four times on the slider: {value()}'); shot('sync-3-after-right')
+    if there and button(): key('DPAD_CENTER', 13); how = 'with the remote'
+    else:
+        for _ in range(13): tap('+100 ms', wait=1)
+        how = 'by touch, the remote cannot get there'
+    time.sleep(1); say(f'{LABEL} / then +100 ms thirteen times {how}: {value()}'); shot('sync-4-after-button'); time.sleep(3)
+    panel(2, '5-channel-2-after-a-restart'); panel(1, '6-channel-1-after-a-restart')
     for l in adb('logcat', '-d').splitlines():
         if 'AudioSyncChannel' in l: say('   ', short(l))
 
