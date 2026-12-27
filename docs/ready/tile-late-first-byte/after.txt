@@ -1,0 +1,35 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / waits-20s-1: 110 s; connections {'/live/1.ts': [('12:59:01', 'open')], '/live/2.ts': [('12:59:01', 'open')]}; first bytes after [20.9, 21.0] s; pictures after [21.7, 22.2] s; connected again after [] s; failure card after [] s; on screen [(1, [])]
+      21.7 I AerioTrace: [TUNE] press->firstFrame 21103ms ch=Channel 1 | playUrl=199 open=1605 firstByte=20263 ready=21107 frame=21103
+      22.2 I AerioTrace: [TUNE] press->firstFrame 21426ms ch=Channel 2 | playUrl=207 open=1473 firstByte=20262 ready=21429 frame=21426
+after / waits-20s-2: 110 s; connections {'/live/1.ts': [('13:02:13', 'open')], '/live/2.ts': [('13:02:13', 'open')]}; first bytes after [20.7, 20.9] s; pictures after [22.2, 22.4] s; connected again after [] s; failure card after [] s; on screen [(1, [])]
+      22.2 I AerioTrace: [TUNE] press->firstFrame 21041ms ch=Channel 1 | playUrl=123 open=1470 firstByte=20196 ready=21688 frame=21041
+      22.4 I AerioTrace: [TUNE] press->firstFrame 21704ms ch=Channel 2 | playUrl=279 open=1507 firstByte=20324 ready=21819 frame=21704
+after / waits-20s-3: 110 s; connections {'/live/1.ts': [('13:05:32', 'open')], '/live/2.ts': [('13:05:32', 'open')]}; first bytes after [20.8, 21.0] s; pictures after [22.5, 23.0] s; connected again after [] s; failure card after [] s; on screen [(1, [])]
+      22.5 I AerioTrace: [TUNE] press->firstFrame 20932ms ch=Channel 1 | playUrl=70 open=1365 firstByte=20167 ready=21859 frame=20932
+      23.0 I AerioTrace: [TUNE] press->firstFrame 22327ms ch=Channel 2 | playUrl=241 open=1357 firstByte=20315 ready=22329 frame=22327
+after / no-wait-1: 40 s; connections {'/live/1.ts': [('13:08:59', 'open')], '/live/2.ts': [('13:08:59', 'open')]}; first bytes after [0.9, 1.2] s; pictures after [6.7, 6.7] s; connected again after [] s; failure card after [] s; on screen [(1, [])]
+       6.7 I AerioTrace: [TUNE] press->firstFrame 5906ms ch=Channel 2 | playUrl=292 open=4154 firstByte=431 ready=4727 frame=5906
+       6.7 I AerioTrace: [TUNE] press->firstFrame 5951ms ch=Channel 1 | playUrl=143 open=4183 firstByte=204 ready=4760 frame=5951
+after / no-wait-2: 40 s; connections {'/live/1.ts': [('13:11:28', 'open')], '/live/2.ts': [('13:11:28', 'open')]}; first bytes after [0.9, 1.1] s; pictures after [5.5, 5.5] s; connected again after [] s; failure card after [] s; on screen [(1, [])]
+       5.5 I AerioTrace: [TUNE] press->firstFrame 4866ms ch=Channel 1 | playUrl=121 open=2997 firstByte=198 ready=3059 frame=4866
+       5.5 I AerioTrace: [TUNE] press->firstFrame 4838ms ch=Channel 2 | playUrl=247 open=2986 firstByte=426 ready=3658 frame=4838
+after / waits-35s-1: 110 s; connections {'/live/1.ts': [('13:13:49', 'open')], '/live/2.ts': [('13:13:49', 'open')]}; first bytes after [35.7, 35.8] s; pictures after [37.0, 37.8] s; connected again after [] s; failure card after [] s; on screen [(1, []), (29, ['Reconnecting...', 'Reconnecting...']), (35, [])]
+      37.0 I AerioTrace: [TUNE] press->firstFrame 36489ms ch=Channel 2 | playUrl=211 open=1282 firstByte=35273 ready=36492 frame=36489
+      37.8 I AerioTrace: [TUNE] press->firstFrame 36990ms ch=Channel 1 | playUrl=86 open=1287 firstByte=35157 ready=37089 frame=36990
+after / never-sends-1: 80 s; connections {'/live/1.ts': [('13:17:01', '13:17:56'), ('13:17:56', '13:17:59'), ('13:17:59', '13:18:09'), ('13:18:09', 'open')], '/live/2.ts': [('13:17:01', '13:17:56'), ('13:17:56', '13:17:59'), ('13:17:59', '13:18:09'), ('13:18:09', 'open')]}; first bytes after [] s; pictures after [] s; connected again after [] s; failure card after [53.8, 53.9] s; on screen [(1, []), (30, ['Reconnecting...', 'Reconnecting...']), (34, ['Reconnecting...', 'Waiting for stream data  4 s', 'Reconnecting...', 'Waiting for stream data  3 s']), (40, ['Reconnecting...', 'Waiting for stream data  9 s', 'Reconnecting...', 'Waiting for stream data  9 s']), (45, ['Reconnecting...', 'Waiting for stream data  14 s', 'Reconnecting...', 'Waiting for stream data  14 s']), (50, ['Reconnecting...', 'Waiting for stream data  19 s', 'Reconnecting...', 'Waiting for stream data  18 s']), (55, ['Retrying in 3s', 'Retry', 'Retrying in 3s', 'Retry']), (60, ['Retrying in 8s', 'Retry', 'Retrying in 8s', 'Retry']), (64, ['Retrying in 4s', 'Retry', 'Retrying in 4s', 'Retry']), (70, ['Retrying in 18s', 'Retry', 'Retrying in 18s', 'Retry']), (75, ['Retrying in 13s', 'Retry', 'Retrying in 13s', 'Retry']), (80, ['Retrying in 9s', 'Retry', 'Retrying in 9s', 'Retry'])]
+      53.8 W MultiviewScreen: [FAILURE] tile Channel 1 no data, stalled for 50543ms category=NO_DATA
+      53.9 W MultiviewScreen: [FAILURE] tile Channel 2 no data, stalled for 50547ms category=NO_DATA
+      58.9 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      59.0 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      59.0 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      59.0 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      69.1 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      69.1 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      69.1 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      69.1 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+after / waits-20s, two tiles: (connections, seconds to a picture, seconds to a failure card) [(2, [21.7, 22.2], []), (2, [22.2, 22.4], []), (2, [22.5, 23.0], [])]
+after / no-wait, two tiles: (connections, seconds to a picture, seconds to a failure card) [(2, [6.7, 6.7], []), (2, [5.5, 5.5], [])]
+after / waits-35s, two tiles: (connections, seconds to a picture, seconds to a failure card) [(2, [37.0, 37.8], [])]
+after / never-sends, two tiles: (connections, seconds to a picture, seconds to a failure card) [(8, [], [53.8, 53.9])]
+finished; crashes while starting: 0

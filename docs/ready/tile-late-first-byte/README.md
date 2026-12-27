@@ -2,9 +2,19 @@
 
 Bug 24. Branch `ready/tile-late-first-byte` on the fork, cut from parent main 75b8ca52, one commit with its test. The same fault as bug 23, in the tile's own check.
 
-**On the parent's code** (TV emulator, Android 14, 2026-12-27, run 52045217330, `before-first-run.txt`): two tiles, a made-up server that sends nothing for 20 s on every
-connection. In 3 of 3 runs each tile dropped its connection at 15 s, showed "Playback Problem" ("The server isn't sending any video for this channel") after 35 s and connected 4 to
-6 times in 110 s. Pictures that lasted came after 76 to 108 s. Without the wait both tiles play after 5 to 6 s on one connection, 2 of 2.
+**Before and after** (TV emulator, Android 14, 2026-12-27, run 52106928775, `before.txt` and `after.txt`). Two tiles, a made-up server:
+
+| | Parent main | With the fix |
+|---|---|---|
+| Silent for 20 s, 3 runs, 6 tiles: "Playback Problem" | 6 of 6, after 34 to 35 s | 0 of 6 |
+| Connections for each tile in 110 s | 2 to 5 | 1 |
+| A picture that lasts | one tile after 40 s, the others after 76 to 95 s | 21.7 to 23.0 s |
+| Silent for 35 s, 1 run | no picture in 110 s, 13 connections | 37.0 and 37.8 s, one connection each |
+| Never sends anything, 1 run: "Playback Problem" | 34.8 s | 53.8 s |
+| No wait, 2 runs | 5.5 to 6.1 s | 5.5 to 6.7 s |
+
+The first run on the parent's code (52045217330, `before-first-run.txt`) says the same: the card on 6 of 6 tiles after 35 s, pictures that lasted after 76 to 108 s.
+The parent's full unit tests pass on the branch, both flavors (run 52106950639).
 
 **Cause.** The tile opens its channel again after 15 s of buffering without growth, whether or not anything has come. After the second time it shows the card, whose retries come
 5, 10 and 20 s apart and each drop the connection that is still waiting.
