@@ -1,6 +1,6 @@
 # A channel that is cut off waits 50 s on a silent connection (bug 25)
 
-Not logged. Branch `ready/silent-after-cut`, cut from parent main 75b8ca52. Check: `cutoff` in `.github/ledger/drive.py`, TV emulator.
+Not logged; the text is in `issue-draft.md`. Branch `ready/silent-after-cut`, cut from parent main 75b8ca52. Check: `cutoff` in `.github/ledger/drive.py`, TV emulator.
 A channel plays, the made-up server cuts it off, the next connection stays silent and the one after it has video at once.
 
 **Before, 2026-12-27, 6 of 6 runs:** the app waits 49 to 50 s on the silent connection. Picture back after 60 to 62 s when the server
@@ -31,6 +31,6 @@ old connection to the picture:
 | 40 s, any other address | 41.9, 40.8 | **69.4, 69.5: asked to start over once, so about 28 s later** |
 
 So the cost is measured: a server that is not Dispatcharr and needs 28 to 50 s after a cut gives its picture about 28 s later than before.
-The old connection is closed before the new one opens in all of these. The fork owner has to say whether that cost is right.
+The old connection is closed before the new one opens in all of these. The fork owner chose to keep the 28 s, 2026-12-27.
 Not covered, still up to 50 s: a channel reopened after a "Channel is stopping" answer or on a changed address.
 Not tried: a real Dispatcharr server.
