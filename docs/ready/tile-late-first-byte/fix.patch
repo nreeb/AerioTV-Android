@@ -1,0 +1,227 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt b/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt
+index 8e48e690..372da491 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/multiview/MultiviewScreen.kt
+@@ -2281,8 +2281,8 @@ private fun tileFailureText(
+ }
+ 
+ /**
+- * The line for a live tile whose loader has delivered nothing through two
+- * stall re-primes in a row: no data from the server, or this device is
++ * The line for a live tile the stall watchdog gave up on: nothing came at all,
++ * or it stalled again after a re-prime. No data from the server, or this device is
+  * offline. Logged as a `[FAILURE]` line like a player error.
+  */
+ private fun tileStallFailureText(context: android.content.Context, channelName: String, stalledMs: Long): String {
+@@ -2294,7 +2294,7 @@ private fun tileStallFailureText(context: android.content.Context, channelName:
+         noData = true,
+         online = com.aeriotv.android.core.playback.AerioExoPlayerHolder.deviceOnline(context),
+     )
+-    Log.w(TAG, "[FAILURE] tile $channelName no data after two stall re-primes (${stalledMs}ms) category=$category")
++    Log.w(TAG, "[FAILURE] tile $channelName no data, stalled for ${stalledMs}ms category=$category")
+     return com.aeriotv.android.core.playback.PlaybackFailureCopy.text(
+         category,
+         com.aeriotv.android.core.playback.FailureNoun.CHANNEL,
+@@ -3323,11 +3323,10 @@ private fun ExoTile(
+         // a tile's loader stopped receiving bytes with no error and no clean
+         // end (last [FEED] gap 21:05:31, then nothing), so the tile sat in
+         // BUFFERING with frames=0 forever; only errors and clean ends ever
+-        // reconnected. Buffering longer than TILE_STALL_REPRIME_MS (above the
+-        // Dispatcharr proxy's measured 8 to 9.5 s burst cadence) re-primes
+-        // the current URL through the same path as the overlay Retry.
+-        var bufferingSinceMs = 0L
+-        var bufferedAtCheckMs = 0L
++        // reconnected. [TileStallClock] says when that has gone on too long, and
++        // the tile re-primes the current URL through the same path as the
++        // overlay Retry.
++        val stallClock = TileStallClock()
+         while (true) {
+             kotlinx.coroutines.delay(1_000L)
+             tracer.tick(p)
+@@ -3342,18 +3341,19 @@ private fun ExoTile(
+                 // Only a SILENT loader re-primes: a tile refilling toward the
+                 // 10 s resume gate can buffer for two bursts (~19 s) while
+                 // its buffer grows; that is progress, not a stall.
+-                val nowMs = android.os.SystemClock.elapsedRealtime()
+                 val buffered = p.totalBufferedDuration
+-                if (bufferingSinceMs == 0L || buffered > bufferedAtCheckMs + 500L) {
+-                    bufferingSinceMs = nowMs
+-                    bufferedAtCheckMs = buffered
+-                } else if (nowMs - bufferingSinceMs >= TILE_STALL_REPRIME_MS) {
+-                    val stalledMs = nowMs - bufferingSinceMs
+-                    bufferingSinceMs = 0L
++                val stall = stallClock.onBuffering(
++                    nowMs = android.os.SystemClock.elapsedRealtime(),
++                    bufferedMs = buffered,
++                    feedBytes = tracer.loadingSnapshot().bytes,
++                )
++                if (stall != null) {
++                    val stalledMs = stall.stalledMs
+                     tileStallReprimes[0] += 1
+-                    if (tileStallReprimes[0] >= 2) {
+-                        // The re-prime delivered nothing either: say so on the
+-                        // tile instead of staying black. The card's own ladder
++                    if (stall.nothingCame || tileStallReprimes[0] >= 2) {
++                        // The re-prime delivered nothing either, or nothing
++                        // came in all the time a silent start gets: say so on
++                        // the tile instead of staying black. The card's ladder
+                         // (5 s, 10 s, 20 s, 30 s) keeps retrying, and READY
+                         // clears it.
+                         tileStallReprimes[0] = 0
+@@ -3364,7 +3364,7 @@ private fun ExoTile(
+                     }
+                 }
+             } else {
+-                bufferingSinceMs = 0L
++                stallClock.reset()
+             }
+             if (forcedHlsTile) {
+                 // A new source (swap, retry, reconnect) is a new prime.
+@@ -3829,9 +3829,6 @@ private const val LIVE_TILE_MAX_BUFFER_MS = 20_000
+ private const val LIVE_TILE_START_BUFFER_MS = 2_000
+ private const val LIVE_TILE_REBUFFER_MS = 10_000
+ 
+-/** BUFFERING with no buffer growth on a live tile before the watchdog re-primes it. */
+-private const val TILE_STALL_REPRIME_MS = 15_000L
+-
+ /** Dev-only: `adb shell setprop debug.aerio.tile_scaling crop|fit` for SurfaceView tiles. */
+ private val tileScalingIsCrop: Boolean by lazy { readDebugProp("debug.aerio.tile_scaling") == "crop" }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/feature/multiview/TileStallClock.kt b/app/src/main/java/com/aeriotv/android/feature/multiview/TileStallClock.kt
+new file mode 100644
+index 00000000..e05f7fe3
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/multiview/TileStallClock.kt
+@@ -0,0 +1,60 @@
++package com.aeriotv.android.feature.multiview
++
++import com.aeriotv.android.core.playback.LiveNoProgressPolicy
++
++/**
++ * How long a live tile has been buffering without getting anywhere, for the
++ * tile's stall watchdog.
++ *
++ * A server that has sent nothing yet is still looking for a working source.
++ * Opening the channel again then starts that search again: with a server
++ * that needed 20 s, a tile dropped its connection at 15 s, showed "Playback
++ * Problem" at 35 s, and the card's own retries after 5, 10 and 20 s cut the
++ * next ones off, so a picture that was ready after 21 s came after 76 to
++ * 108 s (TV emulator, 2026-12-27). So a silent start gets the time the full
++ * player gives one, and the shorter limit counts from when the feed flows.
++ *
++ * Pure logic so it is unit tested. One per player; the caller polls it.
++ */
++class TileStallClock {
++    private var sinceMs = 0L
++    private var bufferedAtMs = 0L
++    private var flowing = false
++
++    /** The tile plays, is paused, or something else owns its recovery. */
++    fun reset() {
++        sinceMs = 0L
++    }
++
++    /** What is wrong, and for how long; null while the tile may go on. */
++    data class Stall(val stalledMs: Long, val nothingCame: Boolean)
++
++    /**
++     * @param bufferedMs media ahead of the playhead.
++     * @param feedBytes bytes delivered since the channel was last opened.
++     */
++    fun onBuffering(nowMs: Long, bufferedMs: Long, feedBytes: Long): Stall? {
++        val flows = feedBytes >= LiveNoProgressPolicy.MIN_FLOWING_BYTES
++        if (sinceMs == 0L || flows != flowing || bufferedMs > bufferedAtMs + GROWTH_MS) {
++            sinceMs = nowMs
++            bufferedAtMs = bufferedMs
++            flowing = flows
++            return null
++        }
++        val stalledMs = nowMs - sinceMs
++        if (stalledMs < if (flows) STALL_MS else SILENT_START_MS) return null
++        sinceMs = 0L
++        return Stall(stalledMs, nothingCame = !flows)
++    }
++
++    companion object {
++        /** Above the Dispatcharr proxy's measured 8 to 9.5 s burst cadence. */
++        const val STALL_MS = 15_000L
++
++        /** The full player's limit for a channel that sends nothing. */
++        const val SILENT_START_MS = 50_000L
++
++        /** Growth that counts: a tile refilling toward its resume gate. */
++        private const val GROWTH_MS = 500L
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/multiview/TileStallClockTest.kt b/app/src/test/java/com/aeriotv/android/feature/multiview/TileStallClockTest.kt
+new file mode 100644
+index 00000000..28f6d1b4
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/multiview/TileStallClockTest.kt
+@@ -0,0 +1,66 @@
++package com.aeriotv.android.feature.multiview
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Test
++
++class TileStallClockTest {
++    private val clock = TileStallClock()
++    private val flowing = 100_000L
++
++    /** Polls once a second, as the tile does, and returns the first stall with its time. */
++    private fun firstStall(
++        fromS: Int,
++        toS: Int,
++        buffered: (Int) -> Long = { 0L },
++        bytes: (Int) -> Long,
++    ): Pair<Int, TileStallClock.Stall>? {
++        for (s in fromS..toS) {
++            clock.onBuffering(s * 1_000L, buffered(s), bytes(s))?.let { return s to it }
++        }
++        return null
++    }
++
++    @Test fun aServerThatNeedsTwentySecondsKeepsItsConnection() {
++        // The emulator run of 2026-12-27: nothing for 20 s, then a good stream.
++        assertNull(firstStall(1, 24, buffered = { if (it < 22) 0L else (it - 21) * 1_000L }) { if (it < 21) 0L else flowing })
++    }
++
++    @Test fun aFewPacketsWhileTheServerSearchesAreNotAFeed() {
++        assertNull(firstStall(1, 40) { it * 188L })
++    }
++
++    @Test fun aServerThatNeverSendsAnythingIsGivenUpAfterFiftySeconds() {
++        assertEquals(51 to TileStallClock.Stall(50_000L, nothingCame = true), firstStall(1, 120) { 0L })
++    }
++
++    @Test fun aFeedThatFlowsWithoutFillingTheBufferHasFifteenSecondsFromThen() {
++        assertEquals(36 to TileStallClock.Stall(15_000L, nothingCame = false), firstStall(1, 120) { if (it < 21) 0L else flowing })
++    }
++
++    @Test fun aTileThatPlayedAndStoppedGettingBytesHasFifteenSeconds() {
++        // Streamer 2026-10-10: the loader went silent with no error while the tile played.
++        assertEquals(16 to TileStallClock.Stall(15_000L, nothingCame = false), firstStall(1, 120) { 50_000_000L })
++    }
++
++    @Test fun aGrowingBufferIsProgress() {
++        assertNull(firstStall(1, 60, buffered = { it * 600L }) { flowing })
++    }
++
++    @Test fun anotherOpeningStartsTheWaitAgain() {
++        assertNull(firstStall(1, 10) { flowing })
++        // Opened again at 11 s: the bytes count from zero, and so does the wait.
++        assertEquals(61 to TileStallClock.Stall(50_000L, nothingCame = true), firstStall(11, 120) { 0L })
++    }
++
++    @Test fun playingInBetweenClearsTheWait() {
++        assertNull(firstStall(1, 14) { flowing })
++        clock.reset()
++        assertEquals(35 to TileStallClock.Stall(15_000L, nothingCame = false), firstStall(20, 120) { flowing })
++    }
++
++    @Test fun afterAStallTheCountStartsAgain() {
++        assertEquals(16, firstStall(1, 120) { flowing }?.first)
++        assertEquals(32, firstStall(17, 120) { flowing }?.first)
++    }
++}

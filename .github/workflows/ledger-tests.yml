@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [late-first-byte]
+        fix: [tile-late-first-byte]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

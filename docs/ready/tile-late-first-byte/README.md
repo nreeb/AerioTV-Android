@@ -1,0 +1,19 @@
+# A Multiview tile gives a slow server no time to start
+
+Bug 24. Branch `ready/tile-late-first-byte` on the fork, cut from parent main 75b8ca52, one commit with its test. The same fault as bug 23, in the tile's own check.
+
+**On the parent's code** (TV emulator, Android 14, 2026-12-27, run 52045217330, `before-first-run.txt`): two tiles, a made-up server that sends nothing for 20 s on every
+connection. In 3 of 3 runs each tile dropped its connection at 15 s, showed "Playback Problem" ("The server isn't sending any video for this channel") after 35 s and connected 4 to
+6 times in 110 s. Pictures that lasted came after 76 to 108 s. Without the wait both tiles play after 5 to 6 s on one connection, 2 of 2.
+
+**Cause.** The tile opens its channel again after 15 s of buffering without growth, whether or not anything has come. After the second time it shows the card, whose retries come
+5, 10 and 20 s apart and each drop the connection that is still waiting.
+
+**The fix.** `TileStallClock`: a tile that has received under 64 KB waits 50 s, the full player's limit for a silent channel, and then shows the card at once. When the video flows, the
+15 s start. A tile that stops getting data while it plays is opened again after 15 s, as today (the case the check was written for).
+
+**The price:** a server that never answers is reported after 50 s and not 35 s.
+
+**Not changed:** the card's own retries, so a server that needs more than 50 s still meets them. A tile whose account may switch streams: that one waits already.
+
+**The other apps:** not checked yet.

@@ -1179,7 +1179,7 @@ def late():
 
 def tiles():
     """Multiview with two channels, from the guide's menu, on a server that needs 20 s before it sends anything, on every connection: how often
-    does each tile connect, does it ever play, and what does it say? Then the same without the wait."""
+    does each tile connect, does it ever play, and what does it say? Then the same without the wait, and with a server that never sends anything."""
     install(); add_playlist(); told = {}
     def stage(count):
         """Adds the next channel down that is not in yet. The app then puts the focus on Play."""
@@ -1205,13 +1205,14 @@ def tiles():
         open(f'{OUT}/{LABEL}-tiles-{name}.log', 'w').write('\n'.join(log) + '\n'); by = {}
         for e in asks: by.setdefault(e['path'], []).append((e['at'], e.get('ended', 'open')))
         if len(by) < 2: stop(f'{name}: only {list(by)} asked for')
-        when = lambda q: [round(at(l), 1) for l in log if q in l]; picture = when('press->firstFrame'); failed = when('no data after two stall')
+        when = lambda q: [round(at(l), 1) for l in log if q in l]; picture = when('press->firstFrame'); failed = when('[FAILURE] tile')
         say(f'{LABEL} / {name}: {seconds} s; connections {by}; first bytes after {when("[TUNE] firstByte")} s; pictures after {picture} s; connected again after {when("re-priming")} s; failure card after {failed} s; on screen {seen}')
         for l in log:
             if re.search(r'\[(RECOVER|FAILURE)\]|press->firstFrame|overlay retry', l): say(f'    {at(l):6.1f}', re.sub(r'^\s*[\d.]+\s+\d+\s+\d+ ', '', l)[:210])
         told.setdefault(re.sub(r'-\d$', '', name), []).append((sum(map(len, by.values())), picture, failed))
     for r in (1, 2, 3): watch(f'waits-20s-{r}', 20, 110)
     for r in (1, 2): watch(f'no-wait-{r}', 0, 40)
+    watch('never-sends-1', 600, 80)   # the tile must still say so
     for k, v in told.items(): say(f'{LABEL} / {k}, two tiles: (connections, seconds to a picture, seconds to a failure card) {v}')
 
 def rail():
