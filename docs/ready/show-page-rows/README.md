@@ -27,5 +27,8 @@ In all the season being shown was reached 3 of 24 times on parent main, and 24 o
 - **Chromecast HD, 2026-12-25** (TV test 4, by the laptop session; `tv-test-4` on the `ledger-evidence` branch; build with all fixes
   together): the season being shown is reached 0 of 12 times on parent main, 12 of 12 with the fixes. Text to post on the issue: `comment-249.md`.
 - Not tried: a show with more seasons than fit on the screen, the cast row below.
-- Apple and Roku have the same kind of fix on their forks (Apple 18, Roku 12). Neither checked on parent code.
+- **Apple TV simulator, 2026-12-27** (fork `nreeb/AerioTV`, run 52138300297, tvOS 26.5, Xcode 26.6): the season being shown is reached 9 of 33 times on
+  the Apple parent 0b82d855, 33 of 33 with `ready/show-page-rows` (c13d0bf). Season 3 shown was tried as well. The run is marked failed because 3 of 36 starts of
+  each build stayed on the Home Screen, cause not looked into. Text to post: `comment-249-apple.md`.
+- Roku has the same kind of fix on its fork (12), not checked on parent code.
 - Up straight to Play from any column, and landing on the next episode to watch, are feature 8 and not part of this.
