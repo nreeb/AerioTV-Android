@@ -126,6 +126,7 @@ import com.aeriotv.android.ui.settings.dpadFocusRing
 import com.aeriotv.android.ui.settings.rememberIsTvDevice
 import com.aeriotv.android.ui.theme.LocalAppTheme
 import com.aeriotv.android.ui.theme.TextPrimary
+import com.aeriotv.android.ui.tv.dpadFocusEscape
 import com.aeriotv.android.ui.tv.tvFocusScale
 import java.text.DateFormat
 import java.util.Date
@@ -2282,6 +2283,8 @@ fun AudioTracksSheet(
             // so LEFT/RIGHT never moved it. Handle them here as one 50 ms
             // step, and ring every focused control: without a ring the
             // slider and the text buttons showed no focus on the dark panel.
+            // UP/DOWN leave the slider (dpadFocusEscape). It would take them as a
+            // change of the value too, and the buttons below could not be reached.
             val syncIsTv = rememberIsTvDevice()
             @Composable
             fun syncTvRing(): Modifier = if (syncIsTv) {
@@ -2294,6 +2297,10 @@ fun AudioTracksSheet(
                     val step = when (e.key) {
                         androidx.compose.ui.input.key.Key.DirectionLeft -> -50L
                         androidx.compose.ui.input.key.Key.DirectionRight -> 50L
+                        // Nothing to move to on that side: still not a change of the value.
+                        androidx.compose.ui.input.key.Key.DirectionUp,
+                        androidx.compose.ui.input.key.Key.DirectionDown,
+                        -> return@onPreviewKeyEvent true
                         else -> return@onPreviewKeyEvent false
                     }
                     if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) applySync(syncMs + step)
@@ -2319,7 +2326,7 @@ fun AudioTracksSheet(
             Slider(
                 value = syncMs.toFloat(),
                 onValueChange = { applySync((it / 50f).roundToInt() * 50L) },
-                modifier = sliderKeys.then(syncTvRing()),
+                modifier = Modifier.dpadFocusEscape().then(sliderKeys).then(syncTvRing()),
                 valueRange = com.aeriotv.android.core.playback.AudioSyncOffset.MIN_MS.toFloat()..
                     com.aeriotv.android.core.playback.AudioSyncOffset.MAX_MS.toFloat(),
             )
