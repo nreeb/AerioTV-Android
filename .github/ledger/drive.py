@@ -1215,13 +1215,27 @@ def silentpart():
         key('BACK'); time.sleep(3)
     say(f'{LABEL}: (second at which the movie went on past the silent part, picture on which Playback Problem was first seen) {told}')
 
+def tv_player_menu(known):
+    """Opens the player's Options menu on a TV. The controls hide again while the screen is being read, so the button is looked up once and
+    kept in [known]; from then on the controls are brought up and the button pressed in one command. The letter ends touch mode, in which the
+    next key of a remote would be lost, and does nothing else."""
+    wake = 'input keyevent KEYCODE_A; sleep 0.3; input keyevent KEYCODE_DPAD_CENTER'
+    for _ in range(8):
+        if known: sh(f'{wake}; sleep 0.8; input tap {known[0]} {known[1]}'); time.sleep(1.5)
+        else:
+            sh(wake); n = find('Options', wait=1)
+            if n: known[:] = [n['x'], n['y']]
+        if known and 'Audio Track' in words(): return
+        time.sleep(8)   # until the controls are hidden again, or the next press would hide them
+    say('   on screen:', words()); stop('the player menu did not open')
+
 def sync():
     """Issue 258. Audio Sync set on channel 1 with Left and Right and with the button, then looked at on channel 2, and on both after a restart."""
-    install(); add_playlist()
+    install(); add_playlist(); known = []
     def value(): return next((w for w in words() if re.fullmatch(r'(0|[+-]\d+) ms', w) and w not in ('+100 ms', '-100 ms')), '100 (or not shown)')
     def panel(n, name):
         open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(12)
-        key('DPAD_CENTER'); time.sleep(1); reach('Options', 'DPAD_RIGHT', 12); key('DPAD_CENTER'); time.sleep(1.5); reach('Audio Track', back=True); key('DPAD_CENTER'); time.sleep(2)
+        tv_player_menu(known); tap('Audio Track'); time.sleep(2); sh('input keyevent KEYCODE_A'); time.sleep(.5)
         shot(f'sync-{name}'); say(f'{LABEL} / {name}: Audio Sync on channel {n} says {value()}; {[w for w in words() if "Positive" in w]}')
     panel(1, '1-channel-1-first'); reach('+100 ms', back=True); key('DPAD_UP'); say(f'   the remote is on {focused()}')
     key('DPAD_RIGHT', 4); say(f'{LABEL} / Right four times on the slider: {value()}'); shot('sync-2-after-right')
