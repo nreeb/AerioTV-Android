@@ -32,7 +32,10 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: cutslow, ready: silent-after-cut, test: CutOffReconnectTest }
           - { item: jump, ready: channel-jump-back, test: CurrentChannelTrackerTest }
+          - { item: sync, ready: audio-sync-per-channel, test: AudioSyncOffsetTest }
+          - { item: late, ready: late-first-byte, test: LiveNoProgressPolicyTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -70,6 +73,8 @@ jobs:
           mkdir -p ../apks
           # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          # A download that failed once must not cost the whole check. Only the downloads are tried again, never a build or a test.
+          for n in 1 2 3; do ./gradlew --no-daemon help && break; [ $n = 3 ] || sleep $((n * 30)); done
           apk=app/build/outputs/apk/github/debug/app-github-debug.apk
           # Timing logs for a check that needs them, in the test builds only.
           m=../fork/docs/ready/$READY/measure
@@ -121,6 +126,8 @@ jobs:
 
   evidence:
     needs: build
+    # One item whose build failed must not skip the others; its own job stops when there is no app to download.
+    if: ${{ !cancelled() && github.repository == 'nreeb/AerioTV-Android' }}
     runs-on: [self-hosted, Linux, X64, android-emulator]
     timeout-minutes: 130
     strategy:
@@ -130,7 +137,10 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: cutslow, ready: silent-after-cut, avd: tv_api34 }
           - { item: jump, ready: channel-jump-back, avd: tv_api34 }
+          - { item: sync, ready: audio-sync-per-channel, avd: tv_api34 }
+          - { item: late, ready: late-first-byte, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
