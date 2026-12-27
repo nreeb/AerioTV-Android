@@ -21,4 +21,9 @@ card after about 66 s and not 31 s, by reading.
 
 **Not changed:** the card's own retries, so a server that needs more than 50 s still meets them. A tile whose account may switch streams: that one waits already.
 
-**The other apps:** not checked yet.
+**Also seen in review, left as it is.** After Change Channel an HLS tile (`.m3u8`) whose request hangs now waits up to 55 s before it asks again, not 8 s; the full player does
+the same. And with a server that never answers, the read timeout falls in the card's first 5 s, so one more short connection can be opened there.
+
+**The other apps, by reading only.** Apple has a fault of the same kind on another timer, in the full player and in tiles: a channel that cannot switch streams keeps its
+connection for 30 s of silence and then opens it again, so a server that needs 20 s is fine and one that needs 35 s is not. A channel given as `.m3u8` may be given up after about
+12 s. Roku has no Multiview.
