@@ -18,6 +18,14 @@ there is more, and gives up with a message after three tries a minute apart that
 - A phone's mini player does not ask for the next part. It stops there, keeps the place, and goes on when it is opened again.
 - On an Xtream Codes playlist a start has whole minutes only, so going on after such an end repeats up to a minute.
 
-**Checks:** the parent's full unit tests and the TV emulator with a made-up server, queued 2026-12-26 (item `startover`).
+**Checks:** the parent's full unit tests pass, both flavors (run 52012625644). TV emulator, Android 14, made-up Dispatcharr, 2026-12-27 (run 52029396530,
+item `startover`; `before.txt`, `after.txt`):
+- The menu of a program on for 5 to 20 minutes has "Watch from Start" on the channel with catch-up, 6 of 6 times, not on the one without (once). Parent main: not there.
+- It asked the server for second 0 of the program, 6 of 6 times.
+- A server that sends 20 s at a time: went on by itself at 20, 40, 60 and 80 s, 4 of 4, about 1 to 2 s after each end.
+- A server that has 20 s and next to nothing after: asked again three times a minute apart, then said "No more of this program is available yet" after 201 s, and asked no more.
+- **Not shown:** that skipping stops short of live. 30 presses of Right only got to 446 s of a program on for 21 minutes; the rule has a unit test. Quick presses
+  did not always add up there. That is how seeking in catch-up with sessions works on parent main too, by reading.
+- Not tried: a phone, the list's menu, Xtream Codes, a real provider. The build with the change crashed twice while starting, the known crash (issue 245).
 
 **Apple:** by reading, the same rule: only a program that is over. Not built. **Roku:** not checked.
