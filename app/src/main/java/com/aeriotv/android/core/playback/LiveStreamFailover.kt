@@ -202,6 +202,14 @@ class LiveStreamFailover(
     }
 
     /**
+     * The channel was opened again in place, on a new connection: count its silence from here. Without this the
+     * first byte would be timed from the connection given up before it, and learned as this channel's start time.
+     */
+    fun onReopened() {
+        if (channelId != null) armDeadline(firstAttempt = true)
+    }
+
+    /**
      * ANY byte arrived on the live pipeline. Called from loader threads at most
      * a few times a second (PlaybackTracer throttles), so it does exactly one
      * volatile write and nothing else. Bytes NEVER get abandoned: the deadline

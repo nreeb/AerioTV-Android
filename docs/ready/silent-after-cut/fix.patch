@@ -1,0 +1,366 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..39412881 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -1872,6 +1872,9 @@ class AerioExoPlayerHolder @Inject constructor(
+     /** True while the current live tune can walk member streams. */
+     @Volatile private var liveTuneCanWalk = false
+     private var noDataHealAttempts = 0
++    /** Asks for video on a second connection while the first one after a
++     *  cut-off is silent. */
++    private val cutOffReconnect = CutOffReconnect()
+     /** Same-url retries already spent on a "Channel is stopping" 503 this tune.
+      *  Reset by [resetWatchdogStateForNewStream] like every other heal budget. */
+     private var stoppingRetries = 0
+@@ -4597,11 +4600,12 @@ class AerioExoPlayerHolder @Inject constructor(
+      *  player UA; remaining headers (Dispatcharr X-API-Key etc.) ride as default
+      *  request properties. The UA is set via [OkHttpDataSource.Factory.setUserAgent]
+      *  so it is never duplicated as a second header. */
+-    private fun liveHttpDataSourceFactory(): DataSource.Factory {
++    private fun liveHttpDataSourceFactory(
++        calls: LiveCallTracker = LiveCallTracker(liveHttpClient, pendingRetireGate).also { liveCallTrackers.add(it) },
++    ): DataSource.Factory {
+         val headerUa = httpHeaders.entries
+             .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+             ?.value
+-        val calls = LiveCallTracker(liveHttpClient, pendingRetireGate).also { liveCallTrackers.add(it) }
+         val factory = OkHttpDataSource.Factory(calls)
+             .setUserAgent(okHttpSafeUserAgent(headerUa ?: DEFAULT_PLAYBACK_USER_AGENT))
+         val nonUaHeaders = okHttpSafeHeaders(
+@@ -5271,6 +5275,19 @@ class AerioExoPlayerHolder @Inject constructor(
+                         continue
+                     }
+                 }
++                if (coldStartUrl != null && coldStartIsLive && cutOffReconnect.shouldAsk(
++                        currentPrimeMs = streamPrimedAtMs,
++                        nowMs = now,
++                        feedBytes = tracer.feedSinceTune().first,
++                        waitingForVideo = p.playWhenReady && !hasReachedPlaybackRestart &&
++                            !videoFrameRendered && p.playbackState == Player.STATE_BUFFERING,
++                        // Now as well as at the tune: the walk becomes possible
++                        // when the full player opens over the mini player.
++                        canWalk = liveTuneCanWalk || liveFailover.canWalk(currentChannelId),
++                    )
++                ) {
++                    askOnSecondConnection(coldStartUrl, streamPrimedAtMs)
++                }
+                 if (coldStartUrl != null && p.playWhenReady && !hasReachedPlaybackRestart &&
+                     !videoFrameRendered && p.playbackState == Player.STATE_BUFFERING &&
+                     p.currentPosition <= 0L && p.bufferedPosition <= 0L &&
+@@ -5487,6 +5504,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         clearPauseStamp("re-prime")
+         tracer.recover("in-place reload reason=$reason attempt=$consecutiveReloads")
+         tracer.markTuneStart(lastPlayTitle, PlaybackTracer.urlKind(url))
++        cutOffReconnect.onReconnect(now, hadPlayed = hasReachedPlaybackRestart || videoFrameRendered)
+         // Disarm until the re-primed stream reaches steady playback again.
+         hasReachedPlaybackRestart = false
+         lastKnownPositionMs = 0L
+@@ -5721,6 +5739,7 @@ class AerioExoPlayerHolder @Inject constructor(
+             1
+         }
+         val streak = cleanEndStreak
++        val hadPlayed = hasReachedPlaybackRestart || videoFrameRendered
+         val backoffMs = StreamEndVerifier.backoffMs(streak)
+         val channelUuid = StreamEndVerifier.channelUuidFromUrl(url)
+         val connectedAtSec = liveTuneWallSec
+@@ -5765,11 +5784,47 @@ class AerioExoPlayerHolder @Inject constructor(
+                     target, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri,
+                     drmLicenseType = lastPlayDrmType, drmLicenseKey = lastPlayDrmKey,
+                 )
++                cutOffReconnect.onReconnect(streamPrimedAtMs, hadPlayed)
+             }
+         }
+         return true
+     }
+ 
++    /**
++     * The connection primed at [primedAtMs] is silent after a cut-off: ask the
++     * server for the same channel once more, for a few seconds, and leave the
++     * first connection open meanwhile. With video here the channel is opened
++     * again; without it nothing changes. The tracker is in [liveCallTrackers],
++     * so a channel change or a stop closes this connection too.
++     */
++    private fun askOnSecondConnection(url: String, primedAtMs: Long) {
++        val calls = LiveCallTracker(liveHttpClient).also { liveCallTrackers.add(it) }
++        val source = liveHttpDataSourceFactory(calls)
++        watchdogScope.launch {
++            val video = SecondConnection.hasVideo(
++                scope = this,
++                hangUp = {
++                    calls.cancelAll()
++                    liveCallTrackers.remove(calls)
++                },
++                open = {
++                    androidx.media3.datasource.DataSourceInputStream(
++                        source.createDataSource(),
++                        androidx.media3.datasource.DataSpec(android.net.Uri.parse(url)),
++                    )
++                },
++            )
++            val silentMs = SystemClock.elapsedRealtime() - primedAtMs
++            Log.i(TAG, "[RECOVER] silent for ${silentMs}ms after a cut-off; second connection has video=$video ch=$currentChannelId")
++            if (video && cutOffReconnect.isSilent(streamPrimedAtMs, tracer.feedSinceTune().first) &&
++                primedAtMs == streamPrimedAtMs && player?.playWhenReady == true &&
++                forceReload("silent after a cut-off, second connection has video")
++            ) {
++                liveFailover.onReopened()
++            }
++        }
++    }
++
+     /** Verified boot: this account is at its stream limit and a newer session
+      *  elsewhere took the slot. Stop everything until the user presses Retry. */
+     private fun stopForVerifiedStreamEnd(url: String, reason: String = "verified at the stream limit") {
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/CutOffReconnect.kt b/app/src/main/java/com/aeriotv/android/core/playback/CutOffReconnect.kt
+new file mode 100644
+index 00000000..44e43fea
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/CutOffReconnect.kt
+@@ -0,0 +1,50 @@
++package com.aeriotv.android.core.playback
++
++/**
++ * When to ask, on a second connection, whether a cut-off live channel has video again.
++ *
++ * A live channel that was playing and lost its stream is opened again at once. When that connection delivers
++ * nothing, the no-data net waits 50 s and then shows the unavailable card for 5 s more, although a new
++ * connection might have video at once. Sony TV 2026-12-26 20:22: 50.9 s on a connection that sent nothing,
++ * the next one had video in under a second. Emulator 2026-12-27: 6 of 6 cut-offs like that kept the picture
++ * away for 60 to 92 s.
++ *
++ * Giving the silent connection up sooner is not safe: a Dispatcharr server can be silent on it for 20 to 40 s
++ * while it moves to another source (Issue #17), and a new request would make it begin again. So the silent
++ * connection stays open while a second one asks for a few seconds ([SecondConnection]). Only when that one
++ * delivers is the channel opened again. If it does not, nothing has changed for the first.
++ *
++ * Main thread, like the watchdog that reads it. Times are elapsedRealtime.
++ */
++internal class CutOffReconnect {
++    private var primedAtMs = NONE
++    private var asked = 0
++
++    /** A connection was opened at [primedAtMs]; [hadPlayed] says whether the channel was playing before it. */
++    fun onReconnect(primedAtMs: Long, hadPlayed: Boolean) {
++        this.primedAtMs = if (hadPlayed) primedAtMs else NONE
++        asked = 0
++    }
++
++    /**
++     * Whether to ask now. True once for each of [ASK_AT_MS]. A later tune has another [currentPrimeMs], so it
++     * can never use what was meant for this one. A single byte ends the asking: the server is there.
++     */
++    fun shouldAsk(currentPrimeMs: Long, nowMs: Long, feedBytes: Long, waitingForVideo: Boolean, canWalk: Boolean): Boolean {
++        if (!isSilent(currentPrimeMs, feedBytes) || !waitingForVideo || canWalk) return false
++        if (asked >= ASK_AT_MS.size || nowMs - currentPrimeMs < ASK_AT_MS[asked]) return false
++        asked += 1
++        return true
++    }
++
++    /** Whether the connection opened at [currentPrimeMs] is the one after the cut-off and has still sent nothing. */
++    fun isSilent(currentPrimeMs: Long, feedBytes: Long): Boolean =
++        primedAtMs != NONE && primedAtMs == currentPrimeMs && feedBytes == 0L
++
++    companion object {
++        private const val NONE = -1L
++
++        /** Silence after which each question is asked. The last one ends before the 50 s of the no-data net. */
++        val ASK_AT_MS = longArrayOf(15_000L, 26_000L, 37_000L)
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt b/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
+index 3e5a86ac..3109fcee 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
+@@ -190,6 +190,14 @@ class LiveStreamFailover(
+         armDeadline(firstAttempt = true)
+     }
+ 
++    /**
++     * The channel was opened again in place, on a new connection: count its silence from here. Without this the
++     * first byte would be timed from the connection given up before it, and learned as this channel's start time.
++     */
++    fun onReopened() {
++        if (channelId != null) armDeadline(firstAttempt = true)
++    }
++
+     /**
+      * ANY byte arrived on the live pipeline. Called from loader threads at most
+      * a few times a second (PlaybackTracer throttles), so it does exactly one
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/SecondConnection.kt b/app/src/main/java/com/aeriotv/android/core/playback/SecondConnection.kt
+new file mode 100644
+index 00000000..ac48c60e
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/SecondConnection.kt
+@@ -0,0 +1,51 @@
++package com.aeriotv.android.core.playback
++
++import java.io.InputStream
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.withTimeoutOrNull
++
++/** One short extra connection to a live channel, to learn whether it has video (see [CutOffReconnect]). */
++internal object SecondConnection {
++    /** More than the few packets a server sends to keep a connection open. */
++    const val ENOUGH_BYTES = LiveNoProgressPolicy.MIN_FLOWING_BYTES
++
++    /** Includes up to 3 s that LiveConnectionRegistry holds a second open to the same channel. */
++    const val ASK_FOR_MS = 8_000L
++
++    /**
++     * True when the stream from [open] delivers [ENOUGH_BYTES] within [askForMs]. [hangUp] always runs and must
++     * close the connection from this thread: a read that waits for the server hears neither a cancelled job nor
++     * a timeout.
++     */
++    suspend fun hasVideo(
++        scope: CoroutineScope,
++        askForMs: Long = ASK_FOR_MS,
++        hangUp: () -> Unit,
++        open: () -> InputStream,
++    ): Boolean {
++        val answer = scope.async(Dispatchers.IO) { delivers(open) }
++        return try {
++            withTimeoutOrNull(askForMs) { answer.await() } ?: false
++        } finally {
++            hangUp()
++        }
++    }
++
++    /** Refused, ended, or hung up on: all of them mean no video here. */
++    private fun delivers(open: () -> InputStream): Boolean = try {
++        open().use { stream ->
++            val buffer = ByteArray(16 * 1024)
++            var total = 0L
++            while (total < ENOUGH_BYTES) {
++                val n = stream.read(buffer)
++                if (n < 0) break
++                total += n
++            }
++            total >= ENOUGH_BYTES
++        }
++    } catch (_: Exception) {
++        false
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/CutOffReconnectTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/CutOffReconnectTest.kt
+new file mode 100644
+index 00000000..11516593
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/CutOffReconnectTest.kt
+@@ -0,0 +1,63 @@
++package com.aeriotv.android.core.playback
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** The numbers are from the emulator runs of 2026-12-27: cut off at 0, connected again after 4 s. */
++class CutOffReconnectTest {
++    private val cutOff = CutOffReconnect()
++
++    /** Seconds after the cut at which the app asks, when the watchdog looks once a second. */
++    private fun asks(prime: Long = 4_000, bytes: Long = 0, waiting: Boolean = true, canWalk: Boolean = false) =
++        (4L..53L).filter { cutOff.shouldAsk(prime, it * 1_000, bytes, waiting, canWalk) }
++
++    @Test fun asksThreeTimesWhileTheConnectionIsSilent() {
++        cutOff.onReconnect(4_000, hadPlayed = true)
++        assertEquals(listOf(19L, 30L, 41L), asks())
++    }
++
++    @Test fun theLastQuestionEndsBeforeTheChannelIsCalledUnavailable() {
++        assertTrue(CutOffReconnect.ASK_AT_MS.last() + SecondConnection.ASK_FOR_MS < 50_000)
++        CutOffReconnect.ASK_AT_MS.toList().zipWithNext { a, b -> assertTrue(b - a > SecondConnection.ASK_FOR_MS) }
++    }
++
++    @Test fun aChannelThatIsOnlyStartingIsNotAskedFor() {
++        assertEquals(emptyList<Long>(), asks())
++        cutOff.onReconnect(4_000, hadPlayed = false)
++        assertEquals(emptyList<Long>(), asks())
++    }
++
++    @Test fun anyByteMeansTheServerIsThere() {
++        cutOff.onReconnect(4_000, hadPlayed = true)
++        assertEquals(emptyList<Long>(), asks(bytes = 188))
++        assertFalse(cutOff.isSilent(4_000, 188))
++        assertTrue(cutOff.isSilent(4_000, 0))
++    }
++
++    @Test fun aPausedPlayerAndATuneThatCanWalkAreLeftAlone() {
++        cutOff.onReconnect(4_000, hadPlayed = true)
++        assertEquals(emptyList<Long>(), asks(waiting = false))
++        assertEquals(emptyList<Long>(), asks(canWalk = true))
++    }
++
++    @Test fun aLaterTuneIsATuneOfItsOwn() {
++        cutOff.onReconnect(4_000, hadPlayed = true)
++        assertEquals(emptyList<Long>(), asks(prime = 5_000))
++        assertFalse(cutOff.isSilent(5_000, 0))
++    }
++
++    @Test fun theReloadAfterAGoodAnswerDoesNotAskAgain() {
++        cutOff.onReconnect(4_000, hadPlayed = true)
++        cutOff.onReconnect(20_000, hadPlayed = false)
++        assertEquals(emptyList<Long>(), asks(prime = 20_000))
++    }
++
++    @Test fun aSecondCutOffIsAskedForAgain() {
++        cutOff.onReconnect(4_000, hadPlayed = true)
++        asks()
++        cutOff.onReconnect(5_000, hadPlayed = true)
++        assertEquals(listOf(20L, 31L, 42L), asks(prime = 5_000))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/SecondConnectionTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/SecondConnectionTest.kt
+new file mode 100644
+index 00000000..6549a6fe
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/SecondConnectionTest.kt
+@@ -0,0 +1,46 @@
++package com.aeriotv.android.core.playback
++
++import java.io.IOException
++import java.io.InputStream
++import java.util.concurrent.CountDownLatch
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class SecondConnectionTest {
++    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
++    private var hungUp = 0
++
++    private fun ask(askForMs: Long = 5_000, open: () -> InputStream) = runBlocking {
++        SecondConnection.hasVideo(scope, askForMs, { hungUp += 1 }, open)
++    }
++
++    @Test fun videoIsAYesAndTheConnectionIsClosed() {
++        assertTrue(ask { ByteArray(SecondConnection.ENOUGH_BYTES.toInt()).inputStream() })
++        assertEquals(1, hungUp)
++    }
++
++    @Test fun aFewPacketsAndThenTheEndIsANo() = assertFalse(ask { ByteArray(188 * 5).inputStream() })
++
++    @Test fun aRefusalIsANo() {
++        assertFalse(ask { throw IOException("503") })
++        assertEquals(1, hungUp)
++    }
++
++    @Test fun aSilentServerIsHungUpOnWhenTheTimeIsOver() {
++        val closed = CountDownLatch(1)
++        val silent = object : InputStream() {
++            override fun read(): Int { closed.await(); throw IOException("closed") }
++        }
++        val answer = runBlocking {
++            SecondConnection.hasVideo(scope, 100, { hungUp += 1; closed.countDown() }) { silent }
++        }
++        assertFalse(answer)
++        assertEquals(1, hungUp)
++    }
++}

@@ -32,6 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: cutoff, ready: silent-after-cut, test: CutOffReconnectTest }
           - { item: jump, ready: channel-jump-back, test: CurrentChannelTrackerTest }
           - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
     env:
@@ -128,6 +129,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
+          - { item: cutoff, ready: silent-after-cut, avd: tv_api34 }
           - { item: jump, ready: channel-jump-back, avd: tv_api34 }
           - { item: errors, ready: plain-error-text, avd: tv_api34 }
     env:

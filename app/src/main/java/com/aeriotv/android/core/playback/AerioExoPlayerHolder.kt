@@ -1888,6 +1888,9 @@ class AerioExoPlayerHolder @Inject constructor(
     /** True while the current live tune can walk member streams. */
     @Volatile private var liveTuneCanWalk = false
     private var noDataHealAttempts = 0
+    /** Asks for video on a second connection while the first one after a
+     *  cut-off is silent. */
+    private val cutOffReconnect = CutOffReconnect()
     /** Same-url retries already spent on a "Channel is stopping" 503 this tune.
      *  Reset by [resetWatchdogStateForNewStream] like every other heal budget. */
     private var stoppingRetries = 0
@@ -4724,11 +4727,12 @@ class AerioExoPlayerHolder @Inject constructor(
      *  player UA; remaining headers (Dispatcharr X-API-Key etc.) ride as default
      *  request properties. The UA is set via [OkHttpDataSource.Factory.setUserAgent]
      *  so it is never duplicated as a second header. */
-    private fun liveHttpDataSourceFactory(): DataSource.Factory {
+    private fun liveHttpDataSourceFactory(
+        calls: LiveCallTracker = LiveCallTracker(liveHttpClient, pendingRetireGate).also { liveCallTrackers.add(it) },
+    ): DataSource.Factory {
         val headerUa = httpHeaders.entries
             .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
             ?.value
-        val calls = LiveCallTracker(liveHttpClient, pendingRetireGate).also { liveCallTrackers.add(it) }
         val factory = OkHttpDataSource.Factory(calls)
             .setUserAgent(okHttpSafeUserAgent(headerUa ?: DEFAULT_PLAYBACK_USER_AGENT))
         val nonUaHeaders = okHttpSafeHeaders(
@@ -5482,6 +5486,19 @@ class AerioExoPlayerHolder @Inject constructor(
                         continue
                     }
                 }
+                if (coldStartUrl != null && coldStartIsLive && cutOffReconnect.shouldAsk(
+                        currentPrimeMs = streamPrimedAtMs,
+                        nowMs = now,
+                        feedBytes = tracer.feedSinceTune().first,
+                        waitingForVideo = p.playWhenReady && !hasReachedPlaybackRestart &&
+                            !videoFrameRendered && p.playbackState == Player.STATE_BUFFERING,
+                        // Now as well as at the tune: the walk becomes possible
+                        // when the full player opens over the mini player.
+                        canWalk = liveTuneCanWalk || liveFailover.canWalk(currentChannelId),
+                    )
+                ) {
+                    askOnSecondConnection(coldStartUrl, streamPrimedAtMs)
+                }
                 if (coldStartUrl != null && p.playWhenReady && !hasReachedPlaybackRestart &&
                     !videoFrameRendered && p.playbackState == Player.STATE_BUFFERING &&
                     p.currentPosition <= 0L && p.bufferedPosition <= 0L &&
@@ -5763,6 +5780,7 @@ class AerioExoPlayerHolder @Inject constructor(
         clearPauseStamp("re-prime")
         tracer.recover("in-place reload reason=$reason attempt=$consecutiveReloads")
         tracer.markTuneStart(lastPlayTitle, PlaybackTracer.urlKind(url))
+        cutOffReconnect.onReconnect(now, hadPlayed = hasReachedPlaybackRestart || videoFrameRendered)
         // Disarm until the re-primed stream reaches steady playback again.
         hasReachedPlaybackRestart = false
         lastKnownPositionMs = 0L
@@ -6093,6 +6111,7 @@ class AerioExoPlayerHolder @Inject constructor(
             1
         }
         val streak = cleanEndStreak
+        val hadPlayed = hasReachedPlaybackRestart || videoFrameRendered
         val backoffMs = StreamEndVerifier.backoffMs(streak)
         val channelUuid = StreamEndVerifier.channelUuidFromUrl(url)
         val connectedAtSec = liveTuneWallSec
@@ -6137,9 +6156,45 @@ class AerioExoPlayerHolder @Inject constructor(
                     target, lastPlayTitle, lastPlaySubtitle, lastPlayArtworkUri,
                     drmLicenseType = lastPlayDrmType, drmLicenseKey = lastPlayDrmKey,
                 )
+                cutOffReconnect.onReconnect(streamPrimedAtMs, hadPlayed)
             }
         }
         return true
+    }
+
+    /**
+     * The connection primed at [primedAtMs] is silent after a cut-off: ask the
+     * server for the same channel once more, for a few seconds, and leave the
+     * first connection open meanwhile. With video here the channel is opened
+     * again; without it nothing changes. The tracker is in [liveCallTrackers],
+     * so a channel change or a stop closes this connection too.
+     */
+    private fun askOnSecondConnection(url: String, primedAtMs: Long) {
+        val calls = LiveCallTracker(liveHttpClient).also { liveCallTrackers.add(it) }
+        val source = liveHttpDataSourceFactory(calls)
+        watchdogScope.launch {
+            val video = SecondConnection.hasVideo(
+                scope = this,
+                hangUp = {
+                    calls.cancelAll()
+                    liveCallTrackers.remove(calls)
+                },
+                open = {
+                    androidx.media3.datasource.DataSourceInputStream(
+                        source.createDataSource(),
+                        androidx.media3.datasource.DataSpec(android.net.Uri.parse(url)),
+                    )
+                },
+            )
+            val silentMs = SystemClock.elapsedRealtime() - primedAtMs
+            Log.i(TAG, "[RECOVER] silent for ${silentMs}ms after a cut-off; second connection has video=$video ch=$currentChannelId")
+            if (video && cutOffReconnect.isSilent(streamPrimedAtMs, tracer.feedSinceTune().first) &&
+                primedAtMs == streamPrimedAtMs && player?.playWhenReady == true &&
+                forceReload("silent after a cut-off, second connection has video")
+            ) {
+                liveFailover.onReopened()
+            }
+        }
     }
 
     /** Verified boot: this account is at its stream limit and a newer session

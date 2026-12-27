@@ -1256,6 +1256,7 @@ def cutoff():
     for r in (1, 2, 3): watch(f'quiet-then-silent-{r}', 11 + r, 'quiet', 0, 1, 130)
     watch('closed-then-good-1', 5, 'closed', 0, 0, 80); watch('quiet-then-good-1', 15, 'quiet', 0, 0, 80)
     watch('closed-then-20s-1', 6, 'closed', 20, 9, 100)
+    watch('closed-then-40s-1', 7, 'closed', 40, 9, 120)   # longer than any limit short of 50 s: must still be the first connection that plays
     for k, v in told.items(): say(f'{LABEL} / {k}: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) {v}')
 
 def late():
