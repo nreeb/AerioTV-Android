@@ -3,6 +3,7 @@
 drive.py refresh <label> <apk> <out>   background refresh, with the made-up channels of live.py (port 8092)
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
 drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
+drive.py learn both <apk-dir> <out>       is a start buffer learned from silences that did not stop the picture (port 8092)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
 drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
 drive.py digits <label> <apk> <out>     a five digit channel number typed on the TV remote (port 8092)
@@ -423,9 +424,9 @@ def scan():
 
 # ---------------------------------------------------------------- bursty live channels
 
-def uneven(name, channel, seconds):
+def uneven(name, channel, seconds, feeds='feeds'):
     """Plays a channel of live.py for [seconds] and adds up, from the app's own log, how often and how long the picture stood still."""
-    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3); ctl(8092, 'feeds'); adb('logcat', '-c')
+    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3); ctl(8092, feeds); adb('logcat', '-c')
     if not tap(f'Channel {channel}', need=False): stop(f'no Channel {channel}')
     t0 = time.time(); shots = [40, seconds - 20]
     while time.time() - t0 < seconds:
@@ -452,6 +453,16 @@ def bursty():
         if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-bursty.apk', timeout=400): stop(f'{build} did not install')
         sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
         for play in ('first', 'second'): uneven(f'run{run // 2 + 1}-{build}-{play}', channel, 310)
+
+def learn():
+    """Does the app learn a start buffer from silences that did not stop the picture? A channel is opened with 12 s of video in
+    hand, which its silences of 9 s do not use up, and then again with 4 s, which they do. A channel of its own for every pair."""
+    global APK, LABEL
+    apks = APK; APK = f'{apks}/before-learn.apk'; install(); add_playlist()
+    for run, (build, channel) in enumerate((('before', 2), ('after', 3), ('after', 4), ('before', 5), ('before', 6), ('after', 7))):
+        if 'Success' not in adb('install', '-r', '-g', f'{apks}/{build}-learn.apk', timeout=400): stop(f'{build} did not install')
+        sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
+        uneven(f'run{run // 2 + 1}-{build}-12s-in-hand', channel, 65, 'feeds?ahead=12'); uneven(f'run{run // 2 + 1}-{build}-then-4s', channel, 130, 'feeds?ahead=4')
 
 # ---------------------------------------------------------------- rows of a TV show page
 
@@ -1314,5 +1325,5 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

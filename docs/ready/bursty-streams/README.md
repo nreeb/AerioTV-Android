@@ -52,4 +52,11 @@ Issue 240 should not claim less frozen time.
 
 Not tried: a real provider's feed on parent code.
 
+## Follow-up: learning from silences that did not stop the picture
+Seen on the fork owner's TV on 2026-12-26 (ledger, "Bursty-feed rate fix"). No code yet. By reading: a silence that does not stop the picture is no
+longer than the video in hand, so a larger start buffer cannot help that play, only a later one that starts with less in hand. The check `learn`
+does that: a channel with silences of 9 s is opened with 12 s of video in hand, then again with 4 s. It runs on parent main and on
+`ready/bursty-feed-rate`, three channels each. The second play should stop at its first silence, 10 s in, on both. If it does not, the idea has
+nothing to mend.
+
 Apple: `apple-fix.patch`, commit b5fb5010 on the Apple parent's main, kept here because its test branch was deleted.
