@@ -73,7 +73,7 @@ of its 9, so it keeps about 5 s, still less than the silence that comes next tim
 
 **Decision: it stands alone, not in `ready/bursty-feed-rate`.** That branch changes how a slow feed is told from a bursty one, and it neither causes nor
 mends this. A fix would learn from the full length of each silence, stopped picture or not, with the 10 s cap and the 0.9 rule as they are. **The price:** such
-a channel opens later. With 4 s in hand and a 10 s buffer that is about 6 s more at every opening, to save one freeze of about 5 s. No code: the fork owner
-chooses first whether that is worth it. The feed is made up, and its slow spell would not be mended.
+a channel opens later. With 4 s in hand and a 10 s buffer that is about 6 s more at every opening, to save one freeze of about 5 s. **On hold since
+2026-12-27, the fork owner's choice**, so there is no code. The feed is made up, and its slow spell would not be mended.
 
 Apple: `apple-fix.patch`, commit b5fb5010 on the Apple parent's main, kept here because its test branch was deleted.
