@@ -26,11 +26,11 @@
 
 `main` after 60 s:
 
-![Both tiles say Playback Problem](IMG/before-60s.png)
+![Both tiles say Playback Problem](https://raw.githubusercontent.com/nreeb/AerioTV-Android/7abd1aaf2633bc665a6837136f88b0ac9608ae9b/docs/ready/tile-late-first-byte/before-60s.png)
 
 With the fix after 30 s:
 
-![Both tiles play](IMG/after-30s.png)
+![Both tiles play](https://raw.githubusercontent.com/nreeb/AerioTV-Android/7abd1aaf2633bc665a6837136f88b0ac9608ae9b/docs/ready/tile-late-first-byte/after-30s.png)
 
 **Cause:** The tile's check for a stalled stream opens the channel again after 15 s without buffer growth, whether or not any video has come. The full player gives a silent channel 50 s.
 
