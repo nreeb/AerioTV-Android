@@ -1,0 +1,15 @@
+         1798386506.213 25309 25309 I AerioTrace: [TUNE] press ch=Channel 5
+         1798386506.215 25309 25309 I AerioTrace: [TUNE] playUrl ch=Channel 5 +3ms url-kind=live
+         1798386506.260 25309 25309 I AerioTrace: [FAILOVER] channel=Channel 5 silent-start budget 28000ms (learned none, first attempt)
+         1798386506.566 25309 25309 I AerioTrace: [TUNE] open +354ms
+         1798386526.708 25309 25491 I AerioTrace: [TUNE] firstByte +20496ms
+         1798386526.712 25309 25309 I AerioTrace: [FAILOVER] channel=Channel 5 firstByte in 20451ms; learning
+         1798386527.134 25309 25309 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798386527.323 25309 25309 I AerioTrace: [TUNE] ready +21111ms
+         1798386527.324 25309 25309 I AerioTrace: [TUNE] press->firstFrame 21073ms ch=Channel 5 | playUrl=3 open=354 firstByte=20496 ready=21111 frame=21073
+         1798386537.790 25309 25309 I AerioExoPlayer: [STALL] starving: buffered ahead 1223ms, ingest quiet 2001ms ch=m3u:c5
+         1798386538.791 25309 25309 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 225ms, ingest quiet 3001ms ch=m3u:c5; showing Reconnecting
+         1798386538.958 25309 25309 W AerioTrace: [STALL] at +11672ms pos=11647ms buffered=53ms liveOffset=-1ms ch=Channel 5
+         1798386539.793 25309 25309 I AerioExoPlayer: [STALL] fed: buffered ahead 484ms ch=m3u:c5
+         1798386539.793 25309 25309 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 484ms ch=m3u:c5; hiding Reconnecting
+         1798386542.019 25309 25309 I AerioTrace: [STALL] recovered after 3061ms

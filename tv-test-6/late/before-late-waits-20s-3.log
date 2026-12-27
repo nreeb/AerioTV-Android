@@ -1,0 +1,11 @@
+         1798386366.407 25008 25008 I AerioTrace: [TUNE] press ch=Channel 4
+         1798386366.423 25008 25008 I AerioTrace: [TUNE] playUrl ch=Channel 4 +19ms url-kind=live
+         1798386366.513 25008 25008 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned none, first attempt)
+         1798386366.964 25008 25008 I AerioTrace: [TUNE] open +561ms
+         1798386387.642 25008 25195 I AerioTrace: [TUNE] firstByte +21239ms
+         1798386387.675 25008 25008 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 21161ms; learning
+         1798386387.995 25008 25008 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798386388.309 25008 25008 I AerioExoPlayer: [STALL] starving: buffered ahead 0ms, ingest quiet 657ms ch=m3u:c4
+         1798386388.410 25008 25008 I AerioTrace: [TUNE] ready +22007ms
+         1798386388.411 25008 25008 I AerioTrace: [TUNE] press->firstFrame 21748ms ch=Channel 4 | playUrl=19 open=561 firstByte=21239 ready=22007 frame=21748
+         1798386389.313 25008 25008 I AerioExoPlayer: [STALL] fed: buffered ahead 3398ms ch=m3u:c4
