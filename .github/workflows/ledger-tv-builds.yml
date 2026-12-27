@@ -33,6 +33,18 @@ jobs:
           sudo apt-get install -y ffmpeg >/dev/null
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 2 -c:v libx264 -profile:v baseline -bf 0 -g 60 \
             -x264-params slices=1:scenecut=0 -b:v 300k -bsf:v h264_mp4toannexb -f h264 out/clip.h264
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -t 900 -c:v libx264 -profile:v baseline -b:v 100k -movflags +faststart out/movie.mp4
+          ffmpeg -loglevel error -i out/movie.mp4 -t 420 -c copy -movflags +faststart out/episode.mp4
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=440 -t 240 -c:v libx264 -profile:v baseline -g 60 \
+            -x264-params slices=1:scenecut=0 -b:v 300k -c:a aac -b:a 96k -f mpegts out/sound.ts
+      - uses: actions/checkout@v4
+        with:
+          path: fork
+      - name: Screen reader and key presses
+        run: |
+          sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}; lib=$(ls -d "$sdk"/platforms/android-3[4-9]/android.jar | tail -1); d8=$(ls -d "$sdk"/build-tools/3[4-9]*/d8 | tail -1)
+          mkdir -p reader; javac --release 11 -cp "$lib" -d reader fork/.github/ledger/reader/*.java
+          "$d8" --min-api 30 --lib "$lib" --output out/now.jar reader/*.class
       - uses: actions/upload-artifact@v4
         with:
           name: tv-key-and-video
@@ -45,11 +57,24 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 10   # leaves room for the checks of a pull request
       matrix:
-        # patches: files under docs/ready, put on the parent's commit in this order.
+        # item: the check's name in drive.py; patch: the fix it is for, under docs/ready. Run them with real-tv.sh.
         include:
-          - { item: parent-main, patches: '' }
-          - { item: all-fixes, patches: show-page-rows/fix channel-number-digits/fix show-season-on-reopen/fix title-page-buttons/fix background-refresh/fix slow-movie-group/fix channel-status-refused/fix guide-filler/fix }
+          - { item: parent-main, patch: '' }
+          - { item: tv-groups, patch: group-move/change }
+          - { item: tv-order, patch: all-channels-order/change }
+          - { item: tv-stuck, patch: stuck-reconnecting/change }
+          - { item: tv-late, patch: late-first-byte/fix }
+          - { item: tv-tiles, patch: tile-late-first-byte/fix }
+          - { item: tv-startover, patch: catchup-watch-from-start/change }
+          - { item: tv-stale, patch: stale-retune/change }
+          - { item: tv-banner, patch: guide-empty-slot-time/change }
+          - { item: tv-errors, patch: plain-error-text/change }
+          - { item: tv-blackout, patch: blackout-check/change }
+          - { item: tv-hints, patch: recording-hints/change }
+          - { item: tv-season, patch: mark-season/change }
+          - { item: tv-search, patch: settings-search/change }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,7 +98,7 @@ jobs:
         working-directory: parent
         run: |
           mkdir -p ~/.android ../out; cp ../key/debug.keystore ~/.android/debug.keystore
-          for p in ${{ matrix.patches }}; do git apply --3way --index ../fork/docs/ready/$p.patch; done
+          for p in ${{ matrix.patch }}; do git apply --3way --index ../fork/docs/ready/$p.patch; done
           # Gradle's plugin site refuses some of GitHub's machines; the JDK it would fetch is installed above.
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
           sed -i 's/^\( *\)applicationId = "com.aeriotv.android"/\1applicationId = "com.aeriotv.android.ledger"/' app/build.gradle.kts
@@ -85,6 +110,6 @@ jobs:
           grep -qx com.aeriotv.android.ledger ../out/${{ matrix.item }}-package.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: tv-${{ matrix.item }}
+          name: ${{ matrix.item }}
           path: out
           retention-days: 7

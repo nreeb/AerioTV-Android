@@ -2282,8 +2282,8 @@ private fun tileFailureText(
 }
 
 /**
- * The line for a live tile whose loader has delivered nothing through two
- * stall re-primes in a row: no data from the server, or this device is
+ * The line for a live tile the stall watchdog gave up on: nothing came at all,
+ * or it stalled again after a re-prime. No data from the server, or this device is
  * offline. Logged as a `[FAILURE]` line like a player error.
  */
 private fun tileStallFailureText(context: android.content.Context, channelName: String, stalledMs: Long): String {
@@ -2295,7 +2295,7 @@ private fun tileStallFailureText(context: android.content.Context, channelName: 
         noData = true,
         online = com.aeriotv.android.core.playback.AerioExoPlayerHolder.deviceOnline(context),
     )
-    Log.w(TAG, "[FAILURE] tile $channelName no data after two stall re-primes (${stalledMs}ms) category=$category")
+    Log.w(TAG, "[FAILURE] tile $channelName no data, stalled for ${stalledMs}ms category=$category")
     return com.aeriotv.android.core.playback.PlaybackFailureCopy.text(
         category,
         com.aeriotv.android.core.playback.FailureNoun.CHANNEL,
@@ -2557,7 +2557,12 @@ private fun ExoTile(
                                 liveCalls.newFactory(
                                     headers,
                                     tileUserAgent,
-                                    if (failover.canWalk(liveTileIdRef.value)) {
+                                    timeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
+                                        com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
+                                    } else {
+                                        TileStallClock.READ_TIMEOUT_MS
+                                    },
+                                    connectTimeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
                                         com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
                                     } else {
                                         30_000
@@ -3238,13 +3243,19 @@ private fun ExoTile(
                                 )
                                 DefaultDataSource.Factory(view.context, com.aeriotv.android.core.playback.StreamGate.Factory(swapHttp, headers))
                             } else {
-                                // DefaultHttpDataSource defaults: 8 s connect + read.
+                                // 8 s to connect, as DefaultHttpDataSource; a read may wait
+                                // as long as the tile does.
                                 com.aeriotv.android.core.playback.ServerHlsGuard.Factory(
                                     forceHlsTile.wrap(
                                         liveCalls.newFactory(
                                             headers,
                                             "AerioTV/${com.aeriotv.android.BuildConfig.VERSION_NAME} (Android; ${android.os.Build.MODEL})",
-                                            if (failover.canWalk(liveTileIdRef.value)) {
+                                            timeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
+                                                com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
+                                            } else {
+                                                TileStallClock.READ_TIMEOUT_MS
+                                            },
+                                            connectTimeoutMs = if (failover.canWalk(liveTileIdRef.value)) {
                                                 com.aeriotv.android.core.playback.LiveStreamFailover.WALK_INGEST_TIMEOUT_MS.toInt()
                                             } else {
                                                 8_000
@@ -3328,11 +3339,10 @@ private fun ExoTile(
         // a tile's loader stopped receiving bytes with no error and no clean
         // end (last [FEED] gap 21:05:31, then nothing), so the tile sat in
         // BUFFERING with frames=0 forever; only errors and clean ends ever
-        // reconnected. Buffering longer than TILE_STALL_REPRIME_MS (above the
-        // Dispatcharr proxy's measured 8 to 9.5 s burst cadence) re-primes
-        // the current URL through the same path as the overlay Retry.
-        var bufferingSinceMs = 0L
-        var bufferedAtCheckMs = 0L
+        // reconnected. [TileStallClock] says when that has gone on too long, and
+        // the tile re-primes the current URL through the same path as the
+        // overlay Retry.
+        val stallClock = TileStallClock()
         while (true) {
             kotlinx.coroutines.delay(1_000L)
             tracer.tick(p)
@@ -3347,18 +3357,21 @@ private fun ExoTile(
                 // Only a SILENT loader re-primes: a tile refilling toward the
                 // 10 s resume gate can buffer for two bursts (~19 s) while
                 // its buffer grows; that is progress, not a stall.
-                val nowMs = android.os.SystemClock.elapsedRealtime()
                 val buffered = p.totalBufferedDuration
-                if (bufferingSinceMs == 0L || buffered > bufferedAtCheckMs + 500L) {
-                    bufferingSinceMs = nowMs
-                    bufferedAtCheckMs = buffered
-                } else if (nowMs - bufferingSinceMs >= TILE_STALL_REPRIME_MS) {
-                    val stalledMs = nowMs - bufferingSinceMs
-                    bufferingSinceMs = 0L
+                val feed = tracer.loadingSnapshot()
+                val stall = stallClock.onBuffering(
+                    nowMs = android.os.SystemClock.elapsedRealtime(),
+                    openedAtMs = feed.openedAtMs,
+                    bufferedMs = buffered,
+                    feedBytes = feed.bytes,
+                )
+                if (stall != null) {
+                    val stalledMs = stall.stalledMs
                     tileStallReprimes[0] += 1
-                    if (tileStallReprimes[0] >= 2) {
-                        // The re-prime delivered nothing either: say so on the
-                        // tile instead of staying black. The card's own ladder
+                    if (stall.nothingCame || tileStallReprimes[0] >= 2) {
+                        // The re-prime delivered nothing either, or nothing
+                        // came in all the time a silent start gets: say so on
+                        // the tile instead of staying black. The card's ladder
                         // (5 s, 10 s, 20 s, 30 s) keeps retrying, and READY
                         // clears it.
                         tileStallReprimes[0] = 0
@@ -3369,7 +3382,10 @@ private fun ExoTile(
                     }
                 }
             } else {
-                bufferingSinceMs = 0L
+                stallClock.onNotBuffering(
+                    openedAtMs = tracer.loadingSnapshot().openedAtMs,
+                    ready = p.playbackState == androidx.media3.common.Player.STATE_READY,
+                )
             }
             if (forcedHlsTile) {
                 // A new source (swap, retry, reconnect) is a new prime.
@@ -3836,9 +3852,6 @@ private const val LIVE_TILE_MIN_BUFFER_MS = 10_000
 private const val LIVE_TILE_MAX_BUFFER_MS = 20_000
 private const val LIVE_TILE_START_BUFFER_MS = 2_000
 private const val LIVE_TILE_REBUFFER_MS = 10_000
-
-/** BUFFERING with no buffer growth on a live tile before the watchdog re-primes it. */
-private const val TILE_STALL_REPRIME_MS = 15_000L
 
 /** Dev-only: `adb shell setprop debug.aerio.tile_scaling crop|fit` for SurfaceView tiles. */
 private val tileScalingIsCrop: Boolean by lazy { readDebugProp("debug.aerio.tile_scaling") == "crop" }

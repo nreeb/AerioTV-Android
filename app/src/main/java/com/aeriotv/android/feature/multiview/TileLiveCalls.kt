@@ -63,15 +63,16 @@ internal class TileLiveCalls {
     /** Live sources built for this tile whose connections are not retired. */
     private val trackers = CopyOnWriteArrayList<Tracker>()
 
-    /** A fresh tracked OkHttp factory for ONE live source. [timeoutMs] is used
-     *  for both connect and read, matching the HttpURLConnection factories it
-     *  replaces. The User-Agent header (if any) wins over [fallbackUserAgent]. */
+    /** A fresh tracked OkHttp factory for ONE live source. [timeoutMs] is
+     *  the read timeout, and the connect timeout unless [connectTimeoutMs] says
+     *  otherwise. The User-Agent header (if any) wins over [fallbackUserAgent]. */
     fun newFactory(
         headers: Map<String, String>,
         fallbackUserAgent: String,
         timeoutMs: Int,
+        connectTimeoutMs: Int = timeoutMs,
     ): DataSource.Factory {
-        val tracker = Tracker(clientFor(timeoutMs)).also { trackers.add(it) }
+        val tracker = Tracker(clientFor(timeoutMs, connectTimeoutMs)).also { trackers.add(it) }
         val headerUa = headers.entries
             .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
             ?.value
@@ -127,13 +128,13 @@ internal class TileLiveCalls {
     }
 
     private companion object {
-        /** Shared per timeout so every tile reuses one pool / dispatcher. */
-        private val clients = ConcurrentHashMap<Int, OkHttpClient>()
+        /** Shared per timeouts so every tile reuses one pool / dispatcher. */
+        private val clients = ConcurrentHashMap<Pair<Int, Int>, OkHttpClient>()
         private val baseClient: OkHttpClient by lazy { OkHttpClient() }
 
-        fun clientFor(timeoutMs: Int): OkHttpClient = clients.getOrPut(timeoutMs) {
+        fun clientFor(timeoutMs: Int, connectTimeoutMs: Int): OkHttpClient = clients.getOrPut(timeoutMs to connectTimeoutMs) {
             baseClient.newBuilder()
-                .connectTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                .connectTimeout(connectTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
                 .readTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
                 // A tile opening a channel another tile or the player still
                 // holds waits up to 3 s for that connection to go

@@ -1179,7 +1179,7 @@ def late():
 
 def tiles():
     """Multiview with two channels, from the guide's menu, on a server that needs 20 s before it sends anything, on every connection: how often
-    does each tile connect, does it ever play, and what does it say? Then the same without the wait."""
+    does each tile connect, does it ever play, and what does it say? Then the same without the wait, and with a server that never sends anything."""
     install(); add_playlist(); told = {}
     def stage(count):
         """Adds the next channel down that is not in yet. The app then puts the focus on Play."""
@@ -1205,13 +1205,15 @@ def tiles():
         open(f'{OUT}/{LABEL}-tiles-{name}.log', 'w').write('\n'.join(log) + '\n'); by = {}
         for e in asks: by.setdefault(e['path'], []).append((e['at'], e.get('ended', 'open')))
         if len(by) < 2: stop(f'{name}: only {list(by)} asked for')
-        when = lambda q: [round(at(l), 1) for l in log if q in l]; picture = when('press->firstFrame'); failed = when('no data after two stall')
+        when = lambda q: [round(at(l), 1) for l in log if q in l]; picture = when('press->firstFrame'); failed = when('[FAILURE] tile')
         say(f'{LABEL} / {name}: {seconds} s; connections {by}; first bytes after {when("[TUNE] firstByte")} s; pictures after {picture} s; connected again after {when("re-priming")} s; failure card after {failed} s; on screen {seen}')
         for l in log:
             if re.search(r'\[(RECOVER|FAILURE)\]|press->firstFrame|overlay retry', l): say(f'    {at(l):6.1f}', re.sub(r'^\s*[\d.]+\s+\d+\s+\d+ ', '', l)[:210])
         told.setdefault(re.sub(r'-\d$', '', name), []).append((sum(map(len, by.values())), picture, failed))
     for r in (1, 2, 3): watch(f'waits-20s-{r}', 20, 110)
     for r in (1, 2): watch(f'no-wait-{r}', 0, 40)
+    watch('waits-35s-1', 35, 110)   # longer than the 30 s the tile's connection used to get
+    watch('never-sends-1', 600, 80)   # the tile must still say so
     for k, v in told.items(): say(f'{LABEL} / {k}, two tiles: (connections, seconds to a picture, seconds to a failure card) {v}')
 
 def rail():
@@ -1269,7 +1271,7 @@ def infobar():
 
 def errors():
     """What the app says when a playlist cannot be loaded: a server name that does not exist, a server that answers 503,
-    and a refresh of a saved playlist while the server answers 503. By touch, so on a phone."""
+    and a refresh of a saved playlist while the server answers 503."""
     install(); tap('Other source types'); tap('M3U Playlist'); field('Name', 'Test'); first = True
     words_of_failure = re.compile(r'HTTP \d|esolve|://|localhost|example|rror|can.t reach|ailed|could not|too long', re.I)
     def note(name):
@@ -1295,7 +1297,11 @@ def errors():
         tap('Test Connection'); note(name)
     test('1-no-such-server', 'http://tv.example.test/list.m3u')
     ctl(8092, 'mode?m=down'); test('2-server-answers-503', 'http://localhost:8092/list.m3u'); ctl(8092, 'mode?m=ok')
-    install(); add_playlist(); open_app('Settings'); tap('Settings', last=True); time.sleep(3); tap('Test'); time.sleep(3)
+    install(); add_playlist(); open_app('Settings')
+    if TV:
+        tab('Settings'); time.sleep(3); open_page('Test'); time.sleep(3); reach('Refresh Playlist'); ctl(8092, 'mode?m=down')
+        key('DPAD_CENTER'); note('3-refresh-fails'); ctl(8092, 'mode?m=ok'); return
+    tap('Settings', last=True); time.sleep(3); tap('Test'); time.sleep(3)
     ctl(8092, 'mode?m=down')
     for _ in range(6):
         n = find('Refresh Playlist', wait=1)
