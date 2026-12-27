@@ -1155,6 +1155,34 @@ def stuck():
             say(f"{LABEL} / OK on Retry {r}, at {[w for w in seen if 'Retrying' in w]}: opened {n} times within 1.5 s; tried by itself first: {'auto-retry firing' in adb('logcat', '-d')}"); log()
     seen = watch(23, 60); shot('stuck-whole'); say(f'{LABEL} / the undamaged feed: opened {opened(23)} times in 60 s; on screen {seen}'); log()
 
+def cutoff():
+    """A channel that plays and is cut off, and whose next connection stays silent for ever, while the one after that has video at once:
+    how long is the picture gone? The server either ends the first connection or just stops sending on it. For comparison the same cut
+    with a good next connection, and with a server that needs 20 s after the cut, which must not be asked to start over."""
+    install(); add_playlist(); told = {}
+    def watch(name, n, how, silent, left, seconds):
+        open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(30)
+        shot(f'cutoff-{name}-playing'); adb('logcat', '-c'); before = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts']
+        if not before or 'end' in before[-1]: stop(f'{name}: channel {n} does not play before the cut')
+        t0 = float(sh('date +%s.%N')); ctl(8092, f'cut?n={n}&how={how}&silent={silent}&left={left}'); cut = time.time(); seen = []
+        for at in (10, 30, 50, 70, seconds):
+            time.sleep(max(0, cut + at - time.time())); shot(f'cutoff-{name}-{at}s'); seen.append((at, [w for w in words() if re.search('econnecting|uffering|aiting|navailable|Retry|Problem', w)]))
+        raw = adb('logcat', '-d', '-v', 'epoch').splitlines(); at = lambda l: float(l.split()[0]) - t0
+        log = [l for l in raw if re.search(r'\[(TUNE|NO-DATA|CODEC|RECOVER|STALL|FAILOVER|UNAVAILABLE|MPV-RELOAD|RETUNE|FAILURE|LIVE-END)\]', l)]
+        open(f'{OUT}/{LABEL}-cutoff-{name}.log', 'w').write('\n'.join(raw) + '\n')
+        asks = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts' and e['t'] > cut - .5]; since = lambda e, k: round(e[k] - cut, 1) if k in e else None
+        good = [since(e, 'first') for e in asks if 'first' in e]; silences = [round(e['end'] - e['t'], 1) for e in asks if 'silent' in e and 'end' in e]
+        picture = [round(at(l), 1) for l in log if 'press->firstFrame' in l]
+        say(f'{LABEL} / {name}: cut at 0, watched {seconds} s; next connections (opened, silent, first video sent, ended) {[(since(e, "t"), e.get("silent", "no"), since(e, "first"), since(e, "end")) for e in asks]}; pictures after {picture} s; on screen {seen}')
+        for l in log:
+            if not re.search(r'\[TUNE\] (playUrl|open|format)', l): say(f'    {at(l):6.1f}', re.sub(r'^\s*[\d.]+\s+\d+\s+\d+ ', '', l)[:210])
+        told.setdefault(re.sub(r'-\d$', '', name), []).append((len(asks), silences, good[0] if good else None, picture[-1] if picture else None))
+    for r in (1, 2, 3): watch(f'closed-then-silent-{r}', 1 + r, 'closed', 0, 1, 110)
+    for r in (1, 2, 3): watch(f'quiet-then-silent-{r}', 11 + r, 'quiet', 0, 1, 130)
+    watch('closed-then-good-1', 5, 'closed', 0, 0, 80); watch('quiet-then-good-1', 15, 'quiet', 0, 0, 80)
+    watch('closed-then-20s-1', 6, 'closed', 20, 9, 100)
+    for k, v in told.items(): say(f'{LABEL} / {k}: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) {v}')
+
 def late():
     """A server that needs 20 s before it sends anything, on every connection, and then a good stream: how often does the app connect, and
     when is there a picture? Then the same channel without the wait, and a feed that cannot be decoded, which must still get its new player."""
@@ -1392,5 +1420,5 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'cutoff': cutoff, 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
