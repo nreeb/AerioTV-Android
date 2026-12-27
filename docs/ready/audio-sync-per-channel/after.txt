@@ -1,0 +1,11 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / 1-channel-1-first: Audio Sync on channel 1 says 0 ms; ['Positive plays audio later; negative plays it earlier. Saved for this channel.']
+after / the remote went over ['the slider', '+100 ms']; the value is 0 ms
+after / Up again: on the slider
+after / Right four times on the slider: +200 ms
+after / the remote went over ['the slider', '+100 ms']; the value is +200 ms
+after / then +100 ms thirteen times with the remote: +1500 ms
+after / 5-channel-2-after-a-restart: Audio Sync on channel 2 says 0 ms; ['Positive plays audio later; negative plays it earlier. Saved for this channel.']
+after / 6-channel-1-after-a-restart: Audio Sync on channel 1 says +1500 ms; ['Positive plays audio later; negative plays it earlier. Saved for this channel.']
+    12-27 23:00:04.667 I AudioSyncChannel: restoring audio sync 1500 ms for ch=m3u:c1
+finished; crashes while starting: 0

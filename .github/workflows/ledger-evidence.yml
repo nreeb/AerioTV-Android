@@ -32,10 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: cutslow, ready: silent-after-cut, test: CutOffReconnectTest }
-          - { item: jump, ready: channel-jump-back, test: CurrentChannelTrackerTest }
           - { item: sync, ready: audio-sync-per-channel, test: AudioSyncOffsetTest }
-          - { item: late, ready: late-first-byte, test: LiveNoProgressPolicyTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -137,10 +134,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: cutslow, ready: silent-after-cut, avd: tv_api34 }
-          - { item: jump, ready: channel-jump-back, avd: tv_api34 }
           - { item: sync, ready: audio-sync-per-channel, avd: tv_api34 }
-          - { item: late, ready: late-first-byte, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

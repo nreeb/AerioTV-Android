@@ -1,0 +1,11 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / 1-channel-1-first: Audio Sync on channel 1 says 0 ms; ['Positive plays audio later; negative plays it earlier.']
+before / the remote went over ['the slider', 'the slider', 'the slider', 'the slider', 'the slider']; the value is 0 ms
+before / Up again: on the slider
+before / Right four times on the slider: 0 ms
+before / then +100 ms thirteen times by touch, the remote cannot get there: 100 (or not shown)
+  the emulator put its own setup window on top, closed it
+  the emulator put its own setup window on top, brought the app back
+before / 5-channel-2-after-a-restart: Audio Sync on channel 2 says 0 ms; ['Positive plays audio later; negative plays it earlier.']
+before / 6-channel-1-after-a-restart: Audio Sync on channel 1 says 0 ms; ['Positive plays audio later; negative plays it earlier.']
+finished; crashes while starting: 0

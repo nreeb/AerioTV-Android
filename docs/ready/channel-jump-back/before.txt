@@ -1,0 +1,15 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / round 1: list asked for at 0, there after 60.1 s; channels opened (second, channel) [(29.3, '3'), (40.2, '2'), (64.5, '3')]; opened by itself after the list: ['3']
+    12-27 20:14:30.074 I AerioTrace: [TUNE] press->firstFrame 3228ms ch=Channel 3 | playUrl=3 open=1701 firstByte=192 ready=2251 frame=3228
+    12-27 20:14:38.282 I AerioTrace: [TUNE] press->firstFrame 1853ms ch=Channel 2 | playUrl=54 open=659 firstByte=68 ready=1858 frame=1853
+    12-27 20:15:03.879 I AerioTrace: [TUNE] press->firstFrame 2530ms ch=Channel 3 v2 | playUrl=10 open=772 firstByte=78 ready=2535 frame=2530
+before / round 2: list asked for at 0, there after 60.1 s; channels opened (second, channel) [(31.0, '3'), (42.1, '2'), (63.4, '3')]; opened by itself after the list: ['3']
+    12-27 20:17:03.994 I AerioTrace: [TUNE] press->firstFrame 2391ms ch=Channel 3 v2 | playUrl=5 open=1317 firstByte=242 ready=1629 frame=2391
+    12-27 20:17:13.726 I AerioTrace: [TUNE] press->firstFrame 2710ms ch=Channel 2 v2 | playUrl=61 open=1820 firstByte=177 ready=2714 frame=2710
+    12-27 20:17:34.688 I AerioTrace: [TUNE] press->firstFrame 2133ms ch=Channel 3 v3 | playUrl=3 open=941 firstByte=288 ready=2135 frame=2133
+before / round 3: list asked for at 0, there after 60.1 s; channels opened (second, channel) [(30.3, '3'), (40.9, '2'), (62.8, '3')]; opened by itself after the list: ['3']
+    12-27 20:19:33.620 I AerioTrace: [TUNE] press->firstFrame 2148ms ch=Channel 3 v3 | playUrl=4 open=1140 firstByte=220 ready=1367 frame=2148
+    12-27 20:19:43.128 I AerioTrace: [TUNE] press->firstFrame 2171ms ch=Channel 2 v3 | playUrl=91 open=875 firstByte=1662 ready=2175 frame=2171
+    12-27 20:20:04.912 I AerioTrace: [TUNE] press->firstFrame 2685ms ch=Channel 3 v4 | playUrl=16 open=1928 firstByte=168 ready=2689 frame=2685
+before: went back to channel 3 by itself 3 of 3 times
+finished; crashes while starting: 0

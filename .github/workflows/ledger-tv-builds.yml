@@ -37,6 +37,8 @@ jobs:
           ffmpeg -loglevel error -i out/movie.mp4 -t 420 -c copy -movflags +faststart out/episode.mp4
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -f lavfi -i sine=frequency=440 -t 240 -c:v libx264 -profile:v baseline -g 60 \
             -x264-params slices=1:scenecut=0 -b:v 300k -c:a aac -b:a 96k -f mpegts out/sound.ts
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 2 -vf noise=alls=30:allf=t -c:v libx264 -profile:v baseline -bf 0 -g 60 \
+            -x264-params slices=1:scenecut=0 -b:v 4M -maxrate 4M -bufsize 2M -bsf:v h264_mp4toannexb -f h264 out/joined.h264
       - uses: actions/checkout@v4
         with:
           path: fork
@@ -49,7 +51,7 @@ jobs:
         with:
           name: tv-key-and-video
           path: out
-          retention-days: 7
+          retention-days: 14
 
   build:
     needs: key
@@ -75,6 +77,10 @@ jobs:
           - { item: tv-hints, patch: recording-hints/change }
           - { item: tv-season, patch: mark-season/change }
           - { item: tv-search, patch: settings-search/change }
+          - { item: tv-jump, patch: channel-jump-back/fix }
+          - { item: tv-silentpart, patch: movie-silent-part/fix }
+          - { item: tv-sync, patch: audio-sync-per-channel/fix }
+          - { item: tv-cutoff, patch: silent-after-cut/fix }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -104,6 +110,8 @@ jobs:
           sed -i 's/^\( *\)applicationId = "com.aeriotv.android"/\1applicationId = "com.aeriotv.android.ledger"/' app/build.gradle.kts
           sed -i 's|<string name="app_name">AerioTV</string>|<string name="app_name">AerioTV Test</string>|' app/src/main/res/values/strings.xml
           git diff HEAD | tee ../out/${{ matrix.item }}-changes.txt
+          # Only the downloads are tried again, never the build.
+          for n in 1 2 3; do ./gradlew --no-daemon help && break; [ $n = 3 ] || sleep $((n * 30)); done
           ./gradlew --no-daemon :app:assemblePlayPerf
           cp app/build/outputs/apk/play/perf/*.apk ../out/${{ matrix.item }}.apk
           a=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1); "$a" dump packagename ../out/${{ matrix.item }}.apk | tee ../out/${{ matrix.item }}-package.txt
@@ -112,4 +120,4 @@ jobs:
         with:
           name: ${{ matrix.item }}
           path: out
-          retention-days: 7
+          retention-days: 14
