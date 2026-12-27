@@ -19,6 +19,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.KeyStore
+import java.security.Security
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -505,8 +506,26 @@ class RedirectAuthStandInTest {
         const val EMBY = "MediaBrowser Token=\"test-not-real\""
         const val PAYLOAD = "payload-not-real"
 
+        /**
+         * Starts the JDK's TLS with Conscrypt out of the way. Its list of curves is built once per JVM through the
+         * first security provider, and Conscrypt, which Robolectric tests put first, throws on the binary ones: every
+         * later use of the JDK's TLS then fails. It worked only when something had used TLS before Conscrypt came,
+         * such as Robolectric downloading its Android library.
+         */
+        private fun startJdkTls() {
+            val at = Security.getProviders().indexOfFirst { it.name == "Conscrypt" }
+            val conscrypt = Security.getProviders().getOrNull(at)
+            if (conscrypt != null) Security.removeProvider(conscrypt.name)
+            try {
+                SSLContext.getInstance("TLS", "SunJSSE").apply { init(null, null, null) }.createSSLEngine()
+            } finally {
+                if (conscrypt != null) Security.insertProviderAt(conscrypt, at + 1)
+            }
+        }
+
         /** A throwaway self-signed certificate for both test hosts, made once with the JDK's keytool. */
         val tls: Tls? by lazy {
+            startJdkTls()
             runCatching {
                 val keytool = File(System.getProperty("java.home"), "bin/keytool")
                 if (!keytool.canExecute()) return@runCatching null
