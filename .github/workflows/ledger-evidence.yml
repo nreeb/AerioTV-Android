@@ -33,6 +33,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: sync, ready: audio-sync-per-channel, test: AudioSyncOffsetTest }
+          - { item: late, ready: late-first-byte, test: LiveNoProgressPolicyTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -48,7 +49,7 @@ jobs:
         id: apks
         with:
           path: apks
-          key: ledger-apks-${{ env.PARENT }}-${{ matrix.item }}-${{ hashFiles(format('fork/docs/ready/{0}/*.patch', matrix.ready)) }}-1
+          key: ledger-apks-${{ env.PARENT }}-${{ matrix.item }}-${{ hashFiles(format('fork/docs/ready/{0}/*.patch', matrix.ready)) }}-2
       - uses: actions/checkout@v4
         if: steps.apks.outputs.cache-hit != 'true'
         with:
@@ -100,6 +101,9 @@ jobs:
           sudo apt-get install -y ffmpeg >/dev/null
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=30 -t 2 -c:v libx264 -profile:v baseline -bf 0 -g 60 \
             -x264-params slices=1:scenecut=0 -b:v 300k -bsf:v h264_mp4toannexb -f h264 apks/clip.h264
+          # 4 Mbit/s and a whole picture every 2 s, as an HD channel has.
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 2 -vf noise=alls=30:allf=t -c:v libx264 -profile:v baseline -bf 0 -g 60 \
+            -x264-params slices=1:scenecut=0 -b:v 4M -maxrate 4M -bufsize 2M -bsf:v h264_mp4toannexb -f h264 apks/joined.h264
           # A quarter of an hour, because the app offers Resume only with more than 5 minutes left.
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -t 900 -c:v libx264 -profile:v baseline -b:v 100k -movflags +faststart apks/movie.mp4
           ffmpeg -loglevel error -i apks/movie.mp4 -t 420 -c copy -movflags +faststart apks/episode.mp4
@@ -128,6 +132,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: sync, ready: audio-sync-per-channel, avd: tv_api34 }
+          - { item: late, ready: late-first-byte, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

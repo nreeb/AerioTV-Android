@@ -39,6 +39,14 @@ opening it kept on the emulator. The fifth had its picture 5.2 s after the first
 64 KB may not have come in time, but the log does not say. The 28 s budget in that log is for a silent server and is another rule. The TV has to be tried again
 from the start on a good link, with both builds. If the parent keeps the channel there as well, issue 272 has to say so.
 
+**Is it the test?** A longer wait or a learned budget would not help: 20 s is past the 15 s of the rule, and the budget is for silence. What decides is the time
+between the first byte and the first picture, and the made-up channel made that as short as it can be: it began with a whole picture and sent 3 s at once, at
+0.3 Mbit/s. A real channel is joined while it runs. So `late` has more cases since 2026-12-27: `joined-20s` (3 openings) and `joined-no-wait` (2), an HD channel
+at 4 Mbit/s that starts 1.5 s before its next whole picture. The first cases stay as they are. Not run yet; the emulator is first.
+
+**The black blocks in the TV's pictures** are not in the emulator's, 16 of 16 with the same clip. Two player pictures of TV test 4 on the same Chromecast have
+them too, so they are older than this test and not from its waits. The TV itself has to be looked at to tell a bad screenshot from a bad picture.
+
 **The other apps, by reading.** Apple (0b82d855): its watchdog starts with the player item, which is made once the first video has been stored, so the server's
 wait is not in it. Roku (17b05bf): opens a direct channel again after 25 s without playing, a Dispatcharr channel after 60 s, on purpose. Not the same fault.
 **Noticed, not part of this, by reading:** multiview tiles have the same fault (bug 24). And the 50 s limit for a silent channel looks at the time only, so a

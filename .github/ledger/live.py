@@ -13,6 +13,8 @@ sends frames without the setup a decoder needs, so bytes come and nothing can be
 it open and sends nothing more. The next [left] connections send nothing for [silent] s, or for ever with 0; later ones are good.
 With "gaps" every other channel has no guide.
 With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
+With "joined=<clip.h264>" channels 31 to 35 start as a real channel does that is joined while it runs: half a second after a whole picture,
+so the next one is 1.5 s away, at the speed of the channel and with nothing sent ahead.
 With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
 import json,os,re,sys,time,struct
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -31,6 +33,7 @@ def units(raw,setup=True):
     return aus
 aus=units(raw)
 BLANK=units(raw,False)
+JOINED=next((units(open(a[7:],'rb').read()) for a in sys.argv if a.startswith('joined=')),None)
 # Channels 901 and 902 show a still notice each, as a blacked out feed does.
 STILL={900+k: units(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),f'notice{k}.h264'),'rb').read()) for k in (1,2)}
 def crc(b):
@@ -141,7 +144,8 @@ class H(BaseHTTPRequestHandler):
         if c and c['left']>0:
             c['left']-=1; e['silent']=c['silent'] or 'for ever'
             if s.hung_up(c['silent'] or None): e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True; return
-        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=BLANK if n==30 else STILL.get(n,aus); uneven=feeds and 2<=n<=8
+        i=cc=0; t0=time.time(); n=int(re.sub(r'\D','',p) or 0); clip=BLANK if n==30 else STILL.get(n,aus); uneven=feeds and 2<=n<=8; joined=JOINED and 31<=n<=35; ahead=90
+        if joined: clip=JOINED; i=ahead=15
         if uneven: t0=begun.setdefault(n,t0); i=max(0,int(ready(n,time.time()-t0)*30)-(AHEAD or 3)*30)//60*60; e['from']=i
         try:
             if n in FILES:
@@ -162,7 +166,7 @@ class H(BaseHTTPRequestHandler):
                     break
                 e.setdefault('first',time.time())
                 b,cc=frame(i,cc,clip); s.wfile.write(b); i+=1
-                d=t0+max(0,i-90)/30-time.time()
+                d=t0+max(0,i-ahead)/30-time.time()
                 if d>0: time.sleep(d)
             e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True
         except OSError: e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True

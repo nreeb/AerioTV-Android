@@ -1278,7 +1278,7 @@ def cutoff():
 
 def late():
     """A server that needs 20 s before it sends anything, on every connection, and then a good stream: how often does the app connect, and
-    when is there a picture? Then the same channel without the wait, and a feed that cannot be decoded, which must still get its new player."""
+    when is there a picture? Then the same for a channel that is joined while it runs, both without the wait, and a feed that cannot be decoded, which must still get its new player."""
     install(); add_playlist(); told = {}
     def watch(name, n, wait, seconds):
         open_app('Live TV'); time.sleep(10); ctl(8092, f'silent?s={wait}'); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1)
@@ -1294,6 +1294,8 @@ def late():
         told.setdefault(re.sub(r'-\d$', '', name), []).append((len(asks), picture[0] if picture else None, len(rebuilt)))
     for r in (1, 2, 3, 4, 5): watch(f'waits-20s-{r}', 1 + r, 20, 90)
     for r in (1, 2, 3): watch(f'no-wait-{r}', 1 + r, 0, 30)
+    for r in (1, 2, 3): watch(f'joined-20s-{r}', 30 + r, 20, 90)
+    for r in (1, 2): watch(f'joined-no-wait-{r}', 33 + r, 0, 30)
     for r in (1, 2): watch(f'cannot-be-decoded-{r}', 30, 0, 60)
     watch('waits-20s-cannot-be-decoded-1', 30, 20, 60)
     for k, v in told.items(): say(f'{LABEL} / {k}: (connections, seconds to the picture, new players) {v}')
