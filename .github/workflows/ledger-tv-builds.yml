@@ -110,6 +110,8 @@ jobs:
           sed -i 's/^\( *\)applicationId = "com.aeriotv.android"/\1applicationId = "com.aeriotv.android.ledger"/' app/build.gradle.kts
           sed -i 's|<string name="app_name">AerioTV</string>|<string name="app_name">AerioTV Test</string>|' app/src/main/res/values/strings.xml
           git diff HEAD | tee ../out/${{ matrix.item }}-changes.txt
+          # Only the downloads are tried again, never the build.
+          for n in 1 2 3; do ./gradlew --no-daemon help && break; [ $n = 3 ] || sleep $((n * 30)); done
           ./gradlew --no-daemon :app:assemblePlayPerf
           cp app/build/outputs/apk/play/perf/*.apk ../out/${{ matrix.item }}.apk
           a=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1); "$a" dump packagename ../out/${{ matrix.item }}.apk | tee ../out/${{ matrix.item }}-package.txt
