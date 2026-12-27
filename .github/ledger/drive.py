@@ -5,6 +5,7 @@ drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk
 drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
 drive.py learn both <apk-dir> <out>       is a start buffer learned from silences that did not stop the picture (port 8092)
 drive.py late <label> <apk> <out>       a channel whose server sends nothing for its first 20 s (port 8092)
+drive.py tiles <label> <apk> <out>      Multiview with a server that sends nothing for its first 20 s (port 8092)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
 drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
 drive.py digits <label> <apk> <out>     a five digit channel number typed on the TV remote (port 8092)
@@ -1176,6 +1177,43 @@ def late():
     watch('waits-20s-cannot-be-decoded-1', 30, 20, 60)
     for k, v in told.items(): say(f'{LABEL} / {k}: (connections, seconds to the picture, new players) {v}')
 
+def tiles():
+    """Multiview with two channels, from the guide's menu, on a server that needs 20 s before it sends anything, on every connection: how often
+    does each tile connect, does it ever play, and what does it say? Then the same without the wait."""
+    install(); add_playlist(); told = {}
+    def stage(count):
+        """Adds the next channel down that is not in yet. The app then puts the focus on Play."""
+        for _ in range(4):
+            key('DPAD_DOWN'); sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); w = words()
+            if 'Add to Multiview' in w: break
+            if 'Remove from Multiview' in w: key('BACK'); time.sleep(1)
+        else: stop('no Add to Multiview in the menu')
+        reach('Add to Multiview', n=10); key('DPAD_CENTER'); time.sleep(2)
+        if not any(x.startswith(f'{count} channel') or x == f'{count} staged' for x in words()): stop(f'{count} channels are not staged')
+    def watch(name, wait, seconds):
+        open_app('Live TV'); time.sleep(10); stage(1); stage(2); shot(f'tiles-{name}-staged'); w, _ = focused()
+        if 'Play' not in w: stop(f'the focus is not on Play but on {w}')
+        ctl(8092, f'silent?s={wait}'); adb('logcat', '-c'); ctl(8092, 'reset'); t0 = float(sh('date +%s.%N')); key('DPAD_CENTER'); seen = []; shots = [30, 60]
+        while float(sh('date +%s.%N')) - t0 < seconds:
+            t = float(sh('date +%s.%N')) - t0; x = [v for v in words() if re.search(r"econnecting|uffering|navailable|Retry|data|couldn't|onnecting|aiting", v)]
+            if not seen or seen[-1][1] != x: seen.append((round(t), x))
+            if shots and t > shots[0]: shot(f'tiles-{name}-{shots.pop(0)}s')
+            time.sleep(2)
+        shot(f'tiles-{name}-end'); asks = [e for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/live/')]; ctl(8092, 'silent?s=0')
+        raw = adb('logcat', '-d', '-v', 'epoch').splitlines(); at = lambda l: float(l.split()[0]) - t0
+        log = [l for l in raw if re.search(r'\[(TUNE|RECOVER|FAILURE|STALL|FEED|MV)\]|MultiviewScreen|TileLiveCalls', l)]
+        open(f'{OUT}/{LABEL}-tiles-{name}.log', 'w').write('\n'.join(log) + '\n'); by = {}
+        for e in asks: by.setdefault(e['path'], []).append((e['at'], e.get('ended', 'open')))
+        if len(by) < 2: stop(f'{name}: only {list(by)} asked for')
+        when = lambda q: [round(at(l), 1) for l in log if q in l]; picture = when('press->firstFrame'); failed = when('no data after two stall')
+        say(f'{LABEL} / {name}: {seconds} s; connections {by}; first bytes after {when("[TUNE] firstByte")} s; pictures after {picture} s; connected again after {when("re-priming")} s; failure card after {failed} s; on screen {seen}')
+        for l in log:
+            if re.search(r'\[(RECOVER|FAILURE)\]|press->firstFrame|overlay retry', l): say(f'    {at(l):6.1f}', re.sub(r'^\s*[\d.]+\s+\d+\s+\d+ ', '', l)[:210])
+        told.setdefault(re.sub(r'-\d$', '', name), []).append((sum(map(len, by.values())), picture, failed))
+    for r in (1, 2, 3): watch(f'waits-20s-{r}', 20, 110)
+    for r in (1, 2): watch(f'no-wait-{r}', 0, 40)
+    for k, v in told.items(): say(f'{LABEL} / {k}, two tiles: (connections, seconds to a picture, seconds to a failure card) {v}')
+
 def rail():
     """Back to the settings list on a TV, from any page, without a new start of the app."""
     for i in range(8):
@@ -1348,5 +1386,5 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
