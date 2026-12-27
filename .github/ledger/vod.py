@@ -53,7 +53,7 @@ class H(BaseHTTPRequestHandler):
             return s.send({'':b'{"user_info":{"auth":1,"status":"Active","username":"t"},"server_info":{"timezone":"UTC","url":"127.0.0.1"}}',
               'get_live_categories':b'[{"category_id":"1","category_name":"Live","parent_id":0}]',
               'get_live_streams':b'[{"num":1,"name":"Live 1","stream_type":"live","stream_id":1,"stream_icon":"","epg_channel_id":"a","category_id":"1"}]',
-              'get_vod_categories':b'[{"category_id":"100","category_name":"Movies","parent_id":0}]','get_vod_streams':json.dumps(MOV).encode(),
+              'get_vod_categories':b'[{"category_id":"100","category_name":"Made-up","parent_id":0}]','get_vod_streams':json.dumps(MOV).encode(),
               'get_vod_info':json.dumps({"info":{"duration_secs":600,"plot":"A made-up test movie."},"movie_data":MOV[0]}).encode()}.get(a,b'[]'))
         if p=='/xmltv.php': return s.send(b'<?xml version="1.0"?><tv></tv>','application/xml')
         s.send(b'','text/plain',404)

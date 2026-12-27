@@ -33,6 +33,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: cutoff, ready: silent-after-cut, test: CutOffReconnectTest }
+          - { item: silentpart, ready: movie-silent-part, test: VodSkipPolicyTest }
           - { item: jump, ready: channel-jump-back, test: CurrentChannelTrackerTest }
           - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
     env:
@@ -130,6 +131,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: cutoff, ready: silent-after-cut, avd: tv_api34 }
+          - { item: silentpart, ready: movie-silent-part, avd: tv_api34 }
           - { item: jump, ready: channel-jump-back, avd: tv_api34 }
           - { item: errors, ready: plain-error-text, avd: tv_api34 }
     env:
