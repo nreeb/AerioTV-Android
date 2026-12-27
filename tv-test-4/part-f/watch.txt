@@ -1,0 +1,19 @@
+== parent from 2026-12-27 07:27:46, 195 minutes, process 19030
+  parent 1798374507.287 19030 19030 D WM-WorkerWrapper: Starting work for com.aeriotv.android.core.data.sync.PlaylistRefreshWorker
+  parent 1798374507.291 19030 19096 I PlaylistRefreshWorker: Playback active; deferring background refresh
+  parent 1798374507.294 19030 19112 I WM-WorkerWrapper: Worker result RETRY for Work [ id=e1efdd04-5c21-4c75-b3d8-a222fb036657, tags={ com.aeriotv.android.core.data.sync.PlaylistRefreshWorker,PlaylistRefreshWorker } ]
+  parent 1798374747.326 19030 19030 D WM-WorkerWrapper: Starting work for com.aeriotv.android.core.data.sync.PlaylistRefreshWorker
+  parent 1798374747.334 19030 19759 I PlaylistRefreshWorker: Playback active; deferring background refresh
+  parent 1798374747.336 19030 19110 I WM-WorkerWrapper: Worker result RETRY for Work [ id=e1efdd04-5c21-4c75-b3d8-a222fb036657, tags={ com.aeriotv.android.core.data.sync.PlaylistRefreshWorker,PlaylistRefreshWorker } ]
+shortened by the owner, goes on from the last check
+== parent watched until 08:42:46, at most 75 minutes, process 19030
+== parent ended 2026-12-27 08:46:21 after 78 minutes, process 19030, playlist downloads 0
+Success
+Success
+TotalTime: 4293
+== fixes watched until 10:13:01, at most 135 minutes, process 21229
+  fixes 1798379629.710 21229 21229 D WM-WorkerWrapper: Starting work for com.aeriotv.android.core.data.sync.PlaylistRefreshWorker
+  fixes 1798379631.071 21229 21360 I PlaylistRefreshWorker: Background refresh OK: 40 channels, 0 programmes
+  fixes 1798379631.083 21229 21374 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=e1efdd04-5c21-4c75-b3d8-a222fb036657, tags={ com.aeriotv.android.core.data.sync.PlaylistRefreshWorker,PlaylistRefreshWorker } ]
+== fixes ended 2026-12-27 10:15:28 after 77 minutes, process 21229, playlist downloads 2
+NIGHT DONE

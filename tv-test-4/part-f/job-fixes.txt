@@ -1,0 +1,40 @@
+  JOB androidx.work.systemjobscheduler:u0a155/18: e18ca16 @androidx.work.systemjobscheduler@com.aeriotv.android.ledger/androidx.work.impl.background.systemjob.SystemJobService
+    u0a155 tag=*job*/@androidx.work.systemjobscheduler@com.aeriotv.android.ledger/androidx.work.impl.background.systemjob.SystemJobService#18
+    Source: uid=u0a155 user=0 pkg=com.aeriotv.android.ledger
+    JobInfo:
+      Service: com.aeriotv.android.ledger/androidx.work.impl.background.systemjob.SystemJobService
+      Priority: 300 [DEFAULT]
+      Requires: charging=false batteryNotLow=true deviceIdle=false
+      Extras: mParcelledData.dataSize=248
+      Network type: NetworkRequest [ NONE id=0, [ Capabilities: NOT_METERED&INTERNET&TRUSTED&VALIDATED&NOT_VCN_MANAGED Uid: 10155 UnderlyingNetworks: Null] ]
+      Minimum latency: +59m59s897ms
+      Backoff: policy=1 initial=+30s0ms
+      Has early constraint
+    Required constraints: BATTERY_NOT_LOW TIMING_DELAY CONNECTIVITY [0x90000002]
+    Preferred constraints:
+    Dynamic constraints:
+    Satisfied constraints: BATTERY_NOT_LOW TIMING_DELAY BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0x89400002]
+    Unsatisfied constraints: CONNECTIVITY [0x10000000]
+    Constraint history:
+      -1h21m33s767ms = BATTERY_NOT_LOW CONNECTIVITY [0x10000002]
+      -1h21m33s767ms = BATTERY_NOT_LOW CONNECTIVITY BACKGROUND_NOT_RESTRICTED [0x10400002]
+      -1h21m33s767ms = BATTERY_NOT_LOW CONNECTIVITY BACKGROUND_NOT_RESTRICTED WITHIN_QUOTA [0x11400002]
+      -1h21m33s767ms = BATTERY_NOT_LOW CONNECTIVITY BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0x19400002]
+      -1h21m23s66ms = BATTERY_NOT_LOW BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0x9400002]
+      -1h18m22s621ms = BATTERY_NOT_LOW CONNECTIVITY BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0x19400002]
+      -1h18m19s429ms = BATTERY_NOT_LOW CONNECTIVITY DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0x1b400002]
+      -1h5m24s370ms = BATTERY_NOT_LOW DEVICE_NOT_DOZING BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0xb400002]
+      -1h5m24s369ms = BATTERY_NOT_LOW BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0x9400002]
+      -5m58s53ms = BATTERY_NOT_LOW TIMING_DELAY BACKGROUND_NOT_RESTRICTED TARE_WEALTH WITHIN_QUOTA [0x89400002]
+    Tracking: BATTERY CONNECTIVITY TIME QUOTA
+    Implicit constraints:
+      readyNotDozing: false
+      readyNotRestrictedInBg: true
+      readyComponentEnabled: true
+    Started with foreground flag: false
+    Standby bucket: ACTIVE
+    Enqueue time: -1h21m33s768ms
+    Run time: earliest=-21m33s871ms, latest=none, original latest=none
+    Restricted due to: none.
+    Ready: false (job=false user=true !restricted=true !pending=true !active=true !backingup=true comp=true)
+
