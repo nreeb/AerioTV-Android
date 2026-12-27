@@ -56,7 +56,24 @@ Not tried: a real provider's feed on parent code.
 Seen on the fork owner's TV on 2026-12-26 (ledger, "Bursty-feed rate fix"). No code yet. By reading: a silence that does not stop the picture is no
 longer than the video in hand, so a larger start buffer cannot help that play, only a later one that starts with less in hand. The check `learn`
 does that: a channel with silences of 9 s is opened with 12 s of video in hand, then again with 4 s. It runs on parent main and on
-`ready/bursty-feed-rate`, three channels each. The second play should stop at its first silence, 10 s in, on both. If it does not, the idea has
-nothing to mend.
+`ready/bursty-feed-rate`, three channels each.
+
+**Result, 2026-12-27** (run 52038185963, phone emulator, `learn.txt`). The same on both builds, 6 of 6 channels:
+
+| | Parent main, 3 channels | `ready/bursty-feed-rate`, 3 channels |
+|---|---|---|
+| First play, 12 s in hand, 65 s | silences of about 9 s in the log, no freeze, nothing learned | the same |
+| Next play, 4 s in hand: start buffer | 1.2 s, "learned 0 ms", 3 of 3 | the same, 3 of 3 |
+| Frozen at the first silence | 4.6 to 4.9 s, 3 of 3 | 4.7 to 5.1 s, 3 of 3 |
+| Learned from that freeze | 5.0 to 5.5 s | 5.1 to 5.2 s |
+| Frozen in the slow spell | 1.8 to 2.4 s, 3 of 3 | 2.1 to 2.4 s, 3 of 3 |
+
+**A second cause in the same log:** even the freeze teaches too little. The app learns at the moment the picture stops, when the silence has lasted 4 to 4.5 s
+of its 9, so it keeps about 5 s, still less than the silence that comes next time. By reading, a third play would freeze again; not tried.
+
+**Decision: it stands alone, not in `ready/bursty-feed-rate`.** That branch changes how a slow feed is told from a bursty one, and it neither causes nor
+mends this. A fix would learn from the full length of each silence, stopped picture or not, with the 10 s cap and the 0.9 rule as they are. **The price:** such
+a channel opens later. With 4 s in hand and a 10 s buffer that is about 6 s more at every opening, to save one freeze of about 5 s. No code: the fork owner
+chooses first whether that is worth it. The feed is made up, and its slow spell would not be mended.
 
 Apple: `apple-fix.patch`, commit b5fb5010 on the Apple parent's main, kept here because its test branch was deleted.
