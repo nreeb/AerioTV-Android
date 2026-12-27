@@ -1,0 +1,81 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+  the emulator put its own setup window on top, closed it
+  the emulator put its own setup window on top, brought the app back
+after / 1-on-now: menu ['Program 1', 'Watch', 'Watch from Start', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 2-no-catch-up: menu ['Program 1', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 3-whole-1: menu ['Program 1', 'Watch', 'Watch from Start', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 3-whole-1: 'Watch from Start' for 30 s; sessions asked for, seconds into the program: [0], channel [1], minutes [60]; on screen []
+    12-27 01:07:19.462 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:07:19.463 I CatchupResume: [CATCHUP] playing from the beginning
+    12-27 01:07:19.463 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798333200000
+after / 3-whole-2: menu ['Program 1', 'Watch', 'Watch from Start', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 3-whole-2: 'Watch from Start' for 30 s; sessions asked for, seconds into the program: [0], channel [1], minutes [60]; on screen []
+    12-27 01:08:49.388 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:08:49.389 I CatchupResume: [CATCHUP] playing from the beginning
+    12-27 01:08:49.389 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798333200000
+after / 3-whole-3: menu ['Program 1', 'Watch', 'Watch from Start', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 3-whole-3: 'Watch from Start' for 30 s; sessions asked for, seconds into the program: [0], channel [1], minutes [60]; on screen []
+    12-27 01:10:19.273 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:10:19.277 I CatchupResume: [CATCHUP] playing from the beginning
+    12-27 01:10:19.277 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798333200000
+after / 4-parts: menu ['Program 1', 'Watch', 'Watch from Start', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 4-parts: 'Watch from Start' for 100 s; sessions asked for, seconds into the program: [0, 20, 40, 60, 80], channel [1], minutes [60, 60, 60, 59, 59]; on screen []
+    12-27 01:11:48.033 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:11:48.040 I CatchupResume: [CATCHUP] playing from the beginning
+    12-27 01:11:48.041 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798333200000
+    12-27 01:12:10.258 I CatchupNextPart: [CATCHUP] archive ended at 20s while the program is on; asking for the next part
+    12-27 01:12:11.018 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:12:11.019 I PlayerScreen: [CATCHUP] native re-tune to 20s
+    12-27 01:12:32.021 I CatchupNextPart: [CATCHUP] archive ended at 40s while the program is on; asking for the next part
+    12-27 01:12:32.279 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:12:32.279 I PlayerScreen: [CATCHUP] native re-tune to 40s
+    12-27 01:12:54.073 I CatchupNextPart: [CATCHUP] archive ended at 60s while the program is on; asking for the next part
+    12-27 01:12:55.278 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:12:55.278 I PlayerScreen: [CATCHUP] native re-tune to 60s
+    12-27 01:13:16.568 I CatchupNextPart: [CATCHUP] archive ended at 80s while the program is on; asking for the next part
+    12-27 01:13:17.084 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:13:17.084 I PlayerScreen: [CATCHUP] native re-tune to 80s
+    12-27 01:13:20.494 I CatchupResume: [CATCHUP] resume saved at 82s
+after / 4-no-more: menu ['Program 1', 'Watch', 'Watch from Start', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 4-no-more: 'Watch from Start' for 28 s; sessions asked for, seconds into the program: [0, 20], channel [1], minutes [60, 60]; on screen []
+    12-27 01:14:27.254 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:14:27.255 I CatchupResume: [CATCHUP] playing from the beginning
+    12-27 01:14:27.255 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798333200000
+    12-27 01:14:49.131 I CatchupNextPart: [CATCHUP] archive ended at 20s while the program is on; asking for the next part
+    12-27 01:14:49.774 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:14:49.774 I PlayerScreen: [CATCHUP] native re-tune to 20s
+after / 4-no-more: gave up after 201 s; sessions asked for, seconds into the program: [(3910.8, 0), (3934.2, 20), (3994.9, 21), (4055.3, 22)]
+    12-27 01:14:49.131 I CatchupNextPart: [CATCHUP] archive ended at 20s while the program is on; asking for the next part
+    12-27 01:15:49.927 I CatchupNextPart: [CATCHUP] archive ended at 21s while the program is on; asking for the next part
+    12-27 01:16:50.280 I CatchupNextPart: [CATCHUP] archive ended at 22s while the program is on; asking for the next part
+    12-27 01:17:50.729 W CatchupNextPart: [CATCHUP] nothing after 23s came, giving up
+  the emulator put its own setup window on top, brought the app back
+after / 5-skip: menu ['Program 1', 'Watch', 'Watch from Start', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+after / 5-skip: 'Watch from Start' for 15 s; sessions asked for, seconds into the program: [0], channel [1], minutes [60]; on screen []
+    12-27 01:19:58.487 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:19:58.488 I CatchupResume: [CATCHUP] playing from the beginning
+    12-27 01:19:58.488 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798333200000
+after / 5-skip: 30 times Right at minute 21; seconds into the program asked for: [55, 60, 85, 145, 117, 175, 205, 235, 236, 265, 295, 325, 355, 385, 385, 445, 416, 446, 446]; on screen []
+after / 6-over-new: menu ['Program 0', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Cancel']
+after: before it was watched, Play from Beginning offered: False
+after / 6-over-new: 'Watch' for 100 s; sessions asked for, seconds into the program: [0], channel [1], minutes [60]; on screen []
+    12-27 01:22:19.450 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:22:19.463 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798329600000
+    12-27 01:23:49.698 I CatchupResume: [CATCHUP] resume saved at 89s
+  crashed while starting (crash 1 so far), opened again
+after / 7-over-watch: menu ['Program 0', 'Watch', 'Play from Beginning', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Cancel']
+after / 7-over-watch: 'Watch' for 25 s; sessions asked for, seconds into the program: [0, 111], channel [1], minutes [60, 59]; on screen []
+    12-27 01:25:07.346 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:25:09.947 I PlayerScreen: [CATCHUP] resuming at 111s
+    12-27 01:25:10.833 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:25:10.833 I PlayerScreen: [CATCHUP] native re-tune to 111s
+    12-27 01:25:37.492 I CatchupResume: [CATCHUP] resume saved at 136s
+after / 8-over-beginning-1: menu ['Program 0', 'Watch', 'Play from Beginning', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Cancel']
+after / 8-over-beginning-1: 'Play from Beginning' for 25 s; sessions asked for, seconds into the program: [0], channel [1], minutes [60]; on screen []
+    12-27 01:26:31.663 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-27 01:26:31.664 I CatchupResume: [CATCHUP] playing from the beginning
+    12-27 01:26:31.665 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798329600000
+  crashed while starting (crash 2 so far), opened again
+after / 8-over-beginning-2: menu ['Program 0', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Cancel']
+after: no Play from Beginning
+finished; crashes while starting: 2
