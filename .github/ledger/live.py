@@ -71,7 +71,7 @@ def ready(n,t):
 def ts(s): return time.strftime('%Y%m%d%H%M%S +0000',time.gmtime(s))
 def m3u():
     o=[f'#EXTM3U url-tvg="http://127.0.0.1:{PORT}/guide.xml"']
-    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="{GROUPS[(i-1)//8%len(GROUPS)]}",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/live/{i}.ts']
+    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="{GROUPS[(i-1)//8%len(GROUPS)]}",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/'+(f'proxy/ts/stream/{i}' if 36<=i<=39 else f'live/{i}.ts')]
     return '\n'.join(o).encode()
 def guide():
     b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]
@@ -97,7 +97,7 @@ class H(BaseHTTPRequestHandler):
     def do_HEAD(s): s.do_GET()
     def do_GET(s):
         global version,mode,delay,feeds,AHEAD,silent,slow
-        u=urlparse(s.path); p=u.path
+        u=urlparse(s.path); p=re.sub(r'^/proxy/ts/stream/(\d+)$',r'/live/\1.ts',u.path)   # channels 36 to 39 have a Dispatcharr address
         if p=='/ctl/log': return s.r(200,json.dumps(log).encode())
         if p=='/ctl/reset': log.clear(); return s.r(200,b'ok')
         if p=='/ctl/feeds': feeds=True; AHEAD=int(parse_qs(u.query).get('ahead',['0'])[0]); begun.clear(); return s.r(200,b'ok')

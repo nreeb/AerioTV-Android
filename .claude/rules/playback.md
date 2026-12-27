@@ -26,8 +26,9 @@ recovery.
 
 - One `ExoPlayer` is held by `AerioExoPlayerHolder` so it survives fullscreen, mini player and
   channel changes. Detach surfaces rather than releasing it; only an explicit close destroys it.
-- Avoid opening a second GET for a live channel already playing. It creates a new Dispatcharr
-  client and can hit stream limits or a 503.
+- Never open a second GET for a live channel, not even for a few seconds to see if it has video.
+  It is a new client to the server: a stream limit then ends the oldest one, which can be another
+  person's TV, and it can hit a 503. Close the old connection first (owner's rule, 2026-12-27).
 - A Dispatcharr 503 has two meanings, "stopping, retry the same URL" and "no stream, move on". See
   `Dispatcharr503.kt`.
 - While a 503 failover walk step runs, the generic reload ladder stands down; the walk's outcome

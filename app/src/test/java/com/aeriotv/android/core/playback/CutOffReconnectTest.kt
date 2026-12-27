@@ -1,63 +1,73 @@
 package com.aeriotv.android.core.playback
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The numbers are from the emulator runs of 2026-12-27: cut off at 0, connected again after 4 s. */
 class CutOffReconnectTest {
     private val cutOff = CutOffReconnect()
+    private val m3u = "http://host.example/live/2.ts"
+    private val dispatcharr = "http://host.example/proxy/ts/stream/0000"
 
-    /** Seconds after the cut at which the app asks, when the watchdog looks once a second. */
-    private fun asks(prime: Long = 4_000, bytes: Long = 0, waiting: Boolean = true, canWalk: Boolean = false) =
-        (4L..53L).filter { cutOff.shouldAsk(prime, it * 1_000, bytes, waiting, canWalk) }
+    /** The second after the cut at which the connection is given up, when the watchdog looks once a second. */
+    private fun givenUpAt(
+        url: String = m3u,
+        prime: Long = 4_000,
+        bytes: Long = 0,
+        waiting: Boolean = true,
+        canWalk: Boolean = false,
+    ) = (4L..53L).firstOrNull {
+        cutOff.isDue(prime, it * 1_000, bytes, CutOffReconnect.waitMs(url, 1_751), waiting, canWalk)
+    }
 
-    @Test fun asksThreeTimesWhileTheConnectionIsSilent() {
+    @Test fun silentConnectionAfterACutOffIsGivenUpEarly() {
         cutOff.onReconnect(4_000, hadPlayed = true)
-        assertEquals(listOf(19L, 30L, 41L), asks())
+        assertEquals(32L, givenUpAt())
     }
 
-    @Test fun theLastQuestionEndsBeforeTheChannelIsCalledUnavailable() {
-        assertTrue(CutOffReconnect.ASK_AT_MS.last() + SecondConnection.ASK_FOR_MS < 50_000)
-        CutOffReconnect.ASK_AT_MS.toList().zipWithNext { a, b -> assertTrue(b - a > SecondConnection.ASK_FOR_MS) }
+    @Test fun dispatcharrGetsTheTimeItNeedsToChangeSource() {
+        cutOff.onReconnect(4_000, hadPlayed = true)
+        assertEquals(46L, givenUpAt(dispatcharr))
     }
 
-    @Test fun aChannelThatIsOnlyStartingIsNotAskedFor() {
-        assertEquals(emptyList<Long>(), asks())
+    @Test fun aSlowChannelGetsMoreTimeButNeverTheWholeWait() {
+        assertEquals(28_000L, CutOffReconnect.waitMs(m3u, null))
+        assertEquals(36_000L, CutOffReconnect.waitMs(m3u, 24_000))
+        assertEquals(45_000L, CutOffReconnect.waitMs(m3u, 40_000))
+        assertEquals(42_000L, CutOffReconnect.waitMs(dispatcharr, null))
+        assertEquals(45_000L, CutOffReconnect.waitMs(dispatcharr, 40_000))
+        assertTrue(CutOffReconnect.waitMs(dispatcharr, Int.MAX_VALUE / 4) < 50_000L)
+    }
+
+    @Test fun aChannelThatIsOnlyStartingKeepsTheFullWait() {
+        assertNull(givenUpAt())
         cutOff.onReconnect(4_000, hadPlayed = false)
-        assertEquals(emptyList<Long>(), asks())
+        assertNull(givenUpAt())
     }
 
     @Test fun anyByteMeansTheServerIsThere() {
         cutOff.onReconnect(4_000, hadPlayed = true)
-        assertEquals(emptyList<Long>(), asks(bytes = 188))
-        assertFalse(cutOff.isSilent(4_000, 188))
-        assertTrue(cutOff.isSilent(4_000, 0))
+        assertNull(givenUpAt(bytes = 188))
     }
 
     @Test fun aPausedPlayerAndATuneThatCanWalkAreLeftAlone() {
         cutOff.onReconnect(4_000, hadPlayed = true)
-        assertEquals(emptyList<Long>(), asks(waiting = false))
-        assertEquals(emptyList<Long>(), asks(canWalk = true))
+        assertNull(givenUpAt(waiting = false))
+        assertNull(givenUpAt(canWalk = true))
+    }
+
+    @Test fun onlyOnceForEachCutOff() {
+        cutOff.onReconnect(4_000, hadPlayed = true)
+        cutOff.onReconnect(5_000, hadPlayed = false)
+        assertNull(givenUpAt(prime = 5_000))
+        cutOff.onReconnect(6_000, hadPlayed = true)
+        assertEquals(34L, givenUpAt(prime = 6_000))
     }
 
     @Test fun aLaterTuneIsATuneOfItsOwn() {
         cutOff.onReconnect(4_000, hadPlayed = true)
-        assertEquals(emptyList<Long>(), asks(prime = 5_000))
-        assertFalse(cutOff.isSilent(5_000, 0))
-    }
-
-    @Test fun theReloadAfterAGoodAnswerDoesNotAskAgain() {
-        cutOff.onReconnect(4_000, hadPlayed = true)
-        cutOff.onReconnect(20_000, hadPlayed = false)
-        assertEquals(emptyList<Long>(), asks(prime = 20_000))
-    }
-
-    @Test fun aSecondCutOffIsAskedForAgain() {
-        cutOff.onReconnect(4_000, hadPlayed = true)
-        asks()
-        cutOff.onReconnect(5_000, hadPlayed = true)
-        assertEquals(listOf(20L, 31L, 42L), asks(prime = 5_000))
+        assertNull(givenUpAt(prime = 5_000))
     }
 }

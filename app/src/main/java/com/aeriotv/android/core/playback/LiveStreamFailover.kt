@@ -391,8 +391,7 @@ class LiveStreamFailover(
         budgetMs = if (!firstAttempt) {
             STEP_FIRST_BYTE_MS
         } else {
-            val fromLearned = learned?.let { (it * LEARNED_HEADROOM_NUM / LEARNED_HEADROOM_DEN).toLong() } ?: 0L
-            maxOf(FIRST_TUNE_FIRST_BYTE_MS, fromLearned).coerceAtMost(FIRST_BYTE_BUDGET_MAX_MS)
+            firstTuneBudgetMs(learned)
         }
         Log.i(
             TAG,
@@ -652,6 +651,12 @@ class LiveStreamFailover(
          *  time-to-first-byte (never less than the base budget). */
         private const val LEARNED_HEADROOM_NUM = 3
         private const val LEARNED_HEADROOM_DEN = 2
+
+        /** The silent-start budget of a first attempt, for a channel that has needed [learnedMs] before. */
+        internal fun firstTuneBudgetMs(learnedMs: Int?): Long {
+            val fromLearned = learnedMs?.let { it.toLong() * LEARNED_HEADROOM_NUM / LEARNED_HEADROOM_DEN } ?: 0L
+            return maxOf(FIRST_TUNE_FIRST_BYTE_MS, fromLearned).coerceAtMost(FIRST_BYTE_BUDGET_MAX_MS)
+        }
 
         /** How often the deadline re-checks silence. */
         private const val SILENCE_POLL_MS = 500L

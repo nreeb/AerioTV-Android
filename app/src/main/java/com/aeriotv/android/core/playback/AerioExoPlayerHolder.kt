@@ -1877,7 +1877,8 @@ class AerioExoPlayerHolder @Inject constructor(
     // completes. So live gets a longer read timeout (kept ABOVE the ceiling) and
     // a longer no-data ceiling; and for live we DON'T reconnect at the ceiling (a
     // fresh GET would only abandon the connection the proxy is still advancing
-    // on) -- if nothing arrived by then the whole channel is dead.
+    // on) -- if nothing arrived by then the whole channel is dead. Only the first
+    // connection after a cut-off is given up before it, once (CutOffReconnect).
     private val liveNoDataStartupThresholdMs = 50_000L
     private val liveReadTimeoutMs = 55_000
     /** Read timeout for the CURRENT live tune's ingest: [liveReadTimeoutMs], or
@@ -1888,8 +1889,7 @@ class AerioExoPlayerHolder @Inject constructor(
     /** True while the current live tune can walk member streams. */
     @Volatile private var liveTuneCanWalk = false
     private var noDataHealAttempts = 0
-    /** Asks for video on a second connection while the first one after a
-     *  cut-off is silent. */
+    /** The shorter wait of the first connection after a cut-off. */
     private val cutOffReconnect = CutOffReconnect()
     /** Same-url retries already spent on a "Channel is stopping" 503 this tune.
      *  Reset by [resetWatchdogStateForNewStream] like every other heal budget. */
@@ -4727,12 +4727,11 @@ class AerioExoPlayerHolder @Inject constructor(
      *  player UA; remaining headers (Dispatcharr X-API-Key etc.) ride as default
      *  request properties. The UA is set via [OkHttpDataSource.Factory.setUserAgent]
      *  so it is never duplicated as a second header. */
-    private fun liveHttpDataSourceFactory(
-        calls: LiveCallTracker = LiveCallTracker(liveHttpClient, pendingRetireGate).also { liveCallTrackers.add(it) },
-    ): DataSource.Factory {
+    private fun liveHttpDataSourceFactory(): DataSource.Factory {
         val headerUa = httpHeaders.entries
             .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
             ?.value
+        val calls = LiveCallTracker(liveHttpClient, pendingRetireGate).also { liveCallTrackers.add(it) }
         val factory = OkHttpDataSource.Factory(calls)
             .setUserAgent(okHttpSafeUserAgent(headerUa ?: DEFAULT_PLAYBACK_USER_AGENT))
         val nonUaHeaders = okHttpSafeHeaders(
@@ -5486,18 +5485,22 @@ class AerioExoPlayerHolder @Inject constructor(
                         continue
                     }
                 }
-                if (coldStartUrl != null && coldStartIsLive && cutOffReconnect.shouldAsk(
+                // The first connection after a cut-off has a shorter wait.
+                if (coldStartUrl != null && coldStartIsLive && cutOffReconnect.isDue(
                         currentPrimeMs = streamPrimedAtMs,
                         nowMs = now,
                         feedBytes = tracer.feedSinceTune().first,
-                        waitingForVideo = p.playWhenReady && !hasReachedPlaybackRestart &&
-                            !videoFrameRendered && p.playbackState == Player.STATE_BUFFERING,
+                        waitMs = CutOffReconnect.waitMs(coldStartUrl, currentChannelId?.let { learnedFirstByteFor(it) }),
+                        waitingForVideo = p.playWhenReady && !hasReachedPlaybackRestart && !videoFrameRendered &&
+                            p.playbackState == Player.STATE_BUFFERING && stoppingRetryJob?.isActive != true,
                         // Now as well as at the tune: the walk becomes possible
                         // when the full player opens over the mini player.
                         canWalk = liveTuneCanWalk || liveFailover.canWalk(currentChannelId),
-                    )
+                    ) && forceReload("silent ${now - streamPrimedAtMs}ms after a cut-off")
                 ) {
-                    askOnSecondConnection(coldStartUrl, streamPrimedAtMs)
+                    liveFailover.onReopened()
+                    liveFailover.publishServerStatus("Reconnecting...")
+                    continue
                 }
                 if (coldStartUrl != null && p.playWhenReady && !hasReachedPlaybackRestart &&
                     !videoFrameRendered && p.playbackState == Player.STATE_BUFFERING &&
@@ -6160,41 +6163,6 @@ class AerioExoPlayerHolder @Inject constructor(
             }
         }
         return true
-    }
-
-    /**
-     * The connection primed at [primedAtMs] is silent after a cut-off: ask the
-     * server for the same channel once more, for a few seconds, and leave the
-     * first connection open meanwhile. With video here the channel is opened
-     * again; without it nothing changes. The tracker is in [liveCallTrackers],
-     * so a channel change or a stop closes this connection too.
-     */
-    private fun askOnSecondConnection(url: String, primedAtMs: Long) {
-        val calls = LiveCallTracker(liveHttpClient).also { liveCallTrackers.add(it) }
-        val source = liveHttpDataSourceFactory(calls)
-        watchdogScope.launch {
-            val video = SecondConnection.hasVideo(
-                scope = this,
-                hangUp = {
-                    calls.cancelAll()
-                    liveCallTrackers.remove(calls)
-                },
-                open = {
-                    androidx.media3.datasource.DataSourceInputStream(
-                        source.createDataSource(),
-                        androidx.media3.datasource.DataSpec(android.net.Uri.parse(url)),
-                    )
-                },
-            )
-            val silentMs = SystemClock.elapsedRealtime() - primedAtMs
-            Log.i(TAG, "[RECOVER] silent for ${silentMs}ms after a cut-off; second connection has video=$video ch=$currentChannelId")
-            if (video && cutOffReconnect.isSilent(streamPrimedAtMs, tracer.feedSinceTune().first) &&
-                primedAtMs == streamPrimedAtMs && player?.playWhenReady == true &&
-                forceReload("silent after a cut-off, second connection has video")
-            ) {
-                liveFailover.onReopened()
-            }
-        }
     }
 
     /** Verified boot: this account is at its stream limit and a newer session

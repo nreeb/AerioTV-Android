@@ -1256,7 +1256,10 @@ def cutoff():
     for r in (1, 2, 3): watch(f'quiet-then-silent-{r}', 11 + r, 'quiet', 0, 1, 130)
     watch('closed-then-good-1', 5, 'closed', 0, 0, 80); watch('quiet-then-good-1', 15, 'quiet', 0, 0, 80)
     watch('closed-then-20s-1', 6, 'closed', 20, 9, 100)
-    watch('closed-then-40s-1', 7, 'closed', 40, 9, 120)   # longer than any limit short of 50 s: must still be the first connection that plays
+    watch('closed-then-40s-1', 7, 'closed', 40, 9, 120)   # what a shorter wait costs: this server is asked to start over once
+    # The same with a Dispatcharr address, whose server may need up to 40 s and must not be asked to start over.
+    for r in (1, 2): watch(f'dispatcharr-then-silent-{r}', 35 + r, 'closed', 0, 1, 110)
+    watch('dispatcharr-then-40s-1', 38, 'closed', 40, 9, 110)
     for k, v in told.items(): say(f'{LABEL} / {k}: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) {v}')
 
 def late():
