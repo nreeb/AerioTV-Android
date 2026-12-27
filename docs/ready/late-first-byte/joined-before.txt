@@ -1,0 +1,282 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / waits-20s-1: 90 s; connections 2 [('21:06:40', '21:07:02'), ('21:07:02', 'open')]; first bytes after [21.1, 43.4] s; rebuilt after [22.3] s; picture after [43.6] s; on screen []
+       0.9 I AerioTrace: [TUNE] press ch=Channel 2
+       1.0 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned none, first attempt)
+      21.1 I AerioTrace: [TUNE] firstByte +20173ms
+      21.1 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 20148ms; learning
+      22.3 W AerioExoPlayer: [NO-DATA] bytes flowing (133 KB in budget) but no decoded progress; rebuilding player ch=m3u:c2
+      22.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      22.3 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c2 attempt=1 settle=600ms
+      22.3 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 2
+      23.4 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 30222ms (learned 20148ms, first attempt)
+      43.4 I AerioTrace: [TUNE] firstByte +20061ms
+      43.4 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 20036ms; learning
+      43.6 I AerioTrace: [TUNE] ready +20263ms
+      43.6 I AerioTrace: [TUNE] press->firstFrame 20259ms ch=Channel 2 | playUrl=0 open=64 firstByte=20061 ready=20263 frame=20259
+before / waits-20s-2: 90 s; connections 2 [('21:08:46', '21:09:08'), ('21:09:07', 'open')]; first bytes after [21.0, 42.5] s; rebuilt after [21.5] s; picture after [42.7] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 3
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 28000ms (learned none, first attempt)
+      21.0 I AerioTrace: [TUNE] firstByte +20181ms
+      21.0 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 20158ms; learning
+      21.5 W AerioExoPlayer: [NO-DATA] bytes flowing (122 KB in budget) but no decoded progress; rebuilding player ch=m3u:c3
+      21.5 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      21.5 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c3 attempt=1 settle=600ms
+      21.5 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 3
+      22.4 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 30237ms (learned 20158ms, first attempt)
+      42.5 I AerioTrace: [TUNE] firstByte +20070ms
+      42.5 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 20045ms; learning
+      42.7 I AerioTrace: [TUNE] ready +20345ms
+      42.7 I AerioTrace: [TUNE] press->firstFrame 20338ms ch=Channel 3 | playUrl=0 open=71 firstByte=20070 ready=20345 frame=20338
+      53.7 W AerioTrace: [STALL] at +10983ms pos=10999ms buffered=1ms liveOffset=-1ms ch=Channel 3
+      55.1 I AerioTrace: [STALL] recovered after 1412ms
+before / waits-20s-3: 90 s; connections 1 [('21:10:50', 'open')]; first bytes after [21.1] s; rebuilt after [] s; picture after [21.6] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 4
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned none, first attempt)
+      21.1 I AerioTrace: [TUNE] firstByte +20320ms
+      21.1 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 20245ms; learning
+      21.6 I AerioTrace: [TUNE] ready +20839ms
+      21.6 I AerioTrace: [TUNE] press->firstFrame 20836ms ch=Channel 4 | playUrl=3 open=820 firstByte=20320 ready=20839 frame=20836
+before / waits-20s-4: 90 s; connections 1 [('21:12:56', 'open')]; first bytes after [21.0] s; rebuilt after [] s; picture after [22.3] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 5
+       0.9 I AerioTrace: [FAILOVER] channel=Channel 5 silent-start budget 28000ms (learned none, first attempt)
+      21.0 I AerioTrace: [TUNE] firstByte +20145ms
+      21.0 I AerioTrace: [FAILOVER] channel=Channel 5 firstByte in 20102ms; learning
+      22.3 I AerioTrace: [TUNE] ready +21447ms
+      22.3 I AerioTrace: [TUNE] press->firstFrame 21438ms ch=Channel 5 | playUrl=3 open=765 firstByte=20145 ready=21447 frame=21438
+      77.4 I AerioExoPlayer: [STALL] starving: buffered ahead 0ms, ingest quiet 2028ms ch=m3u:c5
+      77.4 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 0ms, ingest quiet 2028ms ch=m3u:c5; showing Reconnecting
+      78.4 I AerioExoPlayer: [STALL] fed: buffered ahead 3401ms ch=m3u:c5
+      78.5 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3401ms ch=m3u:c5; hiding Reconnecting
+before / waits-20s-5: 90 s; connections 1 [('21:15:10', 'open')]; first bytes after [21.1] s; rebuilt after [] s; picture after [22.9] s; on screen []
+       0.9 I AerioTrace: [TUNE] press ch=Channel 6
+       0.9 I AerioTrace: [FAILOVER] channel=Channel 6 silent-start budget 28000ms (learned none, first attempt)
+      21.1 I AerioTrace: [TUNE] firstByte +20222ms
+      21.1 I AerioTrace: [FAILOVER] channel=Channel 6 firstByte in 20200ms; learning
+      22.9 I AerioTrace: [TUNE] ready +22005ms
+      22.9 I AerioTrace: [TUNE] press->firstFrame 22003ms ch=Channel 6 | playUrl=3 open=960 firstByte=20222 ready=22005 frame=22003
+before / no-wait-1: 30 s; connections 1 [('21:17:18', 'open')]; first bytes after [1.1] s; rebuilt after [] s; picture after [6.1] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 2
+       1.0 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 30138ms (learned 20092ms, first attempt)
+       1.1 I AerioTrace: [TUNE] firstByte +253ms
+       3.2 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 2258ms; learning
+       4.0 I AerioTrace: [TUNE] ready +3174ms
+       6.1 I AerioTrace: [TUNE] press->firstFrame 5215ms ch=Channel 2 | playUrl=24 open=2243 firstByte=253 ready=3174 frame=5215
+before / no-wait-2: 30 s; connections 1 [('21:18:38', 'open')]; first bytes after [0.9] s; rebuilt after [] s; picture after [5.1] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 3
+       0.9 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 30153ms (learned 20102ms, first attempt)
+       0.9 I AerioTrace: [TUNE] firstByte +163ms
+       2.2 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 1342ms; learning
+       5.1 I AerioTrace: [TUNE] press->firstFrame 2331ms ch=Channel 3 | playUrl=18 open=1385 firstByte=163 ready=n/a frame=2331
+       8.1 I AerioTrace: [TUNE] ready +7314ms
+before / no-wait-3: 30 s; connections 1 [('21:19:43', 'open')]; first bytes after [0.8] s; rebuilt after [] s; picture after [3.6] s; on screen []
+       0.7 I AerioTrace: [TUNE] press ch=Channel 4
+       0.7 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 30367ms (learned 20245ms, first attempt)
+       0.8 I AerioTrace: [TUNE] firstByte +138ms
+       2.2 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 1425ms; learning
+       2.7 I AerioTrace: [TUNE] ready +2012ms
+       3.6 I AerioTrace: [TUNE] press->firstFrame 2920ms ch=Channel 4 | playUrl=6 open=1326 firstByte=138 ready=2012 frame=2920
+before / joined-20s-1: 90 s; connections 3 [('21:20:49', '21:21:11'), ('21:21:11', '21:21:32'), ('21:21:33', 'open')]; first bytes after [20.8, 42.7, 64.8] s; rebuilt after [21.6, 42.9, 65.1, 66.1] s; picture after [67.1] s; on screen []
+       0.7 I AerioTrace: [TUNE] press ch=Channel 31
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 31 silent-start budget 28000ms (learned none, first attempt)
+      20.8 I AerioTrace: [TUNE] firstByte +20101ms
+      20.8 I AerioTrace: [FAILOVER] channel=Channel 31 firstByte in 20043ms; learning
+      21.6 W AerioExoPlayer: [NO-DATA] bytes flowing (376 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+      21.6 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      21.6 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c31 attempt=1 settle=600ms
+      21.6 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 31
+      22.5 I AerioTrace: [FAILOVER] channel=Channel 31 silent-start budget 30064ms (learned 20043ms, first attempt)
+      42.7 I AerioTrace: [TUNE] firstByte +20250ms
+      42.7 I AerioTrace: [FAILOVER] channel=Channel 31 firstByte in 20162ms; learning
+      42.9 W AerioExoPlayer: [NO-DATA] bytes flowing (108 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+      42.9 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      42.9 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c31 attempt=2 settle=1800ms
+      42.9 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 31
+      44.7 I AerioTrace: [FAILOVER] channel=Channel 31 silent-start budget 30243ms (learned 20162ms, first attempt)
+      64.8 I AerioTrace: [TUNE] firstByte +20073ms
+      64.8 I AerioTrace: [FAILOVER] channel=Channel 31 firstByte in 20042ms; learning
+      65.1 W AerioExoPlayer: [NO-DATA] bytes flowing (139 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+      65.1 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      66.1 W AerioExoPlayer: [NO-DATA] bytes flowing (634 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+      66.1 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      67.1 I AerioTrace: [TUNE] ready +22409ms
+      67.1 I AerioTrace: [TUNE] press->firstFrame 22396ms ch=Channel 31 | playUrl=0 open=66 firstByte=20073 ready=22409 frame=22396
+before / joined-20s-2: 90 s; connections 3 [('21:23:05', '21:23:27'), ('21:23:26', '21:23:48'), ('21:23:49', 'open')]; first bytes after [20.9, 42.4, 64.5] s; rebuilt after [21.4, 42.6, 64.8, 65.8, 66.9] s; picture after [67.1] s; on screen []
+       0.7 I AerioTrace: [TUNE] press ch=Channel 32
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 32 silent-start budget 28000ms (learned none, first attempt)
+      20.9 I AerioTrace: [TUNE] firstByte +20152ms
+      20.9 I AerioTrace: [FAILOVER] channel=Channel 32 firstByte in 20117ms; learning
+      21.4 W AerioExoPlayer: [NO-DATA] bytes flowing (247 KB in budget) but no decoded progress; rebuilding player ch=m3u:c32
+      21.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      21.4 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c32 attempt=1 settle=600ms
+      21.4 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 32
+      22.1 I AerioTrace: [FAILOVER] channel=Channel 32 silent-start budget 30175ms (learned 20117ms, first attempt)
+      42.4 I AerioTrace: [TUNE] firstByte +20332ms
+      42.4 I AerioTrace: [FAILOVER] channel=Channel 32 firstByte in 20268ms; learning
+      42.6 W AerioExoPlayer: [NO-DATA] bytes flowing (123 KB in budget) but no decoded progress; rebuilding player ch=m3u:c32
+      42.6 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      42.6 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c32 attempt=2 settle=1800ms
+      42.6 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 32
+      44.4 I AerioTrace: [FAILOVER] channel=Channel 32 silent-start budget 30402ms (learned 20268ms, first attempt)
+      64.5 I AerioTrace: [TUNE] firstByte +20090ms
+      64.5 I AerioTrace: [FAILOVER] channel=Channel 32 firstByte in 20073ms; learning
+      64.8 W AerioExoPlayer: [NO-DATA] bytes flowing (139 KB in budget) but no decoded progress; rebuilding player ch=m3u:c32
+      64.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      65.8 W AerioExoPlayer: [NO-DATA] bytes flowing (651 KB in budget) but no decoded progress; rebuilding player ch=m3u:c32
+      65.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      66.9 W AerioExoPlayer: [NO-DATA] bytes flowing (1090 KB in budget) but no decoded progress; rebuilding player ch=m3u:c32
+      66.9 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      67.1 I AerioTrace: [TUNE] ready +22654ms
+      67.1 I AerioTrace: [TUNE] press->firstFrame 22650ms ch=Channel 32 | playUrl=0 open=79 firstByte=20090 ready=22654 frame=22650
+before / joined-20s-3: 90 s; connections 3 [('21:25:36', '21:25:57'), ('21:25:57', '21:26:19'), ('21:26:20', 'open')]; first bytes after [21.0, 42.5, 64.8] s; rebuilt after [21.5, 42.8, 65.1, 66.1] s; picture after [67.0] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 33
+       0.9 I AerioTrace: [FAILOVER] channel=Channel 33 silent-start budget 28000ms (learned none, first attempt)
+      21.0 I AerioTrace: [TUNE] firstByte +20163ms
+      21.0 I AerioTrace: [FAILOVER] channel=Channel 33 firstByte in 20111ms; learning
+      21.5 W AerioExoPlayer: [NO-DATA] bytes flowing (263 KB in budget) but no decoded progress; rebuilding player ch=m3u:c33
+      21.5 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      21.5 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c33 attempt=1 settle=600ms
+      21.5 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 33
+      22.2 I AerioTrace: [FAILOVER] channel=Channel 33 silent-start budget 30166ms (learned 20111ms, first attempt)
+      42.5 I AerioTrace: [TUNE] firstByte +20311ms
+      42.5 I AerioTrace: [FAILOVER] channel=Channel 33 firstByte in 20226ms; learning
+      42.8 W AerioExoPlayer: [NO-DATA] bytes flowing (169 KB in budget) but no decoded progress; rebuilding player ch=m3u:c33
+      42.9 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      42.9 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c33 attempt=2 settle=1800ms
+      42.9 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 33
+      44.7 I AerioTrace: [FAILOVER] channel=Channel 33 silent-start budget 30339ms (learned 20226ms, first attempt)
+      64.8 I AerioTrace: [TUNE] firstByte +20112ms
+      64.8 I AerioTrace: [FAILOVER] channel=Channel 33 firstByte in 20079ms; learning
+      65.1 W AerioExoPlayer: [NO-DATA] bytes flowing (139 KB in budget) but no decoded progress; rebuilding player ch=m3u:c33
+      65.1 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      66.1 W AerioExoPlayer: [NO-DATA] bytes flowing (634 KB in budget) but no decoded progress; rebuilding player ch=m3u:c33
+      66.1 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      67.0 I AerioTrace: [TUNE] ready +22328ms
+      67.0 I AerioTrace: [TUNE] press->firstFrame 22076ms ch=Channel 33 | playUrl=0 open=83 firstByte=20112 ready=22328 frame=22076
+before / joined-no-wait-1: 30 s; connections 1 [('21:27:59', 'open')]; first bytes after [1.0] s; rebuilt after [] s; picture after [2.9] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 34
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 34 silent-start budget 28000ms (learned none, first attempt)
+       1.0 I AerioTrace: [TUNE] firstByte +198ms
+       1.5 I AerioTrace: [FAILOVER] channel=Channel 34 firstByte in 672ms; learning
+       2.9 I AerioTrace: [TUNE] ready +2087ms
+       2.9 I AerioTrace: [TUNE] press->firstFrame 1996ms ch=Channel 34 | playUrl=3 open=686 firstByte=198 ready=2087 frame=1996
+before / joined-no-wait-2: 30 s; connections 1 [('21:29:16', 'open')]; first bytes after [1.1] s; rebuilt after [] s; picture after [3.3] s; on screen []
+       0.8 I AerioTrace: [TUNE] press ch=Channel 35
+       0.9 I AerioTrace: [FAILOVER] channel=Channel 35 silent-start budget 28000ms (learned none, first attempt)
+       1.1 I AerioTrace: [TUNE] firstByte +294ms
+       1.7 I AerioTrace: [FAILOVER] channel=Channel 35 firstByte in 794ms; learning
+       3.3 I AerioTrace: [TUNE] ready +2511ms
+       3.3 I AerioTrace: [TUNE] press->firstFrame 2307ms ch=Channel 35 | playUrl=26 open=843 firstByte=294 ready=2511 frame=2307
+      21.4 W AerioTrace: [STALL] at +18246ms pos=18240ms buffered=60ms liveOffset=-1ms ch=Channel 35
+      21.9 I AerioTrace: [STALL] recovered after 521ms
+before / cannot-be-decoded-1: 60 s; connections 3 [('21:30:37', '21:30:53'), ('21:30:53', '21:31:10'), ('21:31:10', 'open')]; first bytes after [0.9, 16.9, 34.0] s; rebuilt after [15.9, 32.1, 49.3, 50.3, 51.3, 52.3, 53.3, 54.3, 55.3, 56.3, 57.4, 58.4, 59.4, 60.4, 61.4] s; picture after [] s; on screen ['Buffering...']
+       0.7 I AerioTrace: [TUNE] press ch=Channel 30
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned none, first attempt)
+       0.9 I AerioTrace: [TUNE] firstByte +213ms
+       1.5 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 696ms; learning
+      15.9 W AerioExoPlayer: [NO-DATA] bytes flowing (641 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      15.9 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      15.9 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=1 settle=600ms
+      15.9 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 30
+      16.7 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 696ms, first attempt)
+      16.9 I AerioTrace: [TUNE] firstByte +275ms
+      16.9 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 167ms; learning
+      32.1 W AerioExoPlayer: [NO-DATA] bytes flowing (653 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      32.1 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      32.1 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=2 settle=1800ms
+      32.1 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 30
+      33.9 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 432ms, first attempt)
+      34.0 I AerioTrace: [TUNE] firstByte +79ms
+      34.0 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 124ms; learning
+      49.3 W AerioExoPlayer: [NO-DATA] bytes flowing (656 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      49.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      50.3 W AerioExoPlayer: [NO-DATA] bytes flowing (685 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      50.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      51.3 W AerioExoPlayer: [NO-DATA] bytes flowing (727 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      51.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      52.3 W AerioExoPlayer: [NO-DATA] bytes flowing (759 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      52.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      53.3 W AerioExoPlayer: [NO-DATA] bytes flowing (800 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      53.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      54.3 W AerioExoPlayer: [NO-DATA] bytes flowing (831 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      54.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      55.3 W AerioExoPlayer: [NO-DATA] bytes flowing (870 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      55.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      56.3 W AerioExoPlayer: [NO-DATA] bytes flowing (902 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      56.3 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      57.4 W AerioExoPlayer: [NO-DATA] bytes flowing (942 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      57.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      58.4 W AerioExoPlayer: [NO-DATA] bytes flowing (975 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      58.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      59.4 W AerioExoPlayer: [NO-DATA] bytes flowing (1016 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      59.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      60.4 W AerioExoPlayer: [NO-DATA] bytes flowing (1049 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      60.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      61.4 W AerioExoPlayer: [NO-DATA] bytes flowing (1089 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      61.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+before / cannot-be-decoded-2: 60 s; connections 3 [('21:32:08', '21:32:25'), ('21:32:24', '21:32:41'), ('21:32:42', 'open')]; first bytes after [0.9, 17.2, 34.4] s; rebuilt after [16.4, 32.6, 49.8, 50.8, 51.8, 52.8, 53.8, 54.8, 55.8, 56.8, 57.8, 58.8, 59.8, 60.8] s; picture after [] s; on screen ['Buffering...']
+       0.7 I AerioTrace: [TUNE] press ch=Channel 30
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 278ms, first attempt)
+       0.9 I AerioTrace: [TUNE] firstByte +144ms
+       1.5 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 681ms; learning
+      16.4 W AerioExoPlayer: [NO-DATA] bytes flowing (664 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      16.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      16.4 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=1 settle=600ms
+      16.4 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 30
+      17.1 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 681ms, first attempt)
+      17.2 I AerioTrace: [TUNE] firstByte +168ms
+      17.2 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 116ms; learning
+      32.6 W AerioExoPlayer: [NO-DATA] bytes flowing (657 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      32.6 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      32.6 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=2 settle=1800ms
+      32.6 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 30
+      34.4 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 399ms, first attempt)
+      34.4 I AerioTrace: [TUNE] firstByte +56ms
+      34.5 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 55ms; learning
+      49.8 W AerioExoPlayer: [NO-DATA] bytes flowing (656 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      49.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      50.8 W AerioExoPlayer: [NO-DATA] bytes flowing (686 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      50.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      51.8 W AerioExoPlayer: [NO-DATA] bytes flowing (727 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      51.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      52.8 W AerioExoPlayer: [NO-DATA] bytes flowing (758 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      52.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      53.8 W AerioExoPlayer: [NO-DATA] bytes flowing (799 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      53.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      54.8 W AerioExoPlayer: [NO-DATA] bytes flowing (831 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      54.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      55.8 W AerioExoPlayer: [NO-DATA] bytes flowing (870 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      55.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      56.8 W AerioExoPlayer: [NO-DATA] bytes flowing (902 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      56.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      57.8 W AerioExoPlayer: [NO-DATA] bytes flowing (943 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      57.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      58.8 W AerioExoPlayer: [NO-DATA] bytes flowing (975 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      58.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      59.8 W AerioExoPlayer: [NO-DATA] bytes flowing (1013 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      59.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+      60.8 W AerioExoPlayer: [NO-DATA] bytes flowing (1046 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      60.8 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+before / waits-20s-cannot-be-decoded-1: 60 s; connections 3 [('21:33:43', '21:34:04'), ('21:34:04', '21:34:26'), ('21:34:26', 'open')]; first bytes after [21.0, 42.3] s; rebuilt after [21.4, 42.7] s; picture after [] s; on screen ['Buffering...']
+       0.8 I AerioTrace: [TUNE] press ch=Channel 30
+       0.8 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 227ms, first attempt)
+      21.0 I AerioTrace: [TUNE] firstByte +20203ms
+      21.0 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 20166ms; learning
+      21.4 W AerioExoPlayer: [NO-DATA] bytes flowing (120 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      21.4 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      21.4 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=1 settle=600ms
+      21.4 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 30
+      22.2 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 30249ms (learned 20166ms, first attempt)
+      42.3 I AerioTrace: [TUNE] firstByte +20160ms
+      42.3 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 20079ms; learning
+      42.7 W AerioExoPlayer: [NO-DATA] bytes flowing (120 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+      42.7 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+      42.7 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=2 settle=1800ms
+      42.7 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 30
+      44.6 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 30184ms (learned 20123ms, first attempt)
+before / waits-20s: (connections, seconds to the picture, new players) [(2, 43.6, 1), (2, 42.7, 1), (1, 21.6, 0), (1, 22.3, 0), (1, 22.9, 0)]
+before / no-wait: (connections, seconds to the picture, new players) [(1, 6.1, 0), (1, 5.1, 0), (1, 3.6, 0)]
+before / joined-20s: (connections, seconds to the picture, new players) [(3, 67.1, 4), (3, 67.1, 5), (3, 67.0, 4)]
+before / joined-no-wait: (connections, seconds to the picture, new players) [(1, 2.9, 0), (1, 3.3, 0)]
+before / cannot-be-decoded: (connections, seconds to the picture, new players) [(3, None, 15), (3, None, 14)]
+before / waits-20s-cannot-be-decoded: (connections, seconds to the picture, new players) [(3, None, 2)]
+finished; crashes while starting: 0

@@ -42,7 +42,20 @@ from the start on a good link, with both builds. If the parent keeps the channel
 **Is it the test?** A longer wait or a learned budget would not help: 20 s is past the 15 s of the rule, and the budget is for silence. What decides is the time
 between the first byte and the first picture, and the made-up channel made that as short as it can be: it began with a whole picture and sent 3 s at once, at
 0.3 Mbit/s. A real channel is joined while it runs. So `late` has more cases since 2026-12-27: `joined-20s` (3 openings) and `joined-no-wait` (2), an HD channel
-at 4 Mbit/s that starts 1.5 s before its next whole picture. The first cases stay as they are. Not run yet; the emulator is first.
+at 4 Mbit/s that starts 1.5 s before its next whole picture. The first cases stay as they are.
+
+**TV emulator again, with a joined channel, 2026-12-27** (run 52156026920; `joined-before.txt`, `joined-after.txt`; text to post: `comment-272.md`):
+
+| | Parent main | With the fix |
+|---|---|---|
+| `joined-20s`, 3 openings: connections / picture after | 3, 3, 3 / 67.1, 67.1, 67.0 s | 1, 1, 1 / 23.8, 23.3, 23.3 s |
+| `waits-20s`, 5 openings: dropped / picture after | 2 of 5 / 43.6, 42.7, 21.6, 22.3, 22.9 s | 0 of 5 / 21.9, 21.6, 23.3, 21.6, 21.2 s |
+| `joined-no-wait`, 2 openings: picture after | 2.9, 3.3 s | 3.6, 3.1 s |
+| `no-wait`, 3 openings: picture after | 6.1, 5.1, 3.6 s | 3.6, 3.5, 3.2 s |
+| `cannot-be-decoded`, 2 openings: first new player after | 15.9, 16.4 s | 16.7, 16.7 s |
+| 20 s of nothing and cannot be decoded, 1 opening: first new player after | 21.4 s | 36.7 s |
+
+So the joined channel shows the fault every time, and the first one by chance, as on the Chromecast. The TV has to run `late` with the new cases.
 
 **The black blocks in the TV's pictures** are not in the emulator's, 16 of 16 with the same clip. Two player pictures of TV test 4 on the same Chromecast have
 them too, so they are older than this test and not from its waits. The TV itself has to be looked at to tell a bad screenshot from a bad picture.
