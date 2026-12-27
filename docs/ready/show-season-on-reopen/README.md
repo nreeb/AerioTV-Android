@@ -23,4 +23,5 @@ opened after a restart of the app and twice more, 4 rounds. Full output: `before
 - Not tried: a phone (same page, same code), a real server, an episode that was really played.
 - Goes together with bug 5 without conflict (`docs/ready/show-page-rows`). In EnhancedMain it came with feature 8.
 - Apple, by reading the parent's code: the Apple TV app sets the season again when the episodes appear, so it should
-  not have this. The iPhone app always starts on the first season. Roku: no season picker found.
+  not have this. The iPhone app always starts on the first season. **Seen on an iPhone simulator,
+  2026-12-27** (`apple-numbers.txt`, run 52009245649): season 1, 12 of 12 times; with the fix season 2, 12 of 12. Comment: `comment-248-apple.md`. Roku: no season picker found.

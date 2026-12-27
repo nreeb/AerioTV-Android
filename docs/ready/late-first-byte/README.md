@@ -16,7 +16,8 @@ or a last burst of the channel before. A review asked for that on 2026-12-27. On
 
 **The price:** when nothing can be decoded and the server is slow each time, the new player and the unavailable card come later by the server's wait.
 
-**Checks:** queued 2026-12-27. TV emulator with a made-up server that sends nothing for 20 s on every connection (item `late`), and the parent's full unit tests.
+**Checks:** the parent's full unit tests pass, both flavors: 1450 and 1447, 0 failed, 20 skipped in each (run 52039857709). Queued 2026-12-27: TV emulator with a
+made-up server that sends nothing for 20 s on every connection (item `late`).
 
 **The other apps, by reading.** Apple (0b82d855): its watchdog starts with the player item, which is made once the first video has been stored, so the server's
 wait is not in it. Roku (17b05bf): opens a direct channel again after 25 s without playing, a Dispatcharr channel after 60 s, on purpose. Not the same fault.
