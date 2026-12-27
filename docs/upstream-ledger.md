@@ -292,6 +292,7 @@ A new merge into EnhancedMain adds its number here.
 | Play from Beginning for a catch-up program watched in part, and Watch from Start for a program still on (features 10 and 11), the same as their `ready/` branches | 133 | | |
 | Ledger only: bursty streams, the start buffer learns only from a stall | 134 | | |
 | Late first byte no longer rebuilds the player (bug 23); the catch-up checks, and a check for the start buffer | 135 | | |
+| A Multiview tile gives a slow server time to start (bug 24) | 137 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
