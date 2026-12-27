@@ -1,0 +1,12 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / round 1: list asked for at 0, there after 60.1 s; channels opened (second, channel) [(29.8, '3'), (41.0, '2')]; opened by itself after the list: none
+    12-27 18:24:05.243 I AerioTrace: [TUNE] press->firstFrame 3809ms ch=Channel 3 | playUrl=3 open=1682 firstByte=226 ready=2613 frame=3809
+    12-27 18:24:13.296 I AerioTrace: [TUNE] press->firstFrame 2163ms ch=Channel 2 | playUrl=87 open=761 firstByte=172 ready=2210 frame=2163
+before / round 2: list asked for at 0, there after 60.0 s; channels opened (second, channel) [(29.2, '3'), (40.2, '2')]; opened by itself after the list: none
+    12-27 18:26:34.979 I AerioTrace: [TUNE] press->firstFrame 2298ms ch=Channel 3 | playUrl=4 open=725 firstByte=266 ready=1016 frame=2298
+    12-27 18:26:44.373 I AerioTrace: [TUNE] press->firstFrame 2203ms ch=Channel 2 | playUrl=56 open=803 firstByte=117 ready=2207 frame=2203
+before / round 3: list asked for at 0, there after 60.1 s; channels opened (second, channel) [(29.3, '3'), (40.4, '2')]; opened by itself after the list: none
+    12-27 18:28:55.450 I AerioTrace: [TUNE] press->firstFrame 2245ms ch=Channel 3 | playUrl=2 open=932 firstByte=186 ready=1656 frame=2245
+    12-27 18:29:05.190 I AerioTrace: [TUNE] press->firstFrame 2051ms ch=Channel 2 | playUrl=93 open=1002 firstByte=95 ready=2460 frame=2051
+before: went back to channel 3 by itself 0 of 3 times
+finished; crashes while starting: 0

@@ -6,7 +6,8 @@ black blocks, also without a wait, and so have two player pictures of TV test 4 
 It is not known whether the screenshot or the TV makes them.
 
 **Do not restart with run 52108895659.** `late` has new cases that need a new video file. The commit and the build run to use will be named here once the emulator
-has passed them. `errors` stays on hold; its corrected steps are in `9210a884` and later, and the emulator has not passed them yet.
+has passed them. The corrected steps of `errors` passed on the emulator on
+2026-12-27, all three parts. They can run on the TV once the fork owner says so.
 
 Asked for by the fork owner, 2026-12-27: every open issue without a result from a real TV gets one, on the Chromecast HD.
 The laptop session runs it; the same script as on the emulator does the pressing (`.github/ledger/real-tv.sh`).

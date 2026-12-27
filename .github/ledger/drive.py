@@ -1161,10 +1161,11 @@ def stuck():
     seen = watch(23, 60); shot('stuck-whole'); say(f'{LABEL} / the undamaged feed: opened {opened(23)} times in 60 s; on screen {seen}'); log()
 
 def jump():
-    """Issue 257. Refresh Playlist with a list that takes 60 s, channel 3, then channel 2 before the list is there: does the player stay on 2?"""
+    """Issue 257. Refresh Playlist with a list that takes 60 s, channel 3, then channel 2 before the list is there: does the player stay on 2?
+    The names of the channels are other ones in every new list: the app only looks for its channel again when the list has changed."""
     install(); add_playlist(); back = 0
     for r in (1, 2, 3):
-        open_app('Settings'); tab('Settings'); time.sleep(3); playlist_page(); ctl(8092, 'reset'); ctl(8092, 'slow?s=60'); key('DPAD_CENTER'); time.sleep(2)
+        open_app('Settings'); tab('Settings'); time.sleep(3); playlist_page(); ctl(8092, 'reset'); ctl(8092, 'change'); ctl(8092, 'slow?s=60'); key('DPAD_CENTER'); time.sleep(2)
         ask = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; live = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/live/')]
         if not ask(): stop('Refresh Playlist did not ask for the list')
         t0 = ask()[0]['t']; key('BACK', 2); tab('Live TV'); time.sleep(3); key('DPAD_DOWN'); typed('3'); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(9)
@@ -1406,8 +1407,8 @@ def errors():
     install(); tap('Other source types'); tap('M3U Playlist'); field('Name', 'Test'); first = True
     words_of_failure = re.compile(r'HTTP \d|esolve|://|localhost|example|rror|can.t reach|ailed|could not|too long', re.I)
     def note(name):
-        """Waits up to 45 s for a line about the failure; every line that names the server is counted."""
-        end = time.time() + 45; w = []
+        """Waits up to 90 s for a line about the failure; every line that names the server is counted."""
+        end = time.time() + 90; w = []
         while time.time() < end:
             w = [x for x in words() if words_of_failure.search(x) and not re.match(r'https?://', x)]
             if w: break

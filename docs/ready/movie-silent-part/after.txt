@@ -1,0 +1,24 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / round 1: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.1), (60.0, 0.0, True, 25.4), (60.0, 0.0, True, 41.6), (60.0, 0.0, True, 58.9), (70.0, 0.0, True, 67.4), (90.0, 90.0, False, 77.5)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-27 17:59:51.566 I AerioTrace: [TUNE] press->firstFrame 2659ms ch=Silent Stretch | playUrl=475 open=1254 firstByte=598 ready=2663 frame=2659
+    12-27 18:00:51.633 W AerioTrace: [STALL] at +60071ms pos=60758ms buffered=0ms liveOffset=-1ms ch=Silent Stretch
+    12-27 18:00:56.923 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 70758ms
+    12-27 18:01:06.980 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 90758ms
+    12-27 18:01:07.386 I AerioTrace: [STALL] recovered after 15753ms
+  the emulator put its own setup window on top, closed it
+  the emulator put its own setup window on top, brought the app back
+after / round 2: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.1), (60.0, 0.0, True, 25.5), (60.0, 0.0, True, 41.6), (60.0, 0.0, True, 58.7), (68.0, 0.0, True, 67.2), (88.0, 102.8, False, 77.3)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-27 18:05:20.446 I AerioTrace: [TUNE] press->firstFrame 2943ms ch=Silent Stretch | playUrl=442 open=1138 firstByte=582 ready=2946 frame=2943
+    12-27 18:06:19.893 W AerioTrace: [STALL] at +59450ms pos=59902ms buffered=64ms liveOffset=-1ms ch=Silent Stretch
+    12-27 18:06:25.320 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69902ms
+    12-27 18:06:35.408 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89902ms
+    12-27 18:06:35.980 I AerioTrace: [STALL] recovered after 16087ms
+  the emulator put its own setup window on top, brought the app back
+after / round 3: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, 0.2), (60.0, 0.0, True, 25.3), (60.0, 0.0, True, 41.5), (60.0, 0.0, True, 58.8), (68.0, 0.0, True, 67.2), (88.0, 96.2, False, 77.2)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-27 18:10:42.790 I AerioTrace: [TUNE] press->firstFrame 2424ms ch=Silent Stretch | playUrl=785 open=1258 firstByte=903 ready=2863 frame=2424
+    12-27 18:11:42.237 W AerioTrace: [STALL] at +59886ms pos=59894ms buffered=72ms liveOffset=-1ms ch=Silent Stretch
+    12-27 18:11:47.729 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69896ms
+    12-27 18:11:57.753 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89896ms
+    12-27 18:11:58.248 I AerioTrace: [STALL] recovered after 16008ms
+after: (second at which the movie went on past the silent part, picture on which Playback Problem was first seen) [(77.5, None), (77.3, None), (77.2, None)]
+finished; crashes while starting: 0

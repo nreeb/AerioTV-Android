@@ -1,0 +1,17 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / round 1: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.2), (60.0, 0.0, True, 74.7), (60.0, 0.0, True, 105.7), (60.0, 0.0, True, 137.7), (0.0, 15.1, True, 173.2), (60.0, 0.0, True, 173.6), (60.0, 0.0, True, 203.7)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, ['Playback Problem', 'Retrying in 1s', 'Retry Now']), (200, ['Playback Problem', 'Retrying in 1s', 'Retry Now']), (230, ['Playback Problem', 'Retrying in 1s', 'Retry Now'])]
+    12-27 17:41:56.506 I AerioTrace: [TUNE] press->firstFrame 3032ms ch=Silent Stretch | playUrl=418 open=1311 firstByte=482 ready=1893 frame=3032
+    12-27 17:42:55.563 W AerioTrace: [STALL] at +59057ms pos=60240ms buffered=0ms liveOffset=-1ms ch=Silent Stretch
+    12-27 17:44:41.945 W VODPlayerScreen: [FAILURE] ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout category=NO_DATA http=-
+  the emulator put its own setup window on top, brought the app back
+before / round 2: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, 0.1), (60.0, 0.0, True, 76.6), (60.0, 0.0, True, 107.6), (60.0, 0.0, True, 139.7), (0.0, 15.1, True, 174.9), (60.0, 0.0, True, 175.5), (60.0, 0.0, True, 205.5)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, ['Playback Problem', 'Retrying in 2s', 'Retry Now']), (200, ['Playback Problem', 'Retrying in 3s', 'Retry Now']), (230, ['Playback Problem', 'Retrying in 3s', 'Retry Now'])]
+    12-27 17:47:11.692 I AerioTrace: [TUNE] press->firstFrame 3690ms ch=Silent Stretch | playUrl=705 open=1184 firstByte=793 ready=3694 frame=3690
+    12-27 17:48:11.549 W AerioTrace: [STALL] at +59867ms pos=60343ms buffered=0ms liveOffset=-1ms ch=Silent Stretch
+    12-27 17:49:58.432 W VODPlayerScreen: [FAILURE] ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout category=NO_DATA http=-
+  the emulator put its own setup window on top, brought the app back
+before / round 3: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.3), (60.0, 0.0, True, 74.8), (60.0, 0.0, True, 105.9), (60.0, 0.0, True, 137.9), (0.0, 15.1, True, 173.2), (58.0, 0.5, True, 173.6), (60.0, 0.0, True, 203.8)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, ['Playback Problem', 'Retrying in 1s', 'Retry Now']), (200, ['Playback Problem', 'Retrying in 1s', 'Retry Now']), (230, ['Playback Problem', 'Retrying in 1s', 'Retry Now'])]
+    12-27 17:52:29.640 I AerioTrace: [TUNE] press->firstFrame 2124ms ch=Silent Stretch | playUrl=329 open=958 firstByte=418 ready=2129 frame=2124
+    12-27 17:53:29.466 W AerioTrace: [STALL] at +59831ms pos=59842ms buffered=124ms liveOffset=-1ms ch=Silent Stretch
+    12-27 17:55:16.244 W VODPlayerScreen: [FAILURE] ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout category=NO_DATA http=-
+before: (second at which the movie went on past the silent part, picture on which Playback Problem was first seen) [(None, 170), (None, 170), (None, 170)]
+finished; crashes while starting: 0
