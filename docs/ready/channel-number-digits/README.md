@@ -22,5 +22,6 @@ server for. Full output: `before.txt`, `after.txt`.
 - **Chromecast HD, 2026-12-25** (TV test 4, by the laptop session; `tv-test-4` on the `ledger-evidence` branch; build with all fixes
   together): 12417 plays 1241 6 of 6 times on parent main, and 12417 6 of 6 with the fixes. Text to post on the issue: `comment-246.md`.
 - Not tried: a real server, numbers with a decimal point.
-- Apple: also stops at 4, by reading, but drops the first digit, so 12417 becomes 2417. Fix on the Apple fork, branch
-  `ready/channel-number-digits`. Roku has no typed channel numbers.
+- **Apple TV, 2026-12-27** (Apple TV 4K simulator, Xcode 26.6, run 52106576797 on the Apple fork, parent 0b82d855): keeps the last 4 digits,
+  so 12417 went to 2417 and 13562 to 3562, 3 of 3 each; with the fix right, 3 of 3 each. 2417 and 7 are right on both. Typed by test code.
+  Fix on the Apple fork, branch `ready/channel-number-digits`. Text to post: `comment-246-apple.md`. Roku has no typed channel numbers.
