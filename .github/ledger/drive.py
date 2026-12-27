@@ -1271,7 +1271,7 @@ def infobar():
 
 def errors():
     """What the app says when a playlist cannot be loaded: a server name that does not exist, a server that answers 503,
-    and a refresh of a saved playlist while the server answers 503. By touch, so on a phone."""
+    and a refresh of a saved playlist while the server answers 503."""
     install(); tap('Other source types'); tap('M3U Playlist'); field('Name', 'Test'); first = True
     words_of_failure = re.compile(r'HTTP \d|esolve|://|localhost|example|rror|can.t reach|ailed|could not|too long', re.I)
     def note(name):
@@ -1297,7 +1297,11 @@ def errors():
         tap('Test Connection'); note(name)
     test('1-no-such-server', 'http://tv.example.test/list.m3u')
     ctl(8092, 'mode?m=down'); test('2-server-answers-503', 'http://localhost:8092/list.m3u'); ctl(8092, 'mode?m=ok')
-    install(); add_playlist(); open_app('Settings'); tap('Settings', last=True); time.sleep(3); tap('Test'); time.sleep(3)
+    install(); add_playlist(); open_app('Settings')
+    if TV:
+        tab('Settings'); time.sleep(3); open_page('Test'); time.sleep(3); reach('Refresh Playlist'); ctl(8092, 'mode?m=down')
+        key('DPAD_CENTER'); note('3-refresh-fails'); ctl(8092, 'mode?m=ok'); return
+    tap('Settings', last=True); time.sleep(3); tap('Test'); time.sleep(3)
     ctl(8092, 'mode?m=down')
     for _ in range(6):
         n = find('Refresh Playlist', wait=1)

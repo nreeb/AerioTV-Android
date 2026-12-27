@@ -33,6 +33,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: tiles, ready: tile-late-first-byte, test: TileStallClockTest }
+          - { item: errors, ready: plain-error-text, test: PlaylistErrorCopyTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -127,6 +128,7 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: tiles, ready: tile-late-first-byte, avd: tv_api34 }
+          - { item: errors, ready: plain-error-text, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
