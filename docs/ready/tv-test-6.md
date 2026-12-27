@@ -5,8 +5,9 @@ starts again from the beginning: over the slow link its video stalled. Before go
 black blocks, also without a wait, and so have two player pictures of TV test 4 (`b-*-player-typed-12417.png`). The emulator's have none with the same clip.
 It is not known whether the screenshot or the TV makes them.
 
-**Do not restart with run 52108895659.** `late` has new cases that need a new video file. The commit and the build run to use will be named here once the emulator
-has passed them. The corrected steps of `errors` passed on the emulator on
+**Use build run 52180945414 and the scripts of EnhancedMain after the merge of PR 139.** Not run 52108895659 or 52178687927: the first lacks the video for the
+new cases of `late` and four of the apps, the second has an Audio Sync app without its last fix and no `stale`. The builds are kept until 2027-01-10.
+Every item below has passed on the emulator. The corrected steps of `errors` passed on the emulator on
 2026-12-27, all three parts. They can run on the TV once the fork owner says so.
 
 Asked for by the fork owner, 2026-12-27: every open issue without a result from a real TV gets one, on the Chromecast HD.
@@ -20,11 +21,11 @@ The laptop session runs it; the same script as on the emulator does the pressing
 - Not while someone is watching. If the owner needs the TV, stop the script; every item stands alone and can be run later.
 
 ## Run
-Builds: the newest green run of "Ledger TV builds" on `claude/practical-carson-lkcpeg`. All are the parent's main 75b8ca52, one of
+Builds: run 52180945414 of "Ledger TV builds". All are the parent's main 75b8ca52, one of
 them as it is and each other one with a single `ready/` change. One throwaway key per run, so take all of them from one run.
 
 ```bash
-gh run download <run id> -R nreeb/AerioTV-Android -D C:/ledger/builds
+gh run download 52180945414 -R nreeb/AerioTV-Android -D C:/ledger/builds
 export ANDROID_SERIAL=<the Chromecast> TV_MODEL=Chromecast      # PYTHON=python if there is no python3
 bash .github/ledger/real-tv.sh C:/ledger/builds C:/ledger/out late
 ```
@@ -48,7 +49,7 @@ bash .github/ledger/real-tv.sh C:/ledger/builds C:/ledger/out late
 | `tiles` | bug 24, not logged yet | Multiview with a server silent for 20 s |
 | `jump` | 257 | a refreshed playlist takes the player back to an earlier channel |
 | `silentpart` | 256 | a movie whose server goes silent on one part |
-| `sync` | 258 | Audio Sync for each channel. Only once the emulator has passed it |
+| `sync` | 258 | Audio Sync for each channel, and whether the remote can leave its slider |
 | `cutoff` | bug 25, not logged yet | a channel that is cut off, and a next connection that sends nothing. Last |
 
 The other issues have a TV result already, except: 250 (the overnight test) and 241 to 244
