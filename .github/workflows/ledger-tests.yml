@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [stuck-reconnecting]   # at 48cbed4b
+        fix: [catchup-start-over, catchup-watch-from-start]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

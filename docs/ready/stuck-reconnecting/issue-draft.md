@@ -19,7 +19,7 @@
 | | `main` | With my fix |
 |---|---|---|
 | Stuck on "Reconnecting...", never tried again | **13 of 13** | 0 of 3 |
-| "Channel Unavailable" with Retry | 0 of 13 | 3 of 3, after 30 to 36 s |
+| "Channel Unavailable" with Retry | 0 of 13 | 3 of 3, after 36 to 37 s |
 | OK on Retry opens the channel again | no Retry | 3 of 3 |
 
 I watched each run for 90 to 180 s, and for 150 s with the fix. The same feed with a good picture played as before.

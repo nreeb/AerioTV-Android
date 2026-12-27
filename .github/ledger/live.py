@@ -3,6 +3,7 @@ With "numbers" channels 11 and 12 are numbered 1241 and 12417.
 /list.m3u /guide.xml ; /live/N.ts endless MPEG-TS at 30 fps ; /ctl/change new list ; /ctl/mode?m=ok|503 ; /ctl/log
 /ctl/feeds turns some channels uneven, from their start each time: 2, 3 and 5 to 8 go silent now and then and catch up at
 once, 4 delivers 0.7 s of video per second. Their clock starts at the first request and runs on across reconnects.
+/live/N.ts?seconds=20 ends after 20 s of video.
 With "gaps" every other channel has no guide.
 With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
 With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
@@ -110,9 +111,11 @@ class H(BaseHTTPRequestHandler):
             while uneven:
                 if i<ready(n,time.time()-t0)*30: b,cc=frame(i,cc); s.wfile.write(b); i+=1
                 else: time.sleep(.01)
-            while True:
+            most=int(parse_qs(u.query).get('seconds',['0'])[0])*30
+            while not most or i<most:
                 b,cc=frame(i,cc,clip); s.wfile.write(b); i+=1
                 d=t0+max(0,i-90)/30-time.time()
                 if d>0: time.sleep(d)
+            e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True
         except OSError: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True
 print(len(aus),'frames'); ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()

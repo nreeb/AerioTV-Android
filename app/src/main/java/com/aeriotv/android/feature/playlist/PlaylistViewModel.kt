@@ -2630,6 +2630,9 @@ class PlaylistViewModel @Inject constructor(
         programme: com.aeriotv.android.core.data.EPGProgramme,
         onResult: (Result<com.aeriotv.android.core.playback.CatchupPlaybackResolver.Playback>) -> Unit,
     ) {
+        com.aeriotv.android.core.playback.CatchupStartOver.opening(
+            com.aeriotv.android.core.playback.CatchupResumeStore.key(channel.id, programme.startMillis),
+        )
         viewModelScope.launch {
             val active = repository.activePlaylist()
                 ?: return@launch onResult(

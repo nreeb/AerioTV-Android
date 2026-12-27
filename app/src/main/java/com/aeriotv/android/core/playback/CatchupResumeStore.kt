@@ -29,8 +29,19 @@ object CatchupResumeStore {
     fun isResumable(positionMs: Long, durationMs: Long): Boolean =
         durationMs > 0L && positionMs > MIN_POSITION_MS && positionMs < durationMs - END_MARGIN_MS
 
+    /** Where a player that opens starts. Null too right after "Play from Beginning" ([CatchupStartOver]). */
     @Synchronized
     fun get(context: Context, channelId: String, programStartMillis: Long, durationMs: Long): Long? {
+        if (channelId.isNotBlank() && CatchupStartOver.take(key(channelId, programStartMillis))) {
+            android.util.Log.i(TAG, "[CATCHUP] playing from the beginning")
+            return null
+        }
+        return saved(context, channelId, programStartMillis, durationMs)
+    }
+
+    /** The saved position, for a menu that offers "Play from Beginning" only when there is one. */
+    @Synchronized
+    fun saved(context: Context, channelId: String, programStartMillis: Long, durationMs: Long): Long? {
         if (channelId.isBlank()) return null
         val all = load(context)
         val e = all.optJSONObject(key(channelId, programStartMillis)) ?: return null
