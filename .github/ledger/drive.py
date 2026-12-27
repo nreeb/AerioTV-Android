@@ -1244,15 +1244,17 @@ def sync():
     for l in adb('logcat', '-d').splitlines():
         if 'AudioSyncChannel' in l: say('   ', short(l))
 
-def cutoff():
+def cutoff(slow=False):
     """A channel that plays and is cut off, and whose next connection stays silent for ever, while the one after that has video at once:
     how long is the picture gone? The server either ends the first connection or just stops sending on it. For comparison the same cut
-    with a good next connection, and with a server that needs 20 s after the cut, which must not be asked to start over."""
+    with a good next connection, and with a server that needs 20 s after the cut, which must not be asked to start over.
+    With [slow] only the servers that need 20 or 40 s after the cut, twice each."""
     install(); add_playlist(); told = {}
     def watch(name, n, how, silent, left, seconds):
+        ctl(8092, f'cut?n={n}&how=closed&silent=0&left=0')   # the build before this one used the same server and left the channel slow
         open_app('Live TV'); time.sleep(10); key('DPAD_DOWN'); typed(str(n)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); key('DPAD_CENTER'); time.sleep(30)
         shot(f'cutoff-{name}-playing'); adb('logcat', '-c'); before = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts']
-        if not before or 'end' in before[-1]: stop(f'{name}: channel {n} does not play before the cut')
+        if not before or 'end' in before[-1] or 'silent' in before[-1] or 'first' not in before[-1]: stop(f'{name}: channel {n} does not play before the cut')
         t0 = float(sh('date +%s.%N')); ctl(8092, f'cut?n={n}&how={how}&silent={silent}&left={left}'); cut = time.time(); seen = []
         for at in (10, 30, 50, 70, seconds):
             time.sleep(max(0, cut + at - time.time())); shot(f'cutoff-{name}-{at}s'); seen.append((at, [w for w in words() if re.search('econnecting|uffering|aiting|navailable|Retry|Problem', w)]))
@@ -1266,14 +1268,20 @@ def cutoff():
         for l in log:
             if not re.search(r'\[TUNE\] (playUrl|open|format)', l): say(f'    {at(l):6.1f}', re.sub(r'^\s*[\d.]+\s+\d+\s+\d+ ', '', l)[:210])
         told.setdefault(re.sub(r'-\d$', '', name), []).append((len(asks), silences, good[0] if good else None, picture[-1] if picture else None))
-    for r in (1, 2, 3): watch(f'closed-then-silent-{r}', 1 + r, 'closed', 0, 1, 110)
-    for r in (1, 2, 3): watch(f'quiet-then-silent-{r}', 11 + r, 'quiet', 0, 1, 130)
-    watch('closed-then-good-1', 5, 'closed', 0, 0, 80); watch('quiet-then-good-1', 15, 'quiet', 0, 0, 80)
-    watch('closed-then-20s-1', 6, 'closed', 20, 9, 100)
-    watch('closed-then-40s-1', 7, 'closed', 40, 9, 120)   # what a shorter wait costs: this server is asked to start over once
-    # The same with a Dispatcharr address, whose server may need up to 40 s and must not be asked to start over.
-    for r in (1, 2): watch(f'dispatcharr-then-silent-{r}', 35 + r, 'closed', 0, 1, 110)
-    watch('dispatcharr-then-40s-1', 38, 'closed', 40, 9, 110)
+    if slow:
+        for r in (1, 2):
+            watch(f'closed-then-20s-{r}', 5 + r, 'closed', 20, 9, 100)
+            watch(f'closed-then-40s-{r}', 15 + r, 'closed', 40, 9, 120)
+            watch(f'dispatcharr-then-40s-{r}', 37 + r, 'closed', 40, 9, 110)
+    else:
+        for r in (1, 2, 3): watch(f'closed-then-silent-{r}', 1 + r, 'closed', 0, 1, 110)
+        for r in (1, 2, 3): watch(f'quiet-then-silent-{r}', 11 + r, 'quiet', 0, 1, 130)
+        watch('closed-then-good-1', 5, 'closed', 0, 0, 80); watch('quiet-then-good-1', 15, 'quiet', 0, 0, 80)
+        watch('closed-then-20s-1', 6, 'closed', 20, 9, 100)
+        watch('closed-then-40s-1', 7, 'closed', 40, 9, 120)   # what a shorter wait costs: this server is asked to start over once
+        # The same with a Dispatcharr address, whose server may need up to 40 s and must not be asked to start over.
+        for r in (1, 2): watch(f'dispatcharr-then-silent-{r}', 35 + r, 'closed', 0, 1, 110)
+        watch('dispatcharr-then-40s-1', 38, 'closed', 40, 9, 110)
     for k, v in told.items(): say(f'{LABEL} / {k}: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) {v}')
 
 def late():
@@ -1515,5 +1523,5 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

@@ -9,7 +9,19 @@ First seen on a real TV, on the fork's build: 50.9 s on a connection that sent n
 
 **The fix:** only the first connection after a cut-off is given up sooner: after 28 s, longer on a channel known to start slowly, and
 after 42 s on a Dispatcharr address, whose server can be silent for 20 to 40 s while it moves to another source. Once for each cut-off.
-**After: not run yet.**
+
+**Before and after in one run, 2026-12-27** (run 52131684128, Android 14; `before.txt`, `after.txt`). Seconds from the cut:
+
+| The channel is cut off, then | Parent main: waits / picture after | With the fix: waits / picture after |
+|---|---|---|
+| connection ended, next one silent, 3 times | 50.5, 50.4, 50.5 / 61.7, 60.3, 60.4 | 27.7, 27.3, 28.2 / 33.6, 32.6, 33.8 |
+| server goes quiet, next one silent, 3 times | 50.1, 50.2, 50.1 / 91.9, 92.0, 83.7 | 28.1, 28.1, 28.1 / 54.6, 64.6, 63.4 |
+| Dispatcharr address, next one silent, 2 times | 50.0, 50.1 / 60.3, 61.0 | 41.6, 42.2 / 46.0, 46.6 |
+| next connection good, ended / quiet, once each | picture after 4.7 / 35.4 | picture after 4.8 / 36.0 |
+
+The connections opened after the cut never overlapped, on either build.
+**Not valid in that run, and being repeated (item `cutslow`):** the servers that need 20 or 40 s after the cut. The made-up server was still slow from the
+round before, so on the fixed build those channels had not played when they were cut. So it is not shown yet that a slow server is left alone.
 
 Cost: any other server that needs 28 to 50 s after a cut is asked to start over once.
 Not covered, still up to 50 s: a channel reopened after a "Channel is stopping" answer or on a changed address.
