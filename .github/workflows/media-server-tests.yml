@@ -60,6 +60,15 @@ jobs:
       - &plugins
         name: Leave out the JDK downloader
         run: sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+      # Robolectric downloads its Android library while the tests run, outside Gradle's cache, and Maven
+      # Central refuses some of GitHub's machines (429). 41 test classes failed on that, twice.
+      - &robolectric
+        name: Keep Robolectric's Android library
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
       - name: Unit tests with coverage
         run: ./gradlew --no-daemon -Pcoverage :app:testGithubDebugUnitTest :app:createGithubDebugUnitTestCoverageReport
       - name: Media server coverage gate
@@ -90,6 +99,7 @@ jobs:
       - *java
       - *gradle
       - *plugins
+      - *robolectric
       # Hosted machines differ by more than the tolerance, so time is compared with the base branch
       # on this same machine; memory and long-term drift with the stored baselines.
       - name: Benchmarks against the base branch
@@ -127,6 +137,7 @@ jobs:
       - *java
       - *gradle
       - *plugins
+      - *robolectric
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testPlayDebugUnitTest
 
