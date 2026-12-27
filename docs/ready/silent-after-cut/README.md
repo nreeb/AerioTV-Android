@@ -20,9 +20,17 @@ after 42 s on a Dispatcharr address, whose server can be silent for 20 to 40 s w
 | next connection good, ended / quiet, once each | picture after 4.7 / 35.4 | picture after 4.8 / 36.0 |
 
 The connections opened after the cut never overlapped, on either build.
-**Not valid in that run, and being repeated (item `cutslow`):** the servers that need 20 or 40 s after the cut. The made-up server was still slow from the
-round before, so on the fixed build those channels had not played when they were cut. So it is not shown yet that a slow server is left alone.
 
-Cost: any other server that needs 28 to 50 s after a cut is asked to start over once.
+**Servers that are slow after the cut, 2026-12-27** (run 52156026920, twice each; `slow-before.txt`, `slow-after.txt`). Seconds from the end of the
+old connection to the picture:
+
+| The server needs | Parent main | With the fix |
+|---|---|---|
+| 20 s | 21.0; 41.6 (the player was rebuilt on the first bytes, issue 272) | 21.4, 20.9: left alone |
+| 40 s, Dispatcharr address | 41.0, 40.6 | 40.7, 40.7: left alone |
+| 40 s, any other address | 41.9, 40.8 | **69.4, 69.5: asked to start over once, so about 28 s later** |
+
+So the cost is measured: a server that is not Dispatcharr and needs 28 to 50 s after a cut gives its picture about 28 s later than before.
+The old connection is closed before the new one opens in all of these. The fork owner has to say whether that cost is right.
 Not covered, still up to 50 s: a channel reopened after a "Channel is stopping" answer or on a changed address.
 Not tried: a real Dispatcharr server.
