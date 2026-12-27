@@ -131,7 +131,7 @@ EnhancedMain has the code of those three.
 | A217 | 245 | `playlist-init-crash` | emulator, crash seen; not on the TV |
 | A218 | [258](https://github.com/jonzey231/AerioTV-Android/issues/258) | `audio-sync-per-channel` | feature: emulator and Chromecast HD |
 | A227 | [256](https://github.com/jonzey231/AerioTV-Android/issues/256) | `movie-silent-part` | TV emulator, 2026-12-27: frozen 3 of 3, with the fix it goes on after 16 s 3 of 3; not on a TV |
-| A234 | [257](https://github.com/jonzey231/AerioTV-Android/issues/257) for the jump back | `channel-jump-back` | emulator, happened once; 0 of 3 on 2026-12-27 with an unchanged list, being tried again with a changed one; not on a TV |
+| A234 | [257](https://github.com/jonzey231/AerioTV-Android/issues/257) for the jump back | `channel-jump-back` | TV emulator, 2026-12-27: 3 of 3 when the new list differs from the old one, 0 of 3 with the fix (and 0 of 3 on the parent when the list is the same); not on a TV |
 | A234, the other two faults | 265 for bug 16; none for bug 17 | `stale-retune`, `no-picture-card` | 16: emulator, happened 3 of 3; 17 did not happen on parent code |
 | A226 | 252 for the filler part, [259](https://github.com/jonzey231/AerioTV-Android/issues/259) for the rest | `guide-filler`, `catchup-history`, `guide-days-size` | filler: emulator and TV. 259: phone and TV emulator |
 | A226, guide read | none: speed | `guide-read-memory` | no fault shown |
@@ -295,6 +295,7 @@ A new merge into EnhancedMain adds its number here.
 | Late first byte no longer rebuilds the player (bug 23); the catch-up checks, and a check for the start buffer | 135 | | |
 | A Multiview tile gives a slow server time to start (bug 24) | 137 | | |
 | Checks for bug 25 and issues 256, 257 and 258, and the Apple TV result for issue 246 | 138 | | |
+| Emulator results for issues 257, 258 and 272 | 139 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
