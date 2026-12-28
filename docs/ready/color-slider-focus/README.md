@@ -1,6 +1,6 @@
 # A TV remote cannot leave the color picker's brightness slider (bug 26)
 
-Not logged; the text is in `issue-draft.md`. Branch `ready/color-slider-focus`, cut from parent main 75b8ca52, one line. Check: `color` in
+Logged 2026-12-28: [issue 278](https://github.com/jonzey231/AerioTV-Android/issues/278). Branch `ready/color-slider-focus`, cut from parent main 75b8ca52, one line. Check: `color` in
 `.github/ledger/drive.py`, TV emulator, remote keys only.
 
 **Found 2026-12-27 by reading**, after Audio Sync (issue 258) had the same fault: Material's slider takes Up and Down as a change of its value.

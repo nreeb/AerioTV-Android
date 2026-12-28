@@ -1,6 +1,6 @@
 # Watch from Start for a program that is still on
 
-Feature 11. Branch `ready/catchup-watch-from-start` on the fork, on top of `ready/catchup-start-over`. The fork owner asked for it on 2026-12-26. Not logged.
+Feature 11. Branch `ready/catchup-watch-from-start` on the fork, on top of `ready/catchup-start-over`. The fork owner asked for it on 2026-12-26. Logged: [issue 275](https://github.com/jonzey231/AerioTV-Android/issues/275).
 
 **Today, by reading the parent's code:** catch-up is offered only once a program is over (`canReplay`), because panels report no archive for one that is on.
 Live Rewind goes back only to when the channel was opened.

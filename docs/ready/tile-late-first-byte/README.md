@@ -1,6 +1,6 @@
 # A Multiview tile gives a slow server no time to start
 
-Bug 24. Branch `ready/tile-late-first-byte` on the fork, cut from parent main 75b8ca52, one commit with its test. The same fault as bug 23, in the tile's own check.
+Bug 24, logged 2026-12-28: [issue 276](https://github.com/jonzey231/AerioTV-Android/issues/276). Branch `ready/tile-late-first-byte` on the fork, cut from parent main 75b8ca52, one commit with its test. The same fault as bug 23, in the tile's own check.
 
 **Before and after** (TV emulator, Android 14, 2026-12-27, run 52106928775, `before.txt` and `after.txt`). Two tiles, a made-up server:
 

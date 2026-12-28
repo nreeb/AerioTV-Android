@@ -1,7 +1,7 @@
 # Play from Beginning for a catch-up program watched in part
 
 Feature 10. Branch `ready/catchup-start-over` on the fork, cut from parent main 75b8ca52, one commit with a test. The fork owner asked for it on
-2026-12-26. Not logged.
+2026-12-26. Logged: [issue 274](https://github.com/jonzey231/AerioTV-Android/issues/274).
 
 **Today, by reading the parent's code:** Watch on a program that is over plays it from the start the first time. Once it was watched for more than a
 minute, Watch goes to the saved position without asking (GH #116, on purpose, as on Apple). The only way back to the start is to rewind.
