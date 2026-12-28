@@ -1,0 +1,14 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt
+index 3e979c46..a700f928 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt
+@@ -1443,7 +1443,8 @@ private fun ColorPickerDialog(
+                             thumbColor = accent,
+                             activeTrackColor = accent,
+                         ),
+-                        modifier = Modifier.weight(1f).dpadFocusRing(RoundedCornerShape(50)),
++                        // Without this the slider takes UP/DOWN as a change of the brightness.
++                        modifier = Modifier.weight(1f).dpadFocusEscape().dpadFocusRing(RoundedCornerShape(50)),
+                     )
+                 }
+                 Spacer(Modifier.height(12.dp))
