@@ -165,6 +165,13 @@ class JellyfinClientCallsTest {
         assertTrue(t.sent.single().url.startsWith("$BASE/Shows/$SHOW/Episodes?userId=$USER"))
     }
 
+    @Test fun `the look between library reads is one request for movies and episodes`() = runBlocking {
+        val t = routes("/UserItems/Resume" to jellyfin("resume.json"))
+        assertEquals(listOf(id("212")), client(t).inProgress(BASE, "tok", USER)!!.map { it.ratingKey })
+        assertTrue(t.sent.single().url, "includeItemTypes=Movie,Episode" in t.sent.single().url)
+        assertNull(client(RecordingEmbyTransport { null }).inProgress(BASE, "tok", USER))
+    }
+
     @Test fun `up next joins part-way episodes and the next ones, without repeats`() = runBlocking {
         val t = routes("/UserItems/Resume" to jellyfin("resume.json"), "/Shows/NextUp" to jellyfin("nextup.json"))
         val deck = client(t).onDeck(BASE, "tok", USER)!!

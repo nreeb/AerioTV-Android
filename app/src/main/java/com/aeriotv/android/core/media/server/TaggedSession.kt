@@ -46,6 +46,8 @@ class TaggedSession(val inner: MediaServerSession) : MediaServerSession by inner
 
     override suspend fun onDeck(): List<ServerItem>? = inner.onDeck()?.globalAll()
 
+    override suspend fun inProgress(): List<ServerItem>? = inner.inProgress()?.globalAll()
+
     override suspend fun recentlyAdded(libraryKey: String, movies: Boolean): List<ServerItem>? =
         inner.recentlyAdded(libraryKey, movies)?.globalAll()
 

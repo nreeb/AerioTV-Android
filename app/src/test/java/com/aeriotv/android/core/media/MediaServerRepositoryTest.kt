@@ -76,6 +76,19 @@ class MediaServerRepositoryTest {
         assertEquals(2, probes(oldUri))
     }
 
+    @Test fun anotherNetworkFindsTheServerAgain() = runBlocking {
+        store.signIn("acct", "n", false)
+        store.setServer(MediaTesting.server(uris = listOf(oldUri, newUri)))
+        answering(oldUri)
+        assertTrue(repo.sessionForTag("plex")!!.playbackUrl("/part").startsWith(oldUri))
+        // Away from home: the address that answered is gone and another one answers.
+        answering(newUri)
+        assertTrue("the remembered address is kept until the network changes",
+            repo.sessionForTag("plex")!!.playbackUrl("/part").startsWith(oldUri))
+        repo.networkChanged()
+        assertTrue(repo.sessionForTag("plex")!!.playbackUrl("/part").startsWith(newUri))
+    }
+
     @Test fun anotherServerIsNotServedTheOldLink() = runBlocking {
         store.signIn("acct", "n", false)
         store.setServer(MediaTesting.server(uris = listOf(oldUri)))

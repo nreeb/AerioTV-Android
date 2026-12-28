@@ -474,6 +474,8 @@ class MediaServerWatch internal constructor(
                 amendHeld(kind, account) { PendingReports.without(it, serverId, ratingKey) }
                 flush()
             }
+            // What the tabs show of this title is as of the last library read.
+            if (ok && (state == "stopped" || watched != null)) library.watchedHere()
             ok
         }
     }

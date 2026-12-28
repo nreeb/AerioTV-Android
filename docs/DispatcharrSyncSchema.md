@@ -118,8 +118,8 @@ Categories (the "Key" column below is the v1 key name; in v2 the category name i
 | `app.molinete.aerio.collections` | Channel Collections (named channel sets shown as Live TV filter pills) | Yes | On | Exists on both platforms (Apple ChannelCollectionsStore in Features/Home/FavoritesStore.swift, Android `channel_collections` in AppPreferences); device-local today on both |
 | `app.molinete.aerio.profiles` | Profile roster (written by Admin and Standard profiles, section 4.12) | Yes | On | Device pickers (section 5) |
 | `tmdbKey` (v3 only, no v1 key) | TMDB API key (section 4.13) | Yes | On, no Sync Categories row | Owner exception (2026-11-13): the one secret synced here, so a user's key reaches all their devices |
-| `mediaServers` (v3 only, no v1 key) | Plex, Emby, Jellyfin and Seerr setup, plus each profile's Plex sign-in (section 4.14) | Yes | On, no Sync Categories row | Setup from the base user only; the sign-in part is sealed at rest |
-| `mediaServerAccounts` (v3 only, no v1 key) | Each profile's sign-ins to servers other than Plex, today Emby and Jellyfin (section 4.15) | Yes | On, no Sync Categories row | Its own category so an app that predates it never stores the token; sealed at rest |
+| `mediaServers` (v3 only, no v1 key) | Plex, Emby, Jellyfin and Seerr setup, plus each profile's Plex sign-in (section 4.14) | Yes | Setup: on, no Sync Categories row. Sign-in: the Media Server Sign-Ins row, on by default | Setup from the base user only; the sign-in part is sealed at rest |
+| `mediaServerAccounts` (v3 only, no v1 key) | Each profile's sign-ins to servers other than Plex, today Emby and Jellyfin (section 4.15) | Yes | The Media Server Sign-Ins row, on by default | Its own category so an app that predates it never stores the token; sealed at rest |
 
 Device-local, never synced here (nor through iCloud or Drive), and why:
 - Kept Live / background Radio auto-start: tied to one device's power and network.
@@ -730,6 +730,11 @@ Row: `[userId:int, username:string, displayName:string(max 40 B), pinType:"none"
 - The setup parts hold no tokens, passwords or sessions. A profile's own Plex sign-in rides beside
   them as the `plexAccount` part, its token sealed at rest; other sign-ins use section 4.15. A
   device that has no sign-in shows "Sign in to finish".
+- Media Server Sign-Ins (item id `mediaServerSignIns`, a Dispatcharr Sync only data row, on by
+  default, stored per device as `syncItem.mediaServerSignIns`) gates every sign-in: off, a device
+  writes no `plexAccount` and no `mediaServerAccounts`, applies neither, and leaves what is already
+  on the server untouched. The setup parts still sync, so such a device shows "Sign in to finish".
+  Android has it; a platform without the row behaves as on.
 - Every part is optional. `libraries` absent = all of the server's libraries. `changedAt` is Unix
   seconds; 0 = set up before the client recorded changes.
 - A disconnect is written as `{"removed":true,"changedAt":N}` and stays, so an older copy cannot

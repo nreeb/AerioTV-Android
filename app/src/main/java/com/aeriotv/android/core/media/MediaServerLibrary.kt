@@ -15,7 +15,9 @@ import com.aeriotv.android.core.data.vod.VodCatalogStore
 import com.aeriotv.android.core.data.vod.normalizeVodTitle
 import com.aeriotv.android.core.media.match.MatchTitle
 import com.aeriotv.android.core.media.match.TitleMatcher
+import com.aeriotv.android.core.media.server.MediaServerSession
 import com.aeriotv.android.core.media.server.ServerItem
+import com.aeriotv.android.core.media.server.ServerItemType
 import com.aeriotv.android.core.media.server.ServerLibraryType
 import com.aeriotv.android.core.media.server.ServerRef
 import com.aeriotv.android.core.media.server.ServerSetup
@@ -27,6 +29,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,7 +81,14 @@ class MediaServerLibrary internal constructor(
     private val playlist = MutableStateFlow<String?>(null)
     private val _revision = MutableStateFlow(0)
     private var watcher: Job? = null
+    /** When the libraries were last read in full, and when the cheap look in between was last made. */
     @Volatile private var lastAttemptMs = 0L
+    @Volatile private var lastPeekMs = 0L
+    private var staleCheck: Job? = null
+    /** Set by [watchedHere]; the next full read clears it. */
+    @Volatile private var fullDue = false
+    /** What each server's account was part way through at the last look; only [staleCheck] touches it. */
+    private val deckPrints = HashMap<String, Int>()
     /** The servers whose rows are stored, by tag, as they were set up when read. */
     private var known: Map<String, ServerSetup> = emptyMap()
     /** Each server's library fingerprint at its last read. */
@@ -180,16 +192,83 @@ class MediaServerLibrary internal constructor(
         Unit
     }
 
-    /** Ask the server again if the last answer is old, so watching elsewhere shows up. */
+    /**
+     * The tabs ask this every minute while one is on screen. Reading every library again each time
+     * was hundreds of requests a minute for a large one, so a minute-old answer only gets a look at
+     * what each account is part way through ([MediaServerSession.inProgress], one request per
+     * server). A movie's position that moved is written to its row; the libraries are read again
+     * only when a title joined or left that list, when something was played here ([watchedHere]),
+     * or after [FULL_EVERY_MS]. One check at a time: asked again while one waits for playback to
+     * stop, nothing more is queued behind it.
+     */
     fun refreshIfStale() {
         val key = playlist.value ?: return
-        if (!connected || lastAttemptMs == 0L || clock() - lastAttemptMs < STALE_MS) return
-        scope.launch { refresh(key) }
+        if (!connected || lastAttemptMs == 0L || !stale()) return
+        synchronized(deckPrints) {
+            if (staleCheck?.isActive == true) return
+            staleCheck = scope.launch { refreshStale(key) }
+        }
+    }
+
+    /** A server title was stopped or marked on this device: the next check reads the libraries in full. */
+    fun watchedHere() {
+        fullDue = true
+    }
+
+    private fun stale() = clock() - maxOf(lastAttemptMs, lastPeekMs) >= STALE_MS
+
+    private suspend fun refreshStale(playlistKey: String) {
+        awaitNoPlayback()
+        // Another read may have finished while this one waited for the show to end.
+        if (!stale()) return
+        runCatchingUnlessCancelled {
+            if (fullDue || clock() - lastAttemptMs >= FULL_EVERY_MS || watchedElsewhere()) refreshLocked(playlistKey)
+        }
+    }
+
+    /**
+     * Looks at what each account is part way through. True when a title joined or left a server's
+     * list since the last look (started or finished somewhere else): the libraries are then read in
+     * full. A position that only moved is not that: someone watching on another device moves it
+     * every minute, so a movie's new position goes straight into its row. The first look at a
+     * server has nothing to compare with: soon after a full read it only remembers the list, later
+     * than that it reads in full, since anything may have happened in between. A server that does
+     * not answer says nothing.
+     */
+    private suspend fun watchedElsewhere(): Boolean {
+        lastPeekMs = clock()
+        val setUp = repository.setups.first().map { it.tag }.toHashSet()
+        val sessions = repository.sessions().filter { it.tag in setUp }
+        val lists = coroutineScope { sessions.map { s -> async { s.tag to s.inProgress() } }.awaitAll() }
+        var moved = clock() - lastAttemptMs >= FIRST_LOOK_MS && lists.any { (tag, list) -> list != null && tag !in deckPrints }
+        deckPrints.keys.retainAll(setUp)
+        for ((tag, list) in lists) {
+            val print = list?.mapTo(HashSet()) { it.ratingKey to it.viewCount }?.hashCode() ?: continue
+            val was = deckPrints.put(tag, print)
+            if (was != null && was != print) moved = true
+        }
+        if (moved) return true
+        val movies = lists.flatMap { it.second.orEmpty() }.filter { it.type == ServerItemType.MOVIE }
+        if (movies.isNotEmpty()) lock.withLock {
+            withContext(Dispatchers.IO) {
+                val changed = movies.mapNotNull { m ->
+                    val row = dao.item(m.ratingKey) ?: return@mapNotNull null
+                    if (row.viewOffsetMs == m.viewOffsetMs && row.lastViewedAt == m.lastViewedAt) null
+                    else row.copy(viewOffsetMs = m.viewOffsetMs, viewCount = m.viewCount, lastViewedAt = m.lastViewedAt)
+                }
+                if (changed.isNotEmpty()) db.withTransaction { dao.insertItems(changed) }
+            }
+        }
+        return false
     }
 
     /** Something should have arrived: read the libraries again, unless that was just done. */
-    suspend fun refreshNow(playlistKey: String) {
-        if (clock() - lastAttemptMs >= RECHECK_MS) refresh(playlistKey)
+    suspend fun refreshNow() {
+        if (clock() - lastAttemptMs < RECHECK_MS) return
+        awaitNoPlayback()
+        // No tab has opened yet (the background check): the titles are read and stored, and matched
+        // with the playlist once one attaches.
+        refreshLocked(playlist.value)
     }
 
     /** A refresh would wait for playback to stop, so nobody should wait for one now. */
@@ -213,9 +292,10 @@ class MediaServerLibrary internal constructor(
 
     suspend fun refresh(playlistKey: String) = awaitNoPlayback().let { refreshLocked(playlistKey) }
 
-    private suspend fun refreshLocked(playlistKey: String) = lock.withLock {
+    private suspend fun refreshLocked(playlistKey: String?) = lock.withLock {
         runCatching {
             lastAttemptMs = clock()
+            fullDue = false
             val setUp = repository.setups.first().map { it.tag }.toHashSet()
             val sessions = repository.sessions().filter { it.tag in setUp }
             var read = false
@@ -252,7 +332,7 @@ class MediaServerLibrary internal constructor(
             } else {
                 null
             }
-            if (identity == matchedIdentity && playlistKey == matchedPlaylist) return@runCatching
+            if (playlistKey == null || (identity == matchedIdentity && playlistKey == matchedPlaylist)) return@runCatching
             write(playlistKey, stored?.filterKeys { it in setUp }?.values?.flatten())
             matchedIdentity = identity
             matchedPlaylist = playlistKey
@@ -632,6 +712,10 @@ class MediaServerLibrary internal constructor(
         const val SEARCH_LIMIT = 100
         const val START_DELAY_MS = 8_000L
         const val STALE_MS = RECHECK_EVERY_MS
+        /** The libraries are read in full at least this often while a tab is on screen. */
+        const val FULL_EVERY_MS = 15 * 60_000L
+        /** A first look this long after the last full read cannot tell what changed, so it reads in full. */
+        const val FIRST_LOOK_MS = 2 * STALE_MS
         const val RECHECK_MS = 2 * 60_000L
         const val PLAYBACK_POLL_MS = 3_000L
         /** A TMDB id no title has, for a lookup that can only go by name. */

@@ -138,7 +138,18 @@ Rules:
   (nothing set up at all keeps them: sign-out clears them itself).
 - Marking a season (`seasonMarked`) reads each server's episodes of the show once and sends only the
   episodes the playlist lists that the server has differently, never the server's whole season.
-- The library is read again 8 seconds after every launch and once it is stale. The first read
+- The library is read 8 seconds after every launch. While a Movies or TV tab is on screen it is
+  checked every minute (`refreshIfStale`), but a check only reads what each account is part way
+  through (`MediaServerSession.inProgress`, one request per server, movies and episodes; never
+  `onDeck`, which is two on Emby and Jellyfin and has no movies there). A movie whose position
+  moved is written to its row. The libraries are read in full again when a title joined or left
+  that list, when a server title was stopped or marked on this device (`watchedHere`), on a first
+  look two minutes or more after the last full read, or every 15 minutes (`FULL_EVERY_MS`). A
+  position that only moved is not a reason: someone watching elsewhere moves it every minute.
+  Never go back to a full read per minute: a 20k-title library is 100 requests
+  (`MediaServerBudgetsTest`). One check waits at a time, so a long show does not queue a read per
+  minute behind it. `refreshNow` (a request that arrived) reads in full, under the attached catalog
+  key; with no tab opened yet (the background check) it stores the titles and matches nothing. The first read
   compares with the stored rows and writes only what differs (`MediaServerLibrary.store`), so an
   unchanged library writes nothing while someone starts browsing.
 - `ServerStartedShows` and new arrivals read every server, all at once (never one after another); a playlist show on two servers is one
@@ -183,6 +194,11 @@ and sign-in for another server are added (do not add new ones):
   provider probes one at a time and remembers a server that did not answer for `AwayMemory.RETRY_MS`,
   so nobody queues behind someone else's timeout. Only `reconnect = true` (a person pressing
   Reconnect) asks sooner. Posters already on the device are drawn from the image cache meanwhile.
+- A provider keeps the address that last answered. `ServerNetworkWatch` drops it when the device
+  changes network (`MediaServerRepository.networkChanged`), so a phone that leaves home does not
+  keep asking the home address. An answer found before the change is not kept after it (the
+  `forgets` count in each provider). A server that goes off on the same network is still only found
+  out by a person pressing Retry or Reconnect.
 - Whatever is kept in memory for an account (watchlists, started shows, request lists, new arrivals,
   poster sessions) is kept under `MediaScope.ownerNow()` and dropped when it changes: a profile
   switch, a sign-in or out, or another server. Collect `MediaScope.owner` to re-read a screen. Check it again
@@ -290,6 +306,10 @@ without this feature). An app without the feature must ignore everything here an
   version does not know is sealed whole at rest, and a request server signed in to with one waits
   for an update: Plex is never tried on it. A device that receives a setup without a sign-in shows "Sign in to
   finish", and taking a sign-in makes no server call.
+- Sign-ins go through Dispatcharr Sync only while the Media Server Sign-Ins row of Sync Categories
+  is on (the default; `SyncItemCatalog.MEDIA_SERVER_SIGN_INS`). Off, `MediaServerShare` neither
+  sends nor takes `plexAccount`, the sync manager skips `mediaServerAccounts`, and what another
+  device put on the server stays. The setup parts sync either way.
 - Never put server-only titles, tokens or new setting names into existing shared categories or Drive
   files. Watchlist and hidden-title lists pass through `SyncableMarks` both ways;
   `SyncableMarksGuardTest` fails the build if sync code reads them another way.
@@ -384,6 +404,10 @@ Checked on real 10.11 and 12 servers
   out of logs.
 - `core/debug/LogSanitizer.kt` masks known token headers and query names. A new token shape
   (header, query name or JSON field) is added there with a test, like `LogSanitizerPlexTest`.
+- The image and playback clients follow redirects. `RedirectAuthRule.HEADERS` lists the headers
+  that never follow one to another host; a new token header is added there too. Another port
+  counts as another host (80 to 443 aside), so a server set up with an address that redirects to
+  its real one loses its posters and playback: sign in with the final address.
 - Server-supplied text and images are untrusted. Posters load through the interceptor, which keeps
   the address and token out of the cache key.
 

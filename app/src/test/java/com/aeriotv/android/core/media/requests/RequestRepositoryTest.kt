@@ -1,8 +1,6 @@
 package com.aeriotv.android.core.media.requests
 
-import com.aeriotv.android.core.data.db.dao.PlaylistDao
 import com.aeriotv.android.core.data.db.entity.MediaServerItemEntity
-import com.aeriotv.android.core.data.db.entity.PlaylistEntity
 import com.aeriotv.android.core.media.MediaScope
 import com.aeriotv.android.core.media.MediaServerLibrary
 import com.aeriotv.android.core.media.seerr.SeerrDetail
@@ -43,15 +41,13 @@ class RequestRepositoryTest {
     private lateinit var store: RequestStore
     private val library = mockk<MediaServerLibrary>(relaxed = true)
     private val dao = FakeMediaServerDao()
-    private val playlist = mockk<PlaylistEntity> { every { id } returns "pl1" }
-    private val playlistDao = mockk<PlaylistDao> { coEvery { firstActive() } returns playlist }
     private lateinit var repo: RequestRepository
 
     @Before fun setUp() {
         MediaTesting.resetGlobals()
         MediaScope.setPerProfile(false)
         store = RequestStore(MediaTesting.dataStore())
-        repo = RequestRepository(seerr, store, library, dao, playlistDao)
+        repo = RequestRepository(seerr, store, library, dao)
         titles[1] = "Dune"
         titles[2] = "Severance"
     }
@@ -94,13 +90,13 @@ class RequestRepositoryTest {
         repo.check()
         // A new process: the names are kept, so nothing is asked again.
         val asked = detailCalls
-        val again = RequestRepository(seerr, store, library, dao, playlistDao)
+        val again = RequestRepository(seerr, store, library, dao)
         again.check()
         assertEquals(asked, detailCalls)
         // The page is gone for a while and the memory with it: the title is not forgotten.
         store.remember(RequestMemory())
         val page = titles.remove(1)!!
-        val third = RequestRepository(seerr, store, library, dao, playlistDao)
+        val third = RequestRepository(seerr, store, library, dao)
         third.check()
         titles[1] = page
         requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
@@ -122,10 +118,10 @@ class RequestRepositoryTest {
         io.mockk.every { library.busyPlaying } returns true
         requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
         repeat(3) { repo.check() }
-        coVerify(exactly = 0) { library.refreshNow(any()) }
+        coVerify(exactly = 0) { library.refreshNow() }
         io.mockk.every { library.busyPlaying } returns false
         repo.check()
-        coVerify(exactly = 1) { library.refreshNow("pl1") }
+        coVerify(exactly = 1) { library.refreshNow() }
     }
 
     @Test fun aTitleWithNoPageIsLeftOut() = runBlocking {
@@ -152,7 +148,7 @@ class RequestRepositoryTest {
     @Test fun arrivedOnTheRequestServerOnlyReadsTheLibraryAgainALimitedNumberOfTimes() = runBlocking {
         requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
         repeat(ArrivalRechecks.LIMIT + 2) { repo.check() }
-        coVerify(exactly = ArrivalRechecks.LIMIT) { library.refreshNow("pl1") }
+        coVerify(exactly = ArrivalRechecks.LIMIT) { library.refreshNow() }
         assertEquals(RequestState.NOT_ON_SERVER_YET, repo.open.value.single().state)
     }
 
@@ -160,15 +156,16 @@ class RequestRepositoryTest {
         requests = listOf(item(1))
         repo.check()
         requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
-        coEvery { library.refreshNow(any()) } answers { onServer(1) }
+        coEvery { library.refreshNow() } answers { onServer(1) }
         assertEquals(listOf("Dune"), repo.check().map { it.title })
     }
 
-    @Test fun noPlaylistMeansNoLibraryRead() = runBlocking {
-        coEvery { playlistDao.firstActive() } returns null
+    @Test fun theLibraryIsAskedUnderItsOwnKeyNeverThePlaylistId() = runBlocking {
+        // The library knows which catalog it is matched with (or that no tab has opened yet); a
+        // playlist id passed in here once wrote every server title under a key nothing reads.
         requests = listOf(item(1, status = 5, media = SeerrStatus.AVAILABLE))
         repo.check()
-        coVerify(exactly = 0) { library.refreshNow(any()) }
+        coVerify(exactly = 1) { library.refreshNow() }
     }
 
     @Test fun aDeclinedRequestCanBeClearedFromTheList() = runBlocking {

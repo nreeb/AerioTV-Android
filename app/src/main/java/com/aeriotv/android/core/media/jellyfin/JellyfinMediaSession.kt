@@ -31,6 +31,7 @@ class JellyfinMediaSession(
     override suspend fun item(ratingKey: String) = client.item(base, token, userId, ratingKey)
     override suspend fun episodes(showKey: String) = client.episodes(base, token, userId, showKey)
     override suspend fun onDeck() = client.onDeck(base, token, userId)
+    override suspend fun inProgress() = client.inProgress(base, token, userId)
     override suspend fun recentlyAdded(libraryKey: String, movies: Boolean) =
         client.recentlyAdded(base, token, userId, libraryKey, movies)
     override suspend fun introMarker(ratingKey: String) = client.introMarker(base, token, ratingKey)

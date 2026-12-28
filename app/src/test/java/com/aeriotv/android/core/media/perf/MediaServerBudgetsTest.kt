@@ -64,7 +64,8 @@ class MediaServerBudgetsTest {
         MediaTesting.resetGlobals()
     }
 
-    private fun TestScope.library() = MediaServerLibrary(repository, db, dao, catalog, foreground(), MediaTesting.Clock()) { false }
+    private val clock = MediaTesting.Clock()
+    private fun TestScope.library() = MediaServerLibrary(repository, db, dao, catalog, foreground(), clock) { false }
 
     private fun TestScope.settle() = repeat(20) {
         advanceUntilIdle()
@@ -131,6 +132,25 @@ class MediaServerBudgetsTest {
         assertEquals(mapOf("libraries" to 1, "libraryPage" to pages(2_000) + pages(400)), session!!.calls)
         assertTrue("an unchanged library must not re-match: ${dao.queries}", dao.queries.isEmpty())
         assertTrue("an unchanged library must not rewrite links or rows: ${dao.log}", dao.log.none { "Links" in it || "Row" in it || "Rows" in it })
+    }
+
+    /** A tab on screen checks every minute. Reading a 20k library each time was 100 requests a minute. */
+    @Test fun `a minute-old library costs one request per check and no query`() = runTest {
+        stock(movies = 20_000, shows = 4_000)
+        val lib = library()
+        lib.attach(key)
+        settle()
+        repeat(10) {
+            session!!.calls.clear()
+            dao.queries.clear()
+            dao.log.clear()
+            clock.advance(60_000)
+            lib.refreshIfStale()
+            settle()
+            assertEquals("server calls at minute ${it + 1}", mapOf("inProgress" to 1), session!!.calls)
+            assertTrue("queries at minute ${it + 1}: ${dao.queries}", dao.queries.isEmpty())
+            assertTrue("writes at minute ${it + 1}: ${dao.log}", dao.log.isEmpty())
+        }
     }
 
     /** Every launch reads the libraries again, seconds after the first screen: with nothing new, that writes nothing. */

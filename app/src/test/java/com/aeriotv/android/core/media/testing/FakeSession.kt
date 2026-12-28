@@ -57,6 +57,9 @@ class FakeSession(
         return episodes[showKey].also { took("episodes") }
     }
     override suspend fun onDeck() = deck.also { took("onDeck") }
+    /** What the cheap look between full reads answers; the deck unless a test sets it. */
+    var started: List<ServerItem>? = null
+    override suspend fun inProgress() = (started ?: deck).also { took("inProgress") }
     override suspend fun recentlyAdded(libraryKey: String, movies: Boolean): List<ServerItem>? = null.also { took("recentlyAdded") }
     override suspend fun introMarker(ratingKey: String): Pair<Long, Long>? = null
 

@@ -104,6 +104,11 @@ class JellyfinClient(
             ?.filter { it.type == ServerItemType.EPISODE }
             ?.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
 
+    /** The movies and episodes the account is part way through, in one request. */
+    suspend fun inProgress(base: String, token: String, userId: String): List<ServerItem>? =
+        ok("GET", "$base/UserItems/Resume?userId=${enc(userId)}&includeItemTypes=Movie,Episode&fields=$LIST_FIELDS&limit=$DECK&$LIST_EXTRAS", token)
+            .parsed(JellyfinParser::page)?.items
+
     /** Episodes the account is part way through, then the ones up next. Null only when neither answered. */
     suspend fun onDeck(base: String, token: String, userId: String): List<ServerItem>? = coroutineScope {
         val resume = async {

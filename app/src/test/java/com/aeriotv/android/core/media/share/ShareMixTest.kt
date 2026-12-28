@@ -60,7 +60,7 @@ class ShareMixTest(@Suppress("unused") private val name: String, private val kin
         private val library = mockk<MediaServerLibrary>(relaxed = true)
         val share = MediaServerShare(
             mockk<Context>(relaxed = true), MediaTesting.dataStore(), repo, library, seerr,
-            mockk<AppPreferences> { every { syncMasterEnabled } returns MutableStateFlow(false) },
+            mockk<AppPreferences> { every { syncMasterEnabled } returns MutableStateFlow(false); io.mockk.coEvery { syncItemOnOnce(any()) } returns true },
             PlexAccountSync(repo, library), UserAccountSync(repo, seerrStore), clock,
         ) {}
 

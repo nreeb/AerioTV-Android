@@ -23,6 +23,8 @@ class PlexProvider(
     private val mutex = Mutex()
     internal var away = AwayMemory()
     @Volatile private var cached: Pair<String, PlexLink>? = null
+    /** Rises with every [forget], so a connection found before one is not kept after it. */
+    private val forgets = java.util.concurrent.atomic.AtomicInteger()
 
     override val kind = ServerKind.PLEX
 
@@ -40,6 +42,7 @@ class PlexProvider(
         val account = "${server.id}|${setup.accountToken.hashCode()}"
         if (!reconnect && away.isAway(account)) return null
         val scope = MediaScope.suffixNow()
+        val asked = forgets.get()
         val client = client()
         var link = cached?.takeIf { !reconnect && it.first == server.id }?.second
         if (link == null) {
@@ -54,13 +57,14 @@ class PlexProvider(
                 }
             }
         }
-        val connected = link ?: return null.also { away.away(account) }
+        val connected = link ?: return null.also { if (asked == forgets.get()) away.away(account) }
         away.back()
-        cached = server.id to connected
+        if (asked == forgets.get()) cached = server.id to connected
         return PlexMediaSession(client, connected, server.accessToken, server.id, setup.libraryKeys)
     }
 
     override fun forget() {
+        forgets.incrementAndGet()
         away.back()
         cached = null
     }

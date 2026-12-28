@@ -67,6 +67,7 @@ class WatchAccountTest(private val kind: ServerKind) {
     private var matches = true
     private val library = mockk<MediaServerLibrary> {
         every { connected } returns true
+        every { watchedHere() } returns Unit
         every { serverCount } returns 1
         every { playlistKey } returns MutableStateFlow("pl")
         coEvery { ratingKeysFor("s", "77") } answers { if (matches) listOf(key("500")) else emptyList() }
