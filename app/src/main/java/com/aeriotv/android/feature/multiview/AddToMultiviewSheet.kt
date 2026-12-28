@@ -159,6 +159,10 @@ fun AddToMultiviewSheet(
     val onDemandState by onDemandVm.state.collectAsStateWithLifecycle()
     // Browse lists are windows over the stored catalog (GH #109), the same
     // filtered + sorted libraries the Movies and TV Shows tabs show.
+    androidx.compose.runtime.DisposableEffect(onDemandVm) {
+        onDemandVm.setLibraryPickerOpen(true)
+        onDispose { onDemandVm.setLibraryPickerOpen(false) }
+    }
     val movieLibrary by onDemandVm.library(true).collectAsStateWithLifecycle()
     val seriesLibrary by onDemandVm.library(false).collectAsStateWithLifecycle()
     val dvrState by dvrVm.state.collectAsStateWithLifecycle()

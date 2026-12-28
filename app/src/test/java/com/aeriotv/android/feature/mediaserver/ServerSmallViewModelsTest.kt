@@ -327,6 +327,28 @@ class LibraryBadgesViewModelTest {
         assertSame(tagged, badged[8])
         assertEquals(SourceBadge.SERVER, LibraryBadges.badge(serverOnly = true, linked = false))
     }
+
+    /** A sync badges the same list again. Comparing the two read 53,000 rows on main and froze a TV for 16 s. */
+    @Test
+    fun `badging a list again is noticed without reading the library`() = runTest {
+        val library = mockk<MediaServerLibrary> {
+            every { revision } returns MutableStateFlow(0)
+            coEvery { linkedItemKeys(any()) } returns emptySet()
+        }
+        val vm = LibraryBadgesViewModel(library)
+        var reads = 0
+        val rows = object : AbstractList<MediaItem>() {
+            override val size = 50_000
+            override fun get(index: Int): MediaItem { reads++; return card("m:$index", movieUuid = "$index") }
+        }
+        val before = vm.badged(rows)
+        val after = vm.badged(rows)
+        assertFalse((rows to before) == (rows to after))
+        assertEquals(before, before)
+        setOf(before, after)
+        "$before"
+        assertEquals(0, reads)
+    }
 }
 
 class NextEpisodeViewModelTest {
