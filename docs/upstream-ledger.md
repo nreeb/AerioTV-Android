@@ -274,7 +274,10 @@ of what only EnhancedMain has:
 
 **Apple fork, 2026-12-28.** Its verified fixes: 248 (own version), 249 and 252 were in EnhancedMain; 246 and the stronger stop of 253 were not, and came with Apple
 PR 62, merged 2026-12-28 (built and opened on an iPhone and an Apple TV simulator, run 52297874665; its iPhone picture of TV Shows still says "Loading TV
-shows...", as it did on 2026-12-23 before this change, cause not looked for). Not in, because not verified yet: `m3u-unchanged-skip` in its ready form. `stream-walk-old-channel` (bug 18) is there already, in EnhancedMain's own form. `player-focus-wait` is not needed.
+shows...", as it did on 2026-12-23 before this change, cause not looked for). Not in, because not verified yet: `m3u-unchanged-skip` in its ready form.
+The first check of 242 on Apple TV (run 52358836794, 2026-12-28, 2 rounds) showed that it was not enough: after "not changed", the app downloaded the same
+list in full 6 of 6 times all the same, because a guide older than 30 minutes starts a full refresh of its own. EnhancedMain has the same gap (read). A second
+commit on the ready branch closes it; its check is in line, and EnhancedMain gets it if that passes. `stream-walk-old-channel` (bug 18) is there already, in EnhancedMain's own form. `player-focus-wait` is not needed.
 
 ### Where every merged fork pull request belongs
 
