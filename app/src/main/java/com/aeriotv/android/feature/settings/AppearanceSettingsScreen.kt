@@ -1444,7 +1444,8 @@ private fun ColorPickerDialog(
                             thumbColor = accent,
                             activeTrackColor = accent,
                         ),
-                        modifier = Modifier.weight(1f).dpadFocusRing(RoundedCornerShape(50)),
+                        // Without this the slider takes UP/DOWN as a change of the brightness.
+                        modifier = Modifier.weight(1f).dpadFocusEscape().dpadFocusRing(RoundedCornerShape(50)),
                     )
                 }
                 Spacer(Modifier.height(12.dp))
