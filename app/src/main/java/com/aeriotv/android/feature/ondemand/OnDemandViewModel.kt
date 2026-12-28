@@ -559,13 +559,14 @@ class OnDemandViewModel @Inject constructor(
                         (if (isMovie) _moviesLibrary else _seriesLibrary).value = saved
                     }
                 }
-                LibraryBuildHold.await(
-                    playing = { com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive },
-                    wanted = { aLibraryIsOnScreen() || libraryPickers.get() > 0 },
-                    sleep = { kotlinx.coroutines.delay(it) },
-                    onHold = { Log.i(TAG, "[VOD-TAB] ${if (isMovie) "movies" else "series"} library build holding while playback runs") },
-                )
-                val built = runCatching { buildLibrary(isMovie, spec) }
+                val built = runCatching {
+                    LibraryBuildHold.run(
+                        mustWait = ::libraryBuildMustWait,
+                        onHold = { stopped ->
+                            Log.i(TAG, "[VOD-TAB] ${if (isMovie) "movies" else "series"} library build ${if (stopped) "stopped" else "holding"} while playback runs")
+                        },
+                    ) { buildLibrary(isMovie, spec) }
+                }
                     .onFailure { warnUnlessCancelled("VOD library query failed", it) }
                     .getOrNull()
                 if (built != null) {
@@ -4188,11 +4189,22 @@ class OnDemandViewModel @Inject constructor(
 
     /** Called by the Movies / TV Shows pages as they enter and leave. */
     fun setLibraryVisible(visible: Boolean) {
-        if (visible) visibleLibraries.incrementAndGet()
-        else visibleLibraries.updateAndGet { (it - 1).coerceAtLeast(0) }
+        if (visible) {
+            libraryShownAt = android.os.SystemClock.elapsedRealtime()
+            visibleLibraries.incrementAndGet()
+        } else visibleLibraries.updateAndGet { (it - 1).coerceAtLeast(0) }
     }
 
     private fun aLibraryIsOnScreen(): Boolean = visibleLibraries.get() > 0
+
+    /** When a library page last came on screen, to tell a visit from passing over the tab. */
+    @Volatile private var libraryShownAt = 0L
+
+    private fun libraryBuildMustWait() = LibraryBuildHold.mustWait(
+        playing = com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive,
+        shownForMs = if (aLibraryIsOnScreen()) android.os.SystemClock.elapsedRealtime() - libraryShownAt else null,
+        pickerOpen = libraryPickers.get() > 0,
+    )
 
     /** Add to Multiview sheets open now: they list the library while something plays. */
     private val libraryPickers = java.util.concurrent.atomic.AtomicInteger(0)
