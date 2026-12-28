@@ -462,6 +462,60 @@ private class AerioMediaCodecVideoRenderer(
     eventListener,
     maxDroppedFramesToNotify,
 ) {
+    // Where the time to the first picture goes, one log line per start (Sony, 2026-12-28: 3 s
+    // between the tracks and the request for a decoder, with nothing logged). In ms after the
+    // renderer was switched on; -1 = not seen.
+    private var enabledAtMs = 0L
+    private var formatAfterMs = -1L
+    private var noSurfaceAfterMs = -1L
+    private var lastRenderAtMs = 0L
+    private var longestPauseMs = 0L
+
+    override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
+        super.onEnabled(joining, mayRenderStartOfStream)
+        enabledAtMs = android.os.SystemClock.elapsedRealtime()
+        formatAfterMs = -1L
+        noSurfaceAfterMs = -1L
+        lastRenderAtMs = enabledAtMs
+        longestPauseMs = 0L
+    }
+
+    override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
+        // Only until the decoder is there: afterwards this runs for every frame.
+        if (enabledAtMs != 0L) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            longestPauseMs = maxOf(longestPauseMs, now - lastRenderAtMs)
+            lastRenderAtMs = now
+        }
+        super.render(positionUs, elapsedRealtimeUs)
+    }
+
+    override fun onInputFormatChanged(formatHolder: androidx.media3.exoplayer.FormatHolder): DecoderReuseEvaluation? {
+        if (enabledAtMs != 0L && formatAfterMs < 0) formatAfterMs = android.os.SystemClock.elapsedRealtime() - enabledAtMs
+        return super.onInputFormatChanged(formatHolder)
+    }
+
+    override fun shouldInitCodec(codecInfo: MediaCodecInfo): Boolean = super.shouldInitCodec(codecInfo).also {
+        if (!it && enabledAtMs != 0L) noSurfaceAfterMs = android.os.SystemClock.elapsedRealtime() - enabledAtMs
+    }
+
+    override fun onCodecInitialized(
+        name: String,
+        configuration: MediaCodecAdapter.Configuration,
+        initializedTimestampMs: Long,
+        initializationDurationMs: Long,
+    ) {
+        super.onCodecInitialized(name, configuration, initializedTimestampMs, initializationDurationMs)
+        if (enabledAtMs == 0L) return
+        android.util.Log.i(
+            "AerioTrace",
+            "[TUNE] video decoder ready ${initializedTimestampMs - enabledAtMs}ms after the tracks: " +
+                "format at $formatAfterMs, last without a surface at $noSurfaceAfterMs, " +
+                "longest pause of the player thread $longestPauseMs, decoder took $initializationDurationMs",
+        )
+        enabledAtMs = 0L
+    }
+
     /**
      * Dolby Vision base-layer fallback.
      *
