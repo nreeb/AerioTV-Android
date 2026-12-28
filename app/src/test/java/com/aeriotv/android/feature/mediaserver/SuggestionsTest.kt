@@ -4,6 +4,7 @@ import com.aeriotv.android.core.media.seerr.SeerrParser
 import com.aeriotv.android.core.media.seerr.SeerrStatus
 import com.aeriotv.android.core.media.seerr.SeerrTitle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -62,5 +63,19 @@ class SuggestionsTest {
         assertEquals(5001, merged[2503])
         assertEquals(5198, merged.last())
         assertEquals(2603, merged.size)
+    }
+
+    @Test fun mergedListsAreComparedWithoutReadingTheLibrary() {
+        var reads = 0
+        val library = object : AbstractList<Int>() {
+            override val size = 50_000
+            override fun get(index: Int): Int { reads++; return index * 2 }
+        }
+        val before = Suggestions.merged(library, listOf(99_999), naturalOrder())
+        val after = Suggestions.merged(library, listOf(99_999), naturalOrder())
+        reads = 0
+        assertFalse(before == after)
+        setOf(before, after)
+        assertEquals(0, reads)
     }
 }

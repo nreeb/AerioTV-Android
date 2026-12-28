@@ -33,10 +33,7 @@ class LibraryBadgesViewModel @Inject constructor(private val library: MediaServe
     suspend fun badged(items: List<MediaItem>): List<MediaItem> {
         val linkedMovies = library.linkedItemKeys("m")
         val linkedSeries = library.linkedItemKeys("s")
-        return object : AbstractList<MediaItem>() {
-            override val size get() = items.size
-            override fun get(index: Int): MediaItem = badge(items[index], linkedMovies, linkedSeries)
-        }
+        return ComputedList(items.size) { badge(items[it], linkedMovies, linkedSeries) }
     }
 
     private fun badge(item: MediaItem, linkedMovies: Set<String>, linkedSeries: Set<String>): MediaItem {
