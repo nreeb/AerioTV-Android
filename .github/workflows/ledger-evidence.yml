@@ -7,7 +7,7 @@ name: Ledger evidence
 
 on:
   push:
-    branches: [claude/practical-carson-lkcpeg]
+    branches: [ledger/library-read-waits]
     paths: ['.github/ledger/**', '.github/workflows/ledger-evidence.yml', 'docs/ready/**/fix.patch', 'docs/ready/**/change.patch']
   workflow_dispatch:
 
@@ -32,7 +32,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: color, ready: color-slider-focus }
+          - { item: busy, ready: library-read-waits, test: LibraryBuildHoldTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -134,7 +134,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: color, ready: color-slider-focus, avd: tv_api34 }
+          - { item: busy, ready: library-read-waits, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
