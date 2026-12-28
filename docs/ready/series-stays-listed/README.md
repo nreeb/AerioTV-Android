@@ -25,4 +25,4 @@ the emulator says nothing about it. It needs a real TV.
 **Not tried:** a real device.
 
 **Other apps.** Apple issue 104, "VOD continue watching additional episodes", is open and looks related; not tried. The Top Shelf part is
-`ready/top-shelf-one-card` there. Roku: not checked.
+`ready/top-shelf-one-card` there, a fault of its own (`../top-shelf-one-card`). Roku: offers the next episode already (read).
