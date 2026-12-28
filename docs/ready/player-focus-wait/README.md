@@ -23,4 +23,10 @@ rounds per build, in blocks of ten taking turns. Every time is in `tv-times.txt`
 - Full unit tests, both flavors: 0 failures (1442 and 1439). The change has no test of its own: it is Compose focus, and
   the parent has no test set-up for that.
 - The same change is in the movie player, which was not timed.
-- Apple and Roku: the 100 ms is in Android's code. Theirs was not checked.
+- **Apple TV: not needed.** Simulator (Xcode 26, debug builds), 2026-12-28, run 52168542487 on the Apple fork, ten openings on each build (`apple-tv-times.txt`).
+  Focus moved, middle value: controls open 62 ms on parent main, 60 ms with the change; controls hide 68 and 63 ms. Its 0.1 s wait
+  (`PlaybackBottomChrome_tvOS.onAppear`) runs only when that row is first built and was opened by Select; later openings go through
+  `.onChange(of: chromeState.isVisible)` in `MultiviewContainerView`, which has no wait (read). The Apple branch `ready/player-focus-wait` is not offered.
+  One round of three: the script then stopped on its own mistake. Its marks inside the row were lost in the build, so the times rest on UIKit's focus reports alone.
+  Text to post: `comment-255.md`.
+- Roku: not checked.
