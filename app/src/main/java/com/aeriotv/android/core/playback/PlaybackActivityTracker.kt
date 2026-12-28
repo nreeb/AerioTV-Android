@@ -39,7 +39,18 @@ object PlaybackActivityTracker {
         mainPlaying = playing
     }
 
-    /** True while the main player plays or buffers, or any multiview tile player exists. */
+    /**
+     * After a stall the app pauses the player itself until enough is buffered. That is a wait, not
+     * a stop: taking it for one let all background work loose in the middle of the stall.
+     */
+    @Volatile
+    private var mainHolding = false
+
+    fun mainPlayerHolding(holding: Boolean) {
+        mainHolding = holding
+    }
+
+    /** True while the main player plays, buffers or is held to fill its buffer, or any multiview tile player exists. */
     val isPlaybackActive: Boolean
-        get() = mainPlaying || active.get() > 0
+        get() = mainPlaying || mainHolding || active.get() > 0
 }

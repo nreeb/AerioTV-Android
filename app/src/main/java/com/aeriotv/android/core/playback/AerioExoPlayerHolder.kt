@@ -842,6 +842,10 @@ class AerioExoPlayerHolder @Inject constructor(
     // reaches the new hold-back (or the player cannot hold more), then
     // resumes. Ingest silent > 25 s during a hold falls back to the old seek.
     private var audioOnlyHoldActive = false
+        set(value) {
+            field = value
+            reportBufferHold()
+        }
     private var audioOnlyHoldTargetMs = 0L
     private var audioOnlyHoldArmedAtMs = 0L
     private var audioOnlyHoldBufferedMs = 0L
@@ -1311,6 +1315,20 @@ class AerioExoPlayerHolder @Inject constructor(
     /** True while the gate is holding playback. Also suppresses the Live Rewind
      *  pause/resume plumbing in [onPlayWhenReadyChanged]: this is not a user pause. */
     private var resumeGateActive = false
+        set(value) {
+            field = value
+            reportBufferHold()
+        }
+
+    /** A hold drops playWhenReady, but someone is watching: background work must keep waiting. */
+    private fun reportBufferHold() {
+        // First what the player itself says: its own event comes a moment later, and between the
+        // two a hold that just ended would look like nothing playing.
+        player?.let {
+            PlaybackActivityTracker.mainPlayerPlaying(PlaybackActivityListener.isActive(it.playWhenReady, it.playbackState))
+        }
+        PlaybackActivityTracker.mainPlayerHolding(resumeGateActive || audioOnlyHoldActive)
+    }
     /** elapsedRealtime the current gate was armed at (hard-timeout clock). */
     private var resumeGateArmedAtMs = 0L
     /** Last target logged, so a rising target logs once instead of every tick. */
