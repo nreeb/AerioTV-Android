@@ -296,7 +296,8 @@ A new merge into EnhancedMain adds its number here.
 | Late first byte no longer rebuilds the player (bug 23); the catch-up checks, and a check for the start buffer | 135 | | |
 | A Multiview tile gives a slow server time to start (bug 24) | 137 | | |
 | Checks for bug 25 and issues 256, 257 and 258, and the Apple TV result for issue 246 | 138 | | |
-| Emulator results for issues 257, 258 and 272 | 139 | | |
+| Emulator results for issues 257, 258 and 272, and Audio Sync left with a TV remote (258) | 139 | | |
+| Ledger: possible bug 26, Apple status of issue 255 | 140 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
