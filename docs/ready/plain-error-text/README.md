@@ -23,4 +23,5 @@ phone in all three. The check missed the first line on the parent's build again;
 **Earlier:** one failed connection test on a TV emulator with the whole of A235 (`pr-235/after-error.png` on `ledger-evidence`), fix only.
 
 **Other apps.** Apple has the same fault by reading ("Can't reach tv.example.org:9191. Is your server running?"), and the same sentences inside P170
-(`983882d`). No branch of its own: Apple comes later, one at a time. Roku: not checked.
+(`983882db`), which is in the Apple EnhancedMain. Its own branch since 2026-12-28: `ready/plain-error-text` on the Apple fork, cut from Apple main
+0b82d855, with logic tests. The before and after on Apple TV waits for a Mac. Roku: not checked.
