@@ -1282,16 +1282,22 @@ def color():
             if path[-1][0] == 'the slider': break
         say(f'   to the slider: {len(path) - 1} times {way[5:]}, from {path[0]} to {path[-1]}')
         if path[-1][0] != 'the slider': shot(f'color-{r}-no-slider'); stop(f'the slider was not reached: {path}')
-        shot(f'color-{r}-1-on-the-slider'); a = now(); key('DPAD_LEFT', 5); say(f'   five times Left: {a[1]} to {now()}')
-        for name, way, back in (('Down', 'DPAD_DOWN', 'DPAD_UP'), ('Up', 'DPAD_UP', 'DPAD_DOWN')):
-            path = go(way, 5, lambda w: w != 'the slider'); shot(f'color-{r}-2-after-{name.lower()}')
-            say(f'   {name}: {"LEFT the slider" if path[-1][0] != "the slider" else "STUCK on the slider"} after {len(path) - 1}: {path}')
-            home = go(back, 25, lambda w: w == 'the slider')
-            if home[-1][0] != 'the slider': say(f'   not back on the slider: {home}'); break
-        path = go('DPAD_DOWN', 6, lambda w: 'Done' in w); shot(f'color-{r}-3-to-done'); say(f'   to Done with the remote: {"yes" if "Done" in path[-1][0] else "NO"}, {path}')
-        if 'Done' in path[-1][0]: key('DPAD_CENTER')
-        else: key('BACK')
-        time.sleep(2); say(f'   the dialog is {"still open" if find("Hex Color", wait=2) else "closed"}')
+        shot(f'color-{r}-1-on-the-slider'); a = now(); key('DPAD_RIGHT', 10); say(f'   ten times Right: {a[1]} to {now()}')
+        # Up, back to the grid, to give the color back what Down took from it on the way here.
+        path = go('DPAD_UP', 5, lambda w: w != 'the slider'); up = path[-1][0] == 'the color grid'
+        say(f'   Up: {"LEFT the slider for the grid" if up else "NOT on the grid"} after {len(path) - 1}: {path}')
+        if up:
+            key('DPAD_UP', 5); say(f'   five more times Up in the grid: {now()}'); shot(f'color-{r}-2-back-in-the-grid')
+            path = go('DPAD_DOWN', 25, lambda w: w == 'the slider'); say(f'   down to the slider again: {path[-1]} after {len(path) - 1}')
+        else: shot(f'color-{r}-2-after-up')
+        path = go('DPAD_DOWN', 5, lambda w: w != 'the slider'); left = path[-1][0] != 'the slider'
+        say(f'   Down: {"LEFT the slider" if left else "STUCK on the slider"} after {len(path) - 1}: {path}'); shot(f'color-{r}-3-after-down')
+        if left:   # the hex field opens the TV's own keyboard, which takes the keys until Back closes it
+            time.sleep(1); board = 'mInputShown=true' in sh('dumpsys input_method'); say(f'   the keyboard is {"open, closed with Back" if board else "not open"}')
+            if board: key('BACK'); time.sleep(1); shot(f'color-{r}-4-keyboard-closed')
+        path = go('DPAD_DOWN', 6, lambda w: 'Done' in w); done = 'Done' in path[-1][0]
+        say(f'   to Done with the remote: {"yes" if done else "NO"}, {path}'); shot(f'color-{r}-5-to-done'); key('DPAD_CENTER' if done else 'BACK')
+        time.sleep(2); say(f'   the dialog is {"still open" if find("Hex Color", wait=2) else "closed"}, with {"Done" if done else "Back"}')
         if find('Hex Color', wait=1): key('BACK'); time.sleep(2)
 
 def cutoff(slow=False):
