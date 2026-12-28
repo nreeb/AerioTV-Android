@@ -429,9 +429,9 @@ def scan():
 
 def busy():
     """A library of 130,000 titles. Is the list of all titles read while a channel opened right after launch plays, and what does
-    the picture suffer? "at-launch" opens the channel at once, "settled" once the list was read. Each with all processors and, where
-    the emulator lets them be turned off, with two, and with nothing of the library in the system's file cache. "then-paused"
-    pauses the channel: a read that waited must run then."""
+    the picture suffer? "at-launch" opens the channel at once, "settled" once the list was read. Both with nothing of
+    the library in the system's file cache, on the two processors the emulator has. After a minute the channel is paused: a read that
+    waited must run then. "stalling" opens channel 2 at launch while it goes silent now and then: is the list read in the stalls?"""
     add_dispatcharr(); watch('first-load', time.time(), 300)
     sh('input keyevent 3'); time.sleep(3); sh(f'am force-stop {PKG}'); time.sleep(2)
     cols = 'playlistKey,kind,itemKey,title,sortKey,bucket,year,rating,ratingValue,posterUrl,category,tmdbId,normTitle,cleanTitle,artKey,payload,generation'
@@ -439,10 +439,10 @@ def busy():
     say('  copying titles:', sql(f"WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<36) INSERT INTO vod_title({cols}) SELECT {pick} FROM vod_title, c WHERE kind='m'") or 'done')
     total = int(sql("SELECT count(*) FROM vod_title WHERE kind='m'")); say(f'{total} movies in the library')
     if total < 100000: stop('the library was not filled')
-    all_cpus = int(sh('nproc').strip()); told = {}
+    say(sh('nproc').strip(), 'processors'); told = {}
     def read_at():
         return [float(l.split()[0]) for l in adb('logcat', '-d', '-v', 'epoch', '-s', 'OnDemandViewModel').splitlines() if f'library published kind=movies n={total}' in l]
-    def once(name, settled):
+    def once(name, settled=False, n=1, seconds=60):
         sh(f'am force-stop {PKG}'); time.sleep(3); sh('sync; echo 3 > /proc/sys/vm/drop_caches')
         t0 = open_app('Live TV', 8094)
         if settled:
@@ -451,26 +451,23 @@ def busy():
                 time.sleep(2)
             else: stop('the list was never read')
             time.sleep(15)
-        c = find('Channel 5')
-        if not c: stop('no Channel 5')
-        tapped = float(sh(f'date +%s.%N; input tap {c["x"]} {c["y"]}').split()[0]); time.sleep(60); shot(f'busy-{name}')
+        c = find(f'Channel {n}')
+        if not c: stop(f'no Channel {n}')
+        if n == 2: ctl(8092, 'feeds?ahead=4')   # silent for 9 s of every 20 s, with 4 s in hand
+        tapped = float(sh(f'date +%s.%N; input tap {c["x"]} {c["y"]}').split()[0]); time.sleep(seconds); shot(f'busy-{name}')
         paused = float(sh('date +%s.%N; input keyevent KEYCODE_MEDIA_PAUSE').split()[0]); time.sleep(5 if settled else 40)
         raw = adb('logcat', '-d', '-v', 'epoch').splitlines()
         log = [l for l in raw if re.search(r'\[(TUNE|STALL|HOLDBACK|PERF|RECOVER|VOD-TAB|LAUNCH)\]', l)]; open(f'{OUT}/{LABEL}-busy-{name}.log', 'w').write('\n'.join(log) + '\n')
         play = [l for l in log if re.match(r'\s*[\d.]+', l) and float(l.split()[0]) < paused]
         first = re.search(r'press->firstFrame (\d+)ms', '\n'.join(play)); reads = [round(t - tapped, 1) for t in read_at()]
         got = {'first picture ms': int(first[1]) if first else None, 'stalls': sum('[STALL] at' in l for l in play), 'still s': round(stood_still(play), 1),
-               'read done, s after the tap': reads, 'pause at': round(paused - tapped, 1), 'waits': sum('library build holding' in l for l in log), 'stops': sum('library build stopped' in l for l in log)}
+               'read done, s after the tap': reads, 'pause at': round(paused - tapped, 1), 'waits': sum('library build holding' in l for l in log), 'stops': sum('library build stopped' in l for l in log), 'refill pauses': sum('resume gate armed' in l for l in play)}
         told.setdefault(re.sub(r'-\d$', '', name), []).append(got); say(f'{LABEL} / {name}: opened {tapped - t0:.0f} s after launch; {got}')
         if name.endswith('-1'):
             for l in log:
                 if re.search(r'\[STALL\]|firstFrame|VOD-TAB|\[PERF\]', l): say('   ', re.sub(r'^\s*([\d.]+)\s+\d+\s+\d+ ', lambda m: f'{float(m[1]) - tapped:6.1f} ', l)[:220])
-    for cpus in (all_cpus, 2):
-        for k in range(cpus, all_cpus): sh(f'echo 0 > /sys/devices/system/cpu/cpu{k}/online')
-        now_on = int(sh('nproc').strip()); say(f'{now_on} of {all_cpus} processors')
-        if cpus == 2 and now_on == all_cpus: say('they could not be turned off, so nothing more to compare'); break
-        for r in (1, 2, 3, 4, 5): once(f'{now_on}cpu-at-launch-{r}', False); once(f'{now_on}cpu-settled-{r}', True)
-    for k in range(2, all_cpus): sh(f'echo 1 > /sys/devices/system/cpu/cpu{k}/online')
+    for r in (1, 2, 3, 4, 5): once(f'at-launch-{r}'); once(f'settled-{r}', True)
+    for r in (1, 2, 3): once(f'stalling-{r}', n=2, seconds=75)
     for k, v in told.items():
         col = lambda q: [x[q] for x in v]
         during = sum(any(0 < t < x['pause at'] for t in x['read done, s after the tap']) for x in v)
