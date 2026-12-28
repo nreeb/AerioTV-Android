@@ -37,4 +37,5 @@ that left only touches the order of the channels on the guide.
 
 **Not tried:** a real TV.
 
-**Other apps.** Apple TV: a group being moved leaves the screen (read, `ready/group-move` there, not built). Roku: in R33.
+**Other apps.** Apple TV: a group being moved leaves the panel, seen on Apple main 0b82d855, simulator, 2026-12-28 (run 52302522491):
+out of view after 45 of 72 presses, 3 rounds; 0 of 72 with `ready/group-move`. The fix is in the Apple EnhancedMain. Text: `comment-270-apple.md`. Roku: in R33.
