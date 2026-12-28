@@ -17,4 +17,6 @@ moved by hand. A guide open for one hour, three blocks wanted.
 **The fix.** One pass over the file reads up to four blocks (12 hours), and a block from such a file is used for an hour. "Refresh guide" still fetches at
 once. When time, memory or the program limit runs short, the extra blocks go first. Dispatcharr's own guide, asked for block by block, is unchanged.
 
+**The parent's checks pass on the branch, 2026-12-28:** all 188 test suites, the tool and package tests, the code check and the build.
+
 **Not known yet:** how it behaves on a Roku, and whether the first picture of the guide comes later because one pass now reads more.

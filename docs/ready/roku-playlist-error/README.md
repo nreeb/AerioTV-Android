@@ -13,4 +13,6 @@ Bug 29. Branch `ready/playlist-error-reason` on the Roku fork, cut from the pare
 | Cannot be reached | Playlist download timed out. | Could not reach the playlist server. |
 | No answer in 30 s | Playlist download timed out. | the same |
 
+**The parent's checks pass on the branch, 2026-12-28:** all 188 test suites, the tool and package tests, the code check and the build.
+
 The address is never shown. Test for a Roku: `../roku-guide-one-download/roku-test.md`.
