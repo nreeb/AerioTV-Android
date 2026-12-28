@@ -1262,6 +1262,38 @@ def sync():
     for l in adb('logcat', '-d').splitlines():
         if 'AudioSyncChannel' in l: say('   ', short(l))
 
+def color():
+    """Bug 26. The custom theme color on a TV: can the remote leave the brightness slider, up and down, and get to the hex field and Done?"""
+    install(); add_playlist(); open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('Appearance'); time.sleep(2)
+    reach('Color Theme', back=True); key('DPAD_CENTER'); time.sleep(2); shot('color-0-themes'); reach('Custom', n=14, back=True); key('DPAD_CENTER'); time.sleep(3)
+    def where():
+        w, b = focused()
+        return w if not b or w != 'no words' else 'the color grid' if b[3] - b[1] > H // 6 else 'the slider'
+    def now(): return where(), next((w for w in words() if re.fullmatch('[0-9A-F]{6}', w)), 'no hex')
+    def go(way, n, until):
+        """Presses until the focus is on something else; every step is written down."""
+        path = [now()]
+        while len(path) <= n and not until(path[-1][0]): key(way); path.append(now())
+        return path
+    for r in (1, 2, 3):
+        reach('Theme Color', back=True); key('DPAD_CENTER'); time.sleep(3); say(f'{LABEL} / round {r}: opened, on {now()}')
+        for way in ('DPAD_DOWN', 'DPAD_UP'):
+            path = go(way, 25, lambda w: w == 'the slider')
+            if path[-1][0] == 'the slider': break
+        say(f'   to the slider: {len(path) - 1} times {way[5:]}, from {path[0]} to {path[-1]}')
+        if path[-1][0] != 'the slider': shot(f'color-{r}-no-slider'); stop(f'the slider was not reached: {path}')
+        shot(f'color-{r}-1-on-the-slider'); a = now(); key('DPAD_LEFT', 5); say(f'   five times Left: {a[1]} to {now()}')
+        for name, way, back in (('Down', 'DPAD_DOWN', 'DPAD_UP'), ('Up', 'DPAD_UP', 'DPAD_DOWN')):
+            path = go(way, 5, lambda w: w != 'the slider'); shot(f'color-{r}-2-after-{name.lower()}')
+            say(f'   {name}: {"LEFT the slider" if path[-1][0] != "the slider" else "STUCK on the slider"} after {len(path) - 1}: {path}')
+            home = go(back, 25, lambda w: w == 'the slider')
+            if home[-1][0] != 'the slider': say(f'   not back on the slider: {home}'); break
+        path = go('DPAD_DOWN', 6, lambda w: 'Done' in w); shot(f'color-{r}-3-to-done'); say(f'   to Done with the remote: {"yes" if "Done" in path[-1][0] else "NO"}, {path}')
+        if 'Done' in path[-1][0]: key('DPAD_CENTER')
+        else: key('BACK')
+        time.sleep(2); say(f'   the dialog is {"still open" if find("Hex Color", wait=2) else "closed"}')
+        if find('Hex Color', wait=1): key('BACK'); time.sleep(2)
+
 def cutoff(slow=False):
     """A channel that plays and is cut off, and whose next connection stays silent for ever, while the one after that has video at once:
     how long is the picture gone? The server either ends the first connection or just stops sending on it. For comparison the same cut
@@ -1541,5 +1573,5 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
