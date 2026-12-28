@@ -46,11 +46,11 @@ bash .github/ledger/real-tv.sh C:/ledger/builds C:/ledger/out late
 | `hints` | 269 | How to record |
 | `season` | 262 | the fixed build only |
 | `search` | 260 | the fixed build only |
-| `tiles` | bug 24, not logged yet | Multiview with a server silent for 20 s |
+| `tiles` | 276 | Multiview with a server silent for 20 s |
 | `jump` | 257 | a refreshed playlist takes the player back to an earlier channel |
 | `silentpart` | 256 | a movie whose server goes silent on one part |
 | `sync` | 258 | Audio Sync for each channel, and whether the remote can leave its slider |
-| `cutoff` | bug 25, not logged yet | a channel that is cut off, and a next connection that sends nothing. Last |
+| `cutoff` | 277 | a channel that is cut off, and a next connection that sends nothing. Last |
 
 The other issues have a TV result already, except: 250 (the overnight test) and 241 to 244
 and 259, which are about storage or need a restart. 243 is not tried on this TV, because it needs a reboot.

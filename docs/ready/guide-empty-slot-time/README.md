@@ -1,6 +1,6 @@
 # The Channel Preview banner counts down an empty guide slot
 
-**Bug 13.** Branch `ready/guide-empty-slot-time`, cut from the parent's main 75b8ca52, three commits with their tests. Not logged.
+**Bug 13.** Branch `ready/guide-empty-slot-time`, cut from the parent's main 75b8ca52, three commits with their tests. Logged: [issue 266](https://github.com/jonzey231/AerioTV-Android/issues/266).
 
 **What was seen.** In the owner's own app (a fork build) on a Chromecast HD, once, 2026-12-25, just after opening: "1440 h 13 min left" on a slot
 shown as 10:30 to 10:45. The real program came about a minute later. Not reproduced since, and no picture.

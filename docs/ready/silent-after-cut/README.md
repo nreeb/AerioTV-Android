@@ -1,6 +1,6 @@
 # A channel that is cut off waits 50 s on a silent connection (bug 25)
 
-Not logged; the text is in `issue-draft.md`. Branch `ready/silent-after-cut`, cut from parent main 75b8ca52. Check: `cutoff` in `.github/ledger/drive.py`, TV emulator.
+Logged 2026-12-28: [issue 277](https://github.com/jonzey231/AerioTV-Android/issues/277). Branch `ready/silent-after-cut`, cut from parent main 75b8ca52. Check: `cutoff` in `.github/ledger/drive.py`, TV emulator.
 A channel plays, the made-up server cuts it off, the next connection stays silent and the one after it has video at once.
 
 **Before, 2026-12-27, 6 of 6 runs:** the app waits 49 to 50 s on the silent connection. Picture back after 60 to 62 s when the server
