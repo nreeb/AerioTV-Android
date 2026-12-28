@@ -463,8 +463,38 @@ class AerioExoPlayerHolder @Inject constructor(
     /** Offset target for the in-flight forced HLS tune, stamped by playUrl. */
     @Volatile private var forceHlsTargetOffsetMs: Int = FORCE_HLS_TARGET_OFFSET_MS
 
+    /** This play has counted as a slow one; a new tune starts over, an internal re-prime does not. */
+    @Volatile private var slowPlayCounted = false
+    private var goodPlayJob: kotlinx.coroutines.Job? = null
+
+    /** The cache first, so a tune that beats the write to storage has it too. */
+    private fun rememberStartWait(channelId: String, entry: com.aeriotv.android.core.preferences.LearnedStartBuffer) {
+        cachedLiveStartBuffers = cachedLiveStartBuffers + (channelId to entry)
+        prefScope.launch {
+            cachedLiveStartBuffers =
+                appPreferences.setLiveStartBufferMs(channelId, entry.ms, entry.learnedAtMs, entry.slowPlays)
+        }
+    }
+
+    /** A viewer opened a live channel: if it plays without a stall for a while, its earlier ones are forgiven. */
+    private fun watchForGoodPlay(channelId: String?) {
+        goodPlayJob?.cancel()
+        slowPlayCounted = false
+        if (channelId == null) return
+        goodPlayJob = watchdogScope.launch {
+            delay(StartWaitPolicy.GOOD_PLAY_MS)
+            if (currentChannelIdForRebuild != channelId || slowPlayCounted || !hasReachedPlaybackRestart || isPaused()) return@launch
+            StartWaitPolicy.afterGoodPlay(cachedLiveStartBuffers[channelId], System.currentTimeMillis())?.let {
+                Log.i(TAG, "[HOLDBACK] ch=$channelId good play: slow plays back to 0")
+                rememberStartWait(channelId, it)
+            }
+        }
+    }
+
     private fun learnStartBuffer(snapshot: PlaybackTracer.FeedStallSnapshot) {
         if (!snapshot.isLive) return
+        // Whatever caused it, this is no longer a play without a stall.
+        goodPlayJob?.cancel()
         // Developer Force HLS: the bursty-feed learning is a TS-path tool; an
         // HLS session is buffered by Media3 from the playlist.
         if (lastPlayUrl?.let(ForceHls::isForcedHlsUrl) == true) {
@@ -497,31 +527,23 @@ class AerioExoPlayerHolder @Inject constructor(
             )
             return
         }
-        val learned = cachedLiveStartBuffers[channelId]?.ms ?: 0
-        val next = (snapshot.worstGapMs + 1_000L)
-            .coerceAtMost(LIVE_START_GATE_MAX_MS.toLong())
-            .toInt()
-            .coerceAtLeast(learned)
-        // A stall that does not raise the value still RE-CONFIRMS it, which
-        // re-arms its 30 minute life (Logan 2026-09-12); only the timestamp
-        // moves in that case.
-        val learnedAtMs = System.currentTimeMillis()
+        val nowMs = System.currentTimeMillis()
+        val next = StartWaitPolicy.afterStall(
+            cachedLiveStartBuffers[channelId], snapshot.worstGapMs, slowPlayCounted, nowMs, LIVE_START_GATE_MAX_MS,
+        )
+        if (next == null) {
+            Log.i(TAG, "[HOLDBACK] ch=${snapshot.channelName} stall ignored: longest silence only ${snapshot.worstGapMs} ms")
+            return
+        }
+        slowPlayCounted = true
         val ratioText = if (ratio == null) "n/a" else "%.2f".format(ratio)
         Log.i(
             TAG,
             "[HOLDBACK] ch=${snapshot.channelName} bursty feed " +
-                "(media ratio $ratioText, worst gap ${snapshot.worstGapMs} ms): " +
-                "start buffer $learned -> $next ms for the NEXT tune " +
-                "(learned at $learnedAtMs)",
+                "(media ratio $ratioText, worst gap ${snapshot.worstGapMs} ms): slow play ${next.slowPlays} of " +
+                "${StartWaitPolicy.SLOW_PLAYS}, the NEXT tune waits for ${StartWaitPolicy.waitMs(next, nowMs)} ms",
         )
-        // Update the cache immediately so a tune that beats the DataStore write
-        // still applies the new gate; the write returns the stored map.
-        cachedLiveStartBuffers = cachedLiveStartBuffers +
-            (channelId to com.aeriotv.android.core.preferences.LearnedStartBuffer(next, learnedAtMs))
-        prefScope.launch {
-            cachedLiveStartBuffers =
-                appPreferences.setLiveStartBufferMs(channelId, next, learnedAtMs)
-        }
+        rememberStartWait(channelId, next)
         // The learned hold-back applies on the NEXT tune (it is a start gate,
         // rebuilt into the LoadControl), never mid-stream: a live feed only
         // delivers at about real time, so holding for an 18 s learned value
@@ -579,14 +601,12 @@ class AerioExoPlayerHolder @Inject constructor(
     private var lastLiveUnderrunAtMs = 0L
     private var lastRejoinAtMs = 0L
 
-    /** This channel's learned hold-back, honouring the same 30 minute TTL the
-     *  tune path applies, or 0 when there is none. */
+    /** This channel's learned hold-back: what its tune waits for, or what this play itself showed. */
     private fun learnedHoldBackMs(): Int {
         val id = currentChannelIdForRebuild ?: currentChannelId ?: return 0
         val audio = if (_audioOnly.value) audioOnlyHoldBackMs(id) else 0
         val entry = cachedLiveStartBuffers[id] ?: return audio
-        val age = System.currentTimeMillis() - entry.learnedAtMs
-        return maxOf(audio, if (age > HOLDBACK_LEARNED_TTL_MS) 0 else entry.ms)
+        return maxOf(audio, if (slowPlayCounted) entry.ms else StartWaitPolicy.waitMs(entry, System.currentTimeMillis()))
     }
 
     /** Learned audio-only hold-back of [channelId] (30 day TTL, 2026-10-18:
@@ -4510,25 +4530,12 @@ class AerioExoPlayerHolder @Inject constructor(
         val forcedHls = ForceHls.isForcedHlsUrl(url)
         val kind = PlaybackTracer.urlKind(url)
         val effectiveChannelId = channelId ?: currentChannelIdForRebuild
-        // A learned hold-back expires after 30 minutes so one bad session cannot
-        // pin a channel's start buffer forever (Logan 2026-09-12). A missing
-        // timestamp (prefs written before the stamp existed) reads as expired.
+        // Starts at once unless the channel stalled in several plays in a row (StartWaitPolicy).
         val learnedEntry =
             if (kind == "live") effectiveChannelId?.let { cachedLiveStartBuffers[it] } else null
-        val learnedAgeMs =
-            learnedEntry?.let { System.currentTimeMillis() - it.learnedAtMs } ?: 0L
-        val learnedExpired = learnedEntry != null && learnedAgeMs > HOLDBACK_LEARNED_TTL_MS
-        if (learnedExpired && learnedEntry != null) {
-            Log.i(
-                TAG,
-                "[HOLDBACK] learned ${learnedEntry.ms}ms expired " +
-                    "(age ${learnedAgeMs / 60_000L}m), using base $LIVE_START_GATE_DEFAULT_MS ms",
-            )
-        }
-        val learnedGateMs = if (learnedExpired) 0 else learnedEntry?.ms ?: 0
-        if (!forcedHls && !learnedExpired && learnedEntry != null && learnedEntry.ms > 0) {
-            restampLearnedOnUse(effectiveChannelId!!, learnedEntry)
-        }
+        val learnedGateMs = StartWaitPolicy.waitMs(learnedEntry, System.currentTimeMillis())
+        // Internal re-primes pass no channel id: they are the same play going on.
+        if (channelId != null) watchForGoodPlay(channelId.takeIf { kind == "live" && !forcedHls })
         // Forced HLS skips the learned TS start gate: the playlist's own
         // target duration governs the start, not the TS burst shape.
         // Forced HLS starts on one Dispatcharr burst plus margin so the first

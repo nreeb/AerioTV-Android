@@ -20,7 +20,7 @@ Paths are under `app/src/main/java/com/aeriotv/android/`.
 3. **`AerioExoPlayerHolder.playUrl`.** Starts a new playback session (`PlaybackSessionToken`, as
    do `playRetainedLive`, `playCatchup`, `stop` and `destroy` from outside the holder; the holder's
    own recoveries use the private `primeUrl`, `stopPipeline` and `releasePlayer` and stay in the
-   session), bumps `primeGeneration` (every delayed job of the old tune is now stale), resets the watchdog, picks the learned start buffer for the channel
+   session), bumps `primeGeneration` (every delayed job of the old tune is now stale), resets the watchdog, picks the start buffer for the channel (`StartWaitPolicy`: at once, unless it stalled in 3 plays in a row)
    (`GateSwitchingLoadControl` swaps it on the running player, no rebuild), builds the source and
    prepares. `[TUNE] playUrl`.
 4. **The source.** A live raw-TS URL becomes a progressive source over the holder's own HTTP stack

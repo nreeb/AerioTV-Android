@@ -41,7 +41,12 @@ import kotlinx.serialization.json.Json
  * a tune expire a stale value instead of being pinned by one bad session
  * (Logan 2026-09-12).
  */
-data class LearnedStartBuffer(val ms: Int, val learnedAtMs: Long)
+data class LearnedStartBuffer(
+    val ms: Int,
+    val learnedAtMs: Long,
+    /** Plays in a row that stalled (StartWaitPolicy). The audio-only and HLS entries do not use it. */
+    val slowPlays: Int = 0,
+)
 
 private val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "aerio_prefs",
@@ -2986,13 +2991,9 @@ class AppPreferences @Inject constructor(
      * Apple per-channel learned hold-back: a channel whose feed is delivered
      * in bursts (Sky Sports Main Event UHD through Dispatcharr: 6.9-7.5 s gaps
      * every ~40 s while the 30 s average stays at real time) stalls because the
-     * gap outran the start cushion, so after such a stall we raise THIS
-     * channel's start gate and apply it on the NEXT tune only. Absent key =
-     * today's behavior (the 1_200 ms gate).
-     *
-     * Each value carries the wall-clock time it was last learned: a tune
-     * discards a value older than 30 minutes and falls back to the base gate
-     * (Logan 2026-09-12), so one bad session cannot pin a channel forever.
+     * gap outran the start cushion. StartWaitPolicy decides from the stored
+     * value, its time and the count of slow plays whether the NEXT tune waits
+     * for it or starts at once (the 1_200 ms gate).
      *
      * Device-local and deliberately NOT in snapshotSyncablePreferences: it is
      * learned from this device's network and provider path.
@@ -3014,6 +3015,7 @@ class AppPreferences @Inject constructor(
         channelId: String,
         ms: Int,
         learnedAtMs: Long = System.currentTimeMillis(),
+        slowPlays: Int = 0,
     ): Map<String, LearnedStartBuffer> {
         val id = channelId.trim()
         if (id.isBlank() || ms <= 0) return liveStartBuffersOnce()
@@ -3021,6 +3023,7 @@ class AppPreferences @Inject constructor(
         store.edit { prefs ->
             val current = decodeLiveStartBuffers(prefs[KEY_LIVE_START_BUFFER_MS])
             val currentAt = decodeLiveStartBufferTimes(prefs[KEY_LIVE_START_BUFFER_AT_MS])
+            val currentSlow = decodeLiveStartBuffers(prefs[KEY_LIVE_START_BUFFER_SLOW_PLAYS])
             // An unchanged value still rewrites the timestamp: a stall that
             // re-confirms the learned hold-back re-arms its 30 minute life.
             val grown = current + (id to ms)
@@ -3030,7 +3033,10 @@ class AppPreferences @Inject constructor(
             val updatedAt = if (overBound) mapOf(id to learnedAtMs) else grownAt
             prefs[KEY_LIVE_START_BUFFER_MS] = Json.encodeToString(updated)
             prefs[KEY_LIVE_START_BUFFER_AT_MS] = Json.encodeToString(updatedAt)
-            result = zipLearnedStartBuffers(updated, updatedAt)
+            val updatedSlow = (if (overBound) emptyMap() else currentSlow - id) +
+                (if (slowPlays > 0) mapOf(id to slowPlays) else emptyMap())
+            prefs[KEY_LIVE_START_BUFFER_SLOW_PLAYS] = Json.encodeToString(updatedSlow)
+            result = zipLearnedStartBuffers(updated, updatedAt, updatedSlow)
         }
         return result
     }
@@ -3052,13 +3058,15 @@ class AppPreferences @Inject constructor(
     private fun zipLearnedStartBuffers(
         values: Map<String, Int>,
         times: Map<String, Long>,
+        slowPlays: Map<String, Int>,
     ): Map<String, LearnedStartBuffer> =
-        values.mapValues { (id, ms) -> LearnedStartBuffer(ms, times[id] ?: 0L) }
+        values.mapValues { (id, ms) -> LearnedStartBuffer(ms, times[id] ?: 0L, slowPlays[id] ?: 0) }
 
     private fun decodeLearnedStartBuffers(prefs: Preferences): Map<String, LearnedStartBuffer> =
         zipLearnedStartBuffers(
             decodeLiveStartBuffers(prefs[KEY_LIVE_START_BUFFER_MS]),
             decodeLiveStartBufferTimes(prefs[KEY_LIVE_START_BUFFER_AT_MS]),
+            decodeLiveStartBuffers(prefs[KEY_LIVE_START_BUFFER_SLOW_PLAYS]),
         )
 
     /**
@@ -3317,6 +3325,8 @@ class AppPreferences @Inject constructor(
         // JSON object {channelId: epochMillis}: when that channel's hold-back was
         // last learned or re-confirmed. Missing entry = expired (old prefs).
         val KEY_LIVE_START_BUFFER_AT_MS = stringPreferencesKey("live_start_buffer_at_ms")
+        // JSON object {channelId: count}: plays in a row that stalled. Missing entry = none.
+        val KEY_LIVE_START_BUFFER_SLOW_PLAYS = stringPreferencesKey("live_start_buffer_slow_plays")
         /** Bound on the learned start-buffer map; past it the map is cleared. */
         const val LIVE_START_BUFFER_MAX_ENTRIES = 200
         val KEY_CATEGORY_MASTER_ENABLE = booleanPreferencesKey(CategoryPaletteState.MASTER_ENABLED_KEY)
