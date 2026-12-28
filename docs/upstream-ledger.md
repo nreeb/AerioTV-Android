@@ -272,8 +272,9 @@ of what only EnhancedMain has:
 | `blackout-check`, `playing-refresh-hold` | How one setting is read; the note that loading is over is taken down in a later place |
 | `show-page-rows` | A smaller version of what `show-page-focus` does; EnhancedMain has the second |
 
-**Apple fork, 2026-12-28.** Its verified fixes: 248 (own version), 249 and 252 were in EnhancedMain; 246 and the stronger stop of 253 were not, and come with Apple
-PR 62. Not in, because not verified yet: `m3u-unchanged-skip` and `stream-walk-old-channel` in their ready form. `player-focus-wait` is not needed.
+**Apple fork, 2026-12-28.** Its verified fixes: 248 (own version), 249 and 252 were in EnhancedMain; 246 and the stronger stop of 253 were not, and came with Apple
+PR 62, merged 2026-12-28 (built and opened on an iPhone and an Apple TV simulator, run 52297874665; its iPhone picture of TV Shows still says "Loading TV
+shows...", as it did on 2026-12-23 before this change, cause not looked for). Not in, because not verified yet: `m3u-unchanged-skip` and `stream-walk-old-channel` in their ready form. `player-focus-wait` is not needed.
 
 ### Where every merged fork pull request belongs
 
