@@ -24,4 +24,9 @@ phone in all three. The check missed the first line on the parent's build again;
 
 **Other apps.** Apple has the same fault by reading ("Can't reach tv.example.org:9191. Is your server running?"), and the same sentences inside P170
 (`983882db`), which is in the Apple EnhancedMain. Its own branch since 2026-12-28: `ready/plain-error-text` on the Apple fork, cut from Apple main
-0b82d855, with logic tests. The before and after on Apple TV waits for a Mac. Roku: not checked.
+0b82d855, with logic tests. Roku: not checked.
+
+**Apple TV simulator, 2026-12-28, run 52389803407**, 7 kinds of failure, 2 rounds on each build. Parent main names the server for 3 kinds (6 of 14 lines):
+no such server, server switched off, no answer in time. The branch names it 0 of 14 times and has its own sentence for 6 kinds. For a server that is
+switched off it said only "Something went wrong. Try again in a moment.", 2 of 2: the app's own HTTP client answers there, and its errors had no sentence.
+A second commit adds them. Its check is in line; the Apple EnhancedMain has the same gap and gets it after that.
