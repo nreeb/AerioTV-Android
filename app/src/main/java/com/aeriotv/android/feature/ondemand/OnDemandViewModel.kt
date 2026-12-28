@@ -559,6 +559,12 @@ class OnDemandViewModel @Inject constructor(
                         (if (isMovie) _moviesLibrary else _seriesLibrary).value = saved
                     }
                 }
+                LibraryBuildHold.await(
+                    playing = { com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive },
+                    wanted = { aLibraryIsOnScreen() || libraryPickers.get() > 0 },
+                    sleep = { kotlinx.coroutines.delay(it) },
+                    onHold = { Log.i(TAG, "[VOD-TAB] ${if (isMovie) "movies" else "series"} library build holding while playback runs") },
+                )
                 val built = runCatching { buildLibrary(isMovie, spec) }
                     .onFailure { warnUnlessCancelled("VOD library query failed", it) }
                     .getOrNull()
@@ -4187,6 +4193,14 @@ class OnDemandViewModel @Inject constructor(
     }
 
     private fun aLibraryIsOnScreen(): Boolean = visibleLibraries.get() > 0
+
+    /** Add to Multiview sheets open now: they list the library while something plays. */
+    private val libraryPickers = java.util.concurrent.atomic.AtomicInteger(0)
+
+    fun setLibraryPickerOpen(open: Boolean) {
+        if (open) libraryPickers.incrementAndGet()
+        else libraryPickers.updateAndGet { (it - 1).coerceAtLeast(0) }
+    }
 
     private fun sweepContext(background: Boolean) =
         if (background) BackgroundSweep.dispatcher else BackgroundSweep.foregroundDispatcher
