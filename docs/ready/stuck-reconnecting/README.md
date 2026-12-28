@@ -76,4 +76,8 @@ never decode the channel it means a new try about every 17 s until the viewer le
 
 **Not covered:** Live Rewind, catch-up, HLS channels, Multiview tiles.
 
-**Not tried:** a real TV, a phone, a real channel. Apple and Roku: not checked.
+**Not tried:** a real TV, a phone, a real channel. Roku: not checked.
+
+**Apple TV, 2026-12-28, run 52381084383:** it happens there in another form. Parent main 0b82d855, simulator, 2 rounds of 150 s: black all the time, no
+message, no Retry, the channel opened once. The app counts a video with a size and a moving clock as playing; a damaged track has both. The fix is the second
+commit on `ready/no-picture-card` of the Apple fork (57005cb3). Not compiled or run yet, its before and after check is in line.
