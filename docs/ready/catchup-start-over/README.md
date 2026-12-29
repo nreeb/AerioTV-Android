@@ -24,4 +24,4 @@ item `startover`; `before.txt`, `after.txt`). A program that is over was watched
 One round each. The repeats did not run: each play from the beginning was closed after 25 s, which drops the saved position (above). Not tried: a phone,
 the list's menu, a real server. The build with the change crashed twice while starting, the parent's known crash (issue 245).
 
-**Apple:** by reading, the same: it resumes, and has no such button for catch-up. Not built. **Roku:** not checked.
+**Apple:** by reading, the same: it resumes, and has no such button for catch-up. `ready/catchup-start-over` on the Apple fork (2026-12-29) adds it with the same words; not built yet. **Roku:** not checked.
