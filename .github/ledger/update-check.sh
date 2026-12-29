@@ -6,11 +6,13 @@ set -u
 sdk=$1; apks=$2; out=$3; PKG=com.aeriotv.android; mkdir -p "$out"; sdkdir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
 export PATH="$sdkdir/platform-tools:$sdkdir/emulator:$sdkdir/cmdline-tools/latest/bin:$PATH"
 img="system-images;android-$sdk;google_apis;x86_64"
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"   # both tools must look in the same folder
 yes | sdkmanager --install "$img" emulator platform-tools > /dev/null 2>&1
-echo no | avdmanager create avd -f -n t -k "$img" > /dev/null
+echo no | avdmanager create avd -f -n t -k "$img" > "$out/avd.log" 2>&1; avdmanager list avd -c
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$out/emulator.log" 2>&1 &
-adb wait-for-device
+timeout 180 adb wait-for-device || { echo "the emulator did not start"; cat "$out/emulator.log"; exit 1; }
 for _ in $(seq 1 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { echo "the emulator did not boot"; tail -20 "$out/emulator.log"; exit 1; }
 sleep 20; adb shell settings put global verifier_verify_adb_installs 0; adb shell settings put global package_verifier_enable 0
 say() { echo "$*" | tee -a "$out/result.txt"; }
 say "Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r')), emulator on GitHub's machine"
