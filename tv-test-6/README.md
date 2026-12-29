@@ -3,6 +3,7 @@
 **Part of it runs over Tailscale since 2026-12-29, with the owner's OK, while the owner is away.** Only the items that do not depend on smooth video:
 groups, order, banner, hints, season, search, errors, blackout. The connection: 30 of 30 pings answered, 197 ms on average, 20 MB in 78 s.
 It paused from 10:41 to 11:28 US Mountain, because the TV was off and the Chromecast asleep. The owner agreed to going on.
+**This round ended 2026-12-29, 14:43: all eight items are done**, but for the player part of hints, which has no result. No connection drop.
 The others wait for the TV's own network: late, stuck, startover, stale, tiles, jump, silentpart, sync, cutoff.
 
 Builds since 2026-12-29: run 52180945414, scripts of `aa783c30`. The first try of `late` below is older.
@@ -25,6 +26,6 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 10 | season | 262 | done 2026-12-29, over Tailscale | changed build only: marking, unmarking and Cancel all work, and it is kept after a restart; see `season/README.md` |
 | 11 | search | 260 | done 2026-12-29, over Tailscale | changed build only: 6 of 6 searches as expected, 5 of 5 results open their page with the remote in it; see `search/README.md` |
 | 12 | tiles | bug 24 | needs the TV's own network | |
-| - | errors | 267 | to do in this round | the owner's word is given, 2026-12-29 |
+| - | errors | 267 | done 2026-12-29, over Tailscale | the parent shows the technical text with the server's address 3 of 3 times, the change a plain sentence without it 3 of 3; see `errors/README.md` |
 
 Also done today: the background refresh test (issue 250), in `tv-test-4/part-f`.

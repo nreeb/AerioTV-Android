@@ -1,0 +1,27 @@
+# First run: the original build. The rest of this run is left out: the changed build did not install, and the screen it saved then was the owner's own.
+Tue Dec 29 12:31:39 MDT 2026
+on screen:     topResumedActivity=ActivityRecord{126d492 u0 com.plexapp.android/.MainActivityDefault t54582}
+players started: 0
+== errors on Chromecast HD, 2026-12-29 12:31
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / 1-no-such-server: no line about it, on screen ['M3U URL', 'http://tv.example.test/list.m3u', 'EPG URL (Optional)', 'https://example.com/epg.xml', "Paste your M3U playlist URL. Works with Dispatcharr's /output/m3u, any IPTV provider, or a direct .m3u file link.", 'Guide Days', '1 Day', '3 Days', '7 Days', '14 Days', 'All', 'How many days of guide data to load, back and ahead. Dispatcharr only; other sources show what their guide carries.', 'Test Connection']; names the server: no
+before / 2-server-answers-503: ['Failed to load: HTTP 503 Service Unavailable from http://localhost:8092/list.m3u']; names the server: yes
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / 3-refresh-fails: ['Refresh failed: HTTP 503 Service Unavailable from http://127.0.0.1:8092/list.m3u']; names the server: yes
+finished; crashes while starting: 0
+
+# Second run: the changed build alone
+Tue Dec 29 14:11:21 MDT 2026
+on screen:     topResumedActivity=ActivityRecord{126d492 u0 com.plexapp.android/.MainActivityDefault t54582}
+players started: 0
+== errors on Chromecast HD, 2026-12-29 14:11
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / 1-no-such-server: ["Failed to load: AerioTV can't reach your server right now. Check that the server is online."]; names the server: no
+after / 2-server-answers-503: ['Failed to load: The server reported a problem. (Error 503) Try again in a moment.']; names the server: no
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / 3-refresh-fails: ['Refresh failed: The server reported a problem. (Error 503) Try again in a moment.']; names the server: no
+finished; crashes while starting: 0
+Not finished: none
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-26 13:24:49
+Tue Dec 29 14:43:22 MDT 2026
