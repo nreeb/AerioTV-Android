@@ -1,0 +1,8 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before: groups at first ['News', 'Sports', 'Films', 'Kids', 'Music']; the guide starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before / Sports: before On, after each hold of OK ['Off (sent, 10 repeats)', 'Moving (sent, 11 repeats)'], moved up Moving, put down with OK Off; groups then ['News', 'Films', 'Kids', 'Music']; All Channels starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before / Kids: before On, after each hold of OK ['Off (sent, 10 repeats)', 'Moving (sent, 11 repeats)'], moved up Moving, put down with Back On; groups then ['News', 'Films', 'Kids', 'Music']; All Channels starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before / Music: before On, after each hold of OK ['Off (sent, 10 repeats)', 'Moving (sent, 11 repeats)'], moved up Moving, put down with OK Off; groups then ['News', 'Films', 'Kids']; All Channels starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before / Films: before On, after each hold of OK ['Off (sent, 10 repeats)', 'Moving (sent, 11 repeats)'], moved up Moving, put down with Back On; groups then ['News', 'Films', 'Kids']; All Channels starts with ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']
+before: Off after it was put down with OK 2 of 2, with Back 0 of 2; gone from the groups 2 of 4
+finished; crashes while starting: 0
