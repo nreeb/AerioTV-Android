@@ -451,7 +451,7 @@ def art():
         open(f'{d}/p', 'wb').write(entry(b'app_behaviors_program_posters_tmdb_enabled', b'\x08\x01') + entry(b'tmdb_api_key', b'\x2a\x04none')); adb('push', f'{d}/p', '/data/local/tmp/p')
     sh(f"chmod 644 /data/local/tmp/p; run-as {PKG} sh -c 'cat /data/local/tmp/p >> files/datastore/aerio_prefs.preferences_pb'")
     sh('setprop log.tag.SQLiteTime VERBOSE'); ms = []
-    def pages(): return [round(float(m[1])) for l in adb('logcat', '-d', '-s', 'SQLiteTime').splitlines() if 'id, artKey' in l and 'executeForCursorWindow' in l and (m := re.search(r'took ([\d.]+) ?ms', l))]
+    def pages(): return [round(float(m[1])) for l in adb('logcat', '-d', '-s', 'SQLiteTime').splitlines() if 'id, artKey' in l and (m := re.search(r'took ([\d.]+) ?ms', l))]
     for k in range(5):
         adb('logcat', '-c'); open_app('Movies', 8094); end = time.time() + 120
         while not pages() and time.time() < end: time.sleep(3)
