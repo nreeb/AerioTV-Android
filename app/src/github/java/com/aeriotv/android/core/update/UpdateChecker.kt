@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.update
 
+import android.os.Build
 import com.aeriotv.android.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -87,10 +88,10 @@ class UpdateChecker @Inject constructor() {
         if (release.prerelease) return Outcome.UpToDate
         val remote = release.tagName.removePrefix("v").removePrefix("V")
         if (!isNewer(remote, localVersionName)) return Outcome.UpToDate
-        return offer(release, remote)
+        return offer(release, remote, Build.VERSION.SDK_INT)
     }
 
-    internal fun offer(release: GithubRelease, remote: String): Outcome {
+    internal fun offer(release: GithubRelease, remote: String, sdk: Int): Outcome {
         val apks = release.assets.filter {
             it.name.endsWith(".apk", ignoreCase = true) &&
                 it.state == "uploaded" &&
@@ -101,6 +102,7 @@ class UpdateChecker @Inject constructor() {
         if (!apk.browserDownloadUrl.startsWith("https://")) {
             return Outcome.Failed("non-https asset URL")
         }
+        val profile = profileSuffix(sdk)
         return Outcome.UpdateAvailable(
             UpdateInfo(
                 versionName = remote,
@@ -109,7 +111,7 @@ class UpdateChecker @Inject constructor() {
                 apkSizeBytes = apk.size,
                 // Optional: without it the update installs the same, only not precompiled.
                 profileUrl = release.assets.singleOrNull {
-                    it.name.endsWith(".dm", ignoreCase = true) && it.state == "uploaded" &&
+                    profile != null && it.name.endsWith(profile, ignoreCase = true) && it.state == "uploaded" &&
                         it.size in 1..MAX_PROFILE_BYTES && it.browserDownloadUrl.startsWith("https://")
                 }?.browserDownloadUrl.orEmpty(),
             ),
@@ -152,6 +154,18 @@ class UpdateChecker @Inject constructor() {
     companion object {
         /** The profile is about 32 KB; anything near this is not one. */
         const val MAX_PROFILE_BYTES = 2_000_000L
+
+        /**
+         * How this Android version's install profile ends, as release.yml names it. Android 12
+         * changed the format, and Android 8 takes no profile with an install. The older one must
+         * not end in .dm: updaters from before it was published take a release's only .dm, and
+         * none when there are two.
+         */
+        internal fun profileSuffix(sdk: Int): String? = when {
+            sdk >= Build.VERSION_CODES.S -> ".dm"
+            sdk >= Build.VERSION_CODES.P -> ".dm-android9"
+            else -> null
+        }
 
         private val LATEST_RELEASE_URL =
             "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest"
