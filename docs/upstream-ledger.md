@@ -383,7 +383,7 @@ A new merge into EnhancedMain adds its number here.
 | Channel numbers above 9999 and the scan stop, for Apple (issues 246, 253) | | 62 | |
 | Downloads of an unchanged playlist and of the guide, the card for a channel with no picture, and clearer error text, for Apple (issues 242, 267, 271, bug 27) | | 63 | |
 | The parent's contribution rules of 2026-12-22, brought in from `main`. No app code | 156 | 64 | |
-| Ledger only: links to issues 279 to 285, the Apple answers and where they come from, possible bugs 38 and 42 | 157, 160 | | |
+| Ledger only: links to issues 279 to 285, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple result for 269 | 157, 160, 168 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
