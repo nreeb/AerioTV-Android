@@ -484,6 +484,8 @@ Release and self-update, show build number, emulator and device benchmark CI, me
 end-to-end and contract checks, agent guidance and its checks, this ledger. The Android launch
 first-rows change (fork PR 93) stays here too: it conflicted with A190 and showed no gain on the TV.
 
+The install profile (`.dm`), which has Android compile the app during an update, is fork-only as well: the parent publishes none. Until 2026-12-29 the fork's updater skipped it below Android 12, because only the Android 12 format was published. The fork owner's Sony (Android 9) therefore ran every new release uncompiled until its nightly clean-up: 98 s of processor time went to compiling while in use in one half hour on 0.5.15-156. Releases now also carry the Android 9 to 11 format (`.dm-android9`). Tested by unit tests only; not yet seen in an install on an Android 9 device, and what it gains is not measured.
+
 ## Not sent
 
 | Item | Why |

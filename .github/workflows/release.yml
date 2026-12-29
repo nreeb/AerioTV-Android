@@ -69,10 +69,13 @@ jobs:
           apk="AerioTV-$RELEASE_VERSION.apk"
           cp app/build/outputs/apk/github/release/app-github-release.apk "$apk"
           # The install profile: with it Android compiles the app during the install.
-          # Folder 0 is the Android 12+ format. adb: install-multiple the APK and this file.
+          # Folder 0 is the Android 12+ format, folder 1 the one for Android 9 to 11 (its output-metadata.json
+          # says so). UpdateChecker.profileSuffix picks by these names; the second must not end in .dm.
+          # adb: install-multiple the APK and the right file, named .dm.
           dm="AerioTV-$RELEASE_VERSION.dm"
           cp app/build/outputs/apk/github/release/baselineProfiles/0/app-github-release.dm "$dm"
-          gh release create "v$RELEASE_VERSION" "$apk" "$dm" \
+          cp app/build/outputs/apk/github/release/baselineProfiles/1/app-github-release.dm "$dm-android9"
+          gh release create "v$RELEASE_VERSION" "$apk" "$dm" "$dm-android9" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "AerioTV $RELEASE_VERSION" --generate-notes --latest
 
