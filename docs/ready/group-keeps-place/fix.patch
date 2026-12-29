@@ -1,0 +1,105 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+index 1de93697..7f39a6b1 100644
+--- a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
++++ b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+@@ -1322,10 +1322,14 @@ class AppPreferences @Inject constructor(
+         if (raw.isBlank()) emptyList()
+         else raw.split('\n').mapNotNull { it.trim().takeIf(String::isNotBlank) }
+     }
++    /** Stores [order], what the user just arranged, and keeps the place of every saved group not in it. */
+     suspend fun setGroupOrder(order: List<String>) {
+         store.edit { prefs ->
+             if (order.isEmpty()) prefs.remove(KEY_GROUP_ORDER.s())
+-            else prefs[KEY_GROUP_ORDER.s()] = order.joinToString("\n")
++            else {
++                val saved = prefs[KEY_GROUP_ORDER.s()].orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }
++                prefs[KEY_GROUP_ORDER.s()] = com.aeriotv.android.feature.livetv.keepAbsentGroups(saved, order).joinToString("\n")
++            }
+         }
+     }
+     val groupSortMode: Flow<String> = scopedData.map { prefs ->
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/GroupOrder.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/GroupOrder.kt
+new file mode 100644
+index 00000000..3f83d8e0
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/GroupOrder.kt
+@@ -0,0 +1,28 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.core.sync.dsync.DsyncLimits
++
++/**
++ * [order] as the user just left it, plus the groups of the [saved] order that were not on screen:
++ * hidden ones, and ones without channels today. Each goes back behind the group it followed.
++ *
++ * Why (2026-12-28): a day's sports groups come and go. Saving stored only the groups of that
++ * moment, so a league without games lost its place and came back at the bottom.
++ *
++ * Past [limit], what the sync format has room for, the last of the absent ones are dropped.
++ */
++fun keepAbsentGroups(saved: List<String>, order: List<String>, limit: Int = DsyncLimits.GROUP_NAMES): List<String> {
++    val result = order.distinct().toMutableList()
++    val shown = result.toSet()
++    var previous: String? = null
++    for (name in saved.distinct()) {
++        if (name !in shown) result.add(previous?.let { result.indexOf(it) + 1 } ?: 0, name)
++        previous = name
++    }
++    var i = result.lastIndex
++    while (result.size > limit && i >= 0) {
++        if (result[i] !in shown) result.removeAt(i)
++        i--
++    }
++    return result
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/GroupOrderTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/GroupOrderTest.kt
+new file mode 100644
+index 00000000..457fe257
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/livetv/GroupOrderTest.kt
+@@ -0,0 +1,45 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.feature.playlist.PlaylistViewModel
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++/** Manual order with groups that come and go, such as a day's sports leagues. */
++class GroupOrderTest {
++    private val all = PlaylistViewModel.ALL_GROUPS
++
++    private fun manual(live: List<String>, saved: List<String>) =
++        orderGroups(live, GroupSortMode.Manual, saved)
++
++    @Test fun aGroupWithoutChannelsReturnsToItsPlaceAfterTheOrderWasSavedWithoutIt() {
++        val saved = listOf(all, "Hockey | NHL", "Hockey | AHL", "News", "Movies")
++        val shown = manual(listOf("Movies", "News", "Hockey | NHL"), saved)
++        assertEquals(listOf(all, "Hockey | NHL", "News", "Movies"), shown)
++
++        val kept = keepAbsentGroups(saved, listOf(all, "Hockey | NHL", "Movies", "News"))
++        assertEquals(
++            listOf(all, "Hockey | NHL", "Hockey | AHL", "Movies", "News"),
++            manual(listOf("Movies", "News", "Hockey | NHL", "Hockey | AHL"), kept),
++        )
++    }
++
++    @Test fun absentGroupsFollowTheGroupTheyWereBehind() {
++        assertEquals(
++            listOf("C", "A", "x", "y"),
++            keepAbsentGroups(saved = listOf("A", "x", "y", "C"), order = listOf("C", "A")),
++        )
++    }
++
++    @Test fun anAbsentGroupThatWasFirstStaysFirst() {
++        assertEquals(listOf("x", "B", "A"), keepAbsentGroups(listOf("x", "A", "B"), listOf("B", "A")))
++    }
++
++    @Test fun theFirstSaveIsStoredAsItIs() {
++        assertEquals(listOf("B", "A"), keepAbsentGroups(emptyList(), listOf("B", "A")))
++    }
++
++    @Test fun pastTheLimitOnlyAbsentGroupsAreDropped() {
++        assertEquals(listOf("A", "x", "B"), keepAbsentGroups(listOf("A", "x", "B", "y", "z"), listOf("A", "B"), limit = 3))
++        assertEquals(listOf("A", "B"), keepAbsentGroups(listOf("A", "x", "B"), listOf("A", "B"), limit = 1))
++    }
++}

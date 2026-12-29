@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/network/TmdbArtCache.kt b/app/src/main/java/com/aeriotv/android/core/network/TmdbArtCache.kt
+index d4f0d940..b781c67c 100644
+--- a/app/src/main/java/com/aeriotv/android/core/network/TmdbArtCache.kt
++++ b/app/src/main/java/com/aeriotv/android/core/network/TmdbArtCache.kt
+@@ -96,6 +96,8 @@ class TmdbArtCache @Inject constructor(
+                 runCatching { dao.clearOverviews() }
+                 dao.newest(MAX_ENTRIES)
+             }.getOrElse {
++                // A new pass cancels the one that is reading. Nothing was loaded then, so the new one must read.
++                if (it is kotlinx.coroutines.CancellationException) throw it
+                 Log.w(TAG, "[TMDB-ART] load failed: ${it.message}")
+                 emptyList()
+             }

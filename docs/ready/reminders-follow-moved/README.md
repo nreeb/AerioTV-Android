@@ -13,4 +13,4 @@ the bells are not drawn yet, though the reminders were there; all bells show aft
 
 **Not tried:** a notification on an iPhone or iPad, a real Apple TV, a real provider, Dispatcharr, Xtream Codes.
 
-To post on issue 237: `comment-237-apple.md`. EnhancedMain of the Apple fork has the same change (its PR 47).
+Posted on issue 237, 2026-12-29: `comment-237-apple.md`. EnhancedMain of the Apple fork has the same change (its PR 47).

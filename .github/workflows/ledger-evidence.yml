@@ -7,7 +7,7 @@ name: Ledger evidence
 
 on:
   push:
-    branches: [claude/practical-carson-lkcpeg]
+    branches: [claude/practical-carson-lkcpeg, 'ledger/**']
     paths: ['.github/ledger/**', '.github/workflows/ledger-evidence.yml', 'docs/ready/**/fix.patch', 'docs/ready/**/change.patch']
   workflow_dispatch:
 
@@ -15,7 +15,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ledger-evidence
+  # One group per branch: a newer run in a group cancels the one waiting, which would be another branch's.
+  # There is one emulator runner, so the checks still go one at a time.
+  group: ledger-evidence-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:

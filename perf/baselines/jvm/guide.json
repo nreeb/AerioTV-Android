@@ -1,9 +1,13 @@
 {
     "note": "Written by -PbenchRecord. CPU is in units of the calibration workload; alloc is bytes. See docs/Performance.md.",
     "cases": {
+        "db.channels.same.8k": {
+            "cpu": 0.5344,
+            "alloc": 10048832
+        },
         "db.channels.save.8k": {
             "cpu": 1.2808,
-            "alloc": 706648
+            "alloc": 10149888
         },
         "db.guide.merge.16k": {
             "cpu": 3.6919,

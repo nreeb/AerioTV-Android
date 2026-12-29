@@ -1,0 +1,16 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..b3181fd2 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -487,7 +487,10 @@ class AerioExoPlayerHolder @Inject constructor(
+             )
+             return
+         }
+-        val learned = cachedLiveStartBuffers[channelId]?.ms ?: 0
++        // An expired value does not count, as in the tune: it came back whole
++        // with the next stall, however short that one was.
++        val learned = cachedLiveStartBuffers[channelId]
++            ?.takeIf { System.currentTimeMillis() - it.learnedAtMs <= HOLDBACK_LEARNED_TTL_MS }?.ms ?: 0
+         val next = (snapshot.worstGapMs + 1_000L)
+             .coerceAtMost(LIVE_START_GATE_MAX_MS.toLong())
+             .toInt()

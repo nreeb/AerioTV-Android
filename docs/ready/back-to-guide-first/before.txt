@@ -1,0 +1,6 @@
+before: sdk_google_atv64_x86_64, Android 16 (API 36), 1920x1080, root: no
+memory: MemTotal:        3047936 kB
+before / no other tab opened: 8 of 8 rounds, middle 551 ms, all [593, 565, 546, 551, 555, 505, 514, 505]
+before / Movies, TV Shows and Settings opened: 8 of 8 rounds, middle 712 ms, all [751, 789, 704, 724, 712, 641, 650, 669]
+before / Movies afterwards: a movie is on screen: True
+finished; crashes while starting: 0

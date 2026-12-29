@@ -1,0 +1,22 @@
+# New groups next to similar ones, in Manual group order (feature 12)
+
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/281. The text was `issue-draft.md`.
+
+Branch `ready/new-groups-beside-similar` on the fork, on top of `ready/group-keeps-place` (bug 40), both cut from parent main 75b8ca52.
+An option in Manage Groups, off unless chosen. The rule is `groupFamily`: the start of the name up to the first "|" or ":".
+
+**Tried 2026-12-28**, TV emulator (Android 14), `drive.py similar`,
+[run 52427683762](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683762). There is nothing to compare with on the parent's code.
+"Hockey | WHL" is new in the playlist:
+
+| Option | Place of the new group, after a restart |
+|---|---|
+| Off | Bottom, 2 of 2 |
+| On | Behind "Hockey \| AHL", the last Hockey group, 2 of 2 |
+
+`after.txt` is the script's output, `off.png` the Groups panel with the option off, `after.png` Manage Groups with it on.
+
+The parent's full unit tests pass on the branch in both flavors, with `NewGroupPlaceTest`
+([run 52427683770](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683770)).
+
+**Not tried:** a real device, and sync between two devices. **Other apps:** not built.
