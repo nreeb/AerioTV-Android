@@ -1,7 +1,7 @@
 # A stream search switches the stream of the channel that was left (Apple only)
 
 Bug 18. Branch `ready/stream-walk-old-channel` on the Apple fork, cut from the parent's main 0b82d855, one commit in one file. From P166 (closed).
-Not logged: `issue-draft.md`, for the Apple app's own issue list.
+Logged 2026-12-29 on the Apple app's own list: https://github.com/jonzey231/AerioTV/issues/172. The text was `issue-draft.md`.
 
 **Cause.** When a channel sends nothing, `stepFailover` reads the channel's status (up to 3 s) and then sends `change_stream`. After the status read it did
 not look whether the viewer was still on that channel.

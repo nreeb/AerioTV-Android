@@ -1,5 +1,7 @@
 # A group without channels loses its place in Manual order (bug 40)
 
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/280. The text was `issue-draft.md`.
+
 Branch `ready/group-keeps-place` on the fork, cut from parent main 75b8ca52: `keepAbsentGroups` and its call in `setGroupOrder`.
 
 **Made to happen on the parent's code, 2026-12-28**, TV emulator (Android 14), `drive.py gone`,

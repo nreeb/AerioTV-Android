@@ -1,5 +1,7 @@
 # A channel logo that failed once stays blank (bug 36)
 
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/284. The text was `issue-draft.md`.
+
 Branch `ready/guide-logo-retry` on the fork, cut from parent main 75b8ca52: `GuideLogoRetries` and its use in the guide's logo cache.
 In EnhancedMain with [fork PR 153](https://github.com/nreeb/AerioTV-Android/pull/153).
 

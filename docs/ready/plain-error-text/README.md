@@ -31,5 +31,5 @@ no such server, server switched off, no answer in time. The branch names it 0 of
 switched off it said only "Something went wrong. Try again in a moment.", 2 of 2: the app's own HTTP client answers there, and its errors had no sentence.
 A second commit (f5e781e0)
 adds them. **Its check passed, 2026-12-29, run 52429858887** (`apple-tv.txt`): the server is named 6 of 14 times on parent main and 0 of 14 with the fix, and a
-server that is switched off reads "AerioTV can't reach your server right now. Check that the server is online." Text to post: `comment-267-apple.md`. It says
+server that is switched off reads "AerioTV can't reach your server right now. Check that the server is online." Posted on issue 267, 2026-12-29: `comment-267-apple.md`. It says
 openly that some of the parent's lines tell more than ours. The same commit is in Apple fork PR 63 for EnhancedMain.

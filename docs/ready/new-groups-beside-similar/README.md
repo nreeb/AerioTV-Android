@@ -1,5 +1,7 @@
 # New groups next to similar ones, in Manual group order (feature 12)
 
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/281. The text was `issue-draft.md`.
+
 Branch `ready/new-groups-beside-similar` on the fork, on top of `ready/group-keeps-place` (bug 40), both cut from parent main 75b8ca52.
 An option in Manage Groups, off unless chosen. The rule is `groupFamily`: the start of the name up to the first "|" or ":".
 

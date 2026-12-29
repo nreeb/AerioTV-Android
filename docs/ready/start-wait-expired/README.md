@@ -1,5 +1,7 @@
 # An expired start wait comes back whole with the next short gap (bug 31)
 
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/279. The text was `issue-draft.md`.
+
 Branch `ready/start-wait-expired` on the fork, cut from parent main 75b8ca52. One statement in `AerioExoPlayerHolder.learnStartBuffer`.
 
 **Made to happen on the parent's code, 2026-12-28**, phone emulator (Android 14), `drive.py relearn`, [run 52427683762](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683762).

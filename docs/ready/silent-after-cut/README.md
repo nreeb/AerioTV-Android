@@ -36,4 +36,4 @@ Not covered, still up to 50 s: a channel reopened after a "Channel is stopping" 
 Not tried: a real Dispatcharr server.
 
 **Apple TV, 2026-12-28, run 52381084383:** not the same fault. Parent main 0b82d855, simulator, 2 rounds: the silent connection is dropped after 30 s, the
-video is back 32 s after the cut and 54 s when the server first goes quiet. Nothing to change there. Text for the issue: `comment-277-apple.md`.
+video is back 32 s after the cut and 54 s when the server first goes quiet. Nothing to change there. Posted on issue 277, 2026-12-29: `comment-277-apple.md`.

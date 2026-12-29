@@ -1,7 +1,7 @@
 # The whole guide is downloaded once for each channel it does not know (Apple only)
 
 Bug 27. Branch `ready/guide-download-once` (`bd629735`, and `00f8ee9c`, which only lets the test build in strict Swift 6 mode) on the Apple fork, cut from the parent's main 0b82d855, with its test.
-Not logged: `issue-draft.md`, for the Apple app's own issue list. No issue about it was found there on 2026-12-29.
+Logged 2026-12-29 on the Apple app's own list: https://github.com/jonzey231/AerioTV/issues/174. The text was `issue-draft.md`.
 
 **Seen on the Apple TV simulator, 2026-12-29 (UTC), run 52399709832**, 2 rounds on each version, the same counts in both (`apple-tv.txt`).
 Guide downloads at a first start, watched for 100 s, and at a second start, watched for 60 s:

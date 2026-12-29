@@ -587,21 +587,28 @@ class MediaServerE2eTest {
         val open = device.hasObject(By.clazz("android.widget.EditText").pkg("com.aeriotv.android"))
         // The search button is in the Library view's header.
         if (!open) openSubTab("Library")
-        if (!open && find("Search movies", 1_000) == null) {
+        // The box says "Search movies" or "Search TV shows", after the tab it is on.
+        val searchBox = { E2e.waitAny(SEARCH_BOX, 1_000)?.let { find(it, 1_000) } }
+        if (!open && searchBox() == null) {
             E2e.freshTree()
             // The library's Search button is the topmost one below the TV top bar (whose own Search
             // opens app-wide search); on a phone the tab bar's Search is at the bottom.
-            val button = device.findObjects(By.desc("Search"))
-                .filter { !isTv || it.visibleBounds.top > device.displayHeight / 8 }
-                .minByOrNull { it.visibleBounds.top }
+            val button = E2e.still {
+                E2e.freshTree()
+                // One that changed mid-read (StaleObjectException) is skipped.
+                device.findObjects(By.desc("Search"))
+                    .mapNotNull { o -> runCatching { o to o.visibleBounds.top }.getOrNull() }
+                    .filter { (_, top) -> !isTv || top > device.displayHeight / 8 }
+                    .minByOrNull { (_, top) -> top }?.first
+            }
                 ?: throw AssertionError("No Search button (${E2e.onScreenText().take(40)})")
             button.click()
         }
         val editText = By.clazz("android.widget.EditText")
-        // On TV a search box left open from before shows "Search movies" but only becomes a text
+        // On TV a search box left open from before shows its hint but only becomes a text
         // field once it is clicked.
         val field = device.wait(androidx.test.uiautomator.Until.findObject(editText), 5_000)
-            ?: find("Search movies", 2_000)?.let { box ->
+            ?: E2e.still(searchBox)?.let { box ->
                 box.click()
                 device.wait(androidx.test.uiautomator.Until.findObject(editText), 10_000)
             }
@@ -622,5 +629,9 @@ class MediaServerE2eTest {
             device.waitForIdle()
         }
         snap("search-$query")
+    }
+
+    private companion object {
+        val SEARCH_BOX = listOf("Search movies", "Search TV shows")
     }
 }
