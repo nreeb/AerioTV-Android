@@ -44,3 +44,8 @@ guide. P139 and R29 still have to be compared with this.
 **Repeated 2026-12-25, run 51784726238.** The phone shows the Record button in the player (`phone-player.png`); on the unchanged
 build the controls were not up when the picture was taken, so there is no picture to compare. The TV shows the hint strip and the empty
 DVR text again. The TV player step missed its controls on both builds. The unchanged build also crashed once while starting (issue 245).
+
+**Apple TV, 2026-12-29** ([run 52516671345](https://github.com/nreeb/AerioTV/actions/runs/52516671345)). Apple branch `ready/recording-hints` on the Apple TV 4K
+simulator, tvOS 26.5, with a made-up M3U playlist and a made-up Dispatcharr server. The guide's hint line starts with "Hold Select Record" 4 of 4 times and
+has nothing on recording on the parent, 4 of 4. The empty DVR tab says how to record, with other words for M3U, which records only what is on now
+(`apple-tv.txt`, text to post in `comment-269-apple.md`). The iPhone part is written and not tried: eight tries found no free Mac with Xcode 27.
