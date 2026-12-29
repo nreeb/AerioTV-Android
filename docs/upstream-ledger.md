@@ -197,7 +197,7 @@ every ready branch, in the same or a later form. Compared again 2026-12-27, all 
 | Large movie library is slow | 239 | ready | declined (P162) | not needed |
 | Bursty streams stall | 240 | ready | branch cut, build queued | not needed |
 | Slow guide save | 241 | ready | not needed | not needed |
-| Unchanged playlist downloaded again | 242 | ready | branch cut, build queued | possible gap, small |
+| Unchanged playlist downloaded again | 242 | ready | ready, Apple TV simulator 2026-12-29: again 6 of 6 times on parent main, 0 of 6 with the fix. Comment to post: `docs/ready/m3u-unchanged-skip` | possible gap, small |
 | Reminders lost on restart | 243 | ready | not needed | not needed |
 | Movie search lost on Back | 244 | ready | not found there | not found there |
 | Start-up crash | [245](https://github.com/jonzey231/AerioTV-Android/issues/245) | ready | not needed | not the same code (read) |
@@ -275,10 +275,11 @@ of what only EnhancedMain has:
 
 **Apple fork, 2026-12-28.** Its verified fixes: 248 (own version), 249 and 252 were in EnhancedMain; 246 and the stronger stop of 253 were not, and came with Apple
 PR 62, merged 2026-12-28 (built and opened on an iPhone and an Apple TV simulator, run 52297874665; its iPhone picture of TV Shows still says "Loading TV
-shows...", as it did on 2026-12-23 before this change, cause not looked for). Not in, because not verified yet: `m3u-unchanged-skip` in its ready form.
-The first check of 242 on Apple TV (run 52358836794, 2026-12-28, 2 rounds) showed that it was not enough: after "not changed", the app downloaded the same
-list in full 6 of 6 times all the same, because a guide older than 30 minutes starts a full refresh of its own. EnhancedMain has the same gap (read). A second
-commit on the ready branch closes it; its check is in line, and EnhancedMain gets it if that passes. `stream-walk-old-channel` (bug 18) is there already, in EnhancedMain's own form. `player-focus-wait` is not needed.
+shows...", as it did on 2026-12-23 before this change, cause not looked for).
+The first check of 242 on Apple TV (run 52358836794, 2026-12-28) showed that its first form was not enough: a guide older than 30 minutes starts a full
+refresh of its own, which downloaded the same list 6 of 6 times all the same. The second commit on the ready branch closes it: 0 of 6 (run 52408615590,
+2026-12-29). EnhancedMain has the first form (Apple PR 60) and gets the second, with the fix of bug 27, in the next Apple pull request.
+`stream-walk-old-channel` (bug 18) is there already, in EnhancedMain's own form. `player-focus-wait` is not needed.
 
 ### Where every merged fork pull request belongs
 
@@ -290,7 +291,7 @@ A new merge into EnhancedMain adds its number here.
 | Reminders (237, 243) | 97, 116 | 47 | 37 |
 | Large library (239) | 53, 65 | 15, 17 | |
 | Bursty streams (240) | 29, 30, 31 | | |
-| Unchanged playlist (242) | 116 | | |
+| Unchanged playlist (242) | 116 | 60 | |
 | Search kept on Back (244) | 33, 34, 35 | | |
 | Movies freeze (A227, R35) | 52, 86, 119 | 46 | 33 |
 | Live playback guards (A234, P166); recovery rules held | 91; 92 | 56; 57 | 40 (first half) |
