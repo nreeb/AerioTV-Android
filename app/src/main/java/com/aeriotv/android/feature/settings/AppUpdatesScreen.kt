@@ -75,8 +75,7 @@ fun AppUpdatesScreen(
                     header = "This Device",
                     footer = "Updates on this channel come from the project's GitHub " +
                         "releases. Installing keeps your channels, settings, and " +
-                        "recordings; AerioTV closes during the install and you reopen " +
-                        "it from your home screen.",
+                        "recordings; AerioTV closes during the install.",
                 ) {
                     SettingsInfoRow(label = "Version", value = BuildConfig.VERSION_NAME)
                     SettingsInfoRow(label = "Channel", value = "GitHub releases")
@@ -137,8 +136,7 @@ fun AppUpdatesScreen(
                         )
                     }
                     is UpdateState.Installing -> StatusText(
-                        "Confirm the update in the Android dialog. AerioTV will close to " +
-                            "install.",
+                        "Confirm the update in the Android dialog. ${com.aeriotv.android.feature.update.INSTALL_WAIT}",
                     )
                     is UpdateState.Error -> SettingsSection(
                         header = "Update Problem",

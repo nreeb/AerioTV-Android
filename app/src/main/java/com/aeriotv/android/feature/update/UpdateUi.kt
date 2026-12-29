@@ -1,6 +1,7 @@
 package com.aeriotv.android.feature.update
 
 import com.aeriotv.android.ui.scale.subtext
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -173,6 +174,11 @@ fun UpdatePromptSheet(
     }
 }
 
+/** Nothing can be shown once Android has closed the app, so the wait is explained before. PackageReplacedReceiver does the rest. */
+internal val INSTALL_WAIT =
+    "AerioTV will close while Android installs it. This can take a few minutes, and AerioTV cannot be opened until it is done. " +
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) "It opens again by itself." else "Then open it from your home screen."
+
 @Composable
 private fun UpdatePromptBody(
     state: UpdateState,
@@ -213,8 +219,7 @@ private fun UpdatePromptBody(
         is UpdateState.ReadyToInstall -> {
             titleText = "Ready to install"
             bodyText = "AerioTV ${state.info.versionName} is verified and ready. Your " +
-                "channels, settings, and recordings are kept. AerioTV will close to " +
-                "install; reopen it from your home screen."
+                "channels, settings, and recordings are kept. $INSTALL_WAIT"
             primaryLabel = "Install"
         }
         is UpdateState.AwaitingInstallPermission -> {
@@ -228,8 +233,7 @@ private fun UpdatePromptBody(
         }
         is UpdateState.Installing -> {
             titleText = "Installing"
-            bodyText = "Confirm the update in the Android dialog. AerioTV will close to " +
-                "install; reopen it from your home screen. Your data is kept."
+            bodyText = "Confirm the update in the Android dialog. $INSTALL_WAIT Your data is kept."
             indeterminate = true
             laterLabel = null
         }
