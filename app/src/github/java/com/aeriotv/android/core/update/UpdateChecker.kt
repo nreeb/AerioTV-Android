@@ -1,5 +1,6 @@
 package com.aeriotv.android.core.update
 
+import android.os.Build
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -86,7 +87,10 @@ class UpdateChecker @Inject constructor() {
         if (release.prerelease) return Outcome.UpToDate
         val remote = release.tagName.removePrefix("v").removePrefix("V")
         if (!isNewer(remote, localVersionName)) return Outcome.UpToDate
+        return offer(release, remote, Build.VERSION.SDK_INT)
+    }
 
+    internal fun offer(release: GithubRelease, remote: String, sdk: Int): Outcome {
         val apks = release.assets.filter {
             it.name.endsWith(".apk", ignoreCase = true) &&
                 it.state == "uploaded" &&
@@ -97,12 +101,18 @@ class UpdateChecker @Inject constructor() {
         if (!apk.browserDownloadUrl.startsWith("https://")) {
             return Outcome.Failed("non-https asset URL")
         }
+        val profile = profileSuffix(sdk)
         return Outcome.UpdateAvailable(
             UpdateInfo(
                 versionName = remote,
                 notes = plainTextNotes(release.body.orEmpty()),
                 apkUrl = apk.browserDownloadUrl,
                 apkSizeBytes = apk.size,
+                // Optional: without it the update installs the same, only not precompiled.
+                profileUrl = release.assets.singleOrNull {
+                    profile != null && it.name.endsWith(profile, ignoreCase = true) && it.state == "uploaded" &&
+                        it.size in 1..MAX_PROFILE_BYTES && it.browserDownloadUrl.startsWith("https://")
+                }?.browserDownloadUrl.orEmpty(),
             ),
         )
     }
@@ -125,7 +135,7 @@ class UpdateChecker @Inject constructor() {
         }.replace(Regex("\n{3,}"), "\n\n").trim()
 
     @Serializable
-    private data class GithubRelease(
+    internal data class GithubRelease(
         @SerialName("tag_name") val tagName: String,
         val body: String? = null,
         val prerelease: Boolean = false,
@@ -133,7 +143,7 @@ class UpdateChecker @Inject constructor() {
     )
 
     @Serializable
-    private data class GithubAsset(
+    internal data class GithubAsset(
         val name: String,
         val size: Long = 0L,
         val state: String = "",
@@ -141,6 +151,20 @@ class UpdateChecker @Inject constructor() {
     )
 
     companion object {
+        /** The profile is about 32 KB; anything near this is not one. */
+        const val MAX_PROFILE_BYTES = 2_000_000L
+
+        /**
+         * How a release names the install profile for this Android version. Android 12 changed the
+         * format, and Android 8 takes no profile with an install. The build makes both, in
+         * app/build/outputs/apk/github/release/baselineProfiles: 0 is Android 12 and up, 1 is 9 to 11.
+         */
+        internal fun profileSuffix(sdk: Int): String? = when {
+            sdk >= Build.VERSION_CODES.S -> ".dm"
+            sdk >= Build.VERSION_CODES.P -> ".dm-android9"
+            else -> null
+        }
+
         private const val LATEST_RELEASE_URL =
             "https://api.github.com/repos/jonzey231/AerioTV-Android/releases/latest"
 
