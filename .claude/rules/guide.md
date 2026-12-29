@@ -37,6 +37,9 @@ paths:
   shows them (`GuidePreviewBanner` takes them as lambdas), never in the screen's own composition.
 - Loading, empty and error states come from `feature/livetv/EmptyGroupNotice.kt`, the same in the
   guide and the channel list. An empty list keeps a focusable node.
+- On TVs with under 3 GB, reading the stored guide waits while something plays (`EpgSweepGate.heldForViewing`).
+  Rows somebody is looking at are still read: `onGuideOnScreen` for the guide, `GuideRowRequests` for
+  a list over the player. A new list over the player must ask there too.
 - Never block the cached launch paint on the network, and never show one profile's rows to another.
 - Errors on screen never carry an exception's message or a host. `LogSanitizer.redact` removes
   credentials only. A failed load, refresh, test or switch is worded by `PlaylistErrorCopy`.

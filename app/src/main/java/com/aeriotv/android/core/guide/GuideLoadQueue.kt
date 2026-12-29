@@ -9,6 +9,16 @@ class GuideLoadQueue(keys: List<String>, loaded: Collection<String> = emptyList(
 
     val isEmpty: Boolean get() = pending.isEmpty()
 
+    fun holdsAny(keys: Collection<String>): Boolean = keys.any { it in pending }
+
+    /** Gives back keys whose read was stopped; they are read first when it goes on. */
+    fun putBack(keys: List<String>) {
+        val rest = pending.toList()
+        pending.clear()
+        pending.addAll(keys)
+        pending.addAll(rest)
+    }
+
     /** The waiting rows in [visible], else the next [chunk] in order. */
     fun next(visible: List<String>, chunk: Int): List<String> {
         val onScreen = visible.filter { it in pending }.distinct()

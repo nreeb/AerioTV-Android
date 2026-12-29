@@ -1005,6 +1005,12 @@ fun GuideScreen(
     // and strand it on "none" when MAIN left, stealing it from the
     // Multiview grid host so no key reached the tiles.
     val guideResumed by androidx.compose.runtime.produceState(guideLifecycle.currentState, guideLifecycle) { guideLifecycle.currentStateFlow.collect { value = it } }
+    val guideInFront = tabActive && guideResumed.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    androidx.compose.runtime.DisposableEffect(guideInFront) {
+        val guide = Any()
+        viewModel.onGuideOnScreen(guide, guideInFront)
+        onDispose { viewModel.onGuideOnScreen(guide, false) }
+    }
     if (isTv) {
         val stranded = guideResumed.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
             tabActive && !rows.isEmpty && !guideHasFocus && !topNavHasFocus.value &&
