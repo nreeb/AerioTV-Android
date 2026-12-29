@@ -1687,12 +1687,13 @@ def back():
         say(f'{LABEL} / {what}: {len(got)} of {n} rounds, middle {sorted(got)[len(got) // 2] if got else None} ms, all {got}')
         return got
     def guide(): tab('Live TV'); time.sleep(4); key('DPAD_DOWN', 2); time.sleep(2)
-    sh('free -m | head -2'); say('memory:', sh('grep MemTotal /proc/meminfo').strip())
-    open_app('Live TV', 8094); time.sleep(12); key('DPAD_DOWN', 2); a = rounds('no other tab opened')
+    def close_mini(): sh('input keyevent --longpress KEYCODE_DPAD_RIGHT'); time.sleep(4)   # while it plays, Up does not reach the tab bar
+    say('memory:', sh('grep MemTotal /proc/meminfo').strip())
+    open_app('Live TV', 8094); time.sleep(12); key('DPAD_DOWN', 2); a = rounds('no other tab opened'); close_mini()
     for name in ('Movies', 'TV Shows', 'Settings'): tab(name); time.sleep(6)
     guide(); b = rounds('Movies, TV Shows and Settings opened')
     # The tabs that come back later must still open.
-    tab('Movies'); time.sleep(4); shot('back-movies-afterwards'); say(f'{LABEL} / Movies afterwards: a movie is on screen: {bool(find("Movie", wait=5) or [n for n in nodes() if n["text"].startswith("Movie ")])}')
+    close_mini(); tab('Movies'); time.sleep(4); shot('back-movies-afterwards'); say(f'{LABEL} / Movies afterwards: a movie is on screen: {bool(find("Movie", wait=5) or [n for n in nodes() if n["text"].startswith("Movie ")])}')
     if len(a) < 5 or len(b) < 5: stop('too few rounds count')
 
 def save():

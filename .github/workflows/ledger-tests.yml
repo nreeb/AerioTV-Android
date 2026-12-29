@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [back-to-guide-first, channel-list-changed-only]
+        fix: [channel-list-changed-only]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

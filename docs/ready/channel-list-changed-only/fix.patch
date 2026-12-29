@@ -333,10 +333,10 @@ index c55a7b67..0a4198ee 100644
  }
 diff --git a/app/src/test/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiffTest.kt b/app/src/test/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiffTest.kt
 new file mode 100644
-index 00000000..acd1242c
+index 00000000..0d758c7a
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiffTest.kt
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,151 @@
 +package com.aeriotv.android.core.data.repository
 +
 +import com.aeriotv.android.core.data.M3UChannel
@@ -378,6 +378,8 @@ index 00000000..acd1242c
 +        override suspend fun updateAll(rows: List<ChannelSnapshotEntity>) = rows.forEach { assertTrue(this.rows.replace(it.id, it) != null) }
 +        override suspend fun updatePositions(rows: List<SnapshotPosition>) =
 +            rows.forEach { this.rows[it.id] = this.rows.getValue(it.id).copy(position = it.position) }
++        override suspend fun setRadioKey(playlistId: String, channelId: String, isRadio: Boolean) =
++            of(playlistId).filter { it.channelId == channelId }.forEach { rows[it.id] = it.copy(isRadio = isRadio) }
 +        override suspend fun deleteIds(ids: List<Long>) { ids.forEach { rows.remove(it) } }
 +        override suspend fun markFetchedKey(playlistId: String, now: Long) {
 +            of(playlistId).firstOrNull()?.let { rows[it.id] = it.copy(fetchedAt = now) }
