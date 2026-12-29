@@ -35,6 +35,8 @@ class RefreshHarness(
         }
     }
 
+    val stamps = com.aeriotv.android.core.profiles.ChannelSnapshotStamps(context)
+
     val repository = PlaylistRepository(
         context = context,
         dao = db.playlistDao(),
@@ -54,7 +56,7 @@ class RefreshHarness(
         catchupResolver = mockk(relaxed = true),
         vodCatalogStore = mockk(relaxed = true),
         vodSnapshotStore = mockk(relaxed = true),
-        snapshotStamps = mockk(relaxed = true),
+        snapshotStamps = stamps,
         profileManager = javax.inject.Provider { mockk(relaxed = true) },
     )
 

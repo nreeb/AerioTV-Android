@@ -231,28 +231,31 @@ requests it did make were the empty "end of data" days on each side, which retur
 pins that a fresh-coverage launch re-fetches no real day. The 3.5 s live-load reading in run 1
 did not repeat in run 2, so it is treated as noise (a GC pause), not a finding.
 
-## Result: channel snapshot write and read (no change made)
+## Result: channel snapshot write and read
 
-`SnapshotWriteBenchmarkTest`: `saveChannelsToCache` (delete the playlist's snapshot, insert
-the list in 2,000-row chunks, one transaction) on an existing snapshot, Dispatcharr-shaped
-rows, median-ish of 3 after a warm-up, in-memory SQLite:
+First measured here and left alone, then changed on 2026-12-28 because a slow TV tells another
+story. `SnapshotWriteBenchmarkTest`, the old full rewrite (delete the playlist's rows, insert the
+list again), in-memory SQLite:
 
 | channels | write ms | read all back ms | touch `fetchedAt` only ms |
 |---:|---:|---:|---:|
-| 7,894 (your server) | 115 - 150 | 75 - 140 | 5 |
+| 7,894 | 115 - 150 | 75 - 140 | 5 |
 | 53,000 | 420 - 450 | 1,040 - 1,110 | 22 |
 | 100,000 | 660 - 960 | 2,250 - 2,890 | 45 - 58 |
 
-Reading: the write is linear (about 4 - 7 microseconds a row) and small; 120 ms at your size.
-The idea of skipping the rewrite when the list is unchanged does not pay: the only way to know
-is to read the snapshot back and compare, and the read costs 1 - 4x the write, so an
-unchanged list would get slower and a changed one never faster. Skipping on a stored content
-hash would be cheap but can leave the table stale or empty if anything else touched it
-(`setRadio`, a profile delete), for a saving of ~120 ms. Left alone.
+On a Sony Bravia with 7,799 channels (0.5.15-153) the same write took 3.1, 4.7, 12.1 and 13.2 s,
+at every refresh, also when nothing had changed; reading the list at launch took 4.2 s.
 
-What the numbers do point at is the READ (`loadCachedChannels`, the cold-launch rail paint):
-about 1.1 s for 53k rows and 2.5 s for 100k here. Robolectric's cursor path is not Android's,
-so treat that as a pointer to check on a device (`[PERF-REFRESH]` / launch logs), not a result.
+What `saveChannelsToCache` does now:
+
+1. Same list as last time: nothing is written but `fetchedAt`. This is known from a hash of the new
+   list, kept with the number of stored rows and their lowest and highest id. So a table that was
+   emptied or partly rewritten by something else does not pass for the old list, which was the reason
+   the hash was turned down here before. `setRadio` and a profile delete remove it.
+2. Otherwise `ChannelSnapshotDiff` reads the stored rows and writes only the ones that differ. The
+   rows keep gaps between their positions, so one new channel in the middle moves no other.
+
+The log says which: `snapshot.write`. The timing on the TV after the change is not measured yet.
 
 ## Result: guide-key hash and the catch-up history window
 
