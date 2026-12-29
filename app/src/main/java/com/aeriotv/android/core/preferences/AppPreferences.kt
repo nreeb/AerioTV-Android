@@ -1322,10 +1322,14 @@ class AppPreferences @Inject constructor(
         if (raw.isBlank()) emptyList()
         else raw.split('\n').mapNotNull { it.trim().takeIf(String::isNotBlank) }
     }
+    /** Stores [order], what the user just arranged, and keeps the place of every saved group not in it. */
     suspend fun setGroupOrder(order: List<String>) {
         store.edit { prefs ->
             if (order.isEmpty()) prefs.remove(KEY_GROUP_ORDER.s())
-            else prefs[KEY_GROUP_ORDER.s()] = order.joinToString("\n")
+            else {
+                val saved = prefs[KEY_GROUP_ORDER.s()].orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+                prefs[KEY_GROUP_ORDER.s()] = com.aeriotv.android.feature.livetv.keepAbsentGroups(saved, order).joinToString("\n")
+            }
         }
     }
     val groupSortMode: Flow<String> = scopedData.map { prefs ->
