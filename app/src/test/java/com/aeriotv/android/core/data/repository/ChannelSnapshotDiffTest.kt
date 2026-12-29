@@ -39,6 +39,8 @@ class ChannelSnapshotDiffTest {
         override suspend fun updateAll(rows: List<ChannelSnapshotEntity>) = rows.forEach { assertTrue(this.rows.replace(it.id, it) != null) }
         override suspend fun updatePositions(rows: List<SnapshotPosition>) =
             rows.forEach { this.rows[it.id] = this.rows.getValue(it.id).copy(position = it.position) }
+        override suspend fun setRadioKey(playlistId: String, channelId: String, isRadio: Boolean) =
+            of(playlistId).filter { it.channelId == channelId }.forEach { rows[it.id] = it.copy(isRadio = isRadio) }
         override suspend fun deleteIds(ids: List<Long>) { ids.forEach { rows.remove(it) } }
         override suspend fun markFetchedKey(playlistId: String, now: Long) {
             of(playlistId).firstOrNull()?.let { rows[it.id] = it.copy(fetchedAt = now) }
