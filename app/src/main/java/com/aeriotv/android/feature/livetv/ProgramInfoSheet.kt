@@ -664,7 +664,7 @@ interface ProgramInfoEntryPoint {
 /**
  * Program detail through [com.aeriotv.android.core.network.ProgramDetailResolver]:
  * a 404 for a regenerated program id is re-resolved by tvg_id and start, and
- * the cached guide rows move to the new id. Null on any failure (never a
+ * the program's cached guide row moves to the new id. Null on any failure (never a
  * cached miss). Shared by the guide preview banner and Program Info.
  */
 suspend fun fetchProgramDetailResolving(
@@ -694,9 +694,11 @@ suspend fun fetchProgramDetailResolving(
             listByTvgId = { tvg -> broker.withApiKeyRetry(playlistId) { k -> client.getProgramsByTvgId(baseUrl, k, tvg) } },
             log = { android.util.Log.i("AerioGuide", it) },
         )
-        val stale = result.staleFrom
-        if (stale != null && result.detail != null) {
-            runCatching { entry.epgProgrammeDao().remapProgramId(playlistId, stale, result.programId) }
+        // Also when the new id was already known from another channel with the
+        // same program: each channel has its own cached row.
+        if (result.programId != programId && result.detail != null) {
+            val oldIds = listOfNotNull(programId, result.staleFrom).distinct()
+            runCatching { entry.epgProgrammeDao().remapProgramId(playlistId, tvgIds, startMillis, oldIds, result.programId) }
                 .onFailure { android.util.Log.w("AerioGuide", "[PREVIEW-ART] program id remap failed", it) }
         }
         result
