@@ -1,0 +1,83 @@
+# Update message (feature 13) and the install profile for Android 9 to 11, on emulators of GitHub's own machines. Fork only.
+name: Ledger update
+on:
+  push:
+    branches: ['ledger/update-finished']
+    paths: ['.github/workflows/ledger-update.yml', '.github/ledger/update-check.sh']
+permissions:
+  contents: read
+env:
+  PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
+jobs:
+  build:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [message, profile]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.what == 'message' && 'ready/update-finished' || 'fix/install-profile-android9' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The change, then the parent's commit
+        if: matrix.what == 'message'
+        run: |
+          sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          mkdir -p ../o; apk=app/build/outputs/apk/github/debug/app-github-debug.apk
+          ./gradlew --no-daemon :app:assembleGithubDebug; cp $apk ../o/after.apk
+          git checkout -q $PARENT -- app
+          ./gradlew --no-daemon :app:assembleGithubDebug; cp $apk ../o/before.apk; mv ../o out
+      - name: A release build, signed with a throwaway key
+        if: matrix.what == 'profile'
+        run: |
+          sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          keytool -genkeypair -keystore t.keystore -storepass android -keypass android -alias t -keyalg RSA -keysize 2048 -validity 60 -dname "CN=T"
+          printf 'storeFile=t.keystore\nstorePassword=android\nkeyAlias=t\nkeyPassword=android\n' > keystore.properties
+          ./gradlew --no-daemon :app:assembleGithubRelease
+          d=app/build/outputs/apk/github/release; mkdir -p out/profile; cat $d/output-metadata.json
+          cp $d/app-github-release.apk out/profile/app.apk; for n in 0 1; do cp $d/baselineProfiles/$n/app-github-release.dm out/profile/$n.dm; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks-${{ matrix.what }}
+          path: out
+          retention-days: 3
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { sdk: 28, grant: 0 }
+          - { sdk: 34, grant: 0 }
+          - { sdk: 34, grant: 1 }
+    env:
+      GRANT: ${{ matrix.grant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: apks-*
+          merge-multiple: true
+          path: apks
+      - name: Hardware virtualization
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: bash .github/ledger/update-check.sh ${{ matrix.sdk }} apks out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-${{ matrix.sdk }}-${{ matrix.grant }}
+          path: out
+          retention-days: 14
