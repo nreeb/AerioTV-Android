@@ -62,7 +62,7 @@ object DsyncSettingsValidator {
         "skipWithoutControls", "autoRecoverFrozenStreams", "edgeBrightnessGesture", "edgeVolumeGesture",
         "liveRewindEnabled", "liveRewindKeepRecent", "multiview.tilePadding", "multiview.tileCornersRounded",
         "multiview.showLogos", "multiview.pickerShowSubtitles", "multiview.pickerShowDescriptions",
-        "recentGroupVisible",
+        "recentGroupVisible", "newGroupsBesideSimilar",
     ) + com.aeriotv.android.core.sync.INFO_CARD_ROWS.map { "playerInfoCard.$it" }
 
     /** Free strings with a max length (any value). */

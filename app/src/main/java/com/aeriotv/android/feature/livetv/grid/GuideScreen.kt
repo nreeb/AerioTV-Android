@@ -210,6 +210,7 @@ fun GuideScreen(
     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle()
     val groupOrder by settingsVm.groupOrder.collectAsStateWithLifecycle()
     val groupSortMode = GroupSortMode.from(groupSortModeRaw)
+    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
     // Logan 2026-09-14: Recently Watched is a synthetic group, unchecked in
     // Manage Groups until the user shows it. "Hidden" is the one mechanism, so
     // the pref folds into the hidden set the sheets and the filters see.
@@ -327,15 +328,15 @@ fun GuideScreen(
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000L); nowMs = System.currentTimeMillis() } }
 
-    val allGroupNames = remember(state.channels, groupSortMode, groupOrder, favoriteIds.isNotEmpty()) {
+    val allGroupNames = remember(state.channels, groupSortMode, groupOrder, newBesideSimilar, favoriteIds.isNotEmpty()) {
         com.aeriotv.android.feature.livetv.GuideMemo.get(
             "groupNames",
-            listOf(com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.channels), groupSortMode, groupOrder, favoriteIds.isNotEmpty()),
+            listOf(com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.channels), groupSortMode, groupOrder, newBesideSimilar, favoriteIds.isNotEmpty()),
         ) {
             val sourceOrder = state.channels.asSequence().map { it.groupTitle }.filter { it.isNotBlank() }.distinct().toList()
             orderGroups(
                 sourceOrder, groupSortMode, groupOrder,
-                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true,
+                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true, newBesideSimilar = newBesideSimilar,
             )
         }
     }
@@ -1985,6 +1986,8 @@ fun GuideScreen(
                 },
                 reorderEnabled = true, sortMode = groupSortMode,
                 onSortModeChange = { settingsVm.setGroupSortMode(it.name) },
+                newBesideSimilar = newBesideSimilar,
+                onNewBesideSimilarChange = settingsVm::setNewGroupsBesideSimilar,
                 // Only meaningful with the Sidebar Menu group selector.
                 sidebarLayout = if (groupSelector == "sidebar") guideSidebarLayout else null,
                 onSidebarLayoutChange = { settingsVm.setGuideSidebarLayout(it) },
@@ -2010,6 +2013,8 @@ fun GuideScreen(
                 onDismiss = { showManageGroups = false },
                 reorderEnabled = true, sortMode = groupSortMode,
                 onSortModeChange = { settingsVm.setGroupSortMode(it.name) },
+                newBesideSimilar = newBesideSimilar,
+                onNewBesideSimilarChange = settingsVm::setNewGroupsBesideSimilar,
                 onReorder = { settingsVm.setGroupOrder(it) },
             )
         }
