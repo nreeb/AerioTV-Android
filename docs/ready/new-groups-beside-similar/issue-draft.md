@@ -28,4 +28,4 @@ It stayed that way after a restart, and turning the option off and on moved it e
 
 With the option on:
 
-![with the option on](https://raw.githubusercontent.com/nreeb/AerioTV-Android/PACKSHA/docs/ready/new-groups-beside-similar/after.png)
+![with the option on](https://raw.githubusercontent.com/nreeb/AerioTV-Android/8a7a103d5e72354396eaceabdc4e11fb0e55135a/docs/ready/new-groups-beside-similar/after.png)

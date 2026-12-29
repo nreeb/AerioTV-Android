@@ -42,8 +42,8 @@ I have the change ready, with tests, if you want it.
 
 `main`, Hockey, AHL is back:
 
-![main](https://raw.githubusercontent.com/nreeb/AerioTV-Android/PACKSHA/docs/ready/group-keeps-place/before.png)
+![main](https://raw.githubusercontent.com/nreeb/AerioTV-Android/8a7a103d5e72354396eaceabdc4e11fb0e55135a/docs/ready/group-keeps-place/before.png)
 
 With my fix:
 
-![with my fix](https://raw.githubusercontent.com/nreeb/AerioTV-Android/PACKSHA/docs/ready/group-keeps-place/after.png)
+![with my fix](https://raw.githubusercontent.com/nreeb/AerioTV-Android/8a7a103d5e72354396eaceabdc4e11fb0e55135a/docs/ready/group-keeps-place/after.png)
