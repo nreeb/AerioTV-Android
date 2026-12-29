@@ -15,6 +15,7 @@ drive.py bursty both <apk-dir> <out>      live channels that go silent and catch
 drive.py rows <label> <apk> <out>       Up and Down between the rows of a TV show page, on the TV emulator (port 8094)
 drive.py digits <label> <apk> <out>     a five digit channel number typed on the TV remote (port 8092)
 drive.py scan all <apk-dir> <out>       changing group in a movie library of 130,000 titles (port 8094)
+drive.py art <label> <apk> <out>        one page of the background artwork search, 133,000 movies (port 8094)
 drive.py library <label> <apk> <out>   movie library refresh, with the made-up Dispatcharr of disp.py (port 8094)
 
 The app is driven through its own screens (uiautomator) and read through its own log. The emulator's clock
@@ -434,6 +435,31 @@ def scan():
                 if name == behind and build == 'before' and r == 0: time.sleep(1.5); shot(f'{build}-waiting')
                 t0 = float(out.split()[-1]); got.setdefault((build, name), []).append(published(group, t0 - .5) - t0); time.sleep(3)
     for (build, name), v in got.items(): say(f'{build} / {name}: shown after (ms, from the tap on Group 03) ' + ', '.join(f'{x * 1000:.0f}' for x in v) + f'; middle {sorted(v)[len(v) // 2] * 1000:.0f}')
+
+def art():
+    """The background search for missing artwork in a library of 133,000 movies. Android's own database timing says how long each page took
+    (SQLiteTime), so nothing is added to the app. The emulator has no network: the TMDB key is made up and must reach nobody."""
+    adb('shell', 'svc wifi disable; svc data disable'); add_dispatcharr(); watch('first-load', time.time(), 300)
+    sh('input keyevent 3'); time.sleep(3); sh(f'am force-stop {PKG}'); time.sleep(2)
+    cols = 'playlistKey,kind,itemKey,title,sortKey,bucket,year,rating,ratingValue,posterUrl,category,tmdbId,normTitle,cleanTitle,artKey,payload,generation'
+    pick = cols.replace('itemKey', "itemKey||'-'||n", 1).replace('sortKey', "lower(hex(randomblob(6)))||sortKey", 1)
+    say('  copying titles:', sql(f"WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<36) INSERT INTO vod_title({cols}) SELECT {pick} FROM vod_title, c WHERE kind='m'") or 'done')
+    total = int(sql("SELECT count(*) FROM vod_title WHERE kind='m'"))
+    if total < 100000: stop(f'only {total} movies')
+    # Program Posters on and a key, added to the end of the settings file, which is valid for its format.
+    def entry(k, v): e = b'\x0a' + bytes([len(k)]) + k + b'\x12' + bytes([len(v)]) + v; return b'\x0a' + bytes([len(e)]) + e
+    with tempfile.TemporaryDirectory() as d:
+        open(f'{d}/p', 'wb').write(entry(b'app_behaviors_program_posters_tmdb_enabled', b'\x08\x01') + entry(b'tmdb_api_key', b'\x2a\x04none')); adb('push', f'{d}/p', '/data/local/tmp/p')
+    sh(f"chmod 644 /data/local/tmp/p; run-as {PKG} sh -c 'cat /data/local/tmp/p >> files/datastore/aerio_prefs.preferences_pb'")
+    sh('setprop log.tag.SQLiteTime VERBOSE'); ms = []
+    def pages(): return [round(float(m[1])) for l in adb('logcat', '-d', '-s', 'SQLiteTime').splitlines() if 'id, artKey' in l and (m := re.search(r'took ([\d.]+) ?ms', l))]
+    for k in range(5):
+        adb('logcat', '-c'); open_app('Movies', 8094); end = time.time() + 120
+        while not pages() and time.time() < end: time.sleep(3)
+        time.sleep(12); got = pages()   # movies and shows are searched side by side, and there are no shows
+        if not got or got == [0]: open(f'{OUT}/{LABEL}-art.log', 'w').write(adb('logcat', '-d')); shot('art-none'); stop(f'the artwork search was not seen: {got}')
+        ms.append(max(got)); sh(f'am force-stop {PKG}'); time.sleep(3)
+    say(f'{LABEL}: {total} movies; first page of 1,000 titles, five starts of the app: {", ".join(map(str, ms))} ms, middle {sorted(ms)[2]} ms')
 
 # ---------------------------------------------------------------- bursty live channels
 
@@ -1754,5 +1780,5 @@ def remap():
     say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
     if not ms: stop('no save was seen')
 
-{'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

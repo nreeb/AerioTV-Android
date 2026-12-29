@@ -1,0 +1,10 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+before / first-load: library refresh ended after 35 s, first movies stored after 3 s; requests to the 2 silent groups: 0, waited 0 s in all
+    12-29 14:29:35.861 I OnDemandViewModel: [VOD] movies sweep: generation 1 (new), 12 lanes, 12 to walk, background=false
+    12-29 14:30:18.124 I OnDemandViewModel: [VOD] movies sweep: generation 1 complete, 3600 rows written this run, 0 stale removed, 0 lanes given up
+    12-29 14:30:18.134 I OnDemandViewModel: [VOD-CAT] sweep complete kind=movies playlist=b3d8b580-883d-45d2-a89e-34b8bd9c05fa written=3600 stored movies=3600 series=0 staleRemoved=0 lanesGivenUp=0
+    12-29 14:30:18.243 I OnDemandViewModel: [VOD] change probe baseline after movies sweep: 3600/100000
+  copying titles: done
+  crashed while starting (crash 1 so far), opened again
+before: 133200 movies; first page of 1,000 titles, five starts of the app: 542, 356, 310, 346, 548 ms, middle 356 ms
+finished; crashes while starting: 1

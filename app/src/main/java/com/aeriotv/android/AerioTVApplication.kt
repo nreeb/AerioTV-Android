@@ -166,6 +166,8 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
         // Launch order: the Drive credentials pull before the first Dispatcharr request.
         com.aeriotv.android.core.network.DispatcharrLaunchGate.arm()
         super.onCreate()
+        // Names what the main thread was doing when the screen stands still.
+        com.aeriotv.android.core.debug.FreezeLog.start()
         // Drive sync change times and tombstones (device-local).
         com.aeriotv.android.core.sync.SyncStamps.init(this)
         // A media server's remembered address is dropped when the device changes network.

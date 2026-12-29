@@ -79,6 +79,14 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "AerioTV $RELEASE_VERSION" --generate-notes --latest
 
+      # Turns the short names in a release build's log ([FREEZE], crashes) back into the real ones.
+      - name: Keep the name mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ env.RELEASE_VERSION }}
+          path: app/build/outputs/mapping/githubRelease/mapping.txt
+          retention-days: 90
+
       - name: Remove signing key
         if: always()
         run: rm -f release.keystore keystore.properties

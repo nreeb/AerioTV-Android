@@ -350,6 +350,11 @@ class TmdbArtCache @Inject constructor(
                     }
                     delay(PACE_MS)
                 }
+                // Full: a page of the library could add nothing, and reading one is work on a slow TV.
+                if (TmdbArtCapacity.walkMustStop(isCached = false, cachedCount = entries.size, max = MAX_ENTRIES)) {
+                    Log.i(TAG, "[TMDB-ART] enrich $kind: cache full (${entries.size} titles), library not read")
+                    break
+                }
                 val next = nextPage(cursor) ?: break
                 cursor = next.first
                 page = next.second
