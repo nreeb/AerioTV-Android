@@ -1,0 +1,6 @@
+after: sdk_google_atv64_x86_64, Android 16 (API 36), 1920x1080, root: no
+after / round 1: 14 logos asked for and refused; logo color on screen 0.0 of 1000; server good for 100 s: asked again 7, color 32.0; after Settings and back: color 32.0; after the app was started again: color 32.0
+after / round 2: 14 logos asked for and refused; logo color on screen 0.0 of 1000; server good for 100 s: asked again 7, color 32.0; after Settings and back: color 32.0; after the app was started again: color 32.0
+after / round 3: 14 logos asked for and refused; logo color on screen 0.0 of 1000; server good for 100 s: asked again 7, color 32.0; after Settings and back: color 32.0; after the app was started again: color 32.0
+after: logos came back by themselves 3 of 3 times
+finished; crashes while starting: 0

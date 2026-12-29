@@ -1,0 +1,6 @@
+before: sdk_google_atv64_x86_64, Android 16 (API 36), 1920x1080, root: no
+before / first refresh: 7800 channels stored, 7800 written again as new rows, 0 more moved, 0 left as they were
+before / nothing changed: 7800 channels stored, 7800 written again as new rows, 0 more moved, 0 left as they were
+before / one channel more in the middle: 7801 channels stored, 7801 written again as new rows, 0 more moved, 0 left as they were
+before / that channel gone again: 7800 channels stored, 7800 written again as new rows, 0 more moved, 0 left as they were
+finished; crashes while starting: 0

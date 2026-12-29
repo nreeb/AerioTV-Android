@@ -1,0 +1,551 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+index 1de93697..fd378ae8 100644
+--- a/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
++++ b/app/src/main/java/com/aeriotv/android/core/preferences/AppPreferences.kt
+@@ -1322,12 +1322,22 @@ class AppPreferences @Inject constructor(
+         if (raw.isBlank()) emptyList()
+         else raw.split('\n').mapNotNull { it.trim().takeIf(String::isNotBlank) }
+     }
++    /** Stores [order], what the user just arranged, and keeps the place of every saved group not in it. */
+     suspend fun setGroupOrder(order: List<String>) {
+         store.edit { prefs ->
+             if (order.isEmpty()) prefs.remove(KEY_GROUP_ORDER.s())
+-            else prefs[KEY_GROUP_ORDER.s()] = order.joinToString("\n")
++            else {
++                val saved = prefs[KEY_GROUP_ORDER.s()].orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }
++                prefs[KEY_GROUP_ORDER.s()] = com.aeriotv.android.feature.livetv.keepAbsentGroups(saved, order).joinToString("\n")
++            }
+         }
+     }
++
++    /** Manual order: a new group goes after the last similar one, not to the bottom. Syncs with Group Order. */
++    val newGroupsBesideSimilar: Flow<Boolean> = scopedData.map { it[KEY_NEW_GROUPS_BESIDE_SIMILAR.s()] ?: false }
++    suspend fun setNewGroupsBesideSimilar(value: Boolean) {
++        store.edit { it[KEY_NEW_GROUPS_BESIDE_SIMILAR.s()] = value }
++    }
+     val groupSortMode: Flow<String> = scopedData.map { prefs ->
+         prefs[KEY_GROUP_SORT_MODE.s()] ?: "Default"
+     }
+@@ -2057,6 +2067,7 @@ class AppPreferences @Inject constructor(
+             r("showRemoteHints", KEY_SHOW_REMOTE_HINTS, b),
+             r("exitDialogFocusExit", KEY_EXIT_DIALOG_FOCUS_EXIT, b),
+             r("guideTuneInMini", KEY_GUIDE_TUNE_IN_MINI, b),
++            r("newGroupsBesideSimilar", KEY_NEW_GROUPS_BESIDE_SIMILAR, b),
+         ) + ProgramCategory.entries.flatMap { bucket ->
+             listOf(Reg(bucket.hexStorageKey, bucket.hexStorageKey, s), Reg(bucket.enabledStorageKey, bucket.enabledStorageKey, b))
+         }
+@@ -3174,6 +3185,7 @@ class AppPreferences @Inject constructor(
+         val KEY_HIDDEN_GROUPS = stringPreferencesKey("hidden_groups")
+         val KEY_GROUP_ORDER = stringPreferencesKey("group_order")
+         val KEY_GROUP_SORT_MODE = stringPreferencesKey("group_sort_mode")
++        val KEY_NEW_GROUPS_BESIDE_SIMILAR = booleanPreferencesKey("new_groups_beside_similar")
+         // Per-tab VOD group filters. iOS persists these under the global
+         // UserDefaults keys `hiddenMovieGroups` / `hiddenSeriesGroups`; we
+         // namespace into our DataStore the same way the live-TV
+@@ -3341,6 +3353,7 @@ class AppPreferences @Inject constructor(
+             KEY_DVR_SORT_ORDER,
+             KEY_SHOW_REMOTE_HINTS,
+             KEY_GUIDE_TUNE_IN_MINI,
++            KEY_NEW_GROUPS_BESIDE_SIMILAR,
+         ) }
+     }
+ }
+diff --git a/app/src/main/java/com/aeriotv/android/core/sync/SyncItems.kt b/app/src/main/java/com/aeriotv/android/core/sync/SyncItems.kt
+index cc131d82..4fa7e56d 100644
+--- a/app/src/main/java/com/aeriotv/android/core/sync/SyncItems.kt
++++ b/app/src/main/java/com/aeriotv/android/core/sync/SyncItems.kt
+@@ -182,7 +182,7 @@ object SyncItemCatalog {
+             SyncItem("hiddenTitles", "Hidden Titles", isData = true, dsyncSuffix = "hiddenTitles"),
+             SyncItem("hiddenGroups", "Hidden Groups", isData = true, dsyncSuffix = "hiddenGroups"),
+             // The per-playlist group choices ride `settings` but follow this toggle (Apple parity).
+-            SyncItem("groupOrder", "Group Order", listOf("defaultGroup", "lastGroup", "recentGroupVisible"), isData = true, dsyncSuffix = "groupOrder"),
++            SyncItem("groupOrder", "Group Order", listOf("defaultGroup", "lastGroup", "recentGroupVisible", "newGroupsBesideSimilar"), isData = true, dsyncSuffix = "groupOrder"),
+             SyncItem("profiles", "Profiles", isData = true, dsyncSuffix = "profiles", dsyncOnly = true),
+             SyncItem("radioDefault", "Radio Mode by Default", isData = true, dsyncSuffix = "radioDefault"),
+         )),
+diff --git a/app/src/main/java/com/aeriotv/android/core/sync/dsync/DsyncSettingsValidator.kt b/app/src/main/java/com/aeriotv/android/core/sync/dsync/DsyncSettingsValidator.kt
+index 88229111..bdcecda4 100644
+--- a/app/src/main/java/com/aeriotv/android/core/sync/dsync/DsyncSettingsValidator.kt
++++ b/app/src/main/java/com/aeriotv/android/core/sync/dsync/DsyncSettingsValidator.kt
+@@ -62,7 +62,7 @@ object DsyncSettingsValidator {
+         "skipWithoutControls", "autoRecoverFrozenStreams", "edgeBrightnessGesture", "edgeVolumeGesture",
+         "liveRewindEnabled", "liveRewindKeepRecent", "multiview.tilePadding", "multiview.tileCornersRounded",
+         "multiview.showLogos", "multiview.pickerShowSubtitles", "multiview.pickerShowDescriptions",
+-        "recentGroupVisible",
++        "recentGroupVisible", "newGroupsBesideSimilar",
+     ) + com.aeriotv.android.core.sync.INFO_CARD_ROWS.map { "playerInfoCard.$it" }
+ 
+     /** Free strings with a max length (any value). */
+diff --git a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+index 7c07dda3..e5dea61c 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/channels/ChannelListScreen.kt
+@@ -206,6 +206,7 @@ fun ChannelListScreen(
+     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle(initialValue = "Default")
+     val groupOrder by settingsVm.groupOrder.collectAsStateWithLifecycle(initialValue = emptyList())
+     val groupSortMode = com.aeriotv.android.feature.livetv.GroupSortMode.from(groupSortModeRaw)
++    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
+     // Logan 2026-09-14: Recently Watched is a synthetic group, unchecked in
+     // Manage Groups until the user shows it; the pref folds into the hidden
+     // set so the sheet and the filters keep one mechanism.
+@@ -308,7 +309,7 @@ fun ChannelListScreen(
+     // Earlier Android revisions sorted alphabetically, which scrambled
+     // Dispatcharr's curated group ordering. Sequence.distinct() preserves
+     // encounter order so dropping the .sortedBy gets us iOS-matching behavior.
+-    val allGroupsRaw by remember(state.channels, groupSortMode, groupOrder, favoriteIds.isNotEmpty()) {
++    val allGroupsRaw by remember(state.channels, groupSortMode, groupOrder, newBesideSimilar, favoriteIds.isNotEmpty()) {
+         derivedStateOf {
+             val sourceOrder = state.channels.asSequence()
+                 .map { it.groupTitle }
+@@ -319,7 +320,7 @@ fun ChannelListScreen(
+             // Manual) on top of the source order.
+             com.aeriotv.android.feature.livetv.orderGroups(
+                 sourceOrder, groupSortMode, groupOrder,
+-                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true,
++                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true, newBesideSimilar = newBesideSimilar,
+             )
+         }
+     }
+@@ -962,6 +963,8 @@ fun ChannelListScreen(
+             reorderEnabled = true,
+             sortMode = groupSortMode,
+             onSortModeChange = { settingsVm.setGroupSortMode(it.name) },
++            newBesideSimilar = newBesideSimilar,
++            onNewBesideSimilarChange = settingsVm::setNewGroupsBesideSimilar,
+             onReorder = { settingsVm.setGroupOrder(it) },
+         )
+     }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/GroupOrder.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/GroupOrder.kt
+new file mode 100644
+index 00000000..3f83d8e0
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/GroupOrder.kt
+@@ -0,0 +1,28 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.core.sync.dsync.DsyncLimits
++
++/**
++ * [order] as the user just left it, plus the groups of the [saved] order that were not on screen:
++ * hidden ones, and ones without channels today. Each goes back behind the group it followed.
++ *
++ * Why (2026-12-28): a day's sports groups come and go. Saving stored only the groups of that
++ * moment, so a league without games lost its place and came back at the bottom.
++ *
++ * Past [limit], what the sync format has room for, the last of the absent ones are dropped.
++ */
++fun keepAbsentGroups(saved: List<String>, order: List<String>, limit: Int = DsyncLimits.GROUP_NAMES): List<String> {
++    val result = order.distinct().toMutableList()
++    val shown = result.toSet()
++    var previous: String? = null
++    for (name in saved.distinct()) {
++        if (name !in shown) result.add(previous?.let { result.indexOf(it) + 1 } ?: 0, name)
++        previous = name
++    }
++    var i = result.lastIndex
++    while (result.size > limit && i >= 0) {
++        if (result[i] !in shown) result.removeAt(i)
++        i--
++    }
++    return result
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/ManageGroupsSheet.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/ManageGroupsSheet.kt
+index bba09b33..115a2f2d 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/ManageGroupsSheet.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/ManageGroupsSheet.kt
+@@ -91,7 +91,8 @@ enum class GroupSortMode {
+  * - [GroupSortMode.Alphabetical]: case-insensitive A-Z.
+  * - [GroupSortMode.Manual]: the saved order, reconciled against the live groups
+  *   (saved entries first in their saved order, then any new groups appended in
+- *   source order; removed/renamed groups drop out). Robust to playlist changes.
++ *   source order; a saved group that is not live is left out, and is back in its
++ *   place once it is). Robust to playlist changes.
+  */
+ fun orderGroups(
+     allGroups: List<String>,
+@@ -103,6 +104,9 @@ fun orderGroups(
+      *  pass true whenever the token belongs in the list at all; whether it is
+      *  SHOWN is the hidden-groups question, same as any other group. */
+     hasRecent: Boolean = false,
++    /** Manual only: a group missing from the saved order goes after the last one of its
++     *  [groupFamily] instead of to the end. */
++    newBesideSimilar: Boolean = false,
+ ): List<String> {
+     // The All Channels token is part of the ordered list (Logan 2026-09-08,
+     // Apple parity): in Manual mode any group can sit above it. A provider
+@@ -123,14 +127,36 @@ fun orderGroups(
+         GroupSortMode.Alphabetical -> pinned + groups.sortedBy { it.lowercase() }
+         GroupSortMode.Manual -> {
+             val live = groups.toSet() + pinned
+-            val ordered = savedOrder.filter { it in live }.distinct()
+-            val orderedSet = ordered.toSet()
+-            val rest = (pinned + groups).filterNot { it in orderedSet }
+-            ordered + rest
++            val saved = savedOrder.distinct()
++            val savedSet = saved.toSet()
++            // Placed among the whole saved order, so a group also finds similar
++            // ones that have no channels today.
++            val all = saved.toMutableList()
++            for (group in pinned + groups) {
++                if (group in savedSet) continue
++                val family = if (newBesideSimilar) groupFamily(group) else null
++                val last = if (family == null) -1 else all.indexOfLast { groupFamily(it) == family }
++                if (last >= 0) all.add(last + 1, group) else all.add(group)
++            }
++            all.filter { it in live }
+         }
+     }
+ }
+ 
++/**
++ * What a group's name starts with, when names are built like "Hockey | AHL", "US: Sports" or
++ * "|US| Sports"; null for a plain name. Case does not count.
++ */
++internal fun groupFamily(name: String): String? {
++    val from = name.trimStart('|', ' ')
++    val end = from.indexOfFirst { it == '|' || it == ':' }
++    return if (end <= 0) null else from.substring(0, end).trim().lowercase().ifEmpty { null }
++}
++
++private const val NEW_BESIDE_SIMILAR_LABEL = "New Groups Next to Similar Ones"
++private const val NEW_BESIDE_SIMILAR_HELP =
++    "A new group such as Hockey | WHL goes after your last Hockey group. When off, new groups go to the bottom."
++
+ private fun moveInList(list: List<String>, item: String, delta: Int): List<String> {
+     val idx = list.indexOf(item)
+     if (idx < 0) return list
+@@ -162,6 +188,8 @@ fun ManageGroupsSheet(
+     sortMode: GroupSortMode = GroupSortMode.Default,
+     onSortModeChange: (GroupSortMode) -> Unit = {},
+     onReorder: (List<String>) -> Unit = {},
++    newBesideSimilar: Boolean = false,
++    onNewBesideSimilarChange: (Boolean) -> Unit = {},
+ ) {
+     // Profiles phase 2b: never opens for a Child profile.
+     if (com.aeriotv.android.feature.settings.rememberIsChildProfile()) {
+@@ -244,6 +272,29 @@ fun ManageGroupsSheet(
+                     }
+                 }
+             }
++            if (manualReorder) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .clickable { onNewBesideSimilarChange(!newBesideSimilar) }
++                        .padding(horizontal = 20.dp, vertical = 4.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    Column(modifier = Modifier.weight(1f)) {
++                        Text(
++                            text = NEW_BESIDE_SIMILAR_LABEL,
++                            style = MaterialTheme.typography.bodyMedium,
++                            color = MaterialTheme.colorScheme.onSurface,
++                        )
++                        Text(
++                            text = NEW_BESIDE_SIMILAR_HELP,
++                            style = MaterialTheme.typography.bodySmall.subtext(),
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        )
++                    }
++                    Checkbox(checked = newBesideSimilar, onCheckedChange = onNewBesideSimilarChange)
++                }
++            }
+             Row(
+                 modifier = Modifier
+                     .fillMaxWidth()
+@@ -471,6 +522,8 @@ fun TvGroupPicker(
+     /** TV guide sidebar layout ("overlay" / "shift"); null hides the row. */
+     sidebarLayout: String? = null,
+     onSidebarLayoutChange: (String) -> Unit = {},
++    newBesideSimilar: Boolean = false,
++    onNewBesideSimilarChange: (Boolean) -> Unit = {},
+     /** E-4 (perf campaign 2026-08-19): one commit per dialog SESSION, fired at
+      *  dismissal, replacing the per-press onToggle / per-drop onReorder
+      *  callbacks. Each of those was a synchronous DataStore write plus a
+@@ -550,6 +603,54 @@ fun TvGroupPicker(
+                         }
+                     }
+                 }
++                if (manualReorder) {
++                    Row(
++                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
++                        verticalAlignment = Alignment.CenterVertically,
++                    ) {
++                        Text(
++                            text = NEW_BESIDE_SIMILAR_LABEL,
++                            style = MaterialTheme.typography.titleSmall,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                            modifier = Modifier.padding(start = 4.dp, end = 14.dp),
++                        )
++                        listOf(false to "Off", true to "On").forEach { (on, label) ->
++                            val selected = on == newBesideSimilar
++                            var chipFocused by remember { mutableStateOf(false) }
++                            Box(
++                                modifier = Modifier
++                                    .padding(end = 10.dp)
++                                    .clip(RoundedCornerShape(10.dp))
++                                    .background(
++                                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
++                                        else Color.Transparent,
++                                    )
++                                    .border(
++                                        width = if (chipFocused) 2.dp else 0.dp,
++                                        color = if (chipFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
++                                        shape = RoundedCornerShape(10.dp),
++                                    )
++                                    .onFocusChanged { chipFocused = it.isFocused }
++                                    .clickable { onNewBesideSimilarChange(on) }
++                                    .padding(horizontal = 16.dp, vertical = 8.dp),
++                            ) {
++                                Text(
++                                    text = label,
++                                    style = MaterialTheme.typography.titleSmall,
++                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
++                                    color = if (selected) MaterialTheme.colorScheme.textAccent
++                                    else MaterialTheme.colorScheme.onSurface,
++                                )
++                            }
++                        }
++                    }
++                    Text(
++                        text = NEW_BESIDE_SIMILAR_HELP,
++                        style = MaterialTheme.typography.bodySmall.subtext(),
++                        color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 2.dp),
++                    )
++                }
+                 if (sidebarLayout != null) {
+                     Row(
+                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+index 12aba3eb..59e1d976 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+@@ -205,6 +205,7 @@ fun GuideScreen(
+     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle()
+     val groupOrder by settingsVm.groupOrder.collectAsStateWithLifecycle()
+     val groupSortMode = GroupSortMode.from(groupSortModeRaw)
++    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
+     // Logan 2026-09-14: Recently Watched is a synthetic group, unchecked in
+     // Manage Groups until the user shows it. "Hidden" is the one mechanism, so
+     // the pref folds into the hidden set the sheets and the filters see.
+@@ -315,15 +316,15 @@ fun GuideScreen(
+     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+     LaunchedEffect(Unit) { while (true) { delay(30_000L); nowMs = System.currentTimeMillis() } }
+ 
+-    val allGroupNames = remember(state.channels, groupSortMode, groupOrder, favoriteIds.isNotEmpty()) {
++    val allGroupNames = remember(state.channels, groupSortMode, groupOrder, newBesideSimilar, favoriteIds.isNotEmpty()) {
+         com.aeriotv.android.feature.livetv.GuideMemo.get(
+             "groupNames",
+-            listOf(com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.channels), groupSortMode, groupOrder, favoriteIds.isNotEmpty()),
++            listOf(com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.channels), groupSortMode, groupOrder, newBesideSimilar, favoriteIds.isNotEmpty()),
+         ) {
+             val sourceOrder = state.channels.asSequence().map { it.groupTitle }.filter { it.isNotBlank() }.distinct().toList()
+             orderGroups(
+                 sourceOrder, groupSortMode, groupOrder,
+-                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true,
++                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true, newBesideSimilar = newBesideSimilar,
+             )
+         }
+     }
+@@ -1904,6 +1905,8 @@ fun GuideScreen(
+                 },
+                 reorderEnabled = true, sortMode = groupSortMode,
+                 onSortModeChange = { settingsVm.setGroupSortMode(it.name) },
++                newBesideSimilar = newBesideSimilar,
++                onNewBesideSimilarChange = settingsVm::setNewGroupsBesideSimilar,
+                 // Only meaningful with the Sidebar Menu group selector.
+                 sidebarLayout = if (groupSelector == "sidebar") guideSidebarLayout else null,
+                 onSidebarLayoutChange = { settingsVm.setGuideSidebarLayout(it) },
+@@ -1929,6 +1932,8 @@ fun GuideScreen(
+                 onDismiss = { showManageGroups = false },
+                 reorderEnabled = true, sortMode = groupSortMode,
+                 onSortModeChange = { settingsVm.setGroupSortMode(it.name) },
++                newBesideSimilar = newBesideSimilar,
++                onNewBesideSimilarChange = settingsVm::setNewGroupsBesideSimilar,
+                 onReorder = { settingsVm.setGroupOrder(it) },
+             )
+         }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt b/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt
+index 9ad64a7e..df97982e 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt
+@@ -232,7 +232,8 @@ fun AddToMultiviewSheet(
+     val hiddenGroups by settingsVm.hiddenGroups.collectAsStateWithLifecycle(initialValue = emptySet())
+     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle(initialValue = "Default")
+     val groupOrderPref by settingsVm.groupOrder.collectAsStateWithLifecycle(initialValue = emptyList())
+-    val groups = remember(playable, hiddenGroups, groupSortModeRaw, groupOrderPref) {
++    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
++    val groups = remember(playable, hiddenGroups, groupSortModeRaw, groupOrderPref, newBesideSimilar) {
+         val source = playable.asSequence()
+             .map { it.groupTitle }
+             .filter { it.isNotBlank() }
+@@ -242,6 +243,7 @@ fun AddToMultiviewSheet(
+             source,
+             com.aeriotv.android.feature.livetv.GroupSortMode.from(groupSortModeRaw),
+             groupOrderPref,
++            newBesideSimilar = newBesideSimilar,
+         )
+         // All Channels always offered here, at its ordered position.
+         val kept = ordered.filter { it == PlaylistViewModel.ALL_GROUPS || it !in hiddenGroups }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+index 6c1fe73e..2b1abbce 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/player/PlayerScreen.kt
+@@ -845,7 +845,8 @@ fun PlayerScreen(
+     val defaultGroupToken by settingsVm.defaultGroupToken.collectAsStateWithLifecycle(initialValue = "")
+     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle(initialValue = "Default")
+     val groupOrderPref by settingsVm.groupOrder.collectAsStateWithLifecycle(initialValue = emptyList())
+-    val overlayGroups = remember(channels, hiddenGroups, groupSortModeRaw, groupOrderPref) {
++    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
++    val overlayGroups = remember(channels, hiddenGroups, groupSortModeRaw, groupOrderPref, newBesideSimilar) {
+         val source = channels.asSequence()
+             .map { it.groupTitle }
+             .filter { it.isNotBlank() }
+@@ -855,6 +856,7 @@ fun PlayerScreen(
+             source,
+             com.aeriotv.android.feature.livetv.GroupSortMode.from(groupSortModeRaw),
+             groupOrderPref,
++            newBesideSimilar = newBesideSimilar,
+         )
+         com.aeriotv.android.feature.livetv.groupTokens(
+             ordered.filter { it !in hiddenGroups },
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
+index 2bbd1e43..6721dd00 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/SettingsViewModel.kt
+@@ -221,6 +221,11 @@ class SettingsViewModel @Inject constructor(
+     fun setGroupOrder(order: List<String>) {
+         viewModelScope.launch { prefs.setGroupOrder(order) }
+     }
++    val newGroupsBesideSimilar: StateFlow<Boolean> = prefs.newGroupsBesideSimilar
++        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
++    fun setNewGroupsBesideSimilar(value: Boolean) {
++        viewModelScope.launch { prefs.setNewGroupsBesideSimilar(value) }
++    }
+     val groupSortMode: StateFlow<String> = prefs.groupSortMode
+         .stateIn(viewModelScope, SharingStarted.Eagerly, "Default")
+     fun setGroupSortMode(mode: String) {
+diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/GroupOrderTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/GroupOrderTest.kt
+new file mode 100644
+index 00000000..457fe257
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/livetv/GroupOrderTest.kt
+@@ -0,0 +1,45 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.feature.playlist.PlaylistViewModel
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++/** Manual order with groups that come and go, such as a day's sports leagues. */
++class GroupOrderTest {
++    private val all = PlaylistViewModel.ALL_GROUPS
++
++    private fun manual(live: List<String>, saved: List<String>) =
++        orderGroups(live, GroupSortMode.Manual, saved)
++
++    @Test fun aGroupWithoutChannelsReturnsToItsPlaceAfterTheOrderWasSavedWithoutIt() {
++        val saved = listOf(all, "Hockey | NHL", "Hockey | AHL", "News", "Movies")
++        val shown = manual(listOf("Movies", "News", "Hockey | NHL"), saved)
++        assertEquals(listOf(all, "Hockey | NHL", "News", "Movies"), shown)
++
++        val kept = keepAbsentGroups(saved, listOf(all, "Hockey | NHL", "Movies", "News"))
++        assertEquals(
++            listOf(all, "Hockey | NHL", "Hockey | AHL", "Movies", "News"),
++            manual(listOf("Movies", "News", "Hockey | NHL", "Hockey | AHL"), kept),
++        )
++    }
++
++    @Test fun absentGroupsFollowTheGroupTheyWereBehind() {
++        assertEquals(
++            listOf("C", "A", "x", "y"),
++            keepAbsentGroups(saved = listOf("A", "x", "y", "C"), order = listOf("C", "A")),
++        )
++    }
++
++    @Test fun anAbsentGroupThatWasFirstStaysFirst() {
++        assertEquals(listOf("x", "B", "A"), keepAbsentGroups(listOf("x", "A", "B"), listOf("B", "A")))
++    }
++
++    @Test fun theFirstSaveIsStoredAsItIs() {
++        assertEquals(listOf("B", "A"), keepAbsentGroups(emptyList(), listOf("B", "A")))
++    }
++
++    @Test fun pastTheLimitOnlyAbsentGroupsAreDropped() {
++        assertEquals(listOf("A", "x", "B"), keepAbsentGroups(listOf("A", "x", "B", "y", "z"), listOf("A", "B"), limit = 3))
++        assertEquals(listOf("A", "B"), keepAbsentGroups(listOf("A", "x", "B"), listOf("A", "B"), limit = 1))
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/NewGroupPlaceTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/NewGroupPlaceTest.kt
+new file mode 100644
+index 00000000..9aae7098
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/livetv/NewGroupPlaceTest.kt
+@@ -0,0 +1,44 @@
++package com.aeriotv.android.feature.livetv
++
++import com.aeriotv.android.feature.playlist.PlaylistViewModel
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Test
++
++/** Manual order: where a group goes that the saved order does not name. */
++class NewGroupPlaceTest {
++    private val all = PlaylistViewModel.ALL_GROUPS
++
++    private fun manual(live: List<String>, saved: List<String>, similar: Boolean = false) =
++        orderGroups(live, GroupSortMode.Manual, saved, newBesideSimilar = similar)
++
++    @Test fun aNewGroupGoesToTheBottomUnlessTheOptionIsOn() {
++        val saved = listOf(all, "Hockey | NHL", "Hockey | OHL", "News")
++        val live = listOf("Hockey | WHL", "Hockey | NHL", "Hockey | OHL", "News", "Kids")
++        assertEquals(listOf(all, "Hockey | NHL", "Hockey | OHL", "News", "Hockey | WHL", "Kids"), manual(live, saved))
++        assertEquals(
++            listOf(all, "Hockey | NHL", "Hockey | OHL", "Hockey | WHL", "News", "Kids"),
++            manual(live, saved, similar = true),
++        )
++    }
++
++    @Test fun aNewGroupFindsSimilarOnesThatHaveNoChannelsToday() {
++        assertEquals(
++            listOf(all, "Hockey | AHL", "Hockey | WHL", "News"),
++            manual(listOf("News", "Hockey | AHL", "Hockey | WHL"), listOf(all, "Hockey | NHL", "News"), similar = true),
++        )
++    }
++
++    @Test fun theOptionChangesNothingInTheOtherOrders() {
++        val live = listOf("News", "Hockey | WHL", "Hockey | NHL")
++        assertEquals(listOf(all) + live, orderGroups(live, GroupSortMode.Default, emptyList(), newBesideSimilar = true))
++    }
++
++    @Test fun namesAreSimilarByTheirStart() {
++        assertEquals("hockey", groupFamily("Hockey | AHL"))
++        assertEquals("us", groupFamily("|US| Sports"))
++        assertEquals("us", groupFamily("us: News"))
++        assertNull(groupFamily("Movies"))
++        assertNull(groupFamily(PlaylistViewModel.FAVORITES_GROUP))
++    }
++}
+diff --git a/docs/DispatcharrSyncSchema.md b/docs/DispatcharrSyncSchema.md
+index 45416c65..491a9452 100644
+--- a/docs/DispatcharrSyncSchema.md
++++ b/docs/DispatcharrSyncSchema.md
+@@ -296,7 +296,8 @@ string[] each, cap 500 names each.
+ ```json
+ {"mode":"manual","order":["Sports","News","Movies"]}
+ ```
+-`mode`: `"default"`, `"alphabetical"`, or `"manual"`. `order`: string[], cap 500, used when manual.
++`mode`: `"default"`, `"alphabetical"`, or `"manual"`. `order`: string[], cap 500, used when manual. It
++can name groups that have no channels right now (Android, 2026-12-28): skip those when showing the list.
+ 
+ ### 4.9 settings
+ ```json
+@@ -391,6 +392,7 @@ compatibility):
+ | defaultGroup | string | groupOrder | defaultChannelGroup | default_group_token_<playlistId> | defaultGroup (JSON object, playlist id to token) |
+ | lastGroup | string | groupOrder | (Android only) | live_group_token_<playlistId> | lastGroup (JSON object) |
+ | recentGroupVisible | bool | groupOrder | (Android only) | recent_group_visible_<playlistId> | recentGroupVisible (JSON object) |
++| newGroupsBesideSimilar | bool | groupOrder | (Android only) | new_groups_beside_similar | |
+ 
+ `defaultChannelGroup` (Apple's key) and `defaultGroup` are one setting; the schema name is
+ `defaultGroup`. The three per-playlist names carry the session's playlist only on Dispatcharr (its data

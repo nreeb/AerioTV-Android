@@ -1,0 +1,140 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/main/KeptTabs.kt b/app/src/main/java/com/aeriotv/android/feature/main/KeptTabs.kt
+new file mode 100644
+index 00000000..695bf6f9
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/main/KeptTabs.kt
+@@ -0,0 +1,42 @@
++package com.aeriotv.android.feature.main
++
++import androidx.compose.runtime.mutableStateListOf
++import androidx.compose.runtime.saveable.Saver
++import androidx.compose.runtime.saveable.listSaver
++
++/**
++ * The tabs that stay composed while another one is shown.
++ *
++ * The player takes the whole main screen down, and Back composes it again. Every tab opened before
++ * used to come back in that one frame, though only the shown one can be seen, and the guide could
++ * not take the remote until all of them were built. Now [built] starts empty, the shown tab is
++ * added as before, and the others stay in [waiting] until the remote has been left alone for a while.
++ */
++internal class KeptTabs(opened: List<AppTab> = emptyList()) {
++    /** Composed now, or about to be. */
++    val built = mutableStateListOf<AppTab>()
++    private val waiting = opened.toMutableList()
++
++    /** The next tab to bring back, or null when none is left. A tab the user has opened by then needs nothing. */
++    fun next(): AppTab? {
++        waiting.removeAll { it in built }
++        return waiting.firstOrNull()
++    }
++
++    /** What the next Back finds: a tab that has not come back yet still counts as opened. */
++    fun opened(): List<AppTab> = (built + waiting).distinct()
++
++    companion object {
++        /** Quiet time on the remote before a hidden tab is built, and between two of them. */
++        const val QUIET_MS = 2_000L
++
++        /** How long to wait still, 0 when the remote has been quiet long enough. */
++        fun quietLeft(now: Long, arrivedAt: Long, lastKeyAt: Long): Long =
++            (maxOf(arrivedAt, lastKeyAt) + QUIET_MS - now).coerceAtLeast(0L)
++
++        val Saver: Saver<KeptTabs, Any> = listSaver(
++            save = { it.opened().map { tab -> tab.name } },
++            restore = { names -> KeptTabs(names.mapNotNull { n -> AppTab.entries.firstOrNull { it.name == n } }) },
++        )
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+index 5aa2e35a..d9ad8be0 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/main/MainScaffold.kt
+@@ -103,8 +103,6 @@ import androidx.lifecycle.repeatOnLifecycle
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.invisibleToUser
+-import androidx.compose.runtime.toMutableStateList
+-import androidx.compose.runtime.mutableStateListOf
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.map
+ import com.aeriotv.android.core.data.M3UChannel
+@@ -783,10 +781,24 @@ fun MainScaffold(
+     // ALREADY built is free, so it must commit on the same frame as the pill
+     // highlight, while a first visit still gets the settle window that keeps a
+     // pill walk from cold-building every tab it passes through.
+-    val visitedTabs = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(
+-        save = { it.map { t -> t.name } },
+-        restore = { names -> names.mapNotNull { n -> AppTab.entries.firstOrNull { it.name == n } }.toMutableStateList() },
+-    )) { mutableStateListOf<AppTab>() }
++    // After Back from the player only the shown tab is built at once (KeptTabs).
++    val keptTabs = rememberSaveable(saver = KeptTabs.Saver) { KeptTabs() }
++    val visitedTabs = keptTabs.built
++    LaunchedEffect(keptTabs) {
++        while (true) {
++            val next = keptTabs.next() ?: break
++            val arrivedAt = android.os.SystemClock.uptimeMillis()
++            androidx.compose.runtime.withFrameNanos { }
++            while (true) {
++                val left = KeptTabs.quietLeft(
++                    android.os.SystemClock.uptimeMillis(), arrivedAt, com.aeriotv.android.core.app.LaunchWorkHold.lastKeyAtMs,
++                )
++                if (left == 0L) break
++                kotlinx.coroutines.delay(left)
++            }
++            if (next !in visitedTabs) visitedTabs.add(next)
++        }
++    }
+ 
+     // Honour the saved defaultTab once its tab is actually available. On Demand /
+     // DVR now materialise a beat after launch (their content loads async), so we
+diff --git a/app/src/test/java/com/aeriotv/android/feature/main/KeptTabsTest.kt b/app/src/test/java/com/aeriotv/android/feature/main/KeptTabsTest.kt
+new file mode 100644
+index 00000000..c9b1f0d5
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/main/KeptTabsTest.kt
+@@ -0,0 +1,44 @@
++package com.aeriotv.android.feature.main
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Test
++
++/** Back from the player builds the shown tab first and the hidden ones later, and forgets none of them. */
++class KeptTabsTest {
++
++    @Test
++    fun onlyTheShownTabIsThereAtFirst() {
++        val tabs = KeptTabs(listOf(AppTab.LiveTV, AppTab.Movies, AppTab.Settings))
++        tabs.built.add(AppTab.LiveTV)
++        assertEquals(listOf(AppTab.LiveTV), tabs.built.toList())
++        assertEquals(AppTab.Movies, tabs.next())
++        tabs.built.add(AppTab.Movies)
++        assertEquals(AppTab.Settings, tabs.next())
++        tabs.built.add(AppTab.Settings)
++        assertNull(tabs.next())
++    }
++
++    @Test
++    fun aTabTheUserOpensMeanwhileIsNotBuiltTwice() {
++        val tabs = KeptTabs(listOf(AppTab.LiveTV, AppTab.Movies, AppTab.Settings))
++        tabs.built.add(AppTab.LiveTV)
++        tabs.built.add(AppTab.Movies)
++        assertEquals(AppTab.Settings, tabs.next())
++    }
++
++    @Test
++    fun anotherChannelBeforeTheyAreBackForgetsNone() {
++        val tabs = KeptTabs(listOf(AppTab.LiveTV, AppTab.Movies, AppTab.Settings))
++        tabs.built.add(AppTab.LiveTV)
++        assertEquals(AppTab.Movies, tabs.next())
++        assertEquals(listOf(AppTab.LiveTV, AppTab.Movies, AppTab.Settings), tabs.opened())
++    }
++
++    @Test
++    fun hiddenTabsWaitUntilTheRemoteIsQuiet() {
++        assertEquals(2_000L, KeptTabs.quietLeft(now = 10_000, arrivedAt = 10_000, lastKeyAt = 9_000))
++        assertEquals(1_500L, KeptTabs.quietLeft(now = 13_000, arrivedAt = 10_000, lastKeyAt = 12_500))
++        assertEquals(0L, KeptTabs.quietLeft(now = 14_500, arrivedAt = 10_000, lastKeyAt = 12_500))
++    }
++}

@@ -1,0 +1,100 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+before / round1-1-long-silence: 70 s watched, stalls 1, picture standing still 9 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2641 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+      14.4 W AerioTrace: [STALL] at +11725ms pos=13890ms buffered=43ms liveOffset=-1ms ch=Channel 2
+      14.4 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 bursty feed (media ratio n/a, worst gap 4137 ms): start buffer 0 -> 5137 ms for the NEXT tune (learned at 1798512881026)
+      14.4 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c2 reason=rebuffer: hold until 8220ms buffered ahead (have 43ms, worst gap 4147ms, upstream rate n/a, timeout 25000ms)
+      15.1 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8220ms -> 9335ms ch=m3u:c2 (worst gap 4890ms)
+      16.1 I AerioExoPlayer: [HOLDBACK] resume gate target raised 9335ms -> 10836ms ch=m3u:c2 (worst gap 5891ms)
+      17.1 I AerioExoPlayer: [HOLDBACK] resume gate target raised 10836ms -> 12000ms ch=m3u:c2 (worst gap 6892ms)
+      19.2 I AerioTrace: [STALL] recovered after 4805ms
+      23.1 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c2: buffered 12076ms >= target 12000ms after 8757ms
+before / round1-2-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2124 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 5137 ms (learned 5137 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 5137 ms on the running player
+before / round1-3-40-minutes-later: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2167 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 5137ms expired (age 40m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+before / round1-4-short-silence: 50 s watched, stalls 1, picture standing still 5 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2169 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 5137ms expired (age 41m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+      12.2 W AerioTrace: [STALL] at +10020ms pos=11835ms buffered=98ms liveOffset=-1ms ch=Channel 2
+      12.2 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 bursty feed (media ratio n/a, worst gap 2020 ms): start buffer 5137 -> 5137 ms for the NEXT tune (learned at 1798515473514)
+      12.2 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c2 reason=rebuffer: hold until 5046ms buffered ahead (have 98ms, worst gap 2031ms, upstream rate n/a, timeout 25000ms)
+      12.6 I AerioExoPlayer: [HOLDBACK] resume gate target raised 5046ms -> 5718ms ch=m3u:c2 (worst gap 2479ms)
+      13.3 I AerioTrace: [STALL] recovered after 1119ms
+      13.7 I AerioExoPlayer: [HOLDBACK] resume gate target raised 5718ms -> 6494ms ch=m3u:c2 (worst gap 2996ms)
+      17.7 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c2: buffered 7331ms >= target 6494ms after 5457ms
+before / round1-5-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2373 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 5137 ms (learned 5137 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 5137 ms on the running player
+before / round1: learned from 9 s of silence: start buffer 0 -> 5137 ms; 40 minutes later, from 3 s: start buffer 5137 -> 5137 ms; ms to the picture after the long silence, 40 minutes later, after the short silence: [2124, 2167, 2373]
+before / round2-1-long-silence: 70 s watched, stalls 1, picture standing still 10 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2324 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 1200 ms (learned 0 ms)
+      14.5 W AerioTrace: [STALL] at +12140ms pos=14048ms buffered=0ms liveOffset=-1ms ch=Channel 3
+      14.5 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 bursty feed (media ratio n/a, worst gap 3710 ms): start buffer 0 -> 4710 ms for the NEXT tune (learned at 1798515600041)
+      14.5 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c3 reason=rebuffer: hold until 7589ms buffered ahead (have 0ms, worst gap 3726ms, upstream rate n/a, timeout 25000ms)
+      15.1 I AerioExoPlayer: [HOLDBACK] resume gate target raised 7589ms -> 8475ms ch=m3u:c3 (worst gap 4317ms)
+      16.1 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8475ms -> 9995ms ch=m3u:c3 (worst gap 5330ms)
+      17.1 I AerioExoPlayer: [HOLDBACK] resume gate target raised 9995ms -> 11498ms ch=m3u:c3 (worst gap 6332ms)
+      18.1 I AerioExoPlayer: [HOLDBACK] resume gate target raised 11498ms -> 12000ms ch=m3u:c3 (worst gap 7334ms)
+      19.2 I AerioTrace: [STALL] recovered after 4708ms
+      24.1 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c3: buffered 12985ms >= target 12000ms after 9628ms
+before / round2-2-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2431 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 4710 ms (learned 4710 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 4710 ms on the running player
+before / round2-3-40-minutes-later: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2395 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 4710ms expired (age 40m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 1200 ms (learned 0 ms)
+before / round2-4-short-silence: 50 s watched, stalls 1, picture standing still 4 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2066 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 4710ms expired (age 41m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 1200 ms (learned 0 ms)
+      12.2 W AerioTrace: [STALL] at +10091ms pos=11828ms buffered=105ms liveOffset=-1ms ch=Channel 3
+      12.2 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 bursty feed (media ratio n/a, worst gap 1095 ms): start buffer 4710 -> 4710 ms for the NEXT tune (learned at 1798518194105)
+      12.2 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c3 reason=rebuffer: hold until 3657ms buffered ahead (have 104ms, worst gap 1105ms, upstream rate n/a, timeout 25000ms)
+      12.5 I AerioExoPlayer: [HOLDBACK] resume gate target raised 3657ms -> 4125ms ch=m3u:c3 (worst gap 1417ms)
+      13.4 I AerioTrace: [STALL] recovered after 1235ms
+      13.5 I AerioExoPlayer: [HOLDBACK] resume gate target raised 4125ms -> 5360ms ch=m3u:c3 (worst gap 2240ms)
+      16.5 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c3: buffered 6304ms >= target 5360ms after 4320ms
+before / round2-5-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2318 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 3 start gate 4710 ms (learned 4710 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 4710 ms on the running player
+before / round2: learned from 9 s of silence: start buffer 0 -> 4710 ms; 40 minutes later, from 3 s: start buffer 4710 -> 4710 ms; ms to the picture after the long silence, 40 minutes later, after the short silence: [2431, 2395, 2318]
+before / round3-1-long-silence: 70 s watched, stalls 1, picture standing still 9 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2297 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 1200 ms (learned 0 ms)
+      14.2 W AerioTrace: [STALL] at +11886ms pos=13846ms buffered=87ms liveOffset=-1ms ch=Channel 4
+      14.2 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 bursty feed (media ratio n/a, worst gap 3683 ms): start buffer 0 -> 4683 ms for the NEXT tune (learned at 1798518321169)
+      14.2 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c4 reason=rebuffer: hold until 7542ms buffered ahead (have 86ms, worst gap 3695ms, upstream rate n/a, timeout 25000ms)
+      14.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 7542ms -> 8495ms ch=m3u:c4 (worst gap 4330ms)
+      15.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 8495ms -> 9998ms ch=m3u:c4 (worst gap 5332ms)
+      16.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 9998ms -> 11501ms ch=m3u:c4 (worst gap 6334ms)
+      17.8 I AerioExoPlayer: [HOLDBACK] resume gate target raised 11501ms -> 12000ms ch=m3u:c4 (worst gap 7336ms)
+      19.1 I AerioTrace: [STALL] recovered after 4958ms
+      22.8 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c4: buffered 12119ms >= target 12000ms after 8651ms
+before / round3-2-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2536 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 4683 ms (learned 4683 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 4683 ms on the running player
+before / round3-3-40-minutes-later: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2433 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 4683ms expired (age 40m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 1200 ms (learned 0 ms)
+before / round3-4-short-silence: 50 s watched, stalls 1, picture standing still 4 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2150 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 4683ms expired (age 41m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 1200 ms (learned 0 ms)
+      12.2 W AerioTrace: [STALL] at +10020ms pos=11833ms buffered=100ms liveOffset=-1ms ch=Channel 4
+      12.2 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 bursty feed (media ratio n/a, worst gap 1791 ms): start buffer 4683 -> 4683 ms for the NEXT tune (learned at 1798520912327)
+      12.2 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c4 reason=rebuffer: hold until 4727ms buffered ahead (have 100ms, worst gap 1818ms, upstream rate n/a, timeout 25000ms)
+      12.6 I AerioExoPlayer: [HOLDBACK] resume gate target raised 4727ms -> 5313ms ch=m3u:c4 (worst gap 2209ms)
+      13.4 I AerioTrace: [STALL] recovered after 1203ms
+      13.6 I AerioExoPlayer: [HOLDBACK] resume gate target raised 5313ms -> 6329ms ch=m3u:c4 (worst gap 2886ms)
+      16.6 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c4: buffered 6333ms >= target 6329ms after 4398ms
+before / round3-5-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 2661 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 4 start gate 4683 ms (learned 4683 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 4683 ms on the running player
+before / round3: learned from 9 s of silence: start buffer 0 -> 4683 ms; 40 minutes later, from 3 s: start buffer 4683 -> 4683 ms; ms to the picture after the long silence, 40 minutes later, after the short silence: [2536, 2433, 2661]
+finished; crashes while starting: 0
