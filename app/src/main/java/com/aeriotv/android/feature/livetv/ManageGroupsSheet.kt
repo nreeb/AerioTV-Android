@@ -91,7 +91,8 @@ enum class GroupSortMode {
  * - [GroupSortMode.Alphabetical]: case-insensitive A-Z.
  * - [GroupSortMode.Manual]: the saved order, reconciled against the live groups
  *   (saved entries first in their saved order, then any new groups appended in
- *   source order; removed/renamed groups drop out). Robust to playlist changes.
+ *   source order; a saved group that is not live is left out, and is back in its
+ *   place once it is). Robust to playlist changes.
  */
 fun orderGroups(
     allGroups: List<String>,
@@ -103,6 +104,9 @@ fun orderGroups(
      *  pass true whenever the token belongs in the list at all; whether it is
      *  SHOWN is the hidden-groups question, same as any other group. */
     hasRecent: Boolean = false,
+    /** Manual only: a group missing from the saved order goes after the last one of its
+     *  [groupFamily] instead of to the end. */
+    newBesideSimilar: Boolean = false,
 ): List<String> {
     // The All Channels token is part of the ordered list (Logan 2026-09-08,
     // Apple parity): in Manual mode any group can sit above it. A provider
@@ -123,16 +127,39 @@ fun orderGroups(
         GroupSortMode.Alphabetical -> pinned + groups.sortedBy { it.lowercase() }
         GroupSortMode.Manual -> {
             val live = groups.toSet() + pinned
-            val ordered = savedOrder.filter { it in live }.distinct()
-            val orderedSet = ordered.toSet()
+            val saved = savedOrder.distinct()
+            val savedSet = saved.toSet()
+            // Placed among the whole saved order, so a group also finds similar
+            // ones that have no channels today.
+            val all = saved.toMutableList()
+            for (group in groups) {
+                if (group in savedSet) continue
+                val family = if (newBesideSimilar) groupFamily(group) else null
+                val last = if (family == null) -1 else all.indexOfLast { groupFamily(it) == family }
+                if (last >= 0) all.add(last + 1, group) else all.add(group)
+            }
             // A pinned token missing from the saved order (an order saved
             // before Favorites existed, or by the old TV picker that saved its
-            // Default-mode list) goes to the TOP, Apple parity; new provider
-            // groups still go to the bottom. One the user moved stays put.
-            pinned.filterNot { it in orderedSet } + ordered + groups.filterNot { it in orderedSet }
+            // Default-mode list) goes to the TOP, Apple parity. One the user
+            // moved stays put.
+            pinned.filterNot { it in savedSet } + all.filter { it in live }
         }
     }
 }
+
+/**
+ * What a group's name starts with, when names are built like "Hockey | AHL", "US: Sports" or
+ * "|US| Sports"; null for a plain name. Case does not count.
+ */
+internal fun groupFamily(name: String): String? {
+    val from = name.trimStart('|', ' ')
+    val end = from.indexOfFirst { it == '|' || it == ':' }
+    return if (end <= 0) null else from.substring(0, end).trim().lowercase().ifEmpty { null }
+}
+
+private const val NEW_BESIDE_SIMILAR_LABEL = "New Groups Next to Similar Ones"
+private const val NEW_BESIDE_SIMILAR_HELP =
+    "A new group such as Hockey | WHL goes after your last Hockey group. When off, new groups go to the bottom."
 
 /** The keys the TV group picker's Manual mode reacts to. */
 internal enum class PickerKey { Center, Up, Down, Back, Other }
@@ -214,6 +241,8 @@ fun ManageGroupsSheet(
     sortMode: GroupSortMode = GroupSortMode.Default,
     onSortModeChange: (GroupSortMode) -> Unit = {},
     onReorder: (List<String>) -> Unit = {},
+    newBesideSimilar: Boolean = false,
+    onNewBesideSimilarChange: (Boolean) -> Unit = {},
 ) {
     // Profiles phase 2b: never opens for a Child profile.
     if (com.aeriotv.android.feature.settings.rememberIsChildProfile()) {
@@ -294,6 +323,29 @@ fun ManageGroupsSheet(
                             )
                         }
                     }
+                }
+            }
+            if (manualReorder) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNewBesideSimilarChange(!newBesideSimilar) }
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = NEW_BESIDE_SIMILAR_LABEL,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = NEW_BESIDE_SIMILAR_HELP,
+                            style = MaterialTheme.typography.bodySmall.subtext(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Checkbox(checked = newBesideSimilar, onCheckedChange = onNewBesideSimilarChange)
                 }
             }
             Row(
@@ -523,6 +575,8 @@ fun TvGroupPicker(
     /** TV guide sidebar layout ("overlay" / "shift"); null hides the row. */
     sidebarLayout: String? = null,
     onSidebarLayoutChange: (String) -> Unit = {},
+    newBesideSimilar: Boolean = false,
+    onNewBesideSimilarChange: (Boolean) -> Unit = {},
     /** E-4 (perf campaign 2026-08-19): one commit per dialog SESSION, fired at
      *  dismissal, replacing the per-press onToggle / per-drop onReorder
      *  callbacks. Each of those was a synchronous DataStore write plus a
@@ -601,6 +655,54 @@ fun TvGroupPicker(
                             }
                         }
                     }
+                }
+                if (manualReorder) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = NEW_BESIDE_SIMILAR_LABEL,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, end = 14.dp),
+                        )
+                        listOf(false to "Off", true to "On").forEach { (on, label) ->
+                            val selected = on == newBesideSimilar
+                            var chipFocused by remember { mutableStateOf(false) }
+                            Box(
+                                modifier = Modifier
+                                    .padding(end = 10.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                        else Color.Transparent,
+                                    )
+                                    .border(
+                                        width = if (chipFocused) 2.dp else 0.dp,
+                                        color = if (chipFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        shape = RoundedCornerShape(10.dp),
+                                    )
+                                    .onFocusChanged { chipFocused = it.isFocused }
+                                    .clickable { onNewBesideSimilarChange(on) }
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.textAccent
+                                    else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = NEW_BESIDE_SIMILAR_HELP,
+                        style = MaterialTheme.typography.bodySmall.subtext(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 2.dp),
+                    )
                 }
                 if (sidebarLayout != null) {
                     Row(
