@@ -96,6 +96,8 @@ class TmdbArtCache @Inject constructor(
                 runCatching { dao.clearOverviews() }
                 dao.newest(MAX_ENTRIES)
             }.getOrElse {
+                // A new pass cancels the one that is reading. Nothing was loaded then, so the new one must read.
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 Log.w(TAG, "[TMDB-ART] load failed: ${it.message}")
                 emptyList()
             }
