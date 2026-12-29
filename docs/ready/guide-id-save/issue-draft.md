@@ -37,4 +37,4 @@ On my Sony TV, with my own build, 16 of these saves ran one after another for 49
 
 **Apple app:** Not checked.
 
-I have the change ready, with tests, if you want it.
+I have the change ready if you want it. My own version of the app has a test for it, but that needs a database test library this project does not use, so the test is not part of the change.
