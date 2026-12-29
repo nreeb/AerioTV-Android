@@ -27,6 +27,8 @@ P
 for label in before after; do for own in updater adb; do
   adb uninstall $PKG > /dev/null 2>&1; adb install "$apks/$label.apk" > /dev/null || { say "$label: did not install"; continue; }
   [ "$own" = updater ] && [ "${GRANT:-0}" = 1 ] && adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+  # Without the permission: as if "Don't allow" was chosen. Otherwise Android's question stays in front and the app is never started again.
+  [ "$sdk" -ge 33 ] && [ "${GRANT:-0}" = 0 ] && adb shell pm set-permission-flags $PKG android.permission.POST_NOTIFICATIONS user-set user-fixed
   adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 25; adb shell am force-stop $PKG; sleep 2
   if [ "$own" = updater ]; then
     adb push pending.bin /data/local/tmp/p > /dev/null; adb shell chmod 644 /data/local/tmp/p
