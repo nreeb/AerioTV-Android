@@ -1,0 +1,5 @@
+after: Android 14 (API 34), root: True
+updated from inside the app, 6 s after Android asked; files the app downloaded: AerioTV-0.5.16.apk, AerioTV-0.5.16.dm
+Android was done 27 s after it asked
+after the update: compiled code 59.62 MB, Android says [status=speed-profile] [reason=install-dm]
+after the update: ten cold starts [1160, 1027, 1032, 1240, 1036, 926, 905, 1154, 1164, 931], middle 1036 ms

@@ -1,0 +1,9 @@
+before: Android 9 (API 28), root: True
+updated from inside the app, 87 s after Android asked; files the app downloaded: AerioTV-0.5.16.apk
+Android was done 94 s after it asked
+after the update: compiled code 0.00 MB, Android says [status=speed-profile] [reason=install]
+after the update: ten cold starts [2082, 2069, 2203, 1914, 1904, 2039, 2132, 1923, 2219, 1936], middle 2069 ms
+
+From Android's log, the compile of the update:
+12-29 15:47:44.359  6081  6081 I dex2oat : /system/bin/dex2oat --input-vdex-fd=-1 --output-vdex-fd=10 --compiler-filter=speed-profile --classpath-dir=(the app) --class-loader-context=PCL[] --generate-mini-debug-info --compact-dex-level=none --compilation-reason=install
+12-29 15:47:51.925  6081  6081 I dex2oat : dex2oat took 7.567s (8.109s cpu) (threads: 2) arena alloc=5MB (5279760B) java alloc=16KB (17384B) native alloc=16MB (17806552B) free=6MB (6310696B)
