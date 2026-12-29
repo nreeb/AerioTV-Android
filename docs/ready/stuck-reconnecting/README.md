@@ -80,4 +80,16 @@ never decode the channel it means a new try about every 17 s until the viewer le
 
 **Apple TV, 2026-12-28, run 52381084383:** it happens there in another form. Parent main 0b82d855, simulator, 2 rounds of 150 s: black all the time, no
 message, no Retry, the channel opened once. The app counts a video with a size and a moving clock as playing; a damaged track has both. The fix is the second
-commit on `ready/no-picture-card` of the Apple fork (57005cb3). Not compiled or run yet, its before and after check is in line.
+commit on `ready/no-picture-card` of the Apple fork (57005cb3): after 8 s of play with no picture on the screen layer, two new tries, then the card.
+
+**Before and after on Apple TV, 2026-12-29 (UTC), run 52419660913, three rounds** (`apple-tv.txt`, text to post: `comment-271-apple.md`):
+
+| | Parent's main | With the fix |
+|---|---|---|
+| Damaged picture: "Unable to Play" with Retry | 0 of 3 in 120 s | 3 of 3, after 55, 55 and 57 s |
+| Damaged picture: opened | 1 time | 3 times, the old one closed first (log) |
+| Whole channel, 60 s | not run | no message, opened once, 3 of 3 |
+| Cut after 20 s, the next connection is good | not run | plays on, no message, 3 of 3 |
+
+Not tried: Retry, Multiview, an iPhone, a real Apple TV or channel, and whether the sound could be heard. EnhancedMain had the first commit only and gets
+the second with the next Apple pull request.
