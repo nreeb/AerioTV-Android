@@ -28,4 +28,4 @@ item `startover`; `before.txt`, `after.txt`):
   did not always add up there. That is how seeking in catch-up with sessions works on parent main too, by reading.
 - Not tried: a phone, the list's menu, Xtream Codes, a real provider. The build with the change crashed twice while starting, the known crash (issue 245).
 
-**Apple:** by reading, the same rule: only a program that is over. Not built. **Roku:** not checked.
+**Apple:** by reading, the same rule: only a program that is over. `ready/catchup-watch-from-start` on the Apple fork (2026-12-29) has the same rules, times and words; not built yet. **Roku:** not checked.

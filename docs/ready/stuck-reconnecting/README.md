@@ -91,6 +91,6 @@ commit on `ready/no-picture-card` of the Apple fork (57005cb3): after 8 s of pla
 | Whole channel, 60 s | not run | no message, opened once, 3 of 3 |
 | Cut after 20 s, the next connection is good | not run | plays on, no message, 3 of 3 |
 
-Not tried: Retry, Multiview, an iPhone, a real Apple TV or channel, and whether the sound could be heard. EnhancedMain had the first commit only and gets
-the rest with the next Apple pull request. A third commit (16ead953), after that check, leaves a channel sent with AirPlay alone: found by reading, not tried
+Not tried: Retry, Multiview, an iPhone, a real Apple TV or channel, and whether the sound could be heard. EnhancedMain has all
+three commits since Apple PR 63. A third commit (16ead953), after that check, leaves a channel sent with AirPlay alone: found by reading, not tried
 and not built on the ready branch by itself.
