@@ -1,7 +1,7 @@
 # Top Shelf shows several cards for one series (Apple TV only)
 
 Bug 37 (bug 30 until 2026-12-29). Branch `ready/top-shelf-one-card` on the Apple fork, cut from the parent's main 0b82d855, with its test. From P142 (closed).
-Not logged: `issue-draft.md`, for the Apple app's own issue list. No issue about the Top Shelf was found there on 2026-12-28.
+Logged 2026-12-29 on the Apple app's own list: https://github.com/jonzey231/AerioTV/issues/173. The text was `issue-draft.md`.
 
 It came out of bug 14 (issue 182, a series that leaves Continue Watching), but it is another fault: Apple does offer the next episode, 3 of 3 times on the
 parent's code. So nothing about Apple goes on 182.

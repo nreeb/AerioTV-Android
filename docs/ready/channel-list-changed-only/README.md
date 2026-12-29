@@ -1,5 +1,7 @@
 # Every channel refresh writes the whole saved list again (bug 39)
 
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/283. The text was `issue-draft.md`.
+
 Branch `ready/channel-list-changed-only` on the fork, cut from parent main 75b8ca52: `ChannelSnapshotDiff` and its use in `saveChannelsToCache`.
 In EnhancedMain with [fork PR 158](https://github.com/nreeb/AerioTV-Android/pull/158).
 
