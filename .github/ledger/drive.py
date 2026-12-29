@@ -1669,5 +1669,31 @@ def similar():
         say(f'{LABEL} / option {want}, after a restart: {groups_panel()}'); shot(f'similar-3-panel-{want}')
         manage()
 
-{'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def back():
+    """Back from a channel to the guide, first with no other tab opened, then with four. Reads the app's own log: from the Back press until
+    the guide takes the buttons. The app waits 300 ms of that for a second press."""
+    add_dispatcharr('sweep: generation'); time.sleep(20)
+    def stamp(l): m = re.search(r'(\d+):(\d+):(\d+)\.(\d+)', l); return ((int(m[1]) * 60 + int(m[2])) * 60 + int(m[3])) * 1000 + int(m[4])
+    def rounds(what, n=8):
+        got = []
+        for r in range(1, n + 1):
+            adb('logcat', '-c'); key('DPAD_CENTER'); time.sleep(9)
+            if r == 1: shot(f'back-{what}-1-channel')
+            key('BACK'); time.sleep(8); ls = app_log('AerioFocus'); a = [l for l in ls if 'key Back' in l]
+            b = [l for l in ls if 'grid focus gained' in l and a and stamp(l) > stamp(a[0])]
+            if not a or not b: say(f'  {what} / round {r}: does not count, Back seen {len(a)}, guide seen {len(b)}'); shot(f'back-{what}-{r}-not'); continue
+            got.append(stamp(b[0]) - stamp(a[0]))
+        shot(f'back-{what}-2-guide')
+        say(f'{LABEL} / {what}: {len(got)} of {n} rounds, middle {sorted(got)[len(got) // 2] if got else None} ms, all {got}')
+        return got
+    def guide(): tab('Live TV'); time.sleep(4); key('DPAD_DOWN', 2); time.sleep(2)
+    sh('free -m | head -2'); say('memory:', sh('grep MemTotal /proc/meminfo').strip())
+    open_app('Live TV', 8094); time.sleep(12); key('DPAD_DOWN', 2); a = rounds('no other tab opened')
+    for name in ('Movies', 'TV Shows', 'Settings'): tab(name); time.sleep(6)
+    guide(); b = rounds('Movies, TV Shows and Settings opened')
+    # The tabs that come back later must still open.
+    tab('Movies'); time.sleep(4); shot('back-movies-afterwards'); say(f'{LABEL} / Movies afterwards: a movie is on screen: {bool(find("Movie", wait=5) or [n for n in nodes() if n["text"].startswith("Movie ")])}')
+    if len(a) < 5 or len(b) < 5: stop('too few rounds count')
+
+{'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

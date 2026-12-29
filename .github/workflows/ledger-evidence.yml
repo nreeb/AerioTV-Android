@@ -7,7 +7,7 @@ name: Ledger evidence
 
 on:
   push:
-    branches: [claude/practical-carson-lkcpeg, ledger/reproduce-31-34-36-37]
+    branches: [claude/practical-carson-lkcpeg, ledger/reproduce-31-34-36-37, ledger/back-to-guide-first]
     paths: ['.github/ledger/**', '.github/workflows/ledger-evidence.yml', 'docs/ready/**/fix.patch', 'docs/ready/**/change.patch']
   workflow_dispatch:
 
@@ -15,7 +15,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ledger-evidence
+  # One group per branch: a newer run in a group cancels the one waiting, which would be another branch's. There is one
+  # emulator runner, so the checks still go one at a time.
+  group: ledger-evidence-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -32,7 +34,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: logos, ready: guide-logo-retry, test: GuideLogoRetriesTest }
+          - { item: back, ready: back-to-guide-first, test: KeptTabsTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -134,7 +136,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: logos, ready: guide-logo-retry, avd: tv_api34 }
+          - { item: back, ready: back-to-guide-first, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
