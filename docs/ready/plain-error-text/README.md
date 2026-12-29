@@ -23,4 +23,13 @@ phone in all three. The check missed the first line on the parent's build again;
 **Earlier:** one failed connection test on a TV emulator with the whole of A235 (`pr-235/after-error.png` on `ledger-evidence`), fix only.
 
 **Other apps.** Apple has the same fault by reading ("Can't reach tv.example.org:9191. Is your server running?"), and the same sentences inside P170
-(`983882d`). No branch of its own: Apple comes later, one at a time. Roku: not checked.
+(`983882db`), which is in the Apple EnhancedMain. Its own branch since 2026-12-28: `ready/plain-error-text` on the Apple fork, cut from Apple main
+0b82d855, with logic tests. Roku: not checked.
+
+**Apple TV simulator, 2026-12-28, run 52389803407**, 7 kinds of failure, 2 rounds on each build. Parent main names the server for 3 kinds (6 of 14 lines):
+no such server, server switched off, no answer in time. The branch names it 0 of 14 times and has its own sentence for 6 kinds. For a server that is
+switched off it said only "Something went wrong. Try again in a moment.", 2 of 2: the app's own HTTP client answers there, and its errors had no sentence.
+A second commit (f5e781e0)
+adds them. **Its check passed, 2026-12-29, run 52429858887** (`apple-tv.txt`): the server is named 6 of 14 times on parent main and 0 of 14 with the fix, and a
+server that is switched off reads "AerioTV can't reach your server right now. Check that the server is online." Text to post: `comment-267-apple.md`. It says
+openly that some of the parent's lines tell more than ours. The same commit is in Apple fork PR 63 for EnhancedMain.

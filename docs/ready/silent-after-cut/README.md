@@ -34,3 +34,6 @@ So the cost is measured: a server that is not Dispatcharr and needs 28 to 50 s a
 The old connection is closed before the new one opens in all of these. The fork owner chose to keep the 28 s, 2026-12-27.
 Not covered, still up to 50 s: a channel reopened after a "Channel is stopping" answer or on a changed address.
 Not tried: a real Dispatcharr server.
+
+**Apple TV, 2026-12-28, run 52381084383:** not the same fault. Parent main 0b82d855, simulator, 2 rounds: the silent connection is dropped after 30 s, the
+video is back 32 s after the cut and 54 s when the server first goes quiet. Nothing to change there. Text for the issue: `comment-277-apple.md`.
