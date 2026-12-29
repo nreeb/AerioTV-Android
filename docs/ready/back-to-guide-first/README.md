@@ -1,5 +1,7 @@
 # Back to the guide builds every opened tab first (bug 41)
 
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/282. The text was `issue-draft.md`.
+
 Branch `ready/back-to-guide-first` on the fork, cut from parent main 75b8ca52: `KeptTabs` and its use in `MainScaffold`.
 In EnhancedMain with [fork PR 155](https://github.com/nreeb/AerioTV-Android/pull/155).
 

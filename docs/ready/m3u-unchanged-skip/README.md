@@ -3,7 +3,7 @@
 Android: `ready/m3u-unchanged-skip`, logged as issue 242; its numbers are in the issue and in the ledger. This folder holds the Apple part.
 
 Apple: `ready/m3u-unchanged-skip` on the Apple fork, two commits (`21aef2d8`, `7835ae30`), cut from the parent's main 0b82d855, with its test.
-Not posted yet: `comment-242-apple.md`.
+Posted on issue 242, 2026-12-29: `comment-242-apple.md`.
 
 **Seen on the Apple TV simulator, 2026-12-29 (UTC), run 52408615590**, 2 rounds on each version (`apple-tv.txt`). Three returns with the same list and one
 with a changed list in each round:
