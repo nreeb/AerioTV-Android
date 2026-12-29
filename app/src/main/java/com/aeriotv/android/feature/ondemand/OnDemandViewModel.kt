@@ -553,8 +553,10 @@ class OnDemandViewModel @Inject constructor(
                     }
                 }
                 val built = runCatching {
-                    LibraryBuildHold.run(
+                    com.aeriotv.android.core.app.LaunchQueue.run(
+                        if (isMovie) com.aeriotv.android.core.app.LaunchQueue.Work.MOVIES else com.aeriotv.android.core.app.LaunchQueue.Work.SHOWS,
                         mustWait = ::libraryBuildMustWait,
+                        wanted = ::libraryIsWanted,
                         onHold = { stopped ->
                             Log.i(TAG, "[VOD-TAB] ${if (isMovie) "movies" else "series"} library build ${if (stopped) "stopped" else "holding"} while playback runs")
                         },
@@ -1179,7 +1181,7 @@ class OnDemandViewModel @Inject constructor(
         val key = catalogKeyFlow(isMovie).value
         if (key == null && priorityKeys.isEmpty()) return
         val kind = kindOf(isMovie)
-        tmdbArtCache.enrichPaged(isMovie, priorityKeys, loadMustWait = ::libraryBuildMustWait) { cursor ->
+        tmdbArtCache.enrichPaged(isMovie, priorityKeys, loadMustWait = ::libraryBuildMustWait, loadWanted = ::libraryIsWanted) { cursor ->
             if (key == null) return@enrichPaged null
             val rows = catalogStore.artPage(key, kind, cursor, ART_PAGE_SIZE)
             if (rows.isEmpty()) null else rows.last().id to rows.map { it.artKey to com.aeriotv.android.feature.movies.tmdbSearchTitle(it.title, it.year) }
@@ -4194,8 +4196,10 @@ class OnDemandViewModel @Inject constructor(
     /** When a library page last came on screen, to tell a visit from passing over the tab. */
     @Volatile private var libraryShownAt = 0L
 
-    private fun libraryBuildMustWait() = LibraryBuildHold.mustWait(
-        playing = com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive,
+    private fun libraryBuildMustWait() =
+        com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive && !libraryIsWanted()
+
+    private fun libraryIsWanted() = LibraryBuildHold.wanted(
         shownForMs = if (aLibraryIsOnScreen()) android.os.SystemClock.elapsedRealtime() - libraryShownAt else null,
         pickerOpen = libraryPickers.get() > 0,
     )
@@ -4218,6 +4222,7 @@ class OnDemandViewModel @Inject constructor(
      */
     private suspend fun pace(background: Boolean) {
         if (background) {
+            com.aeriotv.android.core.app.LaunchQueue.awaitIdle()
             settleGate.awaitSweepWindow()
             kotlinx.coroutines.delay(BG_WALK_PACE_MS)
         } else {
