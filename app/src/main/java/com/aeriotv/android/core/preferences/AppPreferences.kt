@@ -1383,18 +1383,21 @@ class AppPreferences @Inject constructor(
      * group NAMES, preserving order (NOT a set). It is authoritative only when
      * [groupSortMode] is "Manual"; "Alphabetical" sorts A-Z at display time and
      * "Default" keeps the playlist's first-occurrence order. The saved order is
-     * always reconciled against the live group list at display time, so renamed
-     * or removed groups drop out and brand-new groups append.
+     * always reconciled against the live group list at display time. It keeps the
+     * names of groups that are not live, so they return to their place
+     * (keepAbsentGroups).
      */
     val groupOrder: Flow<List<String>> = scopedData.map { prefs ->
         val raw = prefs[KEY_GROUP_ORDER.s()] ?: ""
         if (raw.isBlank()) emptyList()
         else raw.split('\n').mapNotNull { it.trim().takeIf(String::isNotBlank) }
     }
+    /** Stores [order], what the user just arranged, and keeps the place of every saved group not in it. */
     suspend fun setGroupOrder(order: List<String>) {
         store.edit { prefs ->
             if (order.isEmpty()) prefs.remove(KEY_GROUP_ORDER.s())
-            else prefs[KEY_GROUP_ORDER.s()] = order.joinToString("\n")
+            else prefs[KEY_GROUP_ORDER.s()] = com.aeriotv.android.feature.livetv
+                .keepAbsentGroups(splitLines(prefs[KEY_GROUP_ORDER.s()]), order).joinToString("\n")
         }
     }
     val groupSortMode: Flow<String> = scopedData.map { prefs ->
