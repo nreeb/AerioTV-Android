@@ -102,6 +102,25 @@ class VodCatalogListIndexTest {
     }
 
     @Test
+    fun `the artwork pass gets every title once, page by page, in the order they were stored`() = runTest {
+        // Two kinds and two playlists stored in turns, as interrupted refreshes leave them.
+        store.writeMovies("p1", 1, movies.take(2))
+        store.writeMovies("p2", 1, movies)
+        store.writeMovies("p1", 1, movies.drop(2))
+        store.writeMovies("p1", Long.MAX_VALUE, listOf(movie(9, "Only on the server")))
+        val pages = ArrayList<List<String>>()
+        var cursor = 0L
+        while (true) {
+            val rows = store.artPage("p1", "m", cursor, 3)
+            if (rows.isEmpty()) break
+            assertEquals(rows.map { it.id }.sorted(), rows.map { it.id })
+            cursor = rows.last().id
+            pages += rows.map { it.title }
+        }
+        assertEquals(listOf(listOf("Alpha", "Bravo", "Charlie"), listOf("Delta")), pages)
+    }
+
+    @Test
     fun `search still finds part of a word, in title order`() = runTest {
         store.writeMovies("p1", 1, movies)
         assertEquals(listOf("Charlie"), store.searchMovies("p1", "harl").map { it.displayName })

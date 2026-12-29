@@ -99,10 +99,14 @@ interface VodCatalogDao {
     )
     suspend fun distinctCategories(playlistKey: String, kind: String): List<String>
 
-    /** Keyset page for the background TMDB art pass. */
+    /**
+     * Keyset page for the background TMDB art pass. The page's ids are picked from an index alone and only
+     * those rows are read: asking for the columns directly read and sorted the whole library for every page.
+     */
     @Query(
-        "SELECT id, artKey, title, year FROM vod_title WHERE playlistKey = :playlistKey AND kind = :kind " +
-            "AND id > :afterId AND generation <> 9223372036854775807 ORDER BY id LIMIT :limit"
+        "SELECT id, artKey, title, year FROM vod_title WHERE id IN (SELECT id FROM vod_title " +
+            "WHERE playlistKey = :playlistKey AND kind = :kind AND id > :afterId " +
+            "AND generation <> 9223372036854775807 ORDER BY id LIMIT :limit) ORDER BY id"
     )
     suspend fun artPage(playlistKey: String, kind: String, afterId: Long, limit: Int): List<VodArtRow>
 

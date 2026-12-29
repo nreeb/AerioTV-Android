@@ -22,3 +22,7 @@ Install: `./gradlew :app:assembleGithubDebug`, then
 needs an uninstall, which erases app data: ask first.
 
 Redaction is pattern based. Look over lines before pasting them into an issue or PR.
+
+A frozen screen: `-g AerioFreeze`. After 2 s without an answer `FreezeLog` logs where the main thread is, and at the
+end how long it was computing or waiting. A release build logs short names: the real ones are in `mapping.txt`, an
+artifact of that release's workflow run (`mapping-<version>`, kept 90 days). Read a line with `retrace mapping.txt`.
