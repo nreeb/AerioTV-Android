@@ -7,7 +7,7 @@
   SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=? AND channelId=? AND startMillis>? AND startMillis<?)
 
 ## EpgProgrammeDao.remapProgramId
-  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=?)
+  SEARCH epg_programme USING INDEX index_epg_programme_playlistId_channelId_startMillis (playlistId=? AND channelId=? AND startMillis>? AND startMillis<?)
 
 ## EpgProgrammeDao.forPlaylistInWindow
   SEARCH epg_programme USING INDEX index_epg_programme_playlistId_endMillis_startMillis (playlistId=? AND endMillis>?)

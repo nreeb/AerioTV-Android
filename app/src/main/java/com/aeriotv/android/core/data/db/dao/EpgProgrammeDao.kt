@@ -37,9 +37,13 @@ interface EpgProgrammeDao {
     suspend fun currentProgramId(playlistId: String, channelId: String, startMillis: Long, excludeId: Int): Int?
 
     /** A regenerated Dispatcharr program id found again by tvg_id and start
-     *  (ProgramDetailResolver): point the cached rows at the new id. */
-    @Query("UPDATE epg_programme SET dispatcharrProgramId = :newId WHERE playlistId = :playlistId AND dispatcharrProgramId = :oldId")
-    suspend fun remapProgramId(playlistId: String, oldId: Int, newId: Int): Int
+     *  (ProgramDetailResolver): point the program's cached row at the new id.
+     *  Found by channel key and start, which are indexed. No index holds the
+     *  program id, so a search by [oldIds] alone reads the whole stored guide
+     *  (about 3 s on a Sony TV with 7,900 channels, for every program passed
+     *  in the guide). */
+    @Query("UPDATE epg_programme SET dispatcharrProgramId = :newId WHERE playlistId = :playlistId AND channelId IN (:channelIds) AND startMillis BETWEEN :startMillis - 999 AND :startMillis + 999 AND dispatcharrProgramId IN (:oldIds)")
+    suspend fun remapProgramId(playlistId: String, channelIds: List<String>, startMillis: Long, oldIds: List<Int>, newId: Int): Int
 
     /**
      * Time-windowed variant of [forPlaylist] (iOS GuideStore parity --
