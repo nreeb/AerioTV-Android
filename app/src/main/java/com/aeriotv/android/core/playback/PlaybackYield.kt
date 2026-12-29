@@ -32,24 +32,4 @@ object PlaybackYield {
             watcher.cancel()
         }
     }
-
-    /**
-     * Runs [work] once [mustWait] is false. Work stopped by playback starts over after the next
-     * wait, so it must leave nothing half done. [onHold] is told whether running work was stopped.
-     */
-    suspend fun <T : Any> whenFree(
-        mustWait: () -> Boolean,
-        onHold: (stopped: Boolean) -> Unit = {},
-        work: suspend () -> T,
-    ): T {
-        var stopped = false
-        while (true) {
-            if (stopped || mustWait()) {
-                onHold(stopped)
-                while (mustWait()) delay(POLL_MS)
-            }
-            unlessStopped(mustWait, work)?.let { return it }
-            stopped = true
-        }
-    }
 }

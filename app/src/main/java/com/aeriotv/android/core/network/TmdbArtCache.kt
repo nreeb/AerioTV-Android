@@ -303,6 +303,8 @@ class TmdbArtCache @Inject constructor(
         priority: List<Pair<String, String>>,
         /** True while the saved art should stay unread: something plays and nobody looks at a library. */
         loadMustWait: () -> Boolean = { false },
+        /** True while somebody looks at a library: the saved art does not wait for its turn. */
+        loadWanted: () -> Boolean = { false },
         nextPage: suspend (cursor: Long) -> Pair<Long, List<Pair<String, String>>>?,
     ) {
         val kind = if (isMovie) "movie" else "series"
@@ -315,8 +317,10 @@ class TmdbArtCache @Inject constructor(
             // wait for a PIN pad / picker and stage 4 (Streamer 2026-10-27
             // 14:37:59: "loaded 53778 cached titles" under the pad).
             com.aeriotv.android.core.app.LaunchWorkHold.awaitVod("TMDB art cache load and art pass ($kind)")
-            if (!loaded) com.aeriotv.android.core.playback.PlaybackYield.whenFree(
+            if (!loaded) com.aeriotv.android.core.app.LaunchQueue.run(
+                com.aeriotv.android.core.app.LaunchQueue.Work.ARTWORK,
                 mustWait = loadMustWait,
+                wanted = loadWanted,
                 onHold = { Log.i(TAG, "[TMDB-ART] saved art $kind: holding while playback runs") },
             ) { loadIfNeeded() }
             restampShown(priority)

@@ -1023,7 +1023,7 @@ class PlaylistViewModel @Inject constructor(
             // It took 75 to 192 s for 7,800 channels on a Sony TV (2026-12-28), beside a channel
             // opened meanwhile.
             val refreshed = if (!hasChannelCache) refreshNow() else {
-                refreshOutsideViewing("channel refresh", saved, refreshNow)
+                refreshOutsideViewing(saved, refreshNow)
             }
             if (hasChannelCache && repository.activePlaylist()?.id != saved.id) {
                 Log.i(TAG, "[STARTUP] channel refresh dropped: another playlist was opened while it waited")
@@ -2022,6 +2022,20 @@ class PlaylistViewModel @Inject constructor(
     private suspend fun doLoadEpg(
         playlist: PlaylistEntity,
         forceRefresh: Boolean,
+        coldLaunch: Boolean = false,
+        keepCatalog: Boolean = false,
+    ): Result<Int>? {
+        val place = com.aeriotv.android.core.app.LaunchQueue.Place()
+        return try {
+            doLoadEpg(playlist, forceRefresh, coldLaunch, keepCatalog, place)
+        } finally {
+            place.finish()
+        }
+    }
+
+    private suspend fun doLoadEpg(
+        playlist: PlaylistEntity,
+        forceRefresh: Boolean,
         /** GH #124: cold launch. Paint the cache, then refresh behind it even
          *  when the cache is inside its TTL (no coverage purge, unlike force). */
         coldLaunch: Boolean = false,
@@ -2030,6 +2044,8 @@ class PlaylistViewModel @Inject constructor(
          *  read and paint; only the identity and freshness rules run, and any
          *  fetch they ask for runs silently behind the painted guide. */
         keepCatalog: Boolean = false,
+        /** The other launch work waits while the guide on screen is read, and while a new one is stored. */
+        place: com.aeriotv.android.core.app.LaunchQueue.Place,
     ): Result<Int>? {
         // M3uUrl only loads EPG when user provided an XMLTV URL. Dispatcharr derives one
         // from the base URL automatically.
@@ -2045,6 +2061,7 @@ class PlaylistViewModel @Inject constructor(
         // its M3UChannel will look up under, so Dispatcharr `/output/epg`
         // (channel-number keyed) and Dummy EPG feeds (UUID keyed) populate
         // the rail even when `tvgID` is blank. See ChannelEpgKey.kt.
+        if (!keepCatalog) place.start(com.aeriotv.android.core.app.LaunchQueue.Work.STORED_GUIDE)
         val channelsForBridge = _state.value.channels
         // iOS GuideStore.loadFromCache predicate (P1 #5): only load
         // programmes whose airing overlaps the guide window (now-1h ..
@@ -2241,6 +2258,7 @@ class PlaylistViewModel @Inject constructor(
         // a cache to paint: a fresh install has no guide rows, and On Demand
         // must not sit behind a paint that is never coming.
         settleGate.noteGuidePainted()
+        place.finish()
         // Catch-up reach prune (Logan 2026-09-12): once the cached guide has
         // painted, delete the history no channel can replay any more. The
         // repository runs it on its low-priority EPG dispatcher and once per
@@ -2318,13 +2336,14 @@ class PlaylistViewModel @Inject constructor(
         val knownKeys = buildChannelEpgKeyBridge(_state.value.channels).keys
         val loaded = if (forceRefresh || !hasCache) repository.loadEpg(playlist, knownKeys) else {
             com.aeriotv.android.core.data.repository.EpgSweepGate.outsideViewing(
-                "EPG refresh",
+                com.aeriotv.android.core.app.LaunchQueue.Work.GUIDE,
                 // The stored guide is on screen, so its loading note must not outlast the wait.
                 onHold = { _state.update { it.copy(guidePaintPending = false, guideReadyIds = null) } },
             ) {
                 repository.loadEpg(playlist, knownKeys)
             }
         }
+        place.start(com.aeriotv.android.core.app.LaunchQueue.Work.STORE_GUIDE)
         return loaded.fold(
             onSuccess = { rawProgrammes ->
                 // Channels may have arrived between the cache-paint above
@@ -3756,7 +3775,7 @@ class PlaylistViewModel @Inject constructor(
             // Only the download can be stopped by playback: what it brought is always published
             // in full, or the guide would miss the new channels.
             val landed = if (accessChanged) downloadChannelsSilently(reason) else {
-                refreshOutsideViewing("silent channel refresh", repository.activePlaylist()) { downloadChannelsSilently(reason) }
+                refreshOutsideViewing(repository.activePlaylist()) { downloadChannelsSilently(reason) }
             }
             val active = landed.playlist ?: return@launch
             landed.channels.fold(
@@ -3777,7 +3796,6 @@ class PlaylistViewModel @Inject constructor(
      * for playback.
      */
     private suspend fun <T : Any> refreshOutsideViewing(
-        what: String,
         before: PlaylistEntity?,
         work: suspend () -> T,
     ): T = kotlinx.coroutines.coroutineScope {
@@ -3792,13 +3810,15 @@ class PlaylistViewModel @Inject constructor(
                         listed, now.dispatcharrAccountProfileIds,
                     )
                 ) {
-                    Log.i(TAG, "[REFRESH] $what no longer waits: the account's Channel Profiles changed")
+                    Log.i(TAG, "[REFRESH] channel refresh no longer waits: the account's Channel Profiles changed")
                     changed.set(true)
                 }
             }
         }
         try {
-            com.aeriotv.android.core.data.repository.EpgSweepGate.outsideViewing(what, urgent = changed::get, work = work)
+            com.aeriotv.android.core.data.repository.EpgSweepGate.outsideViewing(
+                com.aeriotv.android.core.app.LaunchQueue.Work.CHANNELS, urgent = changed::get, work = work,
+            )
         } finally {
             watcher.cancel()
         }
