@@ -206,6 +206,7 @@ fun ChannelListScreen(
     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle(initialValue = "Default")
     val groupOrder by settingsVm.groupOrder.collectAsStateWithLifecycle(initialValue = emptyList())
     val groupSortMode = com.aeriotv.android.feature.livetv.GroupSortMode.from(groupSortModeRaw)
+    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
     // Logan 2026-09-14: Recently Watched is a synthetic group, unchecked in
     // Manage Groups until the user shows it; the pref folds into the hidden
     // set so the sheet and the filters keep one mechanism.
@@ -308,7 +309,7 @@ fun ChannelListScreen(
     // Earlier Android revisions sorted alphabetically, which scrambled
     // Dispatcharr's curated group ordering. Sequence.distinct() preserves
     // encounter order so dropping the .sortedBy gets us iOS-matching behavior.
-    val allGroupsRaw by remember(state.channels, groupSortMode, groupOrder, favoriteIds.isNotEmpty()) {
+    val allGroupsRaw by remember(state.channels, groupSortMode, groupOrder, newBesideSimilar, favoriteIds.isNotEmpty()) {
         derivedStateOf {
             val sourceOrder = state.channels.asSequence()
                 .map { it.groupTitle }
@@ -319,7 +320,7 @@ fun ChannelListScreen(
             // Manual) on top of the source order.
             com.aeriotv.android.feature.livetv.orderGroups(
                 sourceOrder, groupSortMode, groupOrder,
-                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true,
+                hasFavorites = favoriteIds.isNotEmpty(), hasRecent = true, newBesideSimilar = newBesideSimilar,
             )
         }
     }
@@ -962,6 +963,8 @@ fun ChannelListScreen(
             reorderEnabled = true,
             sortMode = groupSortMode,
             onSortModeChange = { settingsVm.setGroupSortMode(it.name) },
+            newBesideSimilar = newBesideSimilar,
+            onNewBesideSimilarChange = settingsVm::setNewGroupsBesideSimilar,
             onReorder = { settingsVm.setGroupOrder(it) },
         )
     }

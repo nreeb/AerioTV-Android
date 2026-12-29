@@ -1332,6 +1332,12 @@ class AppPreferences @Inject constructor(
             }
         }
     }
+
+    /** Manual order: a new group goes after the last similar one, not to the bottom. Syncs with Group Order. */
+    val newGroupsBesideSimilar: Flow<Boolean> = scopedData.map { it[KEY_NEW_GROUPS_BESIDE_SIMILAR.s()] ?: false }
+    suspend fun setNewGroupsBesideSimilar(value: Boolean) {
+        store.edit { it[KEY_NEW_GROUPS_BESIDE_SIMILAR.s()] = value }
+    }
     val groupSortMode: Flow<String> = scopedData.map { prefs ->
         prefs[KEY_GROUP_SORT_MODE.s()] ?: "Default"
     }
@@ -2061,6 +2067,7 @@ class AppPreferences @Inject constructor(
             r("showRemoteHints", KEY_SHOW_REMOTE_HINTS, b),
             r("exitDialogFocusExit", KEY_EXIT_DIALOG_FOCUS_EXIT, b),
             r("guideTuneInMini", KEY_GUIDE_TUNE_IN_MINI, b),
+            r("newGroupsBesideSimilar", KEY_NEW_GROUPS_BESIDE_SIMILAR, b),
         ) + ProgramCategory.entries.flatMap { bucket ->
             listOf(Reg(bucket.hexStorageKey, bucket.hexStorageKey, s), Reg(bucket.enabledStorageKey, bucket.enabledStorageKey, b))
         }
@@ -3178,6 +3185,7 @@ class AppPreferences @Inject constructor(
         val KEY_HIDDEN_GROUPS = stringPreferencesKey("hidden_groups")
         val KEY_GROUP_ORDER = stringPreferencesKey("group_order")
         val KEY_GROUP_SORT_MODE = stringPreferencesKey("group_sort_mode")
+        val KEY_NEW_GROUPS_BESIDE_SIMILAR = booleanPreferencesKey("new_groups_beside_similar")
         // Per-tab VOD group filters. iOS persists these under the global
         // UserDefaults keys `hiddenMovieGroups` / `hiddenSeriesGroups`; we
         // namespace into our DataStore the same way the live-TV
@@ -3345,6 +3353,7 @@ class AppPreferences @Inject constructor(
             KEY_DVR_SORT_ORDER,
             KEY_SHOW_REMOTE_HINTS,
             KEY_GUIDE_TUNE_IN_MINI,
+            KEY_NEW_GROUPS_BESIDE_SIMILAR,
         ) }
     }
 }

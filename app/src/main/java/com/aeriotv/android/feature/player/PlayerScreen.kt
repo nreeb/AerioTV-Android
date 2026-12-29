@@ -845,7 +845,8 @@ fun PlayerScreen(
     val defaultGroupToken by settingsVm.defaultGroupToken.collectAsStateWithLifecycle(initialValue = "")
     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle(initialValue = "Default")
     val groupOrderPref by settingsVm.groupOrder.collectAsStateWithLifecycle(initialValue = emptyList())
-    val overlayGroups = remember(channels, hiddenGroups, groupSortModeRaw, groupOrderPref) {
+    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
+    val overlayGroups = remember(channels, hiddenGroups, groupSortModeRaw, groupOrderPref, newBesideSimilar) {
         val source = channels.asSequence()
             .map { it.groupTitle }
             .filter { it.isNotBlank() }
@@ -855,6 +856,7 @@ fun PlayerScreen(
             source,
             com.aeriotv.android.feature.livetv.GroupSortMode.from(groupSortModeRaw),
             groupOrderPref,
+            newBesideSimilar = newBesideSimilar,
         )
         com.aeriotv.android.feature.livetv.groupTokens(
             ordered.filter { it !in hiddenGroups },

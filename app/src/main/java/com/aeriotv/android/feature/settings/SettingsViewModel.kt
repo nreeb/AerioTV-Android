@@ -221,6 +221,11 @@ class SettingsViewModel @Inject constructor(
     fun setGroupOrder(order: List<String>) {
         viewModelScope.launch { prefs.setGroupOrder(order) }
     }
+    val newGroupsBesideSimilar: StateFlow<Boolean> = prefs.newGroupsBesideSimilar
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun setNewGroupsBesideSimilar(value: Boolean) {
+        viewModelScope.launch { prefs.setNewGroupsBesideSimilar(value) }
+    }
     val groupSortMode: StateFlow<String> = prefs.groupSortMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, "Default")
     fun setGroupSortMode(mode: String) {
