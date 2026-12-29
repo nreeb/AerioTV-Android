@@ -20,7 +20,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 5 | startover | 274, 275 | needs the TV's own network | |
 | 6 | stale | 265 | needs the TV's own network | |
 | 7 | banner | 266 | done 2026-12-29, over Tailscale | "1440 h left" on a channel without a guide 9 of 9 times on the parent, no times 9 of 9 with the fix; see `banner/README.md` |
-| 8 | blackout | 268 | to do in this round | |
+| 8 | blackout | 268 | done 2026-12-29, over Tailscale | changed build only: the button and the automatic check both reach the good stream, 3 of 3 each; a channel with the program on both streams is left alone; see `blackout/README.md` |
 | 9 | hints | 269 | done 2026-12-29, over Tailscale, but for the player | guide line and empty DVR tab say how to record with the change, not on the parent; the player controls were not caught on either build; see `hints/README.md` |
 | 10 | season | 262 | done 2026-12-29, over Tailscale | changed build only: marking, unmarking and Cancel all work, and it is kept after a restart; see `season/README.md` |
 | 11 | search | 260 | done 2026-12-29, over Tailscale | changed build only: 6 of 6 searches as expected, 5 of 5 results open their page with the remote in it; see `search/README.md` |
