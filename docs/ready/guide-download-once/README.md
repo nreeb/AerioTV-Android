@@ -1,6 +1,6 @@
 # The whole guide is downloaded once for each channel it does not know (Apple only)
 
-Bug 27. Branch `ready/guide-download-once` (`bd629735`) on the Apple fork, cut from the parent's main 0b82d855, with its test.
+Bug 27. Branch `ready/guide-download-once` (`bd629735`, and `00f8ee9c`, which only lets the test build in strict Swift 6 mode) on the Apple fork, cut from the parent's main 0b82d855, with its test.
 Not logged: `issue-draft.md`, for the Apple app's own issue list. No issue about it was found there on 2026-12-29.
 
 **Seen on the Apple TV simulator, 2026-12-29 (UTC), run 52399709832**, 2 rounds on each version, the same counts in both (`apple-tv.txt`).
@@ -20,4 +20,4 @@ Pictures, ids not in the guide, the same on both: [parent](https://raw.githubuse
 
 **Other apps.** Android loads the guide once for each refresh, by reading. Roku has a fault of its own, bug 28.
 
-**EnhancedMain** of the Apple fork has the same fault, by reading. The fix fits there and goes in with the next Apple pull request.
+**EnhancedMain** of the Apple fork had the same fault, by reading. It has the fix since its PR 63, 2026-12-29.
