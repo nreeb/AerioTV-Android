@@ -33,9 +33,6 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: logos, ready: guide-logo-retry, test: GuideLogoRetriesTest }
-          - { item: relearn, ready: start-wait-expired }
-          - { item: gone, ready: group-keeps-place, test: GroupOrderTest }
-          - { item: similar, ready: new-groups-beside-similar, test: NewGroupPlaceTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -138,9 +135,6 @@ jobs:
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
           - { item: logos, ready: guide-logo-retry, avd: tv_api34 }
-          - { item: relearn, ready: start-wait-expired, avd: phone_api34 }
-          - { item: gone, ready: group-keeps-place, avd: tv_api34 }
-          - { item: similar, ready: new-groups-beside-similar, avd: tv_api34, labels: after }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

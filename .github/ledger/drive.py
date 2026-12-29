@@ -1590,7 +1590,7 @@ def pink():
 
 def logos():
     """The server of the logos answers 503 while the guide opens, and is good again 15 s later. Are the logos there 100 s after that, with
-    the guide left alone? And after going to Settings and back? The app's stored pictures are deleted before every round."""
+    the guide left alone? After going to Settings and back? And after the app was started again, which shows that they can be loaded? The app's stored pictures are deleted before every round."""
     install(); add_playlist(); came = 0
     asked = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/logo/')]
     for r in (1, 2, 3):
@@ -1599,8 +1599,9 @@ def logos():
         if not bad or 200 in bad: stop(f'the guide did not ask for its logos while the server was down: {bad}')
         ctl(8092, 'logos?down=0'); ctl(8092, 'reset'); time.sleep(100); b = pink(); again = len(asked()); shot(f'logos-{r}-2-server-good-100s')
         tab('Settings'); time.sleep(3); tab('Live TV'); time.sleep(12); c = pink(); shot(f'logos-{r}-3-guide-reopened'); came += b > 1
-        say(f'{LABEL} / round {r}: {len(bad)} logos asked for and refused; logo color on screen {a} of 1000; server good for 100 s: asked again {again}, color {b}; after Settings and back: asked {len(asked()) - again}, color {c}')
-        if c <= 1: stop('no logo after the guide was opened again either, so this says nothing')
+        open_app('Live TV'); time.sleep(20); d = pink(); shot(f'logos-{r}-4-app-restarted')
+        say(f'{LABEL} / round {r}: {len(bad)} logos asked for and refused; logo color on screen {a} of 1000; server good for 100 s: asked again {again}, color {b}; after Settings and back: color {c}; after the app was started again: color {d}')
+        if d <= 1: stop('no logo after a new start either, so this says nothing')
     say(f'{LABEL}: logos came back by themselves {came} of 3 times')
 
 def relearn():
