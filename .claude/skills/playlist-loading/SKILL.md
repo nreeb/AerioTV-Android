@@ -85,6 +85,9 @@ Measured or confirmed in code:
   `bridgeChannelIds` and `GuideCatalog.build` now use `GuideMatchMaps.cached`.
 - Since 2026-12-28 `loadRestOfGuide` waits on TVs with under 3 GB while something plays, and a read
   that has begun stops. "[VIEWING] holding the rest of the guide" in the log is that wait, not a hang.
+- Since 2026-12-28 the launch channel refresh, `silentChannelRefresh`, the guide download and the TV home
+  row wait the same way (`EpgSweepGate.outsideViewing`); a running download stops and starts over after.
+  A refresh by hand, a first load and a Channel Profiles change never wait.
 - Fixed 2026-12-21: `loadRestOfGuide` published a catalog after every chunk, and each publish
   rebuilt the guide's rows for every channel on the main thread (7,916 rows about once a second for
   15 s, with a 194 MB collection after). Off-screen chunks now publish together, at most every

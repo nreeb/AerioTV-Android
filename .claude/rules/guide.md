@@ -37,6 +37,8 @@ paths:
   shows them (`GuidePreviewBanner` takes them as lambdas), never in the screen's own composition.
 - Loading, empty and error states come from `feature/livetv/EmptyGroupNotice.kt`, the same in the
   guide and the channel list. An empty list keeps a focusable node.
+- New work that starts by itself and reads or downloads a whole list goes through `EpgSweepGate.outsideViewing`,
+  and must leave nothing half done when stopped. What the user asked for never waits.
 - On TVs with under 3 GB, reading the stored guide waits while something plays (`EpgSweepGate.heldForViewing`).
   Rows somebody is looking at are still read: `onGuideOnScreen` for the guide, `GuideRowRequests` for
   a list over the player. A new list over the player must ask there too.

@@ -30,6 +30,8 @@ object SnapshotStaleness {
     fun normalize(ids: String): String =
         ids.split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().sorted().joinToString(",")
 
+    fun assignmentChanged(before: String, now: String): Boolean = normalize(before) != normalize(now)
+
     /** Null = fresh; otherwise the reason the snapshot must not be painted. */
     fun reason(stamp: SnapshotStamp?, currentUserId: Int, currentAssignment: String): String? = when {
         stamp == null -> "no stamp"
