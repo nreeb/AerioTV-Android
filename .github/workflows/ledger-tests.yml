@@ -4,7 +4,7 @@ name: Ledger tests
 
 on:
   push:
-    branches: [claude/practical-carson-lkcpeg, ledger/reproduce-31-34-36-37]
+    branches: [claude/practical-carson-lkcpeg, ledger/reproduce-31-34-36-37, ledger/back-to-guide-first]
     paths: ['.github/workflows/ledger-tests.yml']
   workflow_dispatch:
 
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [guide-logo-retry, start-wait-expired, artwork-read-interrupted, group-keeps-place, new-groups-beside-similar]
+        fix: [back-to-guide-first, channel-list-changed-only]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

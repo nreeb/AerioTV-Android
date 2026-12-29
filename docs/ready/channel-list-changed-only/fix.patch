@@ -1,0 +1,488 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/db/dao/ChannelSnapshotDao.kt b/app/src/main/java/com/aeriotv/android/core/data/db/dao/ChannelSnapshotDao.kt
+index 1520945e..02a5b61d 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/db/dao/ChannelSnapshotDao.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/db/dao/ChannelSnapshotDao.kt
+@@ -5,6 +5,7 @@ import androidx.room.Insert
+ import androidx.room.OnConflictStrategy
+ import androidx.room.Query
+ import androidx.room.Transaction
++import androidx.room.Update
+ import com.aeriotv.android.core.data.db.entity.ChannelSnapshotEntity
+ import com.aeriotv.android.core.profiles.ProfileScope
+ 
+@@ -21,6 +22,10 @@ interface ChannelSnapshotDao {
+     @Query("SELECT MAX(fetchedAt) FROM channel_snapshot WHERE playlistId = :playlistId")
+     suspend fun newestFetchedAtKey(playlistId: String): Long?
+ 
++    /** The list is unchanged: it is as fresh as a new fetch. One row is enough for [newestFetchedAtKey]. */
++    @Query("UPDATE channel_snapshot SET fetchedAt = :now WHERE id = (SELECT MIN(id) FROM channel_snapshot WHERE playlistId = :playlistId)")
++    suspend fun markFetchedKey(playlistId: String, now: Long)
++
+     /**
+      * Largest catch-up window any channel of this playlist exposes, in days
+      * (null when nothing is cached, 0 when no channel has an archive). The
+@@ -79,9 +84,31 @@ interface ChannelSnapshotDao {
+     @Query("DELETE FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
+     suspend fun deleteAllProfilesForPlaylist(playlistId: String)
+ 
++    /** One page of a playlist's rows, for comparing them with a fetched list (ChannelSnapshotDiff). */
++    @Query("SELECT * FROM channel_snapshot WHERE playlistId = :playlistId AND id > :afterId ORDER BY id LIMIT :limit")
++    suspend fun pageKey(playlistId: String, afterId: Long, limit: Int): List<ChannelSnapshotEntity>
++
++    /** Which rows a playlist has, read from the index alone: other rows hardly ever have the same ids. */
++    @Query("SELECT COUNT(*) AS size, IFNULL(MIN(id), 0) AS minId, IFNULL(MAX(id), 0) AS maxId FROM channel_snapshot WHERE playlistId = :playlistId")
++    suspend fun spanKey(playlistId: String): SnapshotSpan
++
++    @Update
++    suspend fun updateAll(rows: List<ChannelSnapshotEntity>)
++
++    @Update(entity = ChannelSnapshotEntity::class)
++    suspend fun updatePositions(rows: List<SnapshotPosition>)
++
++    @Query("DELETE FROM channel_snapshot WHERE id IN (:ids)")
++    suspend fun deleteIds(ids: List<Long>)
++
+     @Transaction
+     suspend fun replaceForPlaylist(playlistId: String, rows: List<ChannelSnapshotEntity>) {
+         deleteForPlaylistKey(ProfileScope.cacheKey(playlistId))
+         insertAll(rows)
+     }
+ }
++
++/** A stored channel's id and place in the list, to move it without writing the rest of its row. */
++data class SnapshotPosition(val id: Long, val position: Int)
++
++data class SnapshotSpan(val size: Int, val minId: Long, val maxId: Long)
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiff.kt b/app/src/main/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiff.kt
+new file mode 100644
+index 00000000..0b64791e
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiff.kt
+@@ -0,0 +1,134 @@
++package com.aeriotv.android.core.data.repository
++
++import com.aeriotv.android.core.data.M3UChannel
++import com.aeriotv.android.core.data.db.dao.ChannelSnapshotDao
++import com.aeriotv.android.core.data.db.dao.SnapshotPosition
++
++/**
++ * Stores a fetched channel list by writing only what differs from the stored one.
++ *
++ * Every refresh used to delete the playlist's rows and insert all of them again: 4.7 s for 7,799
++ * channels on a 2017 Sony TV (2026-12-28), for a list that had not changed. The app looks channels
++ * up by stream url, so a stored row and a fetched channel with the same url are the same row.
++ */
++internal object ChannelSnapshotDiff {
++    /** Free positions left between two channels, so one added in between moves nobody else. */
++    const val GAP = 1_000
++    private const val PAGE = 1_000
++    /** SQLite takes at most 999 values in one statement on older Android. */
++    private const val IDS = 500
++    private const val NONE = Int.MIN_VALUE
++
++    /** Every stored field of every channel, in order. Reading the list back to compare it took 4.2 s on that TV. */
++    fun fingerprint(channels: List<M3UChannel>): String {
++        val digest = java.security.MessageDigest.getInstance("SHA-256")
++        for (ch in channels) digest.update(ch.toCacheEntity("", 0, 0L).toString().toByteArray())
++        return digest.digest().joinToString("") { "%02x".format(it) }
++    }
++
++    /** [print] tied to the rows the playlist has now, so it never speaks for rows that were deleted or replaced. */
++    suspend fun stored(dao: ChannelSnapshotDao, key: String, print: String): String {
++        val span = dao.spanKey(key)
++        return "${span.size}:${span.minId}:${span.maxId}:$print"
++    }
++
++    data class Result(val added: Int, val removed: Int, val updated: Int, val moved: Int, val unchanged: Int)
++
++    /**
++     * Runs inside the caller's transaction: a reader never sees half of it, and a failure leaves
++     * the stored list as it was. [channels] must not hold a url twice. Rows are read and written in
++     * pages, so a list of 100,000 channels is never in memory a second time (GH #31).
++     */
++    suspend fun save(dao: ChannelSnapshotDao, key: String, channels: List<M3UChannel>, now: Long): Result {
++        val indexByUrl = HashMap<String, Int>(channels.size * 2)
++        channels.forEachIndexed { i, ch -> indexByUrl[ch.url] = i }
++        val ids = LongArray(channels.size)
++        val stored = IntArray(channels.size) { NONE }
++        val differs = BooleanArray(channels.size)
++        val gone = ArrayList<Long>()
++        var after = Long.MIN_VALUE
++        while (true) {
++            val page = dao.pageKey(key, after, PAGE)
++            for (row in page) {
++                val i = indexByUrl[row.url]
++                if (i == null || stored[i] != NONE) { gone += row.id; continue }
++                ids[i] = row.id
++                stored[i] = row.position
++                differs[i] = channels[i].toCacheEntity(key, row.position, row.fetchedAt, row.id) != row
++            }
++            if (page.size < PAGE) break
++            after = page.last().id
++        }
++
++        val positions = positions(stored)
++        gone.chunked(IDS).forEach { dao.deleteIds(it) }
++        var added = 0; var updated = 0; var moved = 0
++        for (range in channels.indices.chunked(PAGE)) {
++            val fresh = range.filter { stored[it] == NONE }
++            if (fresh.isNotEmpty()) dao.insertAll(fresh.map { channels[it].toCacheEntity(key, positions[it], now) })
++            val changed = range.filter { differs[it] }
++            if (changed.isNotEmpty()) dao.updateAll(changed.map { channels[it].toCacheEntity(key, positions[it], now, ids[it]) })
++            val shifted = range.filter { stored[it] != NONE && !differs[it] && stored[it] != positions[it] }
++            if (shifted.isNotEmpty()) dao.updatePositions(shifted.map { SnapshotPosition(ids[it], positions[it]) })
++            added += fresh.size; updated += changed.size; moved += shifted.size
++        }
++        // The list is as fresh as this fetch, whether or not a row was written.
++        dao.markFetchedKey(key, now)
++        return Result(added, gone.size, updated, moved, channels.size - added - updated - moved)
++    }
++
++    /**
++     * A strictly rising position for every channel, keeping as many [stored] ones ([NONE] for a new
++     * channel) as possible: the longest run that is in order already stays, the others go into the
++     * room between. Without enough room everything is numbered again, [GAP] apart. Rows stored
++     * before there were gaps get there the first time a channel is added between them.
++     */
++    fun positions(stored: IntArray): IntArray {
++        val out = IntArray(stored.size)
++        val keep = longestRising(stored)
++        var from = 0
++        var below = -1L
++        while (from < stored.size) {
++            var to = from
++            while (to < stored.size && !keep[to]) to++
++            val count = to - from
++            if (count > 0) {
++                val above = if (to < stored.size) stored[to].toLong() else below + GAP.toLong() * (count + 1)
++                val step = (above - below) / (count + 1)
++                if (step < 1 || above > Int.MAX_VALUE) return renumbered(stored.size)
++                for (k in 0 until count) out[from + k] = (below + step * (k + 1)).toInt()
++            }
++            if (to < stored.size) { out[to] = stored[to]; below = stored[to].toLong() }
++            from = to + 1
++        }
++        return out
++    }
++
++    private fun renumbered(size: Int): IntArray {
++        val gap = minOf(GAP, Int.MAX_VALUE / (size + 1))
++        return IntArray(size) { (it + 1) * gap }
++    }
++
++    /** Which entries belong to the longest strictly rising run of the usable (not negative) ones. */
++    private fun longestRising(values: IntArray): BooleanArray {
++        val tails = IntArray(values.size)
++        val previous = IntArray(values.size) { -1 }
++        var length = 0
++        for (i in values.indices) {
++            if (values[i] < 0) continue
++            var lo = 0
++            var hi = length
++            while (lo < hi) {
++                val mid = (lo + hi) ushr 1
++                if (values[tails[mid]] < values[i]) lo = mid + 1 else hi = mid
++            }
++            if (lo > 0) previous[i] = tails[lo - 1]
++            tails[lo] = i
++            if (lo == length) length++
++        }
++        val keep = BooleanArray(values.size)
++        var i = if (length > 0) tails[length - 1] else -1
++        while (i >= 0) { keep[i] = true; i = previous[i] }
++        return keep
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
+index 7b080def..5bd03918 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
+@@ -96,11 +96,6 @@ import java.util.concurrent.ConcurrentHashMap
+  *    silent-rebootstrap pattern.
+  *  - XtreamCodes: TODO Phase 4c (player_api.php enumeration -> get.php m3u_plus).
+  */
+-/** GH #31: channel-snapshot insert batch size. Small enough that one chunk's
+- *  entities are trivially cheap against the heap, large enough that per-chunk
+- *  SQLite bind overhead stays negligible across a ~100k-row XC catalog. */
+-private const val CHANNEL_CACHE_CHUNK = 2_000
+-
+ /** Ceiling on one EPG load (network + parse). Wide enough for a multi-hundred
+  *  MB provider XMLTV on a slow link; exists so a wedged load releases the
+  *  in-flight latch in [PlaylistRepository.loadEpg] instead of blocking every
+@@ -169,9 +164,9 @@ class PlaylistRepository @Inject constructor(
+     private val epgProgrammeDao: EpgProgrammeDao,
+     private val epgChunkCoverageDao: EpgChunkCoverageDao,
+     private val channelSnapshotDao: ChannelSnapshotDao,
+-    // GH #31: injected so the channel-snapshot persist can delete-then-insert in
+-    // CHUNKS inside one transaction (see saveChannelsToCache) instead of binding
+-    // the whole ~100k-row catalog at once. Same pattern DriveSyncManager uses.
++    // GH #31: injected so the channel-snapshot persist can write in pages inside
++    // one transaction (see saveChannelsToCache) instead of binding the whole
++    // ~100k-row catalog at once. Same pattern DriveSyncManager uses.
+     private val database: com.aeriotv.android.core.data.db.AerioDatabase,
+     private val activeCredentials: com.aeriotv.android.core.network.ActivePlaylistCredentials,
+     private val lanReachability: LanReachability,
+@@ -4061,25 +4056,25 @@ class PlaylistRepository @Inject constructor(
+         // Live TV lists. Distinct streams that share a tvg-id are kept.
+         val channels = rawChannels.distinctBy { it.url }
+         DeletedPlaylists.ensureAlive(playlistId, "channel snapshot", binding.instance)
+-        // GH #31: persist in CHUNKS inside ONE transaction instead of mapping the
+-        // whole ~100k-row entity list + one giant insertAll. That overlap (the
+-        // channel list + the full entity list + the transaction bind) was the
+-        // bulk of the 505MB heap peak that wedged a large XC import. delete-then-
+-        // insert stays atomic (a reader never sees a half-written playlist, and a
+-        // crash rolls back to the previous snapshot), while SQLite buffers pending
+-        // rows on disk (WAL), so only ONE chunk of entities is ever resident.
+-        // The delete-first is MANDATORY: ChannelSnapshotEntity's PK is
+-        // autoGenerate with only a NON-unique index on playlistId, so REPLACE
+-        // never dedups, chunked inserts without it would duplicate every row.
+-        database.withTransaction {
++        // GH #31: in pages inside ONE transaction, never the whole ~100k-row
++        // entity list at once (that was the bulk of a 505MB heap peak). Only the
++        // rows that differ from the stored ones are written (ChannelSnapshotDiff),
++        // and a list with the fingerprint of the stored one costs no row at all.
++        val print = ChannelSnapshotDiff.fingerprint(channels)
++        var stored = ""
++        val result = database.withTransaction {
+             binding.ensureCurrent("channel snapshot write")
+-            channelSnapshotDao.deleteForPlaylistKey(binding.cacheKey)
+-            var position = 0
+-            for (chunk in channels.asSequence().chunked(CHANNEL_CACHE_CHUNK)) {
+-                channelSnapshotDao.insertAll(
+-                    chunk.map { ch -> ch.toCacheEntity(binding.cacheKey, position++, now) },
+-                )
++            val same = snapshotStamps.fingerprint(binding.cacheKey) ==
++                ChannelSnapshotDiff.stored(channelSnapshotDao, binding.cacheKey, print)
++            val saved = if (same && channels.isNotEmpty()) {
++                channelSnapshotDao.markFetchedKey(binding.cacheKey, now)
++                null
++            } else {
++                // Gone before a row changes, back once all of it is stored.
++                snapshotStamps.removeFingerprint(binding.cacheKey)
++                ChannelSnapshotDiff.save(channelSnapshotDao, binding.cacheKey, channels, now)
+             }
++            stored = ChannelSnapshotDiff.stored(channelSnapshotDao, binding.cacheKey, print)
+             // Stamp the displayed count from the list ACTUALLY PERSISTED, in the
+             // same transaction that persists it.
+             //
+@@ -4095,7 +4090,9 @@ class PlaylistRepository @Inject constructor(
+             // The playlist row is the SERVER's (default profile's) row: another
+             // profile's count lives with its own snapshot, never on the row.
+             if (binding.isDefaultProfile) dao.updateChannelCount(playlistId, channels.size)
++            saved
+         }
++        if (result != null) snapshotStamps.putFingerprint(binding.cacheKey, stored)
+         stampSnapshot(playlistId, binding)
+         // Reminders kept from a deleted playlist come back on this one when it
+         // has their channel, and this playlist's own reminders get their
+@@ -4199,6 +4196,7 @@ class PlaylistRepository @Inject constructor(
+             throw e
+         }
+         android.util.Log.i("PlaylistRepository", "[DISPATCHARR] is_radio -> $isRadio channel=${channel.name} status=$status")
++        snapshotStamps.removeFingerprint(com.aeriotv.android.core.profiles.ProfileScope.cacheKey(playlist.id))
+         runCatching { channelSnapshotDao.setRadio(playlist.id, channel.id, isRadio) }
+         return status
+     }
+@@ -5510,13 +5508,15 @@ private fun ChannelSnapshotEntity.toChannel(): M3UChannel = M3UChannel(
+     isRadio = isRadio,
+ )
+ 
+-private fun M3UChannel.toCacheEntity(
++internal fun M3UChannel.toCacheEntity(
+     playlistId: String,
+     position: Int,
+     fetchedAt: Long,
++    id: Long = 0,
+ ): ChannelSnapshotEntity = ChannelSnapshotEntity(
++    id = id,
+     playlistId = playlistId,
+-    channelId = id,
++    channelId = this.id,
+     position = position,
+     name = name,
+     url = url,
+diff --git a/app/src/main/java/com/aeriotv/android/core/profiles/SnapshotStamp.kt b/app/src/main/java/com/aeriotv/android/core/profiles/SnapshotStamp.kt
+index c55a7b67..0a4198ee 100644
+--- a/app/src/main/java/com/aeriotv/android/core/profiles/SnapshotStamp.kt
++++ b/app/src/main/java/com/aeriotv/android/core/profiles/SnapshotStamp.kt
+@@ -51,7 +51,23 @@ class ChannelSnapshotStamps @Inject constructor(@ApplicationContext context: Con
+         prefs.edit().putString(KEY + cacheKey, stamp.encode()).apply()
+     }
+ 
+-    fun remove(cacheKey: String) { prefs.edit().remove(KEY + cacheKey).apply() }
++    fun remove(cacheKey: String) { prefs.edit().remove(KEY + cacheKey).remove(PRINT + cacheKey).apply() }
+ 
+-    private companion object { const val KEY = "snapmeta." }
++    /**
++     * What the stored channel list looked like when it was last written (ChannelSnapshotDiff.stored).
++     * Whoever changes a stored row removes it first, written through before the row is: a wrong one
++     * would keep an old list for good.
++     */
++    fun fingerprint(cacheKey: String): String? = prefs.getString(PRINT + cacheKey, null)
++
++    fun putFingerprint(cacheKey: String, value: String) { prefs.edit().putString(PRINT + cacheKey, value).apply() }
++
++    fun removeFingerprint(cacheKey: String) {
++        if (prefs.contains(PRINT + cacheKey)) prefs.edit().remove(PRINT + cacheKey).commit()
++    }
++
++    private companion object {
++        const val KEY = "snapmeta."
++        const val PRINT = "snapprint."
++    }
+ }
+diff --git a/app/src/test/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiffTest.kt b/app/src/test/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiffTest.kt
+new file mode 100644
+index 00000000..acd1242c
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/data/repository/ChannelSnapshotDiffTest.kt
+@@ -0,0 +1,149 @@
++package com.aeriotv.android.core.data.repository
++
++import com.aeriotv.android.core.data.M3UChannel
++import com.aeriotv.android.core.data.db.dao.ChannelSnapshotDao
++import com.aeriotv.android.core.data.db.dao.SnapshotPosition
++import com.aeriotv.android.core.data.db.entity.ChannelSnapshotEntity
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import kotlin.random.Random
++
++/** Saving a channel list stores exactly that list, and touches only the rows that differ. */
++class ChannelSnapshotDiffTest {
++
++    private fun ch(i: Int, name: String = "Channel $i") = M3UChannel(
++        id = "disp:$i", name = name, url = "http://example.invalid/$i.ts", groupTitle = "g${i % 7}",
++        tvgID = "t$i", tvgName = "", tvgLogo = "http://example.invalid/$i.png", channelNumber = "$i",
++        rawAttributes = emptyMap(),
++    )
++
++    private fun withDao(block: suspend (ChannelSnapshotDao) -> Unit) = runBlocking { block(Table()) }
++
++    /** The calls [ChannelSnapshotDiff] makes, on a map in place of the table. Any other call fails. */
++    private class Table(
++        none: ChannelSnapshotDao = java.lang.reflect.Proxy.newProxyInstance(
++            ChannelSnapshotDao::class.java.classLoader, arrayOf(ChannelSnapshotDao::class.java),
++        ) { _, method, _ -> error("not expected: ${method.name}") } as ChannelSnapshotDao,
++    ) : ChannelSnapshotDao by none {
++        private val rows = java.util.TreeMap<Long, ChannelSnapshotEntity>()
++        private var last = 0L
++
++        private fun of(playlistId: String) = rows.values.filter { it.playlistId == playlistId }
++
++        override suspend fun insertAll(rows: List<ChannelSnapshotEntity>) = rows.forEach { this.rows[++last] = it.copy(id = last) }
++        override suspend fun forPlaylistKey(playlistId: String) = of(playlistId).sortedBy { it.position }
++        override suspend fun newestFetchedAtKey(playlistId: String) = of(playlistId).maxOfOrNull { it.fetchedAt }
++        override suspend fun pageKey(playlistId: String, afterId: Long, limit: Int) = of(playlistId).filter { it.id > afterId }.take(limit)
++        override suspend fun updateAll(rows: List<ChannelSnapshotEntity>) = rows.forEach { assertTrue(this.rows.replace(it.id, it) != null) }
++        override suspend fun updatePositions(rows: List<SnapshotPosition>) =
++            rows.forEach { this.rows[it.id] = this.rows.getValue(it.id).copy(position = it.position) }
++        override suspend fun deleteIds(ids: List<Long>) { ids.forEach { rows.remove(it) } }
++        override suspend fun markFetchedKey(playlistId: String, now: Long) {
++            of(playlistId).firstOrNull()?.let { rows[it.id] = it.copy(fetchedAt = now) }
++        }
++    }
++
++    private fun ChannelSnapshotEntity.plain() = copy(id = 0, position = 0, fetchedAt = 0)
++    private fun M3UChannel.plain() = toCacheEntity("p", 0, 0L)
++
++    private suspend fun ChannelSnapshotDao.check(channels: List<M3UChannel>, now: Long) {
++        assertEquals(channels.map { it.plain() }, forPlaylistKey("p").map { it.plain() })
++        assertEquals(if (channels.isEmpty()) null else now, newestFetchedAtKey("p"))
++    }
++
++    @Test
++    fun theSameListWritesNoRow() = withDao { dao ->
++        val list = List(2_500) { ch(it) }
++        assertEquals(2_500, ChannelSnapshotDiff.save(dao, "p", list, 1L).added)
++        val before = dao.forPlaylistKey("p").map { it.id }
++        assertEquals(ChannelSnapshotDiff.Result(0, 0, 0, 0, 2_500), ChannelSnapshotDiff.save(dao, "p", list, 2L))
++        dao.check(list, 2L)
++        assertEquals(before, dao.forPlaylistKey("p").map { it.id })
++    }
++
++    @Test
++    fun aGameAddedInTheMiddleMovesNobody() = withDao { dao ->
++        val list = List(2_000) { ch(it) }
++        ChannelSnapshotDiff.save(dao, "p", list, 1L)
++        val more = list.take(900) + ch(5_000) + ch(5_001) + list.drop(900)
++        assertEquals(ChannelSnapshotDiff.Result(2, 0, 0, 0, 2_000), ChannelSnapshotDiff.save(dao, "p", more, 2L))
++        dao.check(more, 2L)
++        assertEquals(ChannelSnapshotDiff.Result(0, 2, 0, 0, 2_000), ChannelSnapshotDiff.save(dao, "p", list, 3L))
++        dao.check(list, 3L)
++    }
++
++    @Test
++    fun aChangedChannelIsTheOnlyOneWritten() = withDao { dao ->
++        val list = List(50) { ch(it) }
++        ChannelSnapshotDiff.save(dao, "p", list, 1L)
++        val renamed = list.toMutableList().also { it[20] = ch(20, "Renamed") }
++        assertEquals(ChannelSnapshotDiff.Result(0, 0, 1, 0, 49), ChannelSnapshotDiff.save(dao, "p", renamed, 2L))
++        dao.check(renamed, 2L)
++        // What the app changed in place is put back by the next list, as before.
++        dao.setRadioKey("p", "disp:3", true)
++        assertEquals(1, ChannelSnapshotDiff.save(dao, "p", renamed, 3L).updated)
++        dao.check(renamed, 3L)
++    }
++
++    @Test
++    fun oneChannelMovedToTheFrontMovesOnlyItself() = withDao { dao ->
++        val list = List(100) { ch(it) }
++        ChannelSnapshotDiff.save(dao, "p", list, 1L)
++        val moved = listOf(list.last()) + list.dropLast(1)
++        assertEquals(ChannelSnapshotDiff.Result(0, 0, 0, 1, 99), ChannelSnapshotDiff.save(dao, "p", moved, 2L))
++        dao.check(moved, 2L)
++    }
++
++    @Test
++    fun rowsStoredWithoutGapsGetThemOnce() = withDao { dao ->
++        val list = List(30) { ch(it) }
++        dao.insertAll(list.mapIndexed { i, c -> c.toCacheEntity("p", i, 1L) })
++        assertEquals(30, ChannelSnapshotDiff.save(dao, "p", list, 2L).unchanged)
++        val more = list.take(10) + ch(99) + list.drop(10)
++        assertEquals(ChannelSnapshotDiff.Result(1, 0, 0, 30, 0), ChannelSnapshotDiff.save(dao, "p", more, 3L))
++        dao.check(more, 3L)
++        val again = more.take(5) + ch(98) + more.drop(5)
++        assertEquals(ChannelSnapshotDiff.Result(1, 0, 0, 0, 31), ChannelSnapshotDiff.save(dao, "p", again, 4L))
++        dao.check(again, 4L)
++    }
++
++    @Test
++    fun anotherPlaylistAndRepeatedStoredUrls() = withDao { dao ->
++        dao.insertAll(listOf(ch(1).toCacheEntity("other", 0, 1L), ch(1).toCacheEntity("p", 0, 1L), ch(1).toCacheEntity("p", 1, 1L)))
++        assertEquals(1, ChannelSnapshotDiff.save(dao, "p", listOf(ch(1)), 2L).removed)
++        dao.check(listOf(ch(1)), 2L)
++        ChannelSnapshotDiff.save(dao, "p", emptyList(), 3L)
++        dao.check(emptyList(), 3L)
++        assertEquals(listOf(1L), dao.forPlaylistKey("other").map { it.fetchedAt })
++    }
++
++    @Test
++    fun anyChangeStoresExactlyTheNewList() = withDao { dao ->
++        val random = Random(39)
++        var list = List(60) { ch(it) }
++        for (now in 1L..150L) {
++            val next = list.filter { random.nextInt(12) != 0 }.toMutableList()
++            repeat(random.nextInt(6)) { next.add(random.nextInt(next.size + 1), ch(1_000 * now.toInt() + it)) }
++            if (next.isNotEmpty() && random.nextInt(3) == 0) next.add(random.nextInt(next.size), next.removeAt(random.nextInt(next.size)))
++            if (random.nextInt(20) == 0) next.shuffle(random)
++            for (i in next.indices) if (random.nextInt(25) == 0) next[i] = next[i].copy(name = "n$now")
++            list = next.distinctBy { it.url }
++            ChannelSnapshotDiff.save(dao, "p", list, now)
++            dao.check(list, now)
++        }
++    }
++
++    @Test
++    fun positionsAlwaysRise() {
++        val random = Random(7)
++        repeat(500) {
++            val stored = IntArray(random.nextInt(1, 40)) { if (random.nextInt(3) == 0) Int.MIN_VALUE else random.nextInt(0, 60) }
++            val out = ChannelSnapshotDiff.positions(stored)
++            assertTrue(stored.toList().toString(), out.toList().zipWithNext().all { (a, b) -> a < b } && out[0] >= 0)
++        }
++        val end = ChannelSnapshotDiff.positions(intArrayOf(5, Int.MAX_VALUE - 1, Int.MIN_VALUE))
++        assertTrue(end.toList().toString(), end[0] < end[1] && end[1] < end[2])
++    }
++}
