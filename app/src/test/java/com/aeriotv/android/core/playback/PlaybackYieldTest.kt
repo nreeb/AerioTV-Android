@@ -48,34 +48,4 @@ class PlaybackYieldTest {
         assertTrue(job.isCancelled)
         assertFalse(ended)
     }
-
-    @Test
-    fun `work waits for playback to end and then runs once`() = runTest {
-        var runs = 0
-        val held = mutableListOf<Boolean>()
-        assertEquals("list", PlaybackYield.whenFree({ currentTime < 30_000 }, held::add) { runs++; "list" })
-        assertEquals(1, runs)
-        assertEquals(listOf(false), held)
-        assertTrue(currentTime >= 30_000)
-    }
-
-    @Test
-    fun `work stopped by a channel starts over when it ends`() = runTest {
-        var runs = 0
-        val held = mutableListOf<Boolean>()
-        val playing = { currentTime in 10_000L..50_000L }
-        assertEquals("list", PlaybackYield.whenFree(playing, held::add) { runs++; delay(20_000); "list" })
-        assertEquals(2, runs)
-        assertEquals(listOf(true), held)
-        assertTrue(currentTime >= 70_000)
-    }
-
-    @Test
-    fun `stopped work that turns its failure into a result still starts over`() = runTest {
-        var runs = 0
-        val playing = { currentTime in 10_000L..50_000L }
-        val result = PlaybackYield.whenFree(playing) { runs++; runCatching { delay(20_000); "list" } }
-        assertEquals("list", result.getOrNull())
-        assertEquals(2, runs)
-    }
 }

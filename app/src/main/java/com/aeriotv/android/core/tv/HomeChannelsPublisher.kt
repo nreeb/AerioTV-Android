@@ -24,7 +24,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -109,8 +108,12 @@ class HomeChannelsPublisher @Inject constructor(
                 // list a few seconds into every tune. Nobody sees the row while something plays;
                 // the latest inputs are published after.
                 .collectLatest { inputs ->
-                    while (com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing) delay(VIEWING_POLL_MS)
-                    runCatching { publish(inputs) }
+                    runCatching {
+                        com.aeriotv.android.core.app.LaunchQueue.run(
+                            com.aeriotv.android.core.app.LaunchQueue.Work.HOME_ROW,
+                            mustWait = { com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing },
+                        ) { publish(inputs) }
+                    }
                         .onFailure {
                             if (it is kotlinx.coroutines.CancellationException) throw it
                             android.util.Log.w(TAG, "publish failed", it)
@@ -339,7 +342,6 @@ class HomeChannelsPublisher @Inject constructor(
         private const val CHANNEL_DISPLAY_NAME = "Top Channels"
         /** tvOS Top Shelf shows 6 channel cards; match it. */
         private const val MAX_CHANNEL_CARDS = 6
-        private const val VIEWING_POLL_MS = 2_000L
         /** tvOS syncs up to 10 continue-watching entries; match it. */
         private const val WATCH_NEXT_LIMIT = 10
         /** Recent progress rows to pick from, as many as the in-app hero reads.
