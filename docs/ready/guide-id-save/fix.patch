@@ -1,0 +1,49 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt b/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
+index d2373871..ec7e1f3f 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/db/dao/EpgProgrammeDao.kt
+@@ -34,9 +34,13 @@ interface EpgProgrammeDao {
+     suspend fun currentProgramId(playlistId: String, channelId: String, startMillis: Long, excludeId: Int): Int?
+ 
+     /** A regenerated Dispatcharr program id found again by tvg_id and start
+-     *  (ProgramDetailResolver): point the cached rows at the new id. */
+-    @Query("UPDATE epg_programme SET dispatcharrProgramId = :newId WHERE playlistId = :playlistId AND dispatcharrProgramId = :oldId")
+-    suspend fun remapProgramId(playlistId: String, oldId: Int, newId: Int): Int
++     *  (ProgramDetailResolver): point the program's cached row at the new id.
++     *  Found by channel key and start, which are indexed. No index holds the
++     *  program id, so a search by [oldIds] alone reads the whole stored guide
++     *  (about 3 s on a Sony TV with 7,900 channels, for every program passed
++     *  in the guide). */
++    @Query("UPDATE epg_programme SET dispatcharrProgramId = :newId WHERE playlistId = :playlistId AND channelId IN (:channelIds) AND startMillis BETWEEN :startMillis - 999 AND :startMillis + 999 AND dispatcharrProgramId IN (:oldIds)")
++    suspend fun remapProgramId(playlistId: String, channelIds: List<String>, startMillis: Long, oldIds: List<Int>, newId: Int): Int
+ 
+     /**
+      * Time-windowed variant of [forPlaylist] (iOS GuideStore parity --
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/ProgramInfoSheet.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/ProgramInfoSheet.kt
+index 6abdbd3b..144e8dcb 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/ProgramInfoSheet.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/ProgramInfoSheet.kt
+@@ -664,7 +664,7 @@ interface ProgramInfoEntryPoint {
+ /**
+  * Program detail through [com.aeriotv.android.core.network.ProgramDetailResolver]:
+  * a 404 for a regenerated program id is re-resolved by tvg_id and start, and
+- * the cached guide rows move to the new id. Null on any failure (never a
++ * the program's cached guide row moves to the new id. Null on any failure (never a
+  * cached miss). Shared by the guide preview banner and Program Info.
+  */
+ suspend fun fetchProgramDetailResolving(
+@@ -694,9 +694,11 @@ suspend fun fetchProgramDetailResolving(
+             listByTvgId = { tvg -> broker.withApiKeyRetry(playlistId) { k -> client.getProgramsByTvgId(baseUrl, k, tvg) } },
+             log = { android.util.Log.i("AerioGuide", it) },
+         )
+-        val stale = result.staleFrom
+-        if (stale != null && result.detail != null) {
+-            runCatching { entry.epgProgrammeDao().remapProgramId(playlistId, stale, result.programId) }
++        // Also when the new id was already known from another channel with the
++        // same program: each channel has its own cached row.
++        if (result.programId != programId && result.detail != null) {
++            val oldIds = listOfNotNull(programId, result.staleFrom).distinct()
++            runCatching { entry.epgProgrammeDao().remapProgramId(playlistId, tvgIds, startMillis, oldIds, result.programId) }
+                 .onFailure { android.util.Log.w("AerioGuide", "[PREVIEW-ART] program id remap failed", it) }
+         }
+         result

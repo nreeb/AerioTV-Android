@@ -36,4 +36,4 @@ On my Sony TV, with my own build and 127,510 movies, single searches took betwee
 
 **Apple app:** Not checked.
 
-I have the change ready, with a test, if you want it.
+I have the change ready if you want it. My own version of the app has a test for it, but that needs a database test library this project does not use, so the test is not part of the change.

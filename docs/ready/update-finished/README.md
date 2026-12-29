@@ -18,6 +18,9 @@ the background, so there it is only a message.
 The parent's full unit tests pass on the branch in both flavors
 ([run 52528060289](https://github.com/nreeb/AerioTV-Android/actions/runs/52528060289)). They have no test for this change itself.
 
-**Not tried:** a real download and Install press, and a real device. In that run a second Android 14 machine was meant to show what happens
-without the notification permission, but Android's permission question was still open and the app never ran; it is being run again.
+**A limit:** without the notification permission Android 14 hides the message ("Suppressing toast from package ... by user request",
+[run 52541120145](https://github.com/nreeb/AerioTV-Android/actions/runs/52541120145), `android-14-no-permission.txt`). Then the text before the
+install is all there is.
+
+**Not tried:** a real download and Install press, and a real device.
 **Other apps:** Apple and Roku are updated by their stores.

@@ -1,0 +1,14 @@
+Android 14 (API 34), emulator on GitHub's machine
+before, replaced by the updater: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+12-29 14:41:27.571   518   549 I ActivityManager: Start proc 5728:com.aeriotv.android/u0a192 for broadcast {com.aeriotv.android/com.aeriotv.android.core.update.PackageReplacedReceiver}
+before, replaced by the adb: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+12-29 14:42:31.149   518   549 I ActivityManager: Start proc 6418:com.aeriotv.android/u0a193 for broadcast {com.aeriotv.android/com.aeriotv.android.core.update.PackageReplacedReceiver}
+after, replaced by the updater: app on screen again: 0; said or opened: 1; toast refused by Android: 1
+12-29 14:43:31.451   518   549 I ActivityManager: Start proc 6906:com.aeriotv.android/u0a194 for broadcast {com.aeriotv.android/com.aeriotv.android.core.update.PackageReplacedReceiver}
+12-29 14:43:33.418  6906  6906 I PackageReplaced: update finished, saying so
+12-29 14:43:33.420   518  2035 E NotificationService: Suppressing toast from package com.aeriotv.android by user request.
+after, replaced by the adb: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+12-29 14:44:31.084   518   549 I ActivityManager: Start proc 7352:com.aeriotv.android/u0a195 for broadcast {com.aeriotv.android/com.aeriotv.android.core.update.PackageReplacedReceiver}
+install profile none: Success, 1678 ms, [status=verify] [reason=install] [primary-abi]
+install profile 0: Success, 8847 ms, [status=speed-profile] [reason=install-dm] [primary-abi]
+install profile 1: Success, 1599 ms, [status=verify] [reason=install-dm] [primary-abi]

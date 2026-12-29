@@ -1,0 +1,3 @@
+before: sdk_google_atv64_x86_64, Android 16 (API 36), 1920x1080, root: no
+before: 699000 programs stored; 12 programs found under a new number; 12 saves, 6664 ms in all, middle 556 ms, longest 571 ms; 24 stored rows have the new number
+finished; crashes while starting: 0
