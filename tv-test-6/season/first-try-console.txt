@@ -1,0 +1,14 @@
+Tue Dec 29 10:24:17 MDT 2026
+on screen:     topResumedActivity=ActivityRecord{126d492 u0 com.plexapp.android/.MainActivityDefault t54582}
+players started: 0
+== season on Chromecast HD, 2026-12-29 10:24
+STOPPED: the APK did not install
+== season did not finish
+Not finished: season
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-26 13:24:49
+Tue Dec 29 10:41:09 MDT 2026
+List of devices attached
+192.168.1.251:5555	device
+192.168.100.129:39319	device
+
