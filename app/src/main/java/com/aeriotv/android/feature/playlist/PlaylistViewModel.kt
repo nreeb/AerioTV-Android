@@ -310,6 +310,18 @@ class PlaylistViewModel @Inject constructor(
         guideVisibleKeys = keys
     }
 
+    /** Guide screens in front of the user now: not behind the full-screen player or another tab. */
+    private val guidesOnScreen: MutableSet<Any> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    fun onGuideOnScreen(guide: Any, shown: Boolean) {
+        if (shown) guidesOnScreen.add(guide) else guidesOnScreen.remove(guide)
+    }
+
+    /** Guide keys somebody is looking at, read even while the rest of the guide waits for playback. */
+    private fun guideKeysWanted(): List<String> =
+        (if (guidesOnScreen.isEmpty()) emptyList() else guideVisibleKeys) +
+            com.aeriotv.android.core.guide.GuideRowRequests.wanted()
+
     /** One-shot signal that a source was successfully configured (added). The
      *  add flow navigates forward on THIS event, not on `phase == ChannelsReady`:
      *  when adding a second playlist `phase` is already ChannelsReady, so a
@@ -677,7 +689,12 @@ class PlaylistViewModel @Inject constructor(
             )
         }.getOrDefault(emptyList())
         if (quick.isNotEmpty()) rebuildGuideCatalog(playlist, "after-trim-quick", preloadedRows = quick)
-        rebuildGuideCatalog(playlist, "after-trim")
+        if (!com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing) {
+            rebuildGuideCatalog(playlist, "after-trim")
+        } else {
+            // Its own job: a guide shed again while this waits must still be repainted.
+            viewModelScope.launch { widenQuickCatalog(playlist) }
+        }
     }
 
     /** Playlist whose catalog rebuild was skipped for want of channels. */
@@ -1756,6 +1773,10 @@ class PlaylistViewModel @Inject constructor(
      * whole window took 44 to 160 s on a Chromecast HD (2026-12-14) and left
      * the channels past the first batches off the guide until it ended.
      * Returns every row read, for the steps that follow the cache paint.
+     *
+     * On a low-memory TV it waits while something plays, and reads only what somebody is looking
+     * at ([guideKeysWanted]). On a Sony TV (2 GB, 7,800 channels, 2026-12-28) it ran for three
+     * minutes after launch, and a channel opened in that time stalled every few seconds.
      */
     private suspend fun loadRestOfGuide(
         channels: List<M3UChannel>,
@@ -1800,13 +1821,38 @@ class PlaylistViewModel @Inject constructor(
             }
             publishedAt = android.os.SystemClock.elapsedRealtime()
         }
+        var held = false
         while (!queue.isEmpty) {
-            val visible = guideVisibleKeys
+            val playing = com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing
+            val visible = if (playing) guideKeysWanted() else guideVisibleKeys + com.aeriotv.android.core.guide.GuideRowRequests.wanted()
+            if (playing && !queue.holdsAny(visible)) {
+                if (!held) {
+                    held = true
+                    Log.i(TAG, "[VIEWING] holding the rest of the guide while playing (${rows.size} programmes read)")
+                    publish()
+                }
+                kotlinx.coroutines.delay(com.aeriotv.android.core.playback.PlaybackYield.POLL_MS)
+                continue
+            }
+            if (held && !playing) {
+                held = false
+                Log.i(TAG, "[VIEWING] resuming the rest of the guide")
+            }
             val next = queue.next(visible, GUIDE_CHUNK)
             val onScreen = visible.isNotEmpty() && next.any { it in visible }
-            val keys = next.flatMap { byKey[it].orEmpty() }.flatMap { it.storeKeys() }.filter(read::add)
-            if (keys.isEmpty()) continue
-            val added = repository.loadCachedEpgForChannels(playlistId, keys, fromMillis, toMillis)
+            val keys = next.flatMap { byKey[it].orEmpty() }.flatMap { it.storeKeys() }.filterNot { it in read }.distinct()
+            // A channel opened during this read stops it, unless somebody is waiting for these rows.
+            val added = if (keys.isEmpty()) emptyList() else {
+                com.aeriotv.android.core.playback.PlaybackYield.unlessStopped(
+                    mustStop = { !onScreen && com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing },
+                ) { repository.loadCachedEpgForChannels(playlistId, keys, fromMillis, toMillis) }
+            }
+            if (added == null) {
+                queue.putBack(next)
+                continue
+            }
+            read += keys
+            com.aeriotv.android.core.guide.GuideRowRequests.answered(next)
             if (added.isEmpty()) continue
             rows += added
             unpublished += added
@@ -1863,9 +1909,16 @@ class PlaylistViewModel @Inject constructor(
             if (done >= ordered.size) break
             val upTo = minOf(end, ordered.size)
             val readStartedAt = android.os.SystemClock.elapsedRealtime()
-            rows += repository.loadCachedEpgForChannels(
-                playlist.id, ordered.subList(done, upTo).flatMap { it.storeKeys() }.distinct(), fromMillis, toMillis,
-            )
+            val from = done
+            // The first rows are always read. After that a channel being watched comes first:
+            // loadRestOfGuide goes on from here, and knows how to wait.
+            rows += com.aeriotv.android.core.playback.PlaybackYield.unlessStopped(
+                mustStop = { from > 0 && com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing },
+            ) {
+                repository.loadCachedEpgForChannels(
+                    playlist.id, ordered.subList(from, upTo).flatMap { it.storeKeys() }.distinct(), fromMillis, toMillis,
+                )
+            } ?: break
             val readMs = android.os.SystemClock.elapsedRealtime() - readStartedAt
             done = upTo
             // No cache for these channels: leave it to the full read.
@@ -2563,6 +2616,7 @@ class PlaylistViewModel @Inject constructor(
     /** The quick launch paint is on screen and no fetch rebuild is coming:
      *  widen it to the full window from Room (cache only). */
     private suspend fun widenQuickCatalog(playlist: PlaylistEntity) {
+        com.aeriotv.android.core.data.repository.EpgSweepGate.awaitViewingOver("the full guide window")
         if (!catalogIsQuick || _state.value.playlist?.id != playlist.id) return
         rebuildGuideCatalog(playlist, "cache")
     }

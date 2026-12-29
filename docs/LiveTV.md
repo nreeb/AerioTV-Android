@@ -54,6 +54,8 @@ changes playback. Reading it, and what healthy numbers look like: the live-tv-de
   (`feature/multiview/MultiviewScreen.kt`), registered in `MultiviewTilePlayers`, with tile rules in
   `TileLive503Policy` and `TileLiveCalls`.
 - Live Rewind tees the same bytes to disk (`TimeshiftController`); it never opens its own stream.
+  The thread that receives the video never waits for that disk (`LiveAdmission`): when the write queue
+  is full, one stretch is left out of the rewind buffer, with a gap marker, and the picture goes on.
 
 ## 3. The recovery ladder
 
