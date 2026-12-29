@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.aeriotv.android.core.data.db.entity.ChannelSnapshotEntity
 import com.aeriotv.android.core.profiles.ProfileScope
 
@@ -20,6 +21,10 @@ interface ChannelSnapshotDao {
     /** Most recent fetch time for this source, or null when nothing is cached. */
     @Query("SELECT MAX(fetchedAt) FROM channel_snapshot WHERE playlistId = :playlistId")
     suspend fun newestFetchedAtKey(playlistId: String): Long?
+
+    /** The list is unchanged: it is as fresh as a new fetch. One row is enough for [newestFetchedAtKey]. */
+    @Query("UPDATE channel_snapshot SET fetchedAt = :now WHERE id = (SELECT MIN(id) FROM channel_snapshot WHERE playlistId = :playlistId)")
+    suspend fun markFetchedKey(playlistId: String, now: Long)
 
     /**
      * Largest catch-up window any channel of this playlist exposes, in days
@@ -79,9 +84,31 @@ interface ChannelSnapshotDao {
     @Query("DELETE FROM channel_snapshot WHERE playlistId = :playlistId OR playlistId LIKE :playlistId || '@%'")
     suspend fun deleteAllProfilesForPlaylist(playlistId: String)
 
+    /** One page of a playlist's rows, for comparing them with a fetched list (ChannelSnapshotDiff). */
+    @Query("SELECT * FROM channel_snapshot WHERE playlistId = :playlistId AND id > :afterId ORDER BY id LIMIT :limit")
+    suspend fun pageKey(playlistId: String, afterId: Long, limit: Int): List<ChannelSnapshotEntity>
+
+    /** Which rows a playlist has, read from the index alone: other rows hardly ever have the same ids. */
+    @Query("SELECT COUNT(*) AS size, IFNULL(MIN(id), 0) AS minId, IFNULL(MAX(id), 0) AS maxId FROM channel_snapshot WHERE playlistId = :playlistId")
+    suspend fun spanKey(playlistId: String): SnapshotSpan
+
+    @Update
+    suspend fun updateAll(rows: List<ChannelSnapshotEntity>)
+
+    @Update(entity = ChannelSnapshotEntity::class)
+    suspend fun updatePositions(rows: List<SnapshotPosition>)
+
+    @Query("DELETE FROM channel_snapshot WHERE id IN (:ids)")
+    suspend fun deleteIds(ids: List<Long>)
+
     @Transaction
     suspend fun replaceForPlaylist(playlistId: String, rows: List<ChannelSnapshotEntity>) {
         deleteForPlaylistKey(ProfileScope.cacheKey(playlistId))
         insertAll(rows)
     }
 }
+
+/** A stored channel's id and place in the list, to move it without writing the rest of its row. */
+data class SnapshotPosition(val id: Long, val position: Int)
+
+data class SnapshotSpan(val size: Int, val minId: Long, val maxId: Long)

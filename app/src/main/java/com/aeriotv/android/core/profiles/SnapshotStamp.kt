@@ -51,7 +51,23 @@ class ChannelSnapshotStamps @Inject constructor(@ApplicationContext context: Con
         prefs.edit().putString(KEY + cacheKey, stamp.encode()).apply()
     }
 
-    fun remove(cacheKey: String) { prefs.edit().remove(KEY + cacheKey).apply() }
+    fun remove(cacheKey: String) { prefs.edit().remove(KEY + cacheKey).remove(PRINT + cacheKey).apply() }
 
-    private companion object { const val KEY = "snapmeta." }
+    /**
+     * What the stored channel list looked like when it was last written (ChannelSnapshotDiff.stored).
+     * Whoever changes a stored row removes it first, written through before the row is: a wrong one
+     * would keep an old list for good.
+     */
+    fun fingerprint(cacheKey: String): String? = prefs.getString(PRINT + cacheKey, null)
+
+    fun putFingerprint(cacheKey: String, value: String) { prefs.edit().putString(PRINT + cacheKey, value).apply() }
+
+    fun removeFingerprint(cacheKey: String) {
+        if (prefs.contains(PRINT + cacheKey)) prefs.edit().remove(PRINT + cacheKey).commit()
+    }
+
+    private companion object {
+        const val KEY = "snapmeta."
+        const val PRINT = "snapprint."
+    }
 }
