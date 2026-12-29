@@ -8,11 +8,12 @@ LABEL, DIR, OUT = sys.argv[1:4]; PKG = 'com.aeriotv.android'; os.makedirs(OUT, e
 FILES = {'AerioTV-0.5.16.apk': 'new.apk', 'AerioTV-0.5.16.dm': '0.dm', 'AerioTV-0.5.16.dm-android9': '1.dm'}
 
 class Server(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
     def do_GET(s):
         name = s.path.split('/')[-1]; asked.append(name)
         if name == 'latest':
             b = json.dumps({'tag_name': 'v0.5.16', 'body': 'Test', 'prerelease': False, 'assets': [{'name': n, 'size': os.path.getsize(f'{DIR}/{f}'),
-                'state': 'uploaded', 'browser_download_url': f'http://127.0.0.1:8099/{n}'} for n, f in FILES.items()]}).encode(); t = 'application/json'
+                'state': 'uploaded', 'browser_download_url': f'http://10.0.2.2:8099/{n}'} for n, f in FILES.items()]}).encode(); t = 'application/json'
         elif name in FILES: b = open(f'{DIR}/{FILES[name]}', 'rb').read(); t = 'application/octet-stream'
         else: s.send_error(404); return
         s.send_response(200); s.send_header('Content-Type', t); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
@@ -55,7 +56,8 @@ def starts():
         sh(f'am force-stop {PKG}'); time.sleep(3); m = re.search(r'TotalTime: (\d+)', sh(f'am start -W -n {PKG}/.MainActivity')); ms.append(int(m[1]) if m else 0); time.sleep(4)
     ms = ms[1:]; return f'ten cold starts {ms}, middle {sorted(ms)[5]} ms'   # the first one after an install does work of its own
 
-threading.Thread(target=ThreadingHTTPServer(('127.0.0.1', 8099), Server).serve_forever, daemon=True).start()
+# The files go over the emulator's own network: adb's forwarding cuts a large answer short on Android 9.
+threading.Thread(target=ThreadingHTTPServer(('0.0.0.0', 8099), Server).serve_forever, daemon=True).start()
 adb('root'); time.sleep(4); adb('wait-for-device'); adb('reverse', 'tcp:8099', 'tcp:8099')
 say(f'{LABEL}: Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), root: {"uid=0" in sh("id")}')
 if 'Success' not in adb('install', '-g', f'{DIR}/old.apk'): stop('the old version did not install')
