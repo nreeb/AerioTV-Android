@@ -13,6 +13,6 @@ This item plays no video. The holds of OK are timed on the TV itself, so the lin
 | Crashes while starting | 0 | 0 |
 
 - One run per build. No press came late or doubled that could be seen, and nothing was repeated.
-- In the text, the first channel on the guide is 2 instead of 1 after a move on the fixed build. The guide is behind the panel in
-  the pictures, so it is not known whether it was only scrolled by one row. Not looked into.
+- In the text, the guide of the fixed build opens at Channel 2 instead of 1 after a move. That is issue 273, which this build does not
+  fix: the moved group's channels are above it, out of sight. See `../order/README.md`.
 - The owner's own app was the same before and after, and the test app was removed.

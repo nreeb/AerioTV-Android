@@ -1,0 +1,28 @@
+Tue Dec 29 08:47:38 MDT 2026
+on screen:     topResumedActivity=ActivityRecord{126d492 u0 com.plexapp.android/.MainActivityDefault t54582}
+players started: 0
+== order on Chromecast HD, 2026-12-29 08:47
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / at first: the top of the guide is ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'] (as it opened: ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'])
+STOPPED: the focus never reached Sports, it is on ('Test On', [552, 715, 1368, 815])
+   960 308 TextView 'Hold OK on a group to move it, then use up and down. OK or Back to finish.' ''
+   641 402 TextView 'Default' ''
+   787 402 TextView 'A-Z' ''
+   934 402 TextView 'Manual' ''
+   660 486 TextView 'Sidebar Layout' ''
+   849 486 TextView 'Overlay' ''
+   1039 486 TextView 'Shift guide' ''
+   953 546 TextView 'Shift guide moves the TV Guide over so the sidebar never covers programs.' ''
+   939 657 TextView 'Recently Watched' ''
+   1303 657 TextView 'Off' ''
+   941 765 TextView 'Test' ''
+   1305 765 TextView 'On' ''
+== order did not finish
+Not finished: order
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-26 13:24:49
+Tue Dec 29 08:58:19 MDT 2026
+List of devices attached
+192.168.1.251:5555	device
+192.168.100.129:39319	device
+

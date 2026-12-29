@@ -14,7 +14,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 |---|---|---|---|---|
 | 1 | late | 272 | needs the TV's own network | parent only: player not rebuilt in 5 of 5 silent starts, see `late/README.md` |
 | 2 | groups | 270 | done 2026-12-29, over Tailscale | put down with OK, the group is hidden 2 of 2 times on the parent, 0 of 2 with the fix; see `groups/README.md` |
-| 3 | order | 273 | to do in this round | |
+| 3 | order | 273 | done 2026-12-29, over Tailscale | with Sports moved above News, All Channels starts with Channel 9 on the parent, 3 of 3 starts, and with Channel 1 with the fix, 3 of 3; see `order/README.md` |
 | 4 | stuck | 271 | needs the TV's own network | |
 | 5 | startover | 274, 275 | needs the TV's own network | |
 | 6 | stale | 265 | needs the TV's own network | |

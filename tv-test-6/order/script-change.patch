@@ -1,0 +1,45 @@
+diff --git a/.github/ledger/disp.py b/.github/ledger/disp.py
+index 7cb98b17..dde07c44 100644
+--- a/.github/ledger/disp.py
++++ b/.github/ledger/disp.py
+@@ -125,4 +125,4 @@ class H(BaseHTTPRequestHandler):
+             if p=='/api/vod/series/': return s.r(200,{"count":0,"next":None,"previous":None,"results":[]})
+             e['404']=True; s.r(404 if "app-data" in p or 'catchup' in p else 200,[])
+         except OSError: e['gone']=round(time.time()-T0,1); s.close_connection=True
+-ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()
++ThreadingHTTPServer.allow_reuse_address=False; ThreadingHTTPServer(('127.0.0.1',PORT+int(__import__('os').environ.get('LEDGER_PORT_SHIFT','0'))),H).serve_forever()
+diff --git a/.github/ledger/drive.py b/.github/ledger/drive.py
+index 6f1e08b3..d95d9df9 100644
+--- a/.github/ledger/drive.py
++++ b/.github/ledger/drive.py
+@@ -50,8 +50,10 @@ def say(*a):
+     s = ' '.join(str(x) for x in a); lines.append(s); print(s, flush=True)
+     open(f'{OUT}/{LABEL}-{ITEM}.txt', 'w').write('\n'.join(lines) + '\n')
+ 
++# The laptop's own ports, so that another run of these scripts on it is not in the way. The device keeps 8092 and 8094.
++SHIFT = int(os.environ.get('LEDGER_PORT_SHIFT', '0'))
+ def ctl(port, path):
+-    with urllib.request.urlopen(f'http://127.0.0.1:{port}/ctl/{path}', timeout=10) as r: return r.read().decode()
++    with urllib.request.urlopen(f'http://127.0.0.1:{port + SHIFT}/ctl/{path}', timeout=10) as r: return r.read().decode()
+ 
+ def shot(name):
+     b = adb('exec-out', 'screencap', '-p', text=False)
+@@ -166,7 +168,7 @@ def forward(seconds):
+ 
+ def install():
+     if not REAL: sh('settings put global auto_time 0'); adb('root'); time.sleep(3); adb('wait-for-device')
+-    for p in (8092, 8094): adb('reverse', f'tcp:{p}', f'tcp:{p}')
++    for p in (8092, 8094): adb('reverse', f'tcp:{p}', f'tcp:{p + SHIFT}')
+     adb('uninstall', PKG)
+     for _ in range(3):
+         if 'Success' in adb('install', '-g', APK, timeout=400): break
+diff --git a/.github/ledger/live.py b/.github/ledger/live.py
+index ec498b8d..b5314e07 100644
+--- a/.github/ledger/live.py
++++ b/.github/ledger/live.py
+@@ -170,4 +170,4 @@ class H(BaseHTTPRequestHandler):
+                 if d>0: time.sleep(d)
+             e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True
+         except OSError: e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True
+-print(len(aus),'frames'); ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()
++print(len(aus),'frames'); ThreadingHTTPServer.allow_reuse_address=False; ThreadingHTTPServer(('127.0.0.1',PORT+int(__import__('os').environ.get('LEDGER_PORT_SHIFT','0'))),H).serve_forever()

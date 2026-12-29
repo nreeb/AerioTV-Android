@@ -1,0 +1,24 @@
+Tue Dec 29 08:59:48 MDT 2026
+on screen:     topResumedActivity=ActivityRecord{126d492 u0 com.plexapp.android/.MainActivityDefault t54582}
+players started: 0
+== order on Chromecast HD, 2026-12-29 08:59
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / at first: the top of the guide is ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'] (as it opened: ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'])
+before / Sports above News, start 1: the top of the guide is ['9, Channel 9', '10, Channel 10', '11, Channel 11', '12, Channel 12', '13, Channel 13', '14, Channel 14', '15, Channel 15'] (as it opened: ['2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7', '8, Channel 8']); Sports is there: True
+before / Sports above News, start 2: the top of the guide is ['9, Channel 9', '10, Channel 10', '11, Channel 11', '12, Channel 12', '13, Channel 13', '14, Channel 14', '15, Channel 15'] (as it opened: ['2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7', '8, Channel 8']); Sports is there: True
+before / Sports above News, start 3: the top of the guide is ['9, Channel 9', '10, Channel 10', '11, Channel 11', '12, Channel 12', '13, Channel 13', '14, Channel 14', '15, Channel 15'] (as it opened: ['2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7', '8, Channel 8']); Sports is there: True
+finished; crashes while starting: 0
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / at first: the top of the guide is ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'] (as it opened: ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'])
+after / Sports above News, start 1: the top of the guide is ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'] (as it opened: ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']); Sports is there: True
+after / Sports above News, start 2: the top of the guide is ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'] (as it opened: ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']); Sports is there: True
+after / Sports above News, start 3: the top of the guide is ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7'] (as it opened: ['1, Channel 1', '2, Channel 2', '3, Channel 3', '4, Channel 4', '5, Channel 5', '6, Channel 6', '7, Channel 7']); Sports is there: True
+finished; crashes while starting: 0
+Not finished: none
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-26 13:24:49
+Tue Dec 29 09:26:29 MDT 2026
+List of devices attached
+192.168.1.251:5555	device
+192.168.100.129:39319	device
+
