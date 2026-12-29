@@ -372,7 +372,7 @@ def add_dispatcharr(until='movies sweep: generation'):
     t0 = time.time()
     for _ in range(20):   # the questions after a first Dispatcharr sign-in, all declined, until the library loads
         if any(until in l for l in app_log('OnDemandViewModel')): break
-        tap('Not Now', 'Skip', 'Not now', 'Skip for now', 'Continue', wait=0, need=False); time.sleep(3)
+        tap('Not Now', 'Skip', 'Not now', 'Skip for now', 'Skip for Now', 'Continue', wait=0, need=False); time.sleep(3)
     else: stop('the library never started to load')
     return time.time() - t0
 
@@ -1780,5 +1780,64 @@ def remap():
     say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
     if not ms: stop('no save was seen')
 
-{'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def memory():
+    """What fills the app's memory around the guide refresh after a start, with a library the size of the fork owner's: the timeline
+    of one start, then heap dumps of a second one. Debug build on a 2 GB TV emulator, so the low-memory rules are on."""
+    add_dispatcharr('sweep: generation'); last = 0; still = t0 = time.time()
+    while time.time() - still < 40 and time.time() - t0 < 420:
+        time.sleep(10); r = sql('SELECT count(*) FROM epg_programme'); n = int(r) if r.isdigit() else -1
+        if n != last: last = n; still = time.time()
+    key('HOME'); time.sleep(3); sh(f'am force-stop {PKG}'); time.sleep(3)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        for x in ('aerio.db', 'aerio.db-wal'):
+            b = adb('exec-out', 'run-as', PKG, 'cat', f'databases/{x}', timeout=600, text=False)
+            if b.startswith((b'SQLite format 3', b'\x37\x7f\x06')): open(f'{d}/{x}', 'wb').write(b)
+        with contextlib.closing(sqlite3.connect(f'{d}/aerio.db')) as c:
+            def copy(table, where, change, times):
+                cols = [r[1] for r in c.execute(f'PRAGMA table_info({table})') if r[1] not in ('id', 'rowid')]
+                pick = ', '.join(change.get(x, x) for x in cols)
+                c.execute(f'WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<{times}) INSERT OR IGNORE INTO {table}({", ".join(cols)}) SELECT {pick} FROM {table}, c WHERE {where}')
+            title = {'itemKey': "itemKey||'-'||n", 'sortKey': 'lower(hex(randomblob(6)))||sortKey'}
+            for kind, want in (('m', 127500), ('s', 33300)):
+                have = c.execute('SELECT count(*) FROM vod_title WHERE kind=?', (kind,)).fetchone()[0]
+                if have: copy('vod_title', f"kind='{kind}'", title, max(1, want // have - 1))
+            now_ = now() * 1000; span = f'startMillis BETWEEN {now_ - 3600000} AND {now_ + 86400000}'
+            copy('epg_programme', span, {'channelId': "channelId||'-'||n"}, 2); c.commit(); c.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            say(f'{LABEL}: stored:', {k: c.execute(q).fetchone()[0] for k, q in (('programs', 'SELECT count(*) FROM epg_programme'), ('of them in the span of the refresh', f'SELECT count(*) FROM epg_programme WHERE {span}'), ('movies', "SELECT count(*) FROM vod_title WHERE kind='m'"), ('shows', "SELECT count(*) FROM vod_title WHERE kind='s'"))})
+        adb('push', f'{d}/aerio.db', '/data/local/tmp/a.db', timeout=600)
+    sh(f"chmod 644 /data/local/tmp/a.db; run-as {PKG} sh -c 'rm -f databases/aerio.db-wal databases/aerio.db-shm; cat /data/local/tmp/a.db > databases/aerio.db'; rm /data/local/tmp/a.db", timeout=600)
+    def lines_(): return adb('logcat', '-d', '--pid', pid()).splitlines()
+    def until(word, limit):
+        end = time.time() + limit
+        while time.time() < end:
+            if any(word in l for l in lines_()): return True
+            time.sleep(.5)
+        return False
+    def pss():
+        m = sh(f'dumpsys meminfo {PKG}'); g = lambda k: next((round(int(x[1]) / 1024) for x in [re.search(k + r':\s+(\d+)', m)] if x), None)
+        return f"java {g('Java Heap')} native {g('Native Heap')} graphics {g('Graphics')} code {g('Code')} total {g('TOTAL PSS') or g('TOTAL')} MB"
+    # First start: nothing but reading.
+    t0 = open_app('Live TV', 8094); saved = False
+    while time.time() - t0 < 200:
+        say(f'  {time.time() - t0:4.0f} s: {pss()}'); time.sleep(8)
+        if any('guide store ended' in l for l in lines_()): saved = saved or time.time()
+        if saved and time.time() - saved > 25: break
+    open(f'{OUT}/{LABEL}-memory-timeline.log', 'w').write('\n'.join(lines_()))
+    def dump(name):
+        sh(f'am dumpheap {PKG} /data/local/tmp/h.hprof', timeout=300); size = -1
+        for _ in range(120):
+            n = sh('stat -c %s /data/local/tmp/h.hprof').strip()
+            if n == size and n not in ('', '0'): break
+            size = n; time.sleep(2)
+        adb('pull', '/data/local/tmp/h.hprof', f'{OUT}/{LABEL}-{name}.hprof', timeout=600); sh('rm /data/local/tmp/h.hprof'); say(f'  dump {name}: {pss()}')
+    # Second start: dumps. Each one stops the app while it is made.
+    open_app('Live TV', 8094)
+    if until('guide store started', 240): dump('store-started')
+    if until('EPG fetch vs cache', 120): dump('compared')
+    until('guide store ended', 240); time.sleep(20); dump('settled')
+    tab('Movies'); time.sleep(12); tab('TV Shows'); time.sleep(12); shot('memory-tabs'); dump('tabs-opened')
+    tab('Live TV'); time.sleep(5); key('DPAD_DOWN', 2); key('DPAD_CENTER'); time.sleep(20); shot('memory-playing'); dump('playing')
+    open(f'{OUT}/{LABEL}-memory-dumps.log', 'w').write('\n'.join(lines_()))
+
+{'memory': memory, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
