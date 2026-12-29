@@ -319,17 +319,12 @@ private const val GAP_MARK_MIN_MS = 1_000L
  *  DIFFERENT mux and the anchor's clock will never appear. */
 private const val FOREIGN_PCR_LIMIT = 3
 
-/** GH #65: how long the live tee is allowed to wait for a writer
- *  admission permit before dropping. Bounded so live playback can never
- *  be stalled meaningfully (ExoPlayer holds seconds of buffer-ahead;
- *  network jitter routinely costs more than this), but long enough to
- *  ride out a rollSegment eviction pass on slow eMMC, which is what was
- *  actually filling the queue in Destro706's v0.4.12 logs. */
-private const val LIVE_ADMIT_WAIT_MS = 500L
-
 /** Writer queue depth, in chunks. Also the permit count of the
  *  admission semaphore that fronts it. */
 private const val WRITE_SLOTS = 256
+
+/** Free places a full queue needs before live video is written again ([LiveAdmission]). */
+private const val LIVE_RESUME_SLOTS = WRITE_SLOTS / 2
 
 /** Bytes a carry can hold: a sync hunt keeps two packets plus one byte. */
 private const val CARRY_MAX = TimeshiftBufferStore.TS_PACKET * 2 + 1
@@ -347,8 +342,8 @@ private const val POOL_SIZE = 64
  * Threading: [append] is called from ExoPlayer's loading thread via
  * [TeeDataSource]. Writes are handed to a single-thread executor with
  * a bounded queue so a slow disk can NEVER stall live playback; the
- * tee waits at most [LIVE_ADMIT_WAIT_MS] for a slot, the filler waits
- * for as long as the writer lives, and a chunk refused even then is
+ * live tee never waits ([LiveAdmission]), the filler waits
+ * for as long as the writer lives, and a refused chunk is
  * dropped WITH a gap marker so the hole can be hopped instead of
  * crashing the audio sink (GH #65).
  */
@@ -467,6 +462,7 @@ class TimeshiftWriter(
      *  permit count so a permitted task is never rejected; the permit is
      *  what decides whether a producer is dropped or made to wait. */
     private val slots = java.util.concurrent.Semaphore(WRITE_SLOTS)
+    private val liveAdmission = LiveAdmission(slots, LIVE_RESUME_SLOTS)
 
     private val executor = ThreadPoolExecutor(
         1, 1, 30, TimeUnit.SECONDS,
@@ -591,19 +587,14 @@ class TimeshiftWriter(
     /** Take an admission permit, then hand the work to the writer
      *  thread.
      *
-     *  GH #65 finding 1: the old policy still dropped in both modes.
-     *  The filler's "blocking" wait was capped at 2 s, which a
-     *  Streamer-class eMMC busy in a rollSegment eviction pass exceeds
-     *  exactly when the join burst arrives, and the live tee never
-     *  waited at all, so ExoPlayer's tune-in read-ahead burst (network
-     *  speed, far above realtime) shredded the queue while the writer
-     *  was stuck on disk. Now the filler waits for as long as the
-     *  writer is alive (nothing renders off its thread; a drop is
-     *  never the better trade), and the tee gets one bounded
-     *  [LIVE_ADMIT_WAIT_MS] wait, which converts the burst into brief
-     *  backpressure that ExoPlayer's own buffer absorbs. A tee drop is
-     *  now the last resort, and it leaves a gap marker (see
-     *  [onChunkDropped]) so it cannot break playback later. */
+     *  GH #65 finding 1: the filler waits for as long as the writer is
+     *  alive (nothing renders off its thread; a drop is never the better
+     *  trade). The live tee runs on the thread that receives the video,
+     *  so it never waits: it used to wait up to 500 ms per chunk, which
+     *  on a TV with busy storage held the picture back again and again.
+     *  What does not fit is left out of the buffer in one stretch, with a
+     *  gap marker (see [onChunkDropped]) so it cannot break playback
+     *  later. */
     private fun submit(blocking: Boolean, work: () -> Unit) {
         val admitted = if (blocking) {
             var got = false
@@ -620,9 +611,7 @@ class TimeshiftWriter(
             }
             got
         } else {
-            slots.tryAcquire() || runCatching {
-                slots.tryAcquire(LIVE_ADMIT_WAIT_MS, TimeUnit.MILLISECONDS)
-            }.getOrDefault(false)
+            liveAdmission.tryEnter()
         }
         if (!admitted) {
             onChunkDropped()

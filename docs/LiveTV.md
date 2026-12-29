@@ -20,7 +20,7 @@ Paths are under `app/src/main/java/com/aeriotv/android/`.
 3. **`AerioExoPlayerHolder.playUrl`.** Starts a new playback session (`PlaybackSessionToken`, as
    do `playRetainedLive`, `playCatchup`, `stop` and `destroy` from outside the holder; the holder's
    own recoveries use the private `primeUrl`, `stopPipeline` and `releasePlayer` and stay in the
-   session), bumps `primeGeneration` (every delayed job of the old tune is now stale), resets the watchdog, picks the learned start buffer for the channel
+   session), bumps `primeGeneration` (every delayed job of the old tune is now stale), resets the watchdog, picks the start buffer for the channel (`StartWaitPolicy`: at once, unless it stalled in 3 plays in a row)
    (`GateSwitchingLoadControl` swaps it on the running player, no rebuild), builds the source and
    prepares. `[TUNE] playUrl`.
 4. **The source.** A live raw-TS URL becomes a progressive source over the holder's own HTTP stack
@@ -54,6 +54,8 @@ changes playback. Reading it, and what healthy numbers look like: the live-tv-de
   (`feature/multiview/MultiviewScreen.kt`), registered in `MultiviewTilePlayers`, with tile rules in
   `TileLive503Policy` and `TileLiveCalls`.
 - Live Rewind tees the same bytes to disk (`TimeshiftController`); it never opens its own stream.
+  The thread that receives the video never waits for that disk (`LiveAdmission`): when the write queue
+  is full, one stretch is left out of the rewind buffer, with a gap marker, and the picture goes on.
 
 ## 3. The recovery ladder
 

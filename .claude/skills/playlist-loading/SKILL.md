@@ -83,6 +83,15 @@ Measured or confirmed in code:
 - Fixed 2026-12-21: every launch batch and every `GUIDE_CHUNK` of the rest of the guide rebuilt
   `GuideMatchMaps` for the whole channel list (about twenty passes over 7,916 channels);
   `bridgeChannelIds` and `GuideCatalog.build` now use `GuideMatchMaps.cached`.
+- Since 2026-12-28 `loadRestOfGuide` waits on TVs with under 3 GB while something plays, and a read
+  that has begun stops. "[VIEWING] holding the rest of the guide" in the log is that wait, not a hang.
+- Since 2026-12-28 the launch channel refresh, `silentChannelRefresh`, the guide download and the TV home
+  row wait the same way (`EpgSweepGate.outsideViewing`); a running download stops and starts over after.
+  A refresh by hand, a first load and a Channel Profiles change never wait.
+- Since 2026-12-28 launch work takes turns on those TVs (`core/app/LaunchQueue.kt`; the order is the enum
+  `Work`), and work in small steps calls `awaitIdle` between two steps. Every device logs "[LAUNCH-JOB]
+  <piece> started/ended" with the time it waited and ran, and what ran beside it: read those lines first.
+  Do not wait for the queue inside a piece that holds a turn.
 - Fixed 2026-12-21: `loadRestOfGuide` published a catalog after every chunk, and each publish
   rebuilt the guide's rows for every channel on the main thread (7,916 rows about once a second for
   15 s, with a 194 MB collection after). Off-screen chunks now publish together, at most every

@@ -24,6 +24,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
@@ -103,9 +104,20 @@ class HomeChannelsPublisher @Inject constructor(
                 // The player upserts progress every few seconds; one publish
                 // after things settle is plenty for a launcher row.
                 .debounce(3_000)
-                .collect { inputs ->
-                    runCatching { publish(inputs) }
-                        .onFailure { android.util.Log.w(TAG, "publish failed", it) }
+                // Opening a channel changes the recents, so this used to read the whole channel
+                // list a few seconds into every tune. Nobody sees the row while something plays;
+                // the latest inputs are published after.
+                .collectLatest { inputs ->
+                    runCatching {
+                        com.aeriotv.android.core.app.LaunchQueue.run(
+                            com.aeriotv.android.core.app.LaunchQueue.Work.HOME_ROW,
+                            mustWait = { com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing },
+                        ) { publish(inputs) }
+                    }
+                        .onFailure {
+                            if (it is kotlinx.coroutines.CancellationException) throw it
+                            android.util.Log.w(TAG, "publish failed", it)
+                        }
                 }
         }
     }

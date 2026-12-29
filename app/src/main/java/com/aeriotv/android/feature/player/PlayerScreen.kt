@@ -347,6 +347,9 @@ fun PlayerScreen(
     // Focus target that holds D-pad focus during fullscreen playback (chrome
     // hidden) so the remote's up/down reaches the channel-flip handler on TV.
     val playbackFocus = remember { FocusRequester() }
+    LaunchedEffect(currentChannel?.guideMatchKey) {
+        com.aeriotv.android.core.guide.GuideRowRequests.playing = currentChannel?.guideMatchKey
+    }
     val nowProgramme by remember(epgByChannel, currentChannel) {
         derivedStateOf {
             // Catch-up: the info card / footer must describe the REPLAYED
@@ -865,7 +868,8 @@ fun PlayerScreen(
     val defaultGroupToken by settingsVm.defaultGroupToken.collectAsStateWithLifecycle(initialValue = "")
     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle(initialValue = "Default")
     val groupOrderPref by settingsVm.groupOrder.collectAsStateWithLifecycle(initialValue = emptyList())
-    val overlayGroups = remember(channels, hiddenGroups, groupSortModeRaw, groupOrderPref) {
+    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
+    val overlayGroups = remember(channels, hiddenGroups, groupSortModeRaw, groupOrderPref, newBesideSimilar) {
         val source = channels.asSequence()
             .map { it.groupTitle }
             .filter { it.isNotBlank() }
@@ -875,6 +879,7 @@ fun PlayerScreen(
             source,
             com.aeriotv.android.feature.livetv.GroupSortMode.from(groupSortModeRaw),
             groupOrderPref,
+            newBesideSimilar = newBesideSimilar,
         )
         com.aeriotv.android.feature.livetv.groupTokens(
             ordered.filter { it !in hiddenGroups },
@@ -2483,7 +2488,7 @@ private fun ChannelListOverlaySection(
             }
         },
         currentChannelId = currentChannel?.id,
-        nowTitleFor = { ch -> epgByChannel[ch.guideMatchKey]?.nowPlaying()?.title },
+        nowTitleFor = { ch -> epgByChannel.nowTitleOrAsk(ch.guideMatchKey) },
         sidebarOpen = channelListSidebarOpen,
         onSidebarOpenChange = { channelListSidebarOpen = it },
         onGroupChange = { channelListGroup = it },
@@ -2517,7 +2522,7 @@ private fun RecentsOverlaySection(
         recentIds = recentChannelIds,
         channels = channels,
         currentChannelId = currentChannel?.id,
-        nowTitleFor = { ch -> epgByChannel[ch.guideMatchKey]?.nowPlaying()?.title },
+        nowTitleFor = { ch -> epgByChannel.nowTitleOrAsk(ch.guideMatchKey) },
         onSelect = { ch ->
             recentsOverlayVisible = false
             val idx = channels.indexOfFirst { it.id == ch.id }
@@ -3564,4 +3569,11 @@ internal fun switchStreamFailureMessage(action: String, deniedMessage: String, e
 private class LiveIndexRef {
     var state: MutableIntState? = null
     var channels: List<M3UChannel>? = null
+}
+
+/** What is on now, for a row on screen. A channel not read yet is asked for ([com.aeriotv.android.core.guide.GuideRowRequests]). */
+private fun Map<String, List<EPGProgramme>>.nowTitleOrAsk(key: String): String? {
+    val programmes = this[key]
+    if (programmes.isNullOrEmpty()) com.aeriotv.android.core.guide.GuideRowRequests.ask(key)
+    return programmes?.nowPlaying()?.title
 }

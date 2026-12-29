@@ -159,6 +159,10 @@ fun AddToMultiviewSheet(
     val onDemandState by onDemandVm.state.collectAsStateWithLifecycle()
     // Browse lists are windows over the stored catalog (GH #109), the same
     // filtered + sorted libraries the Movies and TV Shows tabs show.
+    androidx.compose.runtime.DisposableEffect(onDemandVm) {
+        onDemandVm.setLibraryPickerOpen(true)
+        onDispose { onDemandVm.setLibraryPickerOpen(false) }
+    }
     val movieLibrary by onDemandVm.library(true).collectAsStateWithLifecycle()
     val seriesLibrary by onDemandVm.library(false).collectAsStateWithLifecycle()
     val dvrState by dvrVm.state.collectAsStateWithLifecycle()
@@ -232,7 +236,8 @@ fun AddToMultiviewSheet(
     val hiddenGroups by settingsVm.hiddenGroups.collectAsStateWithLifecycle(initialValue = emptySet())
     val groupSortModeRaw by settingsVm.groupSortMode.collectAsStateWithLifecycle(initialValue = "Default")
     val groupOrderPref by settingsVm.groupOrder.collectAsStateWithLifecycle(initialValue = emptyList())
-    val groups = remember(playable, hiddenGroups, groupSortModeRaw, groupOrderPref) {
+    val newBesideSimilar by settingsVm.newGroupsBesideSimilar.collectAsStateWithLifecycle()
+    val groups = remember(playable, hiddenGroups, groupSortModeRaw, groupOrderPref, newBesideSimilar) {
         val source = playable.asSequence()
             .map { it.groupTitle }
             .filter { it.isNotBlank() }
@@ -242,6 +247,7 @@ fun AddToMultiviewSheet(
             source,
             com.aeriotv.android.feature.livetv.GroupSortMode.from(groupSortModeRaw),
             groupOrderPref,
+            newBesideSimilar = newBesideSimilar,
         )
         // All Channels always offered here, at its ordered position.
         val kept = ordered.filter { it == PlaylistViewModel.ALL_GROUPS || it !in hiddenGroups }

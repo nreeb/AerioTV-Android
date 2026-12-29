@@ -1,0 +1,516 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/vod/StoppableScan.kt b/app/src/main/java/com/aeriotv/android/core/data/vod/StoppableScan.kt
+new file mode 100644
+index 00000000..f3b5bcb7
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/data/vod/StoppableScan.kt
+@@ -0,0 +1,31 @@
++package com.aeriotv.android.core.data.vod
++
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.awaitCancellation
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.ensureActive
++import kotlinx.coroutines.launch
++
++/**
++ * Runs a blocking [scan] and calls [onStop] as soon as the caller is cancelled. A check between
++ * rows is too late for a database cursor: it reads the whole result before it gives the first row.
++ * Call on a dispatcher with a free thread, since [onStop] runs beside the scan.
++ */
++internal suspend fun <T> stoppable(onStop: () -> Unit, scan: () -> T): T = coroutineScope {
++    val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
++        try {
++            awaitCancellation()
++        } finally {
++            onStop()
++        }
++    }
++    try {
++        scan()
++    } catch (t: Throwable) {
++        // A scan stopped this way fails with the database's own error; the caller was cancelled.
++        ensureActive()
++        throw t
++    } finally {
++        watcher.cancel()
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt b/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt
+index 731cf6fd..9dadc71d 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/vod/VodCatalogStore.kt
+@@ -1,6 +1,7 @@
+ package com.aeriotv.android.core.data.vod
+ 
+ import android.database.Cursor
++import android.os.CancellationSignal
+ import android.util.Log
+ import androidx.room.withTransaction
+ import androidx.sqlite.db.SimpleSQLiteQuery
+@@ -524,7 +525,9 @@ class VodCatalogStore @Inject constructor(
+         var ids = LongArray(4096)
+         var buckets = CharArray(4096)
+         var n = 0
+-        db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray())).use { c ->
++        // A changed sort or group cancels this, but the next query waits until it returns.
++        val signal = CancellationSignal()
++        stoppable(onStop = signal::cancel) { db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray()), signal).use { c ->
+             while (c.moveToNext()) {
+                 if (hiddenSet != null) {
+                     val hidden = c.getString(2) in hiddenSet
+@@ -535,7 +538,7 @@ class VodCatalogStore @Inject constructor(
+                 buckets[n] = if (c.isNull(1)) '#' else c.getInt(1).toChar()
+                 n++
+             }
+-        }
++        } }
+         val list = VodWindowList(this@VodCatalogStore, q.playlistKey, q.kind, ids.copyOf(n), buckets.copyOf(n))
+         // Warm the first screens so the first frame never reads on main.
+         loadWindow(list.ids, 0)
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+index 77206071..dce4aae4 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
+@@ -842,6 +842,10 @@ class AerioExoPlayerHolder @Inject constructor(
+     // reaches the new hold-back (or the player cannot hold more), then
+     // resumes. Ingest silent > 25 s during a hold falls back to the old seek.
+     private var audioOnlyHoldActive = false
++        set(value) {
++            field = value
++            reportBufferHold()
++        }
+     private var audioOnlyHoldTargetMs = 0L
+     private var audioOnlyHoldArmedAtMs = 0L
+     private var audioOnlyHoldBufferedMs = 0L
+@@ -1311,6 +1315,20 @@ class AerioExoPlayerHolder @Inject constructor(
+     /** True while the gate is holding playback. Also suppresses the Live Rewind
+      *  pause/resume plumbing in [onPlayWhenReadyChanged]: this is not a user pause. */
+     private var resumeGateActive = false
++        set(value) {
++            field = value
++            reportBufferHold()
++        }
++
++    /** A hold drops playWhenReady, but someone is watching: background work must keep waiting. */
++    private fun reportBufferHold() {
++        // First what the player itself says: its own event comes a moment later, and between the
++        // two a hold that just ended would look like nothing playing.
++        player?.let {
++            PlaybackActivityTracker.mainPlayerPlaying(PlaybackActivityListener.isActive(it.playWhenReady, it.playbackState))
++        }
++        PlaybackActivityTracker.mainPlayerHolding(resumeGateActive || audioOnlyHoldActive)
++    }
+     /** elapsedRealtime the current gate was armed at (hard-timeout clock). */
+     private var resumeGateArmedAtMs = 0L
+     /** Last target logged, so a rising target logs once instead of every tick. */
+@@ -3389,7 +3407,7 @@ class AerioExoPlayerHolder @Inject constructor(
+             .setHandleAudioBecomingNoisy(true)
+             .build()
+             .apply {
+-                PlaybackActivityTracker.playerCreated()
++                addListener(PlaybackActivityListener)
+                 addListener(LoggingPlayerListener)
+                 addListener(watchdogListener)
+                 // Always-on: network LOAD errors into the shareable log (GH #32).
+@@ -5008,7 +5026,8 @@ class AerioExoPlayerHolder @Inject constructor(
+             staleCalls.forEach { it.cancelAll() }
+             pendingRetireGate?.countDown()
+             pendingRetireGate = null
+-            PlaybackActivityTracker.playerReleased()
++            p.removeListener(PlaybackActivityListener)
++            PlaybackActivityTracker.mainPlayerPlaying(false)
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityListener.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityListener.kt
+new file mode 100644
+index 00000000..dea64f98
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityListener.kt
+@@ -0,0 +1,15 @@
++package com.aeriotv.android.core.playback
++
++import androidx.media3.common.Player
++
++/** Tells [PlaybackActivityTracker] whether the main player is playing or buffering right now. */
++object PlaybackActivityListener : Player.Listener {
++
++    /** Playing or about to: asked to play and not idle or ended. */
++    fun isActive(playWhenReady: Boolean, state: Int): Boolean =
++        playWhenReady && (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
++
++    override fun onEvents(player: Player, events: Player.Events) {
++        PlaybackActivityTracker.mainPlayerPlaying(isActive(player.playWhenReady, player.playbackState))
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt
+index 8b707ab1..a6fd53d6 100644
+--- a/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt
++++ b/app/src/main/java/com/aeriotv/android/core/playback/PlaybackActivityTracker.kt
+@@ -10,8 +10,9 @@ import java.util.concurrent.atomic.AtomicInteger
+  * spare cores, and any normal-priority download/gunzip/parse starves the
+  * MediaCodec loops enough to judder every tile.
+  *
+- * Incremented when a player is built, decremented on release. Both the main
+- * AerioExoPlayerHolder player and each multiview tile player count.
++ * Multiview tile players count while they exist (incremented when built,
++ * decremented on release). The main AerioExoPlayerHolder player counts only
++ * while it plays or buffers: see [mainPlayerPlaying].
+  */
+ object PlaybackActivityTracker {
+     private val active = AtomicInteger(0)
+@@ -26,6 +27,30 @@ object PlaybackActivityTracker {
+         active.updateAndGet { if (it > 0) it - 1 else 0 }
+     }
+ 
++    /**
++     * The main player is built when the first screen opens and stays loaded after the viewer
++     * stops watching, so its existence says nothing. Counting it kept the background refresh
++     * waiting for as long as the app stayed in memory. It counts only while it plays or buffers.
++     */
++    @Volatile
++    private var mainPlaying = false
++
++    fun mainPlayerPlaying(playing: Boolean) {
++        mainPlaying = playing
++    }
++
++    /**
++     * After a stall the app pauses the player itself until enough is buffered. That is a wait, not
++     * a stop: taking it for one let all background work loose in the middle of the stall.
++     */
++    @Volatile
++    private var mainHolding = false
++
++    fun mainPlayerHolding(holding: Boolean) {
++        mainHolding = holding
++    }
++
++    /** True while the main player plays, buffers or is held to fill its buffer, or any multiview tile player exists. */
+     val isPlaybackActive: Boolean
+-        get() = active.get() > 0
++        get() = mainPlaying || mainHolding || active.get() > 0
+ }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt b/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt
+index 9ad64a7e..e08a5b4d 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/multiview/AddToMultiviewSheet.kt
+@@ -159,6 +159,10 @@ fun AddToMultiviewSheet(
+     val onDemandState by onDemandVm.state.collectAsStateWithLifecycle()
+     // Browse lists are windows over the stored catalog (GH #109), the same
+     // filtered + sorted libraries the Movies and TV Shows tabs show.
++    androidx.compose.runtime.DisposableEffect(onDemandVm) {
++        onDemandVm.setLibraryPickerOpen(true)
++        onDispose { onDemandVm.setLibraryPickerOpen(false) }
++    }
+     val movieLibrary by onDemandVm.library(true).collectAsStateWithLifecycle()
+     val seriesLibrary by onDemandVm.library(false).collectAsStateWithLifecycle()
+     val dvrState by dvrVm.state.collectAsStateWithLifecycle()
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/LibraryBuildHold.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/LibraryBuildHold.kt
+new file mode 100644
+index 00000000..a646a374
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/LibraryBuildHold.kt
+@@ -0,0 +1,60 @@
++package com.aeriotv.android.feature.ondemand
++
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.async
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.ensureActive
++import kotlinx.coroutines.launch
++
++/**
++ * When reading the whole library again yields to playback.
++ *
++ * The read walks every title. On a Sony TV with 127,000 movies it took 50 s beside a channel that
++ * had just been opened (2026-12-28), while the player stalled 7 times. So it waits while anything
++ * plays, and is stopped when playback starts, unless a screen that lists the library is open:
++ * then someone is waiting for it.
++ */
++internal object LibraryBuildHold {
++    /** Short, so a channel being opened is not kept waiting for its share of the TV. */
++    const val POLL_MS = 500L
++
++    /** Passing over a tab opens its page; only staying on it asks for the list. */
++    const val VISIT_MS = 2_000L
++
++    /** [shownForMs]: how long a library page has been on screen, or null when none is. */
++    fun mustWait(playing: Boolean, shownForMs: Long?, pickerOpen: Boolean): Boolean =
++        playing && !pickerOpen && (shownForMs == null || shownForMs < VISIT_MS)
++
++    /**
++     * Runs [build] when [mustWait] allows it. If that changes while it runs, it is cancelled and
++     * starts over after the next wait. [onHold] is told whether a running build was stopped.
++     */
++    suspend fun <T> run(mustWait: () -> Boolean, onHold: (stopped: Boolean) -> Unit = {}, build: suspend () -> T): T {
++        var stopped = false
++        while (true) {
++            if (stopped || mustWait()) {
++                onHold(stopped)
++                while (mustWait()) delay(POLL_MS)
++            }
++            stopped = false
++            coroutineScope {
++                val work = async { build() }
++                val watcher = launch {
++                    while (!mustWait()) delay(POLL_MS)
++                    stopped = true
++                    work.cancel()
++                }
++                try {
++                    Result.success(work.await())
++                } catch (e: CancellationException) {
++                    ensureActive()
++                    if (!stopped) throw e
++                    null
++                } finally {
++                    watcher.cancel()
++                }
++            }?.let { return it.getOrThrow() }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandViewModel.kt
+index c03c0621..531659ed 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/ondemand/OnDemandViewModel.kt
+@@ -475,7 +475,14 @@ class OnDemandViewModel @Inject constructor(
+                 com.aeriotv.android.core.app.LaunchWorkHold.awaitPinPad(if (isMovie) "movies library build" else "series library build")
+                 val pending = if (isMovie) _moviesLibraryPending else _seriesLibraryPending
+                 pending.value = true
+-                val built = runCatching { buildLibrary(isMovie, spec) }
++                val built = runCatching {
++                    LibraryBuildHold.run(
++                        mustWait = ::libraryBuildMustWait,
++                        onHold = { stopped ->
++                            Log.i(TAG, "[VOD-TAB] ${if (isMovie) "movies" else "series"} library build ${if (stopped) "stopped" else "holding"} while playback runs")
++                        },
++                    ) { buildLibrary(isMovie, spec) }
++                }
+                     .onFailure { warnUnlessCancelled("VOD library query failed", it) }
+                     .getOrNull()
+                 if (built != null) {
+@@ -3731,12 +3738,31 @@ class OnDemandViewModel @Inject constructor(
+ 
+     /** Called by the Movies / TV Shows pages as they enter and leave. */
+     fun setLibraryVisible(visible: Boolean) {
+-        if (visible) visibleLibraries.incrementAndGet()
+-        else visibleLibraries.updateAndGet { (it - 1).coerceAtLeast(0) }
++        if (visible) {
++            libraryShownAt = android.os.SystemClock.elapsedRealtime()
++            visibleLibraries.incrementAndGet()
++        } else visibleLibraries.updateAndGet { (it - 1).coerceAtLeast(0) }
+     }
+ 
+     private fun aLibraryIsOnScreen(): Boolean = visibleLibraries.get() > 0
+ 
++    /** When a library page last came on screen, to tell a visit from passing over the tab. */
++    @Volatile private var libraryShownAt = 0L
++
++    private fun libraryBuildMustWait() = LibraryBuildHold.mustWait(
++        playing = com.aeriotv.android.core.playback.PlaybackActivityTracker.isPlaybackActive,
++        shownForMs = if (aLibraryIsOnScreen()) android.os.SystemClock.elapsedRealtime() - libraryShownAt else null,
++        pickerOpen = libraryPickers.get() > 0,
++    )
++
++    /** Add to Multiview sheets open now: they list the library while something plays. */
++    private val libraryPickers = java.util.concurrent.atomic.AtomicInteger(0)
++
++    fun setLibraryPickerOpen(open: Boolean) {
++        if (open) libraryPickers.incrementAndGet()
++        else libraryPickers.updateAndGet { (it - 1).coerceAtLeast(0) }
++    }
++
+     private fun sweepContext(background: Boolean) =
+         if (background) BackgroundSweep.dispatcher else BackgroundSweep.foregroundDispatcher
+ 
+diff --git a/app/src/test/java/com/aeriotv/android/core/data/vod/StoppableScanTest.kt b/app/src/test/java/com/aeriotv/android/core/data/vod/StoppableScanTest.kt
+new file mode 100644
+index 00000000..37797e2e
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/data/vod/StoppableScanTest.kt
+@@ -0,0 +1,44 @@
++package com.aeriotv.android.core.data.vod
++
++import java.util.concurrent.CountDownLatch
++import java.util.concurrent.TimeUnit
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.async
++import kotlinx.coroutines.cancelAndJoin
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class StoppableScanTest {
++
++    @Test
++    fun `cancelling the caller stops a scan that is blocked`() = runBlocking {
++        val started = CompletableDeferred<Unit>()
++        val stop = CountDownLatch(1)
++        var stopped = false
++        val job = async(Dispatchers.IO) {
++            stoppable(onStop = { stop.countDown() }) {
++                started.complete(Unit)
++                stopped = stop.await(20, TimeUnit.SECONDS)
++                throw IllegalStateException("interrupted")
++            }
++        }
++        started.await()
++        job.cancelAndJoin()
++        assertTrue(stopped)
++        assertTrue(job.isCancelled)
++    }
++
++    @Test
++    fun `a scan that is not cancelled returns its result`() = runBlocking {
++        assertEquals(7, stoppable(onStop = {}) { 7 })
++    }
++
++    @Test
++    fun `a scan that fails by itself still says so`() = runBlocking {
++        val failure = runCatching { stoppable<Int>(onStop = {}) { throw IllegalArgumentException("bad query") } }
++        assertTrue(failure.exceptionOrNull() is IllegalArgumentException)
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/playback/PlaybackActivityListenerTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/PlaybackActivityListenerTest.kt
+new file mode 100644
+index 00000000..e608300e
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/playback/PlaybackActivityListenerTest.kt
+@@ -0,0 +1,39 @@
++package com.aeriotv.android.core.playback
++
++import androidx.media3.common.Player
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class PlaybackActivityListenerTest {
++
++    @Test
++    fun `playing or buffering counts`() {
++        assertTrue(PlaybackActivityListener.isActive(true, Player.STATE_READY))
++        assertTrue(PlaybackActivityListener.isActive(true, Player.STATE_BUFFERING))
++    }
++
++    @Test
++    fun `a paused, idle or ended player does not`() {
++        assertFalse(PlaybackActivityListener.isActive(false, Player.STATE_READY))
++        assertFalse(PlaybackActivityListener.isActive(true, Player.STATE_IDLE))
++        assertFalse(PlaybackActivityListener.isActive(true, Player.STATE_ENDED))
++    }
++
++    @Test
++    fun `a paused main player leaves the tracker quiet`() {
++        PlaybackActivityTracker.mainPlayerPlaying(true)
++        assertTrue(PlaybackActivityTracker.isPlaybackActive)
++        PlaybackActivityTracker.mainPlayerPlaying(false)
++        assertFalse(PlaybackActivityTracker.isPlaybackActive)
++    }
++
++    @Test
++    fun `a player held to fill its buffer counts until the hold ends`() {
++        PlaybackActivityTracker.mainPlayerPlaying(false)
++        PlaybackActivityTracker.mainPlayerHolding(true)
++        assertTrue(PlaybackActivityTracker.isPlaybackActive)
++        PlaybackActivityTracker.mainPlayerHolding(false)
++        assertFalse(PlaybackActivityTracker.isPlaybackActive)
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/ondemand/LibraryBuildHoldTest.kt b/app/src/test/java/com/aeriotv/android/feature/ondemand/LibraryBuildHoldTest.kt
+new file mode 100644
+index 00000000..4fb73e15
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/ondemand/LibraryBuildHoldTest.kt
+@@ -0,0 +1,87 @@
++package com.aeriotv.android.feature.ondemand
++
++import kotlinx.coroutines.cancelAndJoin
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class LibraryBuildHoldTest {
++    private val holds = mutableListOf<Boolean>()
++    @Volatile private var playing = false
++    private var started = 0
++    private var finished = 0
++
++    private suspend fun build(buildMs: Long = 0) =
++        LibraryBuildHold.run({ playing }, onHold = { holds += it }) {
++            started++
++            delay(buildMs)
++            finished++
++            "library"
++        }
++
++    @Test
++    fun `it runs at once when nothing plays`() = runBlocking {
++        assertEquals("library", build())
++        assertEquals(emptyList<Boolean>(), holds)
++    }
++
++    @Test
++    fun `it waits until playback ends, and says so once`() = runBlocking {
++        playing = true
++        val job = launch { build() }
++        delay(LibraryBuildHold.POLL_MS * 3)
++        assertEquals(0, started)
++        playing = false
++        job.join()
++        assertEquals(listOf(false), holds)
++        assertEquals(1 to 1, started to finished)
++    }
++
++    @Test
++    fun `a channel that starts stops it, and it starts over afterwards`() = runBlocking {
++        val job = launch { build(buildMs = LibraryBuildHold.POLL_MS * 4) }
++        delay(100)
++        playing = true
++        delay(LibraryBuildHold.POLL_MS * 6)
++        assertEquals(listOf(true), holds)
++        assertEquals(1 to 0, started to finished)
++        playing = false
++        job.join()
++        assertEquals(2 to 1, started to finished)
++    }
++
++    @Test
++    fun `a failed build is reported, not tried again`() = runBlocking {
++        val result = runCatching { LibraryBuildHold.run<Unit>({ false }) { started++; error("database") } }
++        assertEquals("database", result.exceptionOrNull()?.message)
++        assertEquals(1, started)
++    }
++
++    @Test
++    fun `newer settings end the wait and the build`() = runBlocking {
++        for (wait in listOf(true, false)) {
++            playing = wait
++            val job = launch { build(buildMs = 60_000) }
++            delay(100)
++            job.cancelAndJoin()
++            assertTrue(job.isCancelled)
++        }
++        assertEquals(0, finished)
++    }
++
++    @Test
++    fun `only staying on a library page or the Multiview picker goes ahead of playback`() {
++        fun wait(playing: Boolean = true, shownForMs: Long? = null, pickerOpen: Boolean = false) =
++            LibraryBuildHold.mustWait(playing, shownForMs, pickerOpen)
++        assertTrue(wait())
++        assertTrue(wait(shownForMs = 0))
++        assertTrue(wait(shownForMs = LibraryBuildHold.VISIT_MS - 1))
++        assertFalse(wait(shownForMs = LibraryBuildHold.VISIT_MS))
++        assertFalse(wait(pickerOpen = true))
++        assertFalse(wait(playing = false))
++    }
++}

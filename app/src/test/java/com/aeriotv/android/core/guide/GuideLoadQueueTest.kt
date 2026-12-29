@@ -1,6 +1,7 @@
 package com.aeriotv.android.core.guide
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,5 +28,25 @@ class GuideLoadQueueTest {
         val queue = GuideLoadQueue(listOf("c1"))
         queue.next(emptyList(), 5)
         assertTrue(queue.isEmpty)
+    }
+
+    @Test
+    fun aStoppedReadGoesFirstWhenLoadingGoesOn() {
+        val queue = GuideLoadQueue(keys)
+        val stopped = queue.next(emptyList(), 3)
+        assertFalse(queue.holdsAny(stopped))
+        queue.putBack(stopped)
+        assertTrue(queue.holdsAny(stopped))
+        assertEquals(keys, ArrayList<String>().apply { while (!queue.isEmpty) addAll(queue.next(emptyList(), 4)) })
+    }
+
+    @Test
+    fun aRequestIsKeptUntilAnsweredAndTheWatchedChannelStays() {
+        GuideRowRequests.playing = "c1"
+        GuideRowRequests.ask("c5")
+        assertEquals(listOf("c1", "c5"), GuideRowRequests.wanted())
+        GuideRowRequests.answered(listOf("c1", "c5"))
+        assertEquals(listOf("c1"), GuideRowRequests.wanted())
+        GuideRowRequests.playing = null
     }
 }

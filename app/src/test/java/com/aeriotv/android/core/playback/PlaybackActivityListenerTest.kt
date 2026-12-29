@@ -27,4 +27,13 @@ class PlaybackActivityListenerTest {
         PlaybackActivityTracker.mainPlayerPlaying(false)
         assertFalse(PlaybackActivityTracker.isPlaybackActive)
     }
+
+    @Test
+    fun `a player held to fill its buffer counts until the hold ends`() {
+        PlaybackActivityTracker.mainPlayerPlaying(false)
+        PlaybackActivityTracker.mainPlayerHolding(true)
+        assertTrue(PlaybackActivityTracker.isPlaybackActive)
+        PlaybackActivityTracker.mainPlayerHolding(false)
+        assertFalse(PlaybackActivityTracker.isPlaybackActive)
+    }
 }

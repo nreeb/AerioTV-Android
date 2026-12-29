@@ -58,14 +58,11 @@ object Suggestions {
             low = lo
             finalAt[k] = lo + k
         }
-        return object : AbstractList<T>() {
-            override val size get() = library.size + others.size
-            override fun get(index: Int): T {
-                if (index !in 0 until size) throw IndexOutOfBoundsException("$index of $size")
-                val k = finalAt.binarySearch(index)
-                if (k >= 0) return others[k]
-                return library[index - (-k - 1)]
-            }
+        val size = library.size + others.size
+        return ComputedList(size) { index ->
+            if (index !in 0 until size) throw IndexOutOfBoundsException("$index of $size")
+            val k = finalAt.binarySearch(index)
+            if (k >= 0) others[k] else library[index - (-k - 1)]
         }
     }
 }

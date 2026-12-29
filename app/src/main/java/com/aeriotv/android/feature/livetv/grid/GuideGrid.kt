@@ -1744,8 +1744,8 @@ private fun GridRow(
 /**
  * Channel logos as bitmaps for the row draw pass. A miss enqueues a Coil
  * load; when it lands the snapshot map changes and the rows that read the
- * url redraw. Bounded by [GuideLogoBudget]: the most recently drawn logos
- * stay, the rest are dropped and load again (from Coil's own caches) when
+ * url redraw. One that fails is asked for again later ([GuideLogoRetries]).
+ * Bounded by [GuideLogoBudget]: the most recently drawn logos stay, the rest are dropped and load again (from Coil's own caches) when
  * their row comes back. One instance per process ([shared]), so the logos
  * survive a trip to the player.
  */
@@ -1756,19 +1756,38 @@ class GuideLogoCache(private val context: android.content.Context) {
     // Plain set beside the snapshot map, so [forgetFailures] can run in
     // composition without reading (and subscribing its caller to) the map.
     private val failed = HashSet<String>()
+    private val retries = GuideLogoRetries()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** Keep [image] (null = the load failed) and drop whatever no longer fits. */
     private fun store(url: String, image: ImageBitmap?, byteSize: Long) {
         bitmaps[url] = image
-        if (image == null) failed.add(url) else failed.remove(url)
-        for (old in budget.record(url, byteSize)) { bitmaps.remove(old); failed.remove(old) }
+        if (image == null) {
+            failed.add(url)
+            retries.failed(url, android.os.SystemClock.uptimeMillis())?.let { main.postDelayed(::releaseDue, it) }
+        } else {
+            failed.remove(url)
+            retries.forget(url)
+        }
+        for (old in budget.record(url, byteSize)) { bitmaps.remove(old); failed.remove(old); retries.forget(old) }
         inFlight.remove(url)
+    }
+
+    /**
+     * Drop the failed logos whose wait is over. That redraws the rows on screen, and a row that
+     * draws one of them asks for it again; a logo nobody is looking at is not asked for.
+     */
+    private fun releaseDue() {
+        for (url in retries.takeDue(android.os.SystemClock.uptimeMillis())) {
+            if (failed.remove(url)) bitmaps.remove(url)
+        }
     }
 
     /** Forget the logos that failed to load, so the next draw asks again. */
     fun forgetFailures() {
         for (url in failed) { bitmaps.remove(url); budget.forget(url) }
         failed.clear()
+        retries.clear()
     }
 
     fun bitmap(url: String): ImageBitmap? {
@@ -1796,6 +1815,11 @@ class GuideLogoCache(private val context: android.content.Context) {
                 },
                 onError = { store(url, null, 0L) },
             )
+            // The kind of failure only: a logo's address can name the server.
+            .listener(onError = { _, result ->
+                val code = (result.throwable as? coil3.network.HttpException)?.response?.code
+                android.util.Log.w("GuideLogo", "[LOGO] failed: ${code ?: result.throwable.javaClass.simpleName}")
+            })
             .build()
         SingletonImageLoader.get(context).enqueue(request)
         return null

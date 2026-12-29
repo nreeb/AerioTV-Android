@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.aeriotv.android.core.app.LaunchQueue
+import com.aeriotv.android.core.playback.PlaybackActivityTracker
 import com.aeriotv.android.core.playback.ViewingState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -124,8 +126,10 @@ object EpgSweepGate {
     @Volatile
     var holdWhileViewing: Boolean = false
 
+    /** A player held to fill its buffer after a stall reads as paused to [ViewingState], but the
+     *  viewer is still waiting for it: [PlaybackActivityTracker] knows about that one. */
     val heldForViewing: Boolean
-        get() = holdWhileViewing && ViewingState.isViewing
+        get() = holdWhileViewing && (ViewingState.isViewing || PlaybackActivityTracker.isPlaybackActive)
 
     /** The one question the sweep asks between chunks. */
     val sweepAllowed: Boolean
@@ -138,6 +142,24 @@ object EpgSweepGate {
         while (heldForViewing) delay(VIEWING_POLL_MS)
         Log.i("EpgSweepGate", "[VIEWING] resuming $what")
     }
+
+    /** Runs [work] in its turn, and not while something plays on a low-memory TV; see [LaunchQueue.run]. */
+    suspend fun <T : Any> outsideViewing(
+        what: LaunchQueue.Work,
+        onHold: () -> Unit = {},
+        /** True when the work can no longer wait: not for its turn, and also beside playback. */
+        urgent: () -> Boolean = { false },
+        work: suspend () -> T,
+    ): T = LaunchQueue.run(
+        what,
+        mustWait = { heldForViewing && !urgent() },
+        wanted = urgent,
+        onHold = { stopped ->
+            Log.i("EpgSweepGate", "[VIEWING] ${if (stopped) "stopped" else "holding"} ${what.label} while playing")
+            onHold()
+        },
+        work = work,
+    )
 
     private const val VIEWING_POLL_MS = 2_000L
 
