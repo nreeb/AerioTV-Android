@@ -1,0 +1,295 @@
+diff --git a/app/src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt b/app/src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt
+index edc513b7..c49b2e95 100644
+--- a/app/src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt
++++ b/app/src/github/java/com/aeriotv/android/core/update/GithubUpdateManager.kt
+@@ -27,8 +27,10 @@ import io.ktor.http.HttpStatusCode
+ import io.ktor.utils.io.readAvailable
+ import java.io.File
+ import java.security.MessageDigest
++import java.util.zip.ZipFile
+ import javax.inject.Inject
+ import javax.inject.Singleton
++import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.Job
+@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.asStateFlow
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.withTimeoutOrNull
+ import kotlinx.serialization.json.Json
+ 
+ /**
+@@ -154,6 +157,7 @@ class GithubUpdateManager @Inject constructor(
+                 _state.value = UpdateState.Verifying(info)
+                 val verified = verifyStagedApk(target, info.apkSizeBytes)
+                     ?: return@launch // verifyStagedApk set the Error state
++                downloadProfile(profileFor(target), info.profileUrl)
+                 appPreferences.setUpdatePendingJson(
+                     json.encodeToString(PendingUpdate.serializer(), verified),
+                 )
+@@ -203,7 +207,13 @@ class GithubUpdateManager @Inject constructor(
+             }
+             try {
+                 _state.value = UpdateState.Installing(info)
+-                commitSession(staged)
++                try {
++                    commitSession(staged)
++                } catch (t: Throwable) {
++                    if (!dropProfile()) throw t
++                    Log.w(TAG, "install with a profile failed, trying without", t)
++                    commitSession(staged)
++                }
+             } catch (t: Throwable) {
+                 Log.w(TAG, "install commit failed", t)
+                 _state.value = UpdateState.Error(
+@@ -285,9 +295,16 @@ class GithubUpdateManager @Inject constructor(
+                 // User dismissed the system dialog: back to the offer.
+                 info?.let { _state.value = UpdateState.ReadyToInstall(it) }
+             }
+-            else -> _state.value = UpdateState.Error(
+-                message ?: "Install failed (status $status)", info,
+-            )
++            else -> if (info != null && dropProfile()) {
++                // The profile only makes the app faster; never let it block an update.
++                Log.w(TAG, "install with a profile refused (status $status, $message), trying without")
++                _state.value = UpdateState.ReadyToInstall(info)
++                install()
++            } else {
++                _state.value = UpdateState.Error(
++                    message ?: "Install failed (status $status)", info,
++                )
++            }
+         }
+     }
+ 
+@@ -339,6 +356,49 @@ class GithubUpdateManager @Inject constructor(
+         }
+     }
+ 
++    private fun profileFor(apk: File) = File(apk.path.removeSuffix(".apk") + ".dm")
++
++    /** Delete any staged install profile; true when there was one. */
++    private fun dropProfile(): Boolean =
++        File(context.filesDir, UPDATES_DIR).listFiles { f -> f.name.endsWith(".dm") }
++            .orEmpty().count { it.delete() } > 0
++
++    /**
++     * Fetch the release's install profile. Installed beside the APK it has
++     * Android compile the app during the install; without it the app runs
++     * uncompiled until the TV's idle-time job, which frequent updates keep
++     * resetting. Best effort: a failure only loses that.
++     */
++    private suspend fun downloadProfile(target: File, url: String) {
++        if (url.isEmpty()) return
++        val ok = withTimeoutOrNull(PROFILE_TIMEOUT_MS) {
++            try {
++                downloadClient.prepareGet(url).execute { response ->
++                    if (response.status != HttpStatusCode.OK) return@execute false
++                    val channel = response.bodyAsChannel()
++                    val buffer = ByteArray(16 * 1024)
++                    var written = 0L
++                    target.outputStream().use { out ->
++                        while (true) {
++                            val n = channel.readAvailable(buffer, 0, buffer.size)
++                            if (n == -1) break
++                            written += n
++                            if (written > UpdateChecker.MAX_PROFILE_BYTES) return@execute false
++                            out.write(buffer, 0, n)
++                        }
++                    }
++                    ZipFile(target).use { it.getEntry("primary.prof") != null }
++                }
++            } catch (e: CancellationException) {
++                throw e
++            } catch (t: Throwable) {
++                Log.w(TAG, "profile download failed", t)
++                false
++            }
++        }
++        if (ok != true) target.delete()
++    }
++
+     /**
+      * All-or-nothing verification of the staged APK. The OS re-checks the
+      * signature and rejects downgrades at install time regardless; this
+@@ -404,10 +464,11 @@ class GithubUpdateManager @Inject constructor(
+ 
+     private fun commitSession(staged: File) {
+         val installer = context.packageManager.packageInstaller
++        val profile = profileFor(staged).takeIf { it.isFile }
+         val params = PackageInstaller.SessionParams(
+             PackageInstaller.SessionParams.MODE_FULL_INSTALL,
+         ).apply {
+-            setSize(staged.length())
++            setSize(staged.length() + (profile?.length() ?: 0L))
+             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                 // Attended install (Phase A): the system confirm dialog shows.
+                 setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+@@ -419,6 +480,11 @@ class GithubUpdateManager @Inject constructor(
+                 staged.inputStream().use { it.copyTo(out, 64 * 1024) }
+                 session.fsync(out)
+             }
++            // Android matches a profile to its APK by name.
++            if (profile != null) session.openWrite("base.dm", 0, profile.length()).use { out ->
++                profile.inputStream().use { it.copyTo(out) }
++                session.fsync(out)
++            }
+             val callback = Intent(context, InstallStatusReceiver::class.java)
+                 .setPackage(context.packageName)
+             // MUTABLE: the platform fills in the session status extras.
+@@ -496,6 +562,7 @@ class GithubUpdateManager @Inject constructor(
+         private const val TAG = "GithubUpdateManager"
+         private const val UPDATES_DIR = "updates"
+         private const val AUTO_CHECK_INTERVAL_MS = 12L * 60 * 60 * 1000
++        private const val PROFILE_TIMEOUT_MS = 20_000L
+         private const val FREE_SPACE_HEADROOM_BYTES = 50L * 1024 * 1024
+ 
+         /** SHA-256 of the release/upload signing certificate (the cert on
+diff --git a/app/src/github/java/com/aeriotv/android/core/update/UpdateChecker.kt b/app/src/github/java/com/aeriotv/android/core/update/UpdateChecker.kt
+index 6a68a72f..121aa2dd 100644
+--- a/app/src/github/java/com/aeriotv/android/core/update/UpdateChecker.kt
++++ b/app/src/github/java/com/aeriotv/android/core/update/UpdateChecker.kt
+@@ -1,5 +1,6 @@
+ package com.aeriotv.android.core.update
+ 
++import android.os.Build
+ import io.ktor.client.HttpClient
+ import io.ktor.client.call.body
+ import io.ktor.client.engine.okhttp.OkHttp
+@@ -86,7 +87,10 @@ class UpdateChecker @Inject constructor() {
+         if (release.prerelease) return Outcome.UpToDate
+         val remote = release.tagName.removePrefix("v").removePrefix("V")
+         if (!isNewer(remote, localVersionName)) return Outcome.UpToDate
++        return offer(release, remote, Build.VERSION.SDK_INT)
++    }
+ 
++    internal fun offer(release: GithubRelease, remote: String, sdk: Int): Outcome {
+         val apks = release.assets.filter {
+             it.name.endsWith(".apk", ignoreCase = true) &&
+                 it.state == "uploaded" &&
+@@ -97,12 +101,18 @@ class UpdateChecker @Inject constructor() {
+         if (!apk.browserDownloadUrl.startsWith("https://")) {
+             return Outcome.Failed("non-https asset URL")
+         }
++        val profile = profileSuffix(sdk)
+         return Outcome.UpdateAvailable(
+             UpdateInfo(
+                 versionName = remote,
+                 notes = plainTextNotes(release.body.orEmpty()),
+                 apkUrl = apk.browserDownloadUrl,
+                 apkSizeBytes = apk.size,
++                // Optional: without it the update installs the same, only not precompiled.
++                profileUrl = release.assets.singleOrNull {
++                    profile != null && it.name.endsWith(profile, ignoreCase = true) && it.state == "uploaded" &&
++                        it.size in 1..MAX_PROFILE_BYTES && it.browserDownloadUrl.startsWith("https://")
++                }?.browserDownloadUrl.orEmpty(),
+             ),
+         )
+     }
+@@ -125,7 +135,7 @@ class UpdateChecker @Inject constructor() {
+         }.replace(Regex("\n{3,}"), "\n\n").trim()
+ 
+     @Serializable
+-    private data class GithubRelease(
++    internal data class GithubRelease(
+         @SerialName("tag_name") val tagName: String,
+         val body: String? = null,
+         val prerelease: Boolean = false,
+@@ -133,7 +143,7 @@ class UpdateChecker @Inject constructor() {
+     )
+ 
+     @Serializable
+-    private data class GithubAsset(
++    internal data class GithubAsset(
+         val name: String,
+         val size: Long = 0L,
+         val state: String = "",
+@@ -141,6 +151,20 @@ class UpdateChecker @Inject constructor() {
+     )
+ 
+     companion object {
++        /** The profile is about 32 KB; anything near this is not one. */
++        const val MAX_PROFILE_BYTES = 2_000_000L
++
++        /**
++         * How a release names the install profile for this Android version. Android 12 changed the
++         * format, and Android 8 takes no profile with an install. The build makes both, in
++         * app/build/outputs/apk/github/release/baselineProfiles: 0 is Android 12 and up, 1 is 9 to 11.
++         */
++        internal fun profileSuffix(sdk: Int): String? = when {
++            sdk >= Build.VERSION_CODES.S -> ".dm"
++            sdk >= Build.VERSION_CODES.P -> ".dm-android9"
++            else -> null
++        }
++
+         private const val LATEST_RELEASE_URL =
+             "https://api.github.com/repos/jonzey231/AerioTV-Android/releases/latest"
+ 
+diff --git a/app/src/main/java/com/aeriotv/android/core/update/UpdateManager.kt b/app/src/main/java/com/aeriotv/android/core/update/UpdateManager.kt
+index bc175241..f4b3e907 100644
+--- a/app/src/main/java/com/aeriotv/android/core/update/UpdateManager.kt
++++ b/app/src/main/java/com/aeriotv/android/core/update/UpdateManager.kt
+@@ -71,6 +71,8 @@ data class UpdateInfo(
+     val notes: String,
+     val apkUrl: String,
+     val apkSizeBytes: Long,
++    /** The release's install profile (.dm), or empty when it has none. */
++    val profileUrl: String = "",
+ )
+ 
+ sealed interface UpdateState {
+diff --git a/app/src/testGithub/java/com/aeriotv/android/core/update/UpdateProfileAssetTest.kt b/app/src/testGithub/java/com/aeriotv/android/core/update/UpdateProfileAssetTest.kt
+new file mode 100644
+index 00000000..f69ac19f
+--- /dev/null
++++ b/app/src/testGithub/java/com/aeriotv/android/core/update/UpdateProfileAssetTest.kt
+@@ -0,0 +1,47 @@
++package com.aeriotv.android.core.update
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++/** A release may carry an install profile beside its one APK; an update never depends on it. */
++class UpdateProfileAssetTest {
++    private fun asset(name: String, size: Long = 32_000, state: String = "uploaded", scheme: String = "https") =
++        UpdateChecker.GithubAsset(name, size, state, "$scheme://example.test/$name")
++
++    private val apk = asset("AerioTV-1.apk", 14_000_000)
++
++    private fun offer(vararg assets: UpdateChecker.GithubAsset, sdk: Int = 34) =
++        UpdateChecker().offer(UpdateChecker.GithubRelease("v1", assets = assets.toList()), "1", sdk)
++
++    private fun profileOf(vararg assets: UpdateChecker.GithubAsset, sdk: Int = 34) =
++        (offer(*assets, sdk = sdk) as UpdateChecker.Outcome.UpdateAvailable).info.profileUrl
++
++    @Test
++    fun theProfileIsOfferedWithTheApk() =
++        assertEquals("https://example.test/AerioTV-1.dm", profileOf(apk, asset("AerioTV-1.dm")))
++
++    /** The two formats are not interchangeable, and Android 8 takes none. */
++    @Test
++    fun eachAndroidVersionGetsItsOwnFormat() {
++        val release = arrayOf(apk, asset("AerioTV-1.dm"), asset("AerioTV-1.dm-android9"))
++        for (sdk in 31..36) assertEquals("https://example.test/AerioTV-1.dm", profileOf(*release, sdk = sdk))
++        for (sdk in 28..30) assertEquals("https://example.test/AerioTV-1.dm-android9", profileOf(*release, sdk = sdk))
++        for (sdk in 26..27) assertEquals("", profileOf(*release, sdk = sdk))
++        // Never the wrong format.
++        assertEquals("", profileOf(apk, asset("AerioTV-1.dm"), sdk = 28))
++    }
++
++    @Test
++    fun anUnusableProfileIsLeftOut() {
++        assertEquals("", profileOf(apk))
++        assertEquals("", profileOf(apk, asset("a.dm", size = 0)))
++        assertEquals("", profileOf(apk, asset("a.dm", size = 50_000_000)))
++        assertEquals("", profileOf(apk, asset("a.dm", state = "starter")))
++        assertEquals("", profileOf(apk, asset("a.dm", scheme = "http")))
++        assertEquals("", profileOf(apk, asset("a.dm"), asset("b.dm")))
++    }
++
++    @Test
++    fun aProfileAloneIsNotAnUpdate() =
++        assertEquals(UpdateChecker.Outcome.NotReady, offer(asset("AerioTV-1.dm")))
++}
