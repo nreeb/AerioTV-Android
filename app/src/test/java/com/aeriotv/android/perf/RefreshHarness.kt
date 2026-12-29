@@ -57,7 +57,11 @@ class RefreshHarness(
         vodCatalogStore = mockk(relaxed = true),
         vodSnapshotStore = mockk(relaxed = true),
         snapshotStamps = stamps,
-        profileManager = javax.inject.Provider { mockk(relaxed = true) },
+        // The repository listens to this one from its start. A relaxed flow throws there, on a background
+        // thread, and the next test that uses runTest fails for it.
+        profileManager = javax.inject.Provider {
+            mockk(relaxed = true) { every { routeChanges } returns kotlinx.coroutines.flow.MutableSharedFlow() }
+        },
     )
 
     override fun close() = db.close()
