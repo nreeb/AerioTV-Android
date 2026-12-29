@@ -57,10 +57,11 @@ def starts():
 
 threading.Thread(target=ThreadingHTTPServer(('127.0.0.1', 8099), Server).serve_forever, daemon=True).start()
 adb('root'); time.sleep(4); adb('wait-for-device'); adb('reverse', 'tcp:8099', 'tcp:8099')
+sh('wm size 1080x2400; wm density 420'); time.sleep(3)   # the default one is so small that buttons are out of sight
 say(f'{LABEL}: Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), root: {"uid=0" in sh("id")}')
 if 'Success' not in adb('install', '-g', f'{DIR}/old.apk'): stop('the old version did not install')
 sh(f'appops set {PKG} REQUEST_INSTALL_PACKAGES allow'); adb('logcat', '-G', '16M'); adb('logcat', '-c'); sh(f'am start -W -n {PKG}/.MainActivity')
-tap(['Download'], 150, passing=('Skip for now', 'Got it', 'Continue', 'Done')); tap(['Install'], 120); shot('android-asks'); t0 = time.time()
+tap(['Download'], 150, passing=('Skip for now', 'Got it', 'Done')); tap(['Install'], 120); shot('android-asks'); t0 = time.time()
 tap(['Update', 'UPDATE', 'Install', 'INSTALL'], 60, own=False)
 while version() != '0.5.16':
     if time.time() - t0 > 240: stop('still on ' + version())
