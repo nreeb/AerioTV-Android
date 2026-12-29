@@ -24,6 +24,7 @@ class LiveAdmissionTest {
     @Test
     fun `a slow disk leaves one gap, not one per written piece`() {
         repeat(8) { live.tryEnter() }
+        assertFalse(live.tryEnter()) // the gap begins with the first piece refused
         val taken = (1..6).map { slots.release().let { _ -> live.tryEnter() } }
         // Refused until four places are free, then taken again.
         assertEquals(listOf(false, false, false, true, true, true), taken)
