@@ -281,17 +281,6 @@ class OnDemandViewModel @Inject constructor(
         val indexOfKey: (Any) -> Int = { -1 },
     )
 
-    /** The inputs a built library depends on. [version] moves when the
-     *  catalog behind [catalogKey] changes (a sweep page, a finished sweep). */
-    private data class LibrarySpec(
-        val catalogKey: String?,
-        val version: Int,
-        val hidden: Set<String>,
-        val hiddenTitles: Set<String>,
-        val genre: String?,
-        val sort: com.aeriotv.android.feature.movies.MediaSortOrder,
-    )
-
     private val moviesGenre = MutableStateFlow<String?>(null)
     private val seriesGenre = MutableStateFlow<String?>(null)
     private val _moviesLibrary = MutableStateFlow(MediaLibrary())
@@ -317,6 +306,9 @@ class OnDemandViewModel @Inject constructor(
 
     private var lastMoviesSpec: LibrarySpec? = null
     private var lastSeriesSpec: LibrarySpec? = null
+    /** What the saved copy on screen was loaded for: the build that follows can wait for hours. */
+    private var savedMoviesSpec: LibrarySpec? = null
+    private var savedSeriesSpec: LibrarySpec? = null
 
     // ---- Catalog identity and change signal (GH #109). The key is the
     // active playlist's snapshot identity while that kind is enabled and
@@ -553,10 +545,11 @@ class OnDemandViewModel @Inject constructor(
                 pending.value = true
                 // The first list of a catalog: its last order now, then the current one.
                 val last = if (isMovie) lastMoviesSpec else lastSeriesSpec
-                if (spec.catalogKey != null && spec.catalogKey != last?.catalogKey) {
+                if (spec.needsSavedCopy(built = last, saved = if (isMovie) savedMoviesSpec else savedSeriesSpec)) {
                     runCatching { savedLibrary(isMovie, spec) }.getOrNull()?.let { saved ->
                         Log.i(TAG, "[VOD-TAB] saved library shown kind=${if (isMovie) "movies" else "series"} n=${saved.items.size}")
                         (if (isMovie) _moviesLibrary else _seriesLibrary).value = saved
+                        if (isMovie) savedMoviesSpec = spec else savedSeriesSpec = spec
                     }
                 }
                 val built = runCatching {
@@ -1549,8 +1542,8 @@ class OnDemandViewModel @Inject constructor(
         if (isMovie) holdMoviesLibrary = false else holdSeriesLibrary = false
         if (clear) {
             catalogKeyFlow(isMovie).value = null
-            if (isMovie) { lastMoviesSpec = null; _moviesLibrary.value = MediaLibrary() }
-            else { lastSeriesSpec = null; _seriesLibrary.value = MediaLibrary() }
+            if (isMovie) { lastMoviesSpec = null; savedMoviesSpec = null; _moviesLibrary.value = MediaLibrary() }
+            else { lastSeriesSpec = null; savedSeriesSpec = null; _seriesLibrary.value = MediaLibrary() }
             _state.update { if (isMovie) it.copy(totalCount = 0, movieGroupNames = emptyList())
                 else it.copy(seriesTotalCount = 0, seriesGroupNames = emptyList()) }
         } else {
@@ -1620,6 +1613,7 @@ class OnDemandViewModel @Inject constructor(
         holdMoviesLibrary = false; holdSeriesLibrary = false
         movieCatalogKey.value = null; seriesCatalogKey.value = null
         lastMoviesSpec = null; lastSeriesSpec = null
+        savedMoviesSpec = null; savedSeriesSpec = null
         _moviesLibrary.value = MediaLibrary(); _seriesLibrary.value = MediaLibrary()
         _heroBackdrops.value = emptyMap()
         moviesGenre.value = null; seriesGenre.value = null
