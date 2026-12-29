@@ -45,8 +45,8 @@ I have the change ready, with tests, if you want it.
 
 `main`, 100 seconds after the server is fine again:
 
-![main](https://raw.githubusercontent.com/nreeb/AerioTV-Android/PACKSHA/docs/ready/guide-logo-retry/before.png)
+![main](https://raw.githubusercontent.com/nreeb/AerioTV-Android/eecccc0cdcb2a39a4cf584aca7384dc577d8de93/docs/ready/guide-logo-retry/before.png)
 
 With my fix (the test logo is a pink picture):
 
-![with my fix](https://raw.githubusercontent.com/nreeb/AerioTV-Android/PACKSHA/docs/ready/guide-logo-retry/after.png)
+![with my fix](https://raw.githubusercontent.com/nreeb/AerioTV-Android/eecccc0cdcb2a39a4cf584aca7384dc577d8de93/docs/ready/guide-logo-retry/after.png)
