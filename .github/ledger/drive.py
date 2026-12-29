@@ -1711,7 +1711,7 @@ def save():
         if len(got) < 7000: stop(f'only {len(got)} channels are stored: {got[:2]}')
         cut = [l.rsplit('|', 3) for l in got]; return {u: (int(i), int(p)) for u, i, p, _ in cut}, max(int(f) for *_, f in cut)
     def refresh(what, extra):
-        ctl(8094, f'extra?n={extra}'); a, before = rows(); open_app('Settings', 8094); time.sleep(20); tab('Settings'); time.sleep(3); playlist_page('Dispatcharr Direct Connect')
+        ctl(8094, f'extra?n={extra}'); a, before = rows(); open_app('Settings', 8094); time.sleep(20); tab('Settings'); time.sleep(3); playlist_page('Dispatcharr ')
         ctl(8094, 'reset'); adb('logcat', '-c'); key('DPAD_CENTER'); asked_for(8094, '/api/channels/channels/'); time.sleep(40); shot(f'save-{what.replace(" ", "-")}')
         b, after = rows()
         if after <= before: stop(f'{what}: the refresh was not stored')
