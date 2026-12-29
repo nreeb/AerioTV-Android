@@ -1,5 +1,7 @@
 # An interrupted read of the saved artwork counts as finished (bug 34)
 
+Logged 2026-12-29: https://github.com/jonzey231/AerioTV-Android/issues/285. The text was `issue-draft.md`.
+
 Branch `ready/artwork-read-interrupted` on the fork, cut from parent main 75b8ca52. Two lines in `TmdbArtCache.loadIfNeeded`.
 
 **Shown in a test of the parent's own class, 2026-12-28, not by steps in the app.** `ArtReadInterruptedTest.kt` here cancels a

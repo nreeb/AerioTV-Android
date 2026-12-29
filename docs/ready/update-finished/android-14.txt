@@ -1,0 +1,11 @@
+Android 14 (API 34), emulator on GitHub's machine
+before, replaced by the updater: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+12-29 14:20:22.131   523   556 I ActivityManager: Start proc 5613:com.aeriotv.android/u0a192 for broadcast {com.aeriotv.android/com.aeriotv.android.core.update.PackageReplacedReceiver}
+before, replaced by the adb: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+after, replaced by the updater: app on screen again: 0; said or opened: 1; toast refused by Android: 0
+12-29 14:22:21.162   523   556 I ActivityManager: Start proc 6762:com.aeriotv.android/u0a194 for broadcast {com.aeriotv.android/com.aeriotv.android.core.update.PackageReplacedReceiver}
+12-29 14:22:23.267  6762  6762 I PackageReplaced: update finished, saying so
+after, replaced by the adb: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+install profile none: Success, 1839 ms, [status=verify] [reason=install] [primary-abi]
+install profile 0: Success, 9401 ms, [status=speed-profile] [reason=install-dm] [primary-abi]
+install profile 1: Success, 1707 ms, [status=verify] [reason=install-dm] [primary-abi]

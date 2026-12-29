@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -244,12 +245,40 @@ object E2e {
                 throw AssertionError("\"$text\" is not on screen (${onScreenText().take(60)})")
             }
 
+    /**
+     * What [look] finds, once it has stayed in the same place for [STILL_MS]. A page that is still
+     * filling in moves its rows, and a tap aimed at where a row was lands beside it. Looks for at
+     * most 10 s, then gives back the last one seen, so something that never rests is still tried.
+     */
+    fun still(look: () -> UiObject2?): UiObject2? {
+        val end = System.currentTimeMillis() + 10_000
+        var last: UiObject2? = null
+        var place: Rect? = null
+        var since = 0L
+        while (System.currentTimeMillis() < end) {
+            val now = look()
+            val at = now?.let { o -> runCatching { o.visibleBounds }.getOrNull() }
+            if (at == null || at != place) {
+                place = at
+                since = System.currentTimeMillis()
+            } else if (System.currentTimeMillis() - since >= STILL_MS) {
+                return now
+            }
+            if (at != null) last = now
+            Thread.sleep(150)
+        }
+        return last
+    }
+
+    private const val STILL_MS = 600L
+
     fun tap(text: String, timeoutMs: Long = 15_000, contains: Boolean = false) {
-        require(text, timeoutMs, contains).click()
+        val first = require(text, timeoutMs, contains)
+        (still { if (contains) findContaining(text, 0) else find(text, 0) } ?: first).click()
         device.waitForIdle()
     }
 
-    /** Scrolls the biggest scrolling list down (then back up) until [text] shows. */
+    /** Scrolls the biggest scrolling list down (then back up) until [text] shows and stands still. */
     fun scrollTo(text: String, contains: Boolean = false, maxSwipes: Int = 12): UiObject2 {
         val h = device.displayHeight
         val w = device.displayWidth
@@ -257,13 +286,14 @@ object E2e {
         // Something found in the bottom fifth may sit under the phone's floating bottom bar, where
         // a tap lands on the bar: nudge the list up a little first.
         val pick = pick@{
-            val o = look() ?: return@pick null
+            look() ?: return@pick null
+            val o = still { if (contains) findContaining(text, 0) else find(text, 0) } ?: return@pick null
             val y = runCatching { o.visibleBounds.centerY() }.getOrDefault(0)
             if (y < h * 4 / 5) return@pick o
             device.swipe(w / 2, h * 6 / 10, w / 2, h * 4 / 10, 30)
             Thread.sleep(400)
             device.waitForIdle()
-            look()
+            still(look)
         }
         pick()?.let { return it }
         for (direction in listOf(Direction.DOWN, Direction.UP)) {

@@ -82,7 +82,7 @@ never decode the channel it means a new try about every 17 s until the viewer le
 message, no Retry, the channel opened once. The app counts a video with a size and a moving clock as playing; a damaged track has both. The fix is the second
 commit on `ready/no-picture-card` of the Apple fork (57005cb3): after 8 s of play with no picture on the screen layer, two new tries, then the card.
 
-**Before and after on Apple TV, 2026-12-29 (UTC), run 52419660913, three rounds** (`apple-tv.txt`, text to post: `comment-271-apple.md`):
+**Before and after on Apple TV, 2026-12-29 (UTC), run 52419660913, three rounds** (`apple-tv.txt`, posted on issue 271 on 2026-12-29: `comment-271-apple.md`):
 
 | | Parent's main | With the fix |
 |---|---|---|

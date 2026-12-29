@@ -1,0 +1,13 @@
+Android 9 (API 28), emulator on GitHub's machine
+before, replaced by the updater: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+12-29 14:20:59.444  2016  2033 I ActivityManager: Start proc 5556:com.aeriotv.android/u0a86 for broadcast com.aeriotv.android/.core.update.PackageReplacedReceiver
+before, replaced by the adb: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+12-29 14:22:07.696  2016  2033 I ActivityManager: Start proc 6123:com.aeriotv.android/u0a87 for broadcast com.aeriotv.android/.core.update.PackageReplacedReceiver
+after, replaced by the updater: app on screen again: 2; said or opened: 1; toast refused by Android: 0
+12-29 14:23:15.945  2016  2033 I ActivityManager: Start proc 6628:com.aeriotv.android/u0a88 for broadcast com.aeriotv.android/.core.update.PackageReplacedReceiver
+12-29 14:23:20.351  6628  6628 I PackageReplaced: update finished, opening the app again
+after, replaced by the adb: app on screen again: 0; said or opened: 0; toast refused by Android: 0
+12-29 14:24:24.158  2016  2033 I ActivityManager: Start proc 7129:com.aeriotv.android/u0a89 for broadcast com.aeriotv.android/.core.update.PackageReplacedReceiver
+install profile none: Success, 5654 ms, [status=speed-profile] [reason=install]
+install profile 0: Success, 5931 ms, [status=speed-profile] [reason=install]
+install profile 1: Success, 15567 ms, [status=speed-profile] [reason=install]
