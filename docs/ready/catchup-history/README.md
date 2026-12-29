@@ -37,3 +37,18 @@ An earlier try stopped, because the emulator put its own "Set up Google TV" wind
 
 **Seen:** on a TV the choices are in the page and the line under the setting's name, "Past programs kept on this device. Older ones are
 removed.", is not drawn there.
+
+**Apple TV, 2026-12-29** ([run 52570077912](https://github.com/nreeb/AerioTV/actions/runs/52570077912), one round). Apple branches `ready/catchup-history` and
+`ready/guide-days-size`, Apple TV 4K simulator, tvOS 26.5, a made-up Dispatcharr server with 100 channels. The settings were chosen with the remote. After the
+next start:
+
+| | Past programs | To come | Stored guide |
+|---|---|---|---|
+| All, as it comes | 18000 | 31700 | 11.6 MB |
+| Catch-up History 3 Days | 4800 | 31700 | 12.8 MB |
+| Guide Days 3 Days as well | 4800 | 7700 | 10.9 MB |
+
+- The programs go, the file does not get smaller. Space given back was not seen on Apple.
+- The older days were put into the store by the script, because the app does not keep them now (bug 42). Without that fix this setting has little to limit there.
+- With 3 Days chosen, a new install asked for no day beyond the limit. The first Apple version asked for 12 of them and threw them away; `92ed3186` ends that.
+- Numbers: `apple-tv.txt`. Text to post: `comment-259-apple.md`. Not tried: an iPhone, a real Apple TV, a real server.
