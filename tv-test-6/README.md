@@ -23,7 +23,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 8 | blackout | 268 | to do in this round | |
 | 9 | hints | 269 | done 2026-12-29, over Tailscale, but for the player | guide line and empty DVR tab say how to record with the change, not on the parent; the player controls were not caught on either build; see `hints/README.md` |
 | 10 | season | 262 | done 2026-12-29, over Tailscale | changed build only: marking, unmarking and Cancel all work, and it is kept after a restart; see `season/README.md` |
-| 11 | search | 260 | to do in this round | |
+| 11 | search | 260 | done 2026-12-29, over Tailscale | changed build only: 6 of 6 searches as expected, 5 of 5 results open their page with the remote in it; see `search/README.md` |
 | 12 | tiles | bug 24 | needs the TV's own network | |
 | - | errors | 267 | to do in this round | the owner's word is given, 2026-12-29 |
 
