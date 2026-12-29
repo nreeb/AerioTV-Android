@@ -379,8 +379,7 @@ class GithubUpdateManager @Inject constructor(
      * resetting. Best effort: a failure only loses that.
      */
     private suspend fun downloadProfile(target: File, url: String) {
-        // The published profile is in the format Android 12 introduced.
-        if (url.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (url.isEmpty()) return
         val ok = withTimeoutOrNull(PROFILE_TIMEOUT_MS) {
             try {
                 downloadClient.prepareGet(url).execute { response ->

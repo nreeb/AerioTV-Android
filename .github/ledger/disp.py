@@ -14,6 +14,7 @@ on port 8092, so what was asked for is in the log ("start"). /ctl/part?s=20 ends
 with &then=1 those that do not begin with the program, on the hour, end after 1 s.
 /ctl/limit?s=45 makes every live stream answer 429 as the real server's lockout for too many key attempts does, wait 45 s; s=0 ends it.
 /ctl/extra?n=1 adds a channel in the middle of the list.
+/ctl/renumber?n=1 gives every program of the guide a new number, as the real server does when it reads a guide again; the old ones answer 404.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -24,7 +25,8 @@ def streams(i): return [{"id":i*100+k,"name":f"Feed {k}","m3u_account":1,"stream
 def source(last): n=int(last); return NOTICES[n//100][n%100-1] if n//100 in NOTICES else NOTICES.get(n,(n,))[0]
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
 def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,**({"is_catchup":True,"catchup_days":PAST} if PAST and i%2 else {}),"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
-EXTRA=0
+EXTRA=GEN=0
+def number(i,t): return i*1000000+(t//3600+GEN*400000)%1000000
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
 def when(v,d):
     try: return int(__import__('datetime').datetime.fromisoformat(v.replace('Z','+00:00')).timestamp())
@@ -34,7 +36,7 @@ def grid(a,b):
     if PAST: n=int(time.time()); a=max(a,n-PAST*86400); b=min(b,n+PAST*86400)
     o=[]; day=a-a%86400
     for i in range(1,GUIDED+1):
-        for t in range(a-a%3600,b,3600): o.append({"id":i*1000000+t//3600%1000000,"start_time":iso(t),"end_time":iso(t+3600),"title":f"Program {t//3600%24}","sub_title":None,"description":"Made-up test data.","tvg_id":f"g{i}"})
+        for t in range(a-a%3600,b,3600): o.append({"id":number(i,t),"start_time":iso(t),"end_time":iso(t+3600),"title":f"Program {t//3600%24}","sub_title":None,"description":"Made-up test data.","tvg_id":f"g{i}"})
     for i in range(GUIDED+1,C+1):
         for t in range(day,b,14400):
             if t+14400>a: o.append({"id":f"dummy-standard-{i}-{t//14400}","start_time":iso(t),"end_time":iso(t+14400),"title":f"Channel {i}","sub_title":None,"description":f"Channel {i} - made-up text for a channel without a guide.","tvg_id":f"00000000-0000-4000-8000-{i:012d}"})
@@ -70,7 +72,7 @@ class H(BaseHTTPRequestHandler):
         s.r(200,{"access":"a.b.c","refresh":"d.e.f"} if 'token' in p else {})
     do_PUT=do_PATCH=do_DELETE=do_POST
     def do_GET(s):
-        global SLOW,ADMIN,RECS,LOCKED,PART,THEN,EXTRA
+        global SLOW,ADMIN,RECS,LOCKED,PART,THEN,EXTRA,GEN
         u=urlparse(s.path); p=u.path; q={k:v[0] for k,v in parse_qs(u.query).items()}
         if p=='/ctl/log': return s.r(200,log)
         if p=='/ctl/reset': log.clear(); return s.r(200,{})
@@ -79,6 +81,7 @@ class H(BaseHTTPRequestHandler):
         if p=='/ctl/limit': LOCKED=int(q['s']); return s.r(200,{})
         if p=='/ctl/part': PART=int(q['s']); THEN=int(q.get('then',PART)); return s.r(200,{})
         if p=='/ctl/extra': EXTRA=int(q['n']); return s.r(200,{})
+        if p=='/ctl/renumber': GEN=int(q['n']); return s.r(200,{})
         if p=='/ctl/slow': SLOW=int(q['n']); return s.r(200,{})
         e={'t':round(time.time()-T0,1),'path':p,'q':u.query}; log.append(e)
         try:
@@ -92,6 +95,10 @@ class H(BaseHTTPRequestHandler):
                 return s.r(200,[{"id":i,"channel":i,"start_time":day(26),"end_time":day(25),"task_id":None,"custom_properties":{"status":"completed","program":{"title":"Evening Program"}}} for i in range(1,RECS+1)])
             if p=='/api/channels/groups/': return s.r(200,[{"id":1,"name":"Test"}])
             if p=='/api/epg/grid/': n=int(time.time()); return s.r(200,{"data":grid(when(q.get('start'),n-3600),when(q.get('end'),n+86400)) if FILLER else []})
+            if FILLER and re.fullmatch(r'/api/epg/programs/\d+/',p):
+                n=int(p.split('/')[4]); h=time.time()//3600; t=next((int(h+d) for d in range(-800,801) if number(n//1000000,int(h+d)*3600)==n),None)
+                if t is None: e['404']=True; return s.r(404,{"detail":"Not found."})
+                return s.r(200,{"id":n,"start_time":iso(t*3600),"end_time":iso(t*3600+3600),"title":f"Program {t%24}","description":"Made-up test data.","tvg_id":f"g{n//1000000}"})
             if FILLER and p=='/api/epg/epgdata/': return s.r(200,[{"id":i,"tvg_id":f"g{i}","name":f"Channel {i}","epg_source":1} for i in range(1,GUIDED+1)])
             if p.startswith('/proxy/ts/stream/') and LOCKED:
                 b=b'{"detail": "Too many API key attempts. Try again later."}'; e['answer']=429; s.send_response(429); s.send_header('Retry-After',str(LOCKED)); s.send_header('Content-Type','application/json'); s.send_header('Content-Length',str(len(b))); s.end_headers()

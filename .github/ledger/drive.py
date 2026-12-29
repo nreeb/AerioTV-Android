@@ -8,6 +8,7 @@ drive.py logos <label> <apk> <out>      channel logos whose server was down for 
 drive.py relearn <label> <apk> <out>    a learned start buffer that has expired, and then a short stall (port 8092)
 drive.py gone <label> <apk> <out>       a group whose channels are gone for a while, in Manual order (port 8092)
 drive.py similar <label> <apk> <out>    a new group in Manual order, with the option off and on (port 8092)
+drive.py remap <label> <apk> <out>      moving through the guide after the server renumbered its programs, on the TV emulator (port 8094)
 drive.py late <label> <apk> <out>       a channel whose server sends nothing for its first 20 s (port 8092)
 drive.py tiles <label> <apk> <out>      Multiview with a server that sends nothing for its first 20 s (port 8092)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
@@ -1748,5 +1749,36 @@ def save():
         return new
     refresh('first refresh', 0); refresh('nothing changed', 0); refresh('one channel more in the middle', 1); refresh('that channel gone again', 0)
 
-{'art': art, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def remap():
+    """The server gives every program a new number while the app runs; then Down through the guide. Android's own database timing says how long
+    each save of a new number took (SQLiteTime), so nothing is added to the app."""
+    ctl(8094, 'renumber?n=0')   # the server may still have the numbers of the run before
+    sh('setprop log.tag.SQLiteTime VERBOSE'); add_dispatcharr('sweep: generation'); last = 0; still = time.time()
+    while time.time() - still < 60:
+        time.sleep(15); r = sql('SELECT count(*) FROM epg_programme'); n = int(r) if r.isdigit() else -1   # a copy taken while the app writes can be unreadable
+        if n != last: last = n; still = time.time()
+    if last < 1000: stop(f'only {last} programs are stored')
+    sh(f'am force-stop {PKG}'); time.sleep(15)   # the TV's own home screen starts now, and would come in front of the app
+    # Live TV Layout: Channel Preview, the banner above the guide that asks for each program. Added to the end of the settings file, which is valid.
+    k, v = b'live_tv_layout', b'preview'; e = b'\x0a' + bytes([len(k)]) + k + b'\x12' + bytes([len(v) + 2]) + b'\x2a' + bytes([len(v)]) + v
+    with tempfile.TemporaryDirectory() as d: open(f'{d}/p', 'wb').write(b'\x0a' + bytes([len(e)]) + e); adb('push', f'{d}/p', '/data/local/tmp/p')
+    sh(f"chmod 644 /data/local/tmp/p; run-as {PKG} sh -c 'cat /data/local/tmp/p >> files/datastore/aerio_prefs.preferences_pb'")
+    # The refresh after a start stores the guide again. The new numbers must come after it, or it brings them in itself.
+    adb('logcat', '-c'); open_app('Live TV', 8094); quiet = t0 = time.time(); seen = 0
+    while time.time() - quiet < 45 and time.time() - t0 < 600:
+        time.sleep(5); n = sum('epg_programme' in l and ('INSERT' in l or 'UPDATE' in l or 'DELETE' in l) for l in adb('logcat', '-d', '-s', 'SQLiteTime').splitlines())
+        if n != seen: seen = n; quiet = time.time()
+        if time.time() - t0 < 60: quiet = time.time()
+    key('DPAD_DOWN', 2); time.sleep(3); shot('remap-guide')
+    ctl(8094, 'renumber?n=1'); ctl(8094, 'reset'); adb('logcat', '-c'); a = now()
+    for _ in range(12): key('DPAD_DOWN'); time.sleep(3)   # long enough on each for its save; the guide's own renumbering (WHERE id = ?) is not counted
+    time.sleep(10)
+    ls = adb('logcat', '-d', '-v', 'epoch').splitlines(); open(f'{OUT}/{LABEL}-remap.log', 'w').write('\n'.join(ls))
+    took = [(float(m[1]), round(float(m[2]))) for l in ls if 'UPDATE epg_programme SET dispatcharrProgramId' in l and 'WHERE id = ?' not in l and (m := re.search(r'^\s*([\d.]+).*? took ([\d.]+) ?ms', l))]
+    ms = sorted(t for _, t in took); renewed = sum(1 for l in ls if 'stale program id' in l and 'detail unavailable' not in l); shot('remap-moved')
+    left = int(sql(f'SELECT count(*) FROM epg_programme WHERE dispatcharrProgramId % 1000000 >= {(now() // 3600 + 400000) % 1000000 - 2000} AND dispatcharrProgramId % 1000000 <= {(now() // 3600 + 400000) % 1000000 + 2000}'))
+    say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
+    if not ms: stop('no save was seen')
+
+{'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

@@ -13,6 +13,7 @@ elif [ "$item" = history ]; then "$PY" "$here/disp.py" 8094 2 0 20 filler channe
 elif [ "$item" = startover ]; then
   "$PY" "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
   "$PY" "$here/disp.py" 8094 2 0 20 filler channels=20 guided=20 history=3 > "$out/server.log" 2>&1 &
+elif [ "$item" = remap ]; then "$PY" "$here/disp.py" 8094 2 0 20 filler channels=1000 guided=1000 history=14 > "$out/server.log" 2>&1 &
 elif [ "$item" = back ]; then
   "$PY" "$here/live.py" 8092 "$apks/clip.h264" > "$out/live.log" 2>&1 & live=$!
   "$PY" "$here/disp.py" 8094 2 0 200 shows channels=300 > "$out/server.log" 2>&1 &
