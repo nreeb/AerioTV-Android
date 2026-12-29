@@ -201,7 +201,7 @@ every ready branch, in the same or a later form. Compared again 2026-12-27, all 
 
 | Item | Issue | Android branch | Apple | Roku |
 |---|---|---|---|---|
-| Reminders follow a moved program (feature) | 237 | ready | branch cut, build queued | R37 open |
+| Reminders follow a moved program (feature) | 237 | ready | ready, checked on the Apple TV simulator (run 52445734954, 2026-12-29); `docs/ready/reminders-follow-moved` | R37 open |
 | Media servers (feature) | 238 | on EnhancedMain | on EnhancedMain | R32 open |
 | Large movie library is slow | 239 | ready | declined (P162) | not needed |
 | Bursty streams stall | 240 | ready | branch cut, build queued | not needed |
