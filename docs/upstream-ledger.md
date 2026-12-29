@@ -349,6 +349,7 @@ A new merge into EnhancedMain adds its number here.
 | Manual group order: a group without channels keeps its place, new groups can go next to similar ones (bug 40, feature 12) | 154 | | |
 | Back from a channel builds the guide first, the other opened tabs later (bug 41) | 155 | | |
 | A channel refresh writes only the channels that changed (bug 39) | 158 | | |
+| Ledger: bugs 31, 34, 36, 39 to 41 and feature 12 ready to log, with evidence | 159 | | |
 | Channel numbers above 9999 and the scan stop, for Apple (issues 246, 253) | | 62 | |
 | Downloads of an unchanged playlist and of the guide, the card for a channel with no picture, and clearer error text, for Apple (issues 242, 267, 271, bug 27) | | 63 | |
 | The parent's contribution rules of 2026-12-22, brought in from `main`. No app code | 156 | 64 | |
