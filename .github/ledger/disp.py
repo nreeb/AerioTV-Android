@@ -13,6 +13,7 @@ With "history=<days>" odd channels have catch-up through sessions, as the real s
 on port 8092, so what was asked for is in the log ("start"). /ctl/part?s=20 ends every such stream after 20 s; s=0 stops that;
 with &then=1 those that do not begin with the program, on the hour, end after 1 s.
 /ctl/limit?s=45 makes every live stream answer 429 as the real server's lockout for too many key attempts does, wait 45 s; s=0 ends it.
+/ctl/extra?n=1 adds a channel in the middle of the list.
 Slow groups take the request and never answer. /ctl/log ; /ctl/reset ; /ctl/slow?n=0"""
 import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -23,6 +24,7 @@ def streams(i): return [{"id":i*100+k,"name":f"Feed {k}","m3u_account":1,"stream
 def source(last): n=int(last); return NOTICES[n//100][n%100-1] if n//100 in NOTICES else NOTICES.get(n,(n,))[0]
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
 def chan(i): return {"id":i,"channel_number":float(i),"name":f"Channel {i}","channel_group_id":1,"tvg_id":f"g{i}" if FILLER and i<=GUIDED else None,"epg_data_id":i if FILLER and i<=GUIDED else None,**({"is_catchup":True,"catchup_days":PAST} if PAST and i%2 else {}),"streams":[i],"uuid":f"00000000-0000-4000-8000-{i:012d}","logo_id":None,"user_level":0,"is_adult":False}
+EXTRA=0
 def iso(t): return time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(t))
 def when(v,d):
     try: return int(__import__('datetime').datetime.fromisoformat(v.replace('Z','+00:00')).timestamp())
@@ -68,7 +70,7 @@ class H(BaseHTTPRequestHandler):
         s.r(200,{"access":"a.b.c","refresh":"d.e.f"} if 'token' in p else {})
     do_PUT=do_PATCH=do_DELETE=do_POST
     def do_GET(s):
-        global SLOW,ADMIN,RECS,LOCKED,PART,THEN
+        global SLOW,ADMIN,RECS,LOCKED,PART,THEN,EXTRA
         u=urlparse(s.path); p=u.path; q={k:v[0] for k,v in parse_qs(u.query).items()}
         if p=='/ctl/log': return s.r(200,log)
         if p=='/ctl/reset': log.clear(); return s.r(200,{})
@@ -76,13 +78,14 @@ class H(BaseHTTPRequestHandler):
         if p=='/ctl/recordings': RECS=int(q['n']); return s.r(200,{})
         if p=='/ctl/limit': LOCKED=int(q['s']); return s.r(200,{})
         if p=='/ctl/part': PART=int(q['s']); THEN=int(q.get('then',PART)); return s.r(200,{})
+        if p=='/ctl/extra': EXTRA=int(q['n']); return s.r(200,{})
         if p=='/ctl/slow': SLOW=int(q['n']); return s.r(200,{})
         e={'t':round(time.time()-T0,1),'path':p,'q':u.query}; log.append(e)
         try:
             if p=='/api/core/version/': return s.r(200,{"version":"0.34.1","timestamp":None})
             if p=='/api/accounts/users/me/': return s.r(200,USER)
             if p=='/api/channels/channels/':
-                c=[chan(i) for i in range(1,C+1)]; return s.r(200,{"count":C,"next":None,"previous":None,"results":c} if 'page' in q else c)
+                c=[chan(i) for i in range(1,C+1)]+[{**chan(C+i),"channel_number":C//2+i/100} for i in range(1,EXTRA+1)]; return s.r(200,{"count":len(c),"next":None,"previous":None,"results":c} if 'page' in q else c)
             if NOTICES and re.fullmatch(r'/api/channels/channels/\d+/streams/',p): return s.r(200,streams(int(p.split('/')[4])))
             if p=='/api/channels/recordings/':
                 day=lambda h: time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-h*3600))

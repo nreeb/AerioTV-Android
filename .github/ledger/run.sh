@@ -7,7 +7,7 @@ item="$1"; avd="$2"; apks="$3"; out="$4"
 here="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$out"; PY="${PYTHON:-python3}"
 if [ "$item" = scan ] || [ "$item" = startup ]; then "$PY" "$here/disp.py" 8094 12 0 300 > "$out/server.log" 2>&1 &
 elif [ "$item" = nameless ]; then "$PY" "$here/disp.py" 8094 2 0 20 filler channels=20 guided=4 > "$out/server.log" 2>&1 &
-elif [ "$item" = cold ]; then "$PY" "$here/disp.py" 8094 2 0 20 channels=7800 > "$out/server.log" 2>&1 &
+elif [ "$item" = cold ] || [ "$item" = save ]; then "$PY" "$here/disp.py" 8094 2 0 20 channels=7800 > "$out/server.log" 2>&1 &
 elif [ "$item" = filler ]; then "$PY" "$here/disp.py" 8094 2 0 20 filler > "$out/server.log" 2>&1 &
 elif [ "$item" = history ]; then "$PY" "$here/disp.py" 8094 2 0 20 filler channels=200 guided=200 history=14 > "$out/server.log" 2>&1 &
 elif [ "$item" = startover ]; then

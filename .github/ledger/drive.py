@@ -759,10 +759,10 @@ def open_page(name):
         sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
     tap(name); time.sleep(3)
 
-def playlist_page():
+def playlist_page(card='M3U Playlist'):
     """From the settings list on a TV to the page of the playlist "Test", with the remote on Refresh Playlist. The row "Playlists" says
     Test as well, so the card on its page is told by what kind of playlist it is."""
-    open_page('Playlists'); time.sleep(2); reach('M3U Playlist', back=True); key('DPAD_CENTER'); time.sleep(3); reach('Refresh Playlist', back=True)
+    open_page('Playlists'); time.sleep(2); reach(card, back=True); key('DPAD_CENTER'); time.sleep(3); reach('Refresh Playlist', back=True)
 
 def search():
     """Types five searches, writes down what is found, and opens the first result of each."""
@@ -1695,5 +1695,25 @@ def back():
     tab('Movies'); time.sleep(4); shot('back-movies-afterwards'); say(f'{LABEL} / Movies afterwards: a movie is on screen: {bool(find("Movie", wait=5) or [n for n in nodes() if n["text"].startswith("Movie ")])}')
     if len(a) < 5 or len(b) < 5: stop('too few rounds count')
 
-{'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def save():
+    """7800 channels, loaded again with Refresh Playlist: which rows of the stored channel list are written? A row that is written again from
+    scratch gets a new number (id), so the numbers tell without a build that says it."""
+    add_dispatcharr('sweep: generation'); time.sleep(40)
+    def rows():
+        sh('input keyevent 3'); time.sleep(3); got = sql('SELECT url, id, position, fetchedAt FROM channel_snapshot').splitlines()
+        if len(got) < 7000: stop(f'only {len(got)} channels are stored: {got[:2]}')
+        cut = [l.rsplit('|', 3) for l in got]; return {u: (int(i), int(p)) for u, i, p, _ in cut}, max(int(f) for *_, f in cut)
+    def refresh(what, extra):
+        ctl(8094, f'extra?n={extra}'); a, before = rows(); open_app('Settings', 8094); time.sleep(20); tab('Settings'); time.sleep(3); playlist_page('Dispatcharr Direct Connect')
+        ctl(8094, 'reset'); adb('logcat', '-c'); key('DPAD_CENTER'); asked_for(8094, '/api/channels/channels/'); time.sleep(40); shot(f'save-{what.replace(" ", "-")}')
+        b, after = rows()
+        if after <= before: stop(f'{what}: the refresh was not stored')
+        new = sum(1 for u in b if u not in a or a[u][0] != b[u][0]); moved = sum(1 for u in b if u in a and a[u][0] == b[u][0] and a[u][1] != b[u][1])
+        say(f'{LABEL} / {what}: {len(b)} channels stored, {new} written again as new rows, {moved} more moved, {len(b) - new - moved} left as they were')
+        for l in adb('logcat', '-d').splitlines():
+            if 'snapshot.write' in l: say('   ', short(l))
+        return new
+    refresh('first refresh', 0); refresh('nothing changed', 0); refresh('one channel more in the middle', 1); refresh('that channel gone again', 0)
+
+{'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
