@@ -1,0 +1,20 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+133200 movies in the library
+2 processors
+before / at-launch-1: opened 31 s after launch; {'first picture ms': 6097, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [], 'pause at': 73.3, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / settled-1: opened 67 s after launch; {'first picture ms': 5514, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [-20.3], 'pause at': 78.2, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / at-launch-2: opened 28 s after launch; {'first picture ms': 5549, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [], 'pause at': 71.8, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / settled-2: opened 77 s after launch; {'first picture ms': 5932, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [-19.7], 'pause at': 75.5, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / at-launch-3: opened 29 s after launch; {'first picture ms': 10633, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [], 'pause at': 77.1, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / settled-3: opened 73 s after launch; {'first picture ms': 7784, 'stalls': 1, 'still s': 1.9, 'read done, s after the tap': [-20.0], 'pause at': 72.7, 'waits': 0, 'stops': 0, 'refill pauses': 1}
+before / at-launch-4: opened 30 s after launch; {'first picture ms': 8321, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [], 'pause at': 76.7, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / settled-4: opened 78 s after launch; {'first picture ms': 6844, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [-20.6], 'pause at': 73.0, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / at-launch-5: opened 28 s after launch; {'first picture ms': 6690, 'stalls': 0, 'still s': 0, 'read done, s after the tap': [], 'pause at': 75.0, 'waits': 0, 'stops': 0, 'refill pauses': 0}
+before / settled-5: opened 73 s after launch; {'first picture ms': 6709, 'stalls': 1, 'still s': 3.6, 'read done, s after the tap': [-19.2], 'pause at': 75.7, 'waits': 0, 'stops': 0, 'refill pauses': 1}
+before / stalling-1: opened 24 s after launch; {'first picture ms': 9136, 'stalls': 1, 'still s': 1.9, 'read done, s after the tap': [], 'pause at': 89.2, 'waits': 0, 'stops': 0, 'refill pauses': 1}
+before / stalling-2: opened 25 s after launch; {'first picture ms': 8616, 'stalls': 1, 'still s': 7.4, 'read done, s after the tap': [], 'pause at': 93.4, 'waits': 0, 'stops': 0, 'refill pauses': 1}
+before / stalling-3: opened 24 s after launch; {'first picture ms': 4863, 'stalls': 1, 'still s': 3.5, 'read done, s after the tap': [], 'pause at': 87.6, 'waits': 0, 'stops': 0, 'refill pauses': 1}
+before / at-launch: read ended while the channel played 0 of 5; read ended after the pause 0; first picture ms [6097, 5549, 10633, 8321, 6690]; stalls [0, 0, 0, 0, 0]; picture still s [0, 0, 0, 0, 0]
+before / settled: read ended while the channel played 0 of 5; read ended after the pause 0; first picture ms [5514, 5932, 7784, 6844, 6709]; stalls [0, 0, 1, 0, 1]; picture still s [0, 0, 1.9, 0, 3.6]
+before / stalling: read ended while the channel played 0 of 3; read ended after the pause 0; first picture ms [9136, 8616, 4863]; stalls [1, 1, 1]; picture still s [1.9, 7.4, 3.5]
+finished; crashes while starting: 3
