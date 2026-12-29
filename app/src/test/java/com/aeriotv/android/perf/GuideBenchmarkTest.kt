@@ -62,7 +62,15 @@ class GuideBenchmarkTest {
                 h.db.playlistDao().upsert(PlaylistEntity(id = "s", name = "s", urlString = "http://h", sourceType = "DispatcharrApiKey", apiKey = "k"))
                 h.repository.saveChannelsToCache("s", list)
             }
-            suite.case("db.channels.save.8k", tolerance = DB) { runBlocking { h.repository.saveChannelsToCache("s", list) } }
+            // One more game than the last time, then one fewer: rows are compared and one is written.
+            val more = list.take(4_000) + channels(7_895).last() + list.drop(4_000)
+            var longer = false
+            suite.case("db.channels.save.8k", tolerance = DB) {
+                longer = !longer
+                runBlocking { h.repository.saveChannelsToCache("s", if (longer) more else list) }
+            }
+            runBlocking { h.repository.saveChannelsToCache("s", list) }
+            suite.case("db.channels.same.8k", tolerance = DB) { runBlocking { h.repository.saveChannelsToCache("s", list) } }
             // Every guide save reads the catch-up window from the whole channel list; with ten
             // programmes to write, that is all there is to see.
             val ten = List(10) { i ->

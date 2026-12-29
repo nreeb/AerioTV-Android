@@ -97,11 +97,6 @@ import java.util.concurrent.ConcurrentHashMap
  *    silent-rebootstrap pattern.
  *  - XtreamCodes: TODO Phase 4c (player_api.php enumeration -> get.php m3u_plus).
  */
-/** GH #31: channel-snapshot insert batch size. Small enough that one chunk's
- *  entities are trivially cheap against the heap, large enough that per-chunk
- *  SQLite bind overhead stays negligible across a ~100k-row XC catalog. */
-private const val CHANNEL_CACHE_CHUNK = 2_000
-
 /** Ceiling on one EPG load (network + parse). Wide enough for a multi-hundred
  *  MB provider XMLTV on a slow link; exists so a wedged load releases the
  *  in-flight latch in [PlaylistRepository.loadEpg] instead of blocking every
@@ -170,9 +165,9 @@ class PlaylistRepository @Inject constructor(
     private val epgProgrammeDao: EpgProgrammeDao,
     private val epgChunkCoverageDao: EpgChunkCoverageDao,
     private val channelSnapshotDao: ChannelSnapshotDao,
-    // GH #31: injected so the channel-snapshot persist can delete-then-insert in
-    // CHUNKS inside one transaction (see saveChannelsToCache) instead of binding
-    // the whole ~100k-row catalog at once. Same pattern DriveSyncManager uses.
+    // GH #31: injected so the channel-snapshot persist can write in pages inside
+    // one transaction (see saveChannelsToCache) instead of binding the whole
+    // ~100k-row catalog at once. Same pattern DriveSyncManager uses.
     private val database: com.aeriotv.android.core.data.db.AerioDatabase,
     private val activeCredentials: com.aeriotv.android.core.network.ActivePlaylistCredentials,
     private val lanReachability: LanReachability,
@@ -4288,26 +4283,26 @@ class PlaylistRepository @Inject constructor(
             "snapshot.distinct", { "${rawChannels.size} rows" },
         ) { rawChannels.distinctBy { it.url } }
         DeletedPlaylists.ensureAlive(playlistId, "channel snapshot", binding.instance)
-        // GH #31: persist in CHUNKS inside ONE transaction instead of mapping the
-        // whole ~100k-row entity list + one giant insertAll. That overlap (the
-        // channel list + the full entity list + the transaction bind) was the
-        // bulk of the 505MB heap peak that wedged a large XC import. delete-then-
-        // insert stays atomic (a reader never sees a half-written playlist, and a
-        // crash rolls back to the previous snapshot), while SQLite buffers pending
-        // rows on disk (WAL), so only ONE chunk of entities is ever resident.
-        // The delete-first is MANDATORY: ChannelSnapshotEntity's PK is
-        // autoGenerate with only a NON-unique index on playlistId, so REPLACE
-        // never dedups, chunked inserts without it would duplicate every row.
+        // GH #31: in pages inside ONE transaction, never the whole ~100k-row
+        // entity list at once (that was the bulk of a 505MB heap peak). Only the
+        // rows that differ from the stored ones are written (ChannelSnapshotDiff),
+        // and a list with the fingerprint of the stored one costs no row at all.
         val writeStartedAt = System.nanoTime()
-        database.withTransaction {
+        val print = ChannelSnapshotDiff.fingerprint(channels)
+        var stored = ""
+        val result = database.withTransaction {
             binding.ensureCurrent("channel snapshot write")
-            channelSnapshotDao.deleteForPlaylistKey(binding.cacheKey)
-            var position = 0
-            for (chunk in channels.asSequence().chunked(CHANNEL_CACHE_CHUNK)) {
-                channelSnapshotDao.insertAll(
-                    chunk.map { ch -> ch.toCacheEntity(binding.cacheKey, position++, now) },
-                )
+            val same = snapshotStamps.fingerprint(binding.cacheKey) ==
+                ChannelSnapshotDiff.stored(channelSnapshotDao, binding.cacheKey, print)
+            val saved = if (same && channels.isNotEmpty()) {
+                channelSnapshotDao.markFetchedKey(binding.cacheKey, now)
+                null
+            } else {
+                // Gone before a row changes, back once all of it is stored.
+                snapshotStamps.removeFingerprint(binding.cacheKey)
+                ChannelSnapshotDiff.save(channelSnapshotDao, binding.cacheKey, channels, now)
             }
+            stored = ChannelSnapshotDiff.stored(channelSnapshotDao, binding.cacheKey, print)
             // Stamp the displayed count from the list ACTUALLY PERSISTED, in the
             // same transaction that persists it.
             //
@@ -4323,10 +4318,14 @@ class PlaylistRepository @Inject constructor(
             // The playlist row is the SERVER's (default profile's) row: another
             // profile's count lives with its own snapshot, never on the row.
             if (binding.isDefaultProfile) dao.updateChannelCount(playlistId, channels.size)
+            saved
         }
         com.aeriotv.android.core.debug.RefreshPerf.emit(
-            "snapshot.write ${(System.nanoTime() - writeStartedAt) / 1_000_000}ms ${channels.size} rows",
+            "snapshot.write ${(System.nanoTime() - writeStartedAt) / 1_000_000}ms ${channels.size} rows " +
+                if (result == null) "same list, nothing written" else
+                    "added=${result.added} removed=${result.removed} updated=${result.updated} moved=${result.moved} unchanged=${result.unchanged}",
         )
+        if (result != null) snapshotStamps.putFingerprint(binding.cacheKey, stored)
         stampSnapshot(playlistId, binding)
         // Reminders kept from a deleted playlist come back on this one when it
         // has their channel, and this playlist's own reminders get their
@@ -4445,6 +4444,7 @@ class PlaylistRepository @Inject constructor(
             throw e
         }
         android.util.Log.i("PlaylistRepository", "[DISPATCHARR] is_radio -> $isRadio channel=${channel.name} status=$status")
+        snapshotStamps.removeFingerprint(com.aeriotv.android.core.profiles.ProfileScope.cacheKey(playlist.id))
         runCatching { channelSnapshotDao.setRadio(playlist.id, channel.id, isRadio) }
         return status
     }
@@ -5842,13 +5842,15 @@ internal fun ChannelSnapshotEntity.toChannel(): M3UChannel = M3UChannel(
     isRadio = isRadio,
 )
 
-private fun M3UChannel.toCacheEntity(
+internal fun M3UChannel.toCacheEntity(
     playlistId: String,
     position: Int,
     fetchedAt: Long,
+    id: Long = 0,
 ): ChannelSnapshotEntity = ChannelSnapshotEntity(
+    id = id,
     playlistId = playlistId,
-    channelId = id,
+    channelId = this.id,
     position = position,
     name = name,
     url = url,

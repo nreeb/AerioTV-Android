@@ -18,4 +18,4 @@ downloaded the list again. The second commit closes that.
 
 **Not tried:** a real provider, a real Apple TV, an iPhone, a playlist with a guide.
 
-**EnhancedMain** of the Apple fork has the first form (its PR 60). The second commit applies there unchanged and goes in with the next Apple pull request.
+**EnhancedMain** of the Apple fork has the first form (its PR 60) and the second commit, unchanged (its PR 63).

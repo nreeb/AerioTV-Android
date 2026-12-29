@@ -35,6 +35,8 @@ class RefreshHarness(
         }
     }
 
+    val stamps = com.aeriotv.android.core.profiles.ChannelSnapshotStamps(context)
+
     val repository = PlaylistRepository(
         context = context,
         dao = db.playlistDao(),
@@ -54,8 +56,12 @@ class RefreshHarness(
         catchupResolver = mockk(relaxed = true),
         vodCatalogStore = mockk(relaxed = true),
         vodSnapshotStore = mockk(relaxed = true),
-        snapshotStamps = mockk(relaxed = true),
-        profileManager = javax.inject.Provider { mockk(relaxed = true) },
+        snapshotStamps = stamps,
+        // The repository listens to this one from its start. A relaxed flow throws there, on a background
+        // thread, and the next test that uses runTest fails for it.
+        profileManager = javax.inject.Provider {
+            mockk(relaxed = true) { every { routeChanges } returns kotlinx.coroutines.flow.MutableSharedFlow() }
+        },
     )
 
     override fun close() = db.close()

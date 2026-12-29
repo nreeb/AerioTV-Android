@@ -1,8 +1,8 @@
 From bd62973571a07d6c56f2c7d2b5a2d8430bd54338 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 13:20:22 +0000
-Subject: [PATCH] Channel list: do not download the whole M3U guide again for a
- channel it does not know
+Subject: [PATCH 1/2] Channel list: do not download the whole M3U guide again
+ for a channel it does not know
 
 The channel list prepares the schedule of its first 20 channels whenever it
 is built. On an M3U playlist a schedule that is not in the cache is looked up
@@ -232,6 +232,37 @@ index 00000000..4797b52b
 +
 +    mutating func forgetAll() { readAt.removeAll() }
 +}
+-- 
+2.43.0
+
+
+From 00f8ee9c4f2b8e877b877f38fab59936a7b9186a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 03:57:25 +0000
+Subject: [PATCH 2/2] Guide feed tests: build in strict Swift 6 mode
+
+The test's counter belongs to the main actor and its helper did not say so, so
+the suite did not compile.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HgNcmvoZqkhJYaDVN8rjJG
+---
+ Scripts/guide-feed-tests/main.swift | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Scripts/guide-feed-tests/main.swift b/Scripts/guide-feed-tests/main.swift
+index b770263b..70b88a79 100644
+--- a/Scripts/guide-feed-tests/main.swift
++++ b/Scripts/guide-feed-tests/main.swift
+@@ -1,7 +1,7 @@
+ import Foundation
+ 
+ var failures = 0
+-func check(_ ok: Bool, _ what: String) {
++@MainActor func check(_ ok: Bool, _ what: String) {
+     print((ok ? "ok    " : "FAILED: ") + what)
+     if !ok { failures += 1 }
+ }
 -- 
 2.43.0
 
