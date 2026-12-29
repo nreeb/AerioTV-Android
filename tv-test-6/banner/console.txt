@@ -1,0 +1,66 @@
+Tue Dec 29 09:26:35 MDT 2026
+on screen:     topResumedActivity=ActivityRecord{126d492 u0 com.plexapp.android/.MainActivityDefault t54582}
+players started: 0
+== banner on Chromecast HD, 2026-12-29 09:26
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / round 1, step 1: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '28 min left', 'Made-up test data.']; times ['8:05 - 9:05', '28 min left']
+before / round 1, step 2: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '27 min left', 'Made-up test data.']; times ['8:05 - 9:05', '27 min left']
+before / round 1, step 3: banner words ['Channel 2', 'Channel 2', '8:30 - 8:45', '·', '1440 h 7 min left', '8:37\u202fa.m.']; times ['8:30 - 8:45', '1440 h 7 min left']
+before / round 1, step 4: banner words ['Evening Program 1', 'Channel 3', '8:30 - 8:55', '·', '17 min left', 'Made-up test data.']; times ['8:30 - 8:55', '17 min left']
+before / round 1, step 5: banner words ['Channel 4', 'Channel 4', '8:30 - 8:45', '·', '1440 h 7 min left', '8:37\u202fa.m.']; times ['8:30 - 8:45', '1440 h 7 min left']
+before / round 1, step 6: banner words ['Evening Program 2', 'Channel 5', '8:05 - 9:05', '·', '27 min left', 'Made-up test data.']; times ['8:05 - 9:05', '27 min left']
+before / round 1, step 7: banner words ['Channel 6', 'Channel 6', '8:30 - 8:45', '·', '1440 h 6 min left', '8:38\u202fa.m.']; times ['8:30 - 8:45', '1440 h 6 min left']
+before / round 1, step 8: banner words ['Evening Program 1', 'Channel 7', '8:30 - 8:55', '·', '16 min left', 'Made-up test data.']; times ['8:30 - 8:55', '16 min left']
+before / round 2, step 1: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '26 min left', 'Made-up test data.']; times ['8:05 - 9:05', '26 min left']
+before / round 2, step 2: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '25 min left', 'Made-up test data.']; times ['8:05 - 9:05', '25 min left']
+before / round 2, step 3: banner words ['Channel 2', 'Channel 2', '8:30 - 8:45', '·', '1440 h 5 min left', '8:39\u202fa.m.']; times ['8:30 - 8:45', '1440 h 5 min left']
+before / round 2, step 4: banner words ['Evening Program 1', 'Channel 3', '8:30 - 8:55', '·', '15 min left', 'Made-up test data.']; times ['8:30 - 8:55', '15 min left']
+before / round 2, step 5: banner words ['Channel 4', 'Channel 4', '8:30 - 8:45', '·', '1440 h 5 min left', '8:39\u202fa.m.']; times ['8:30 - 8:45', '1440 h 5 min left']
+before / round 2, step 6: banner words ['Evening Program 2', 'Channel 5', '8:05 - 9:05', '·', '25 min left', 'Made-up test data.']; times ['8:05 - 9:05', '25 min left']
+before / round 2, step 7: banner words ['Channel 6', 'Channel 6', '8:30 - 8:45', '·', '1440 h 5 min left', '8:39\u202fa.m.']; times ['8:30 - 8:45', '1440 h 5 min left']
+before / round 2, step 8: banner words ['Evening Program 1', 'Channel 7', '8:30 - 8:55', '·', '14 min left', 'Made-up test data.']; times ['8:30 - 8:55', '14 min left']
+before / round 3, step 1: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '24 min left', 'Made-up test data.']; times ['8:05 - 9:05', '24 min left']
+before / round 3, step 2: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '24 min left', 'Made-up test data.']; times ['8:05 - 9:05', '24 min left']
+before / round 3, step 3: banner words ['Channel 2', 'Channel 2', '8:30 - 8:45', '·', '1440 h 4 min left', '8:40\u202fa.m.']; times ['8:30 - 8:45', '1440 h 4 min left']
+before / round 3, step 4: banner words ['Evening Program 1', 'Channel 3', '8:30 - 8:55', '·', '14 min left', 'Made-up test data.']; times ['8:30 - 8:55', '14 min left']
+before / round 3, step 5: banner words ['Channel 4', 'Channel 4', '8:30 - 8:45', '·', '1440 h 3 min left', '8:41\u202fa.m.']; times ['8:30 - 8:45', '1440 h 3 min left']
+before / round 3, step 6: banner words ['Evening Program 2', 'Channel 5', '8:05 - 9:05', '·', '23 min left', 'Made-up test data.']; times ['8:05 - 9:05', '23 min left']
+before / round 3, step 7: banner words ['Channel 6', 'Channel 6', '8:30 - 8:45', '·', '1440 h 3 min left', '8:41\u202fa.m.']; times ['8:30 - 8:45', '1440 h 3 min left']
+before / round 3, step 8: banner words ['Evening Program 1', 'Channel 7', '8:30 - 8:55', '·', '13 min left', 'Made-up test data.']; times ['8:30 - 8:55', '13 min left']
+before: "left" of 3 hours or more in 9 of 24 steps, no program is longer than 1 hour: [(1, 3, ['8:30 - 8:45', '1440 h 7 min left']), (1, 5, ['8:30 - 8:45', '1440 h 7 min left']), (1, 7, ['8:30 - 8:45', '1440 h 6 min left']), (2, 3, ['8:30 - 8:45', '1440 h 5 min left']), (2, 5, ['8:30 - 8:45', '1440 h 5 min left']), (2, 7, ['8:30 - 8:45', '1440 h 5 min left']), (3, 3, ['8:30 - 8:45', '1440 h 4 min left']), (3, 5, ['8:30 - 8:45', '1440 h 3 min left']), (3, 7, ['8:30 - 8:45', '1440 h 3 min left'])]; a real program with its times in 15 steps, no times at all in 0
+finished; crashes while starting: 0
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round 1, step 1: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '10 min left', 'Made-up test data.']; times ['8:05 - 9:05', '10 min left']
+after / round 1, step 2: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '10 min left', 'Made-up test data.']; times ['8:05 - 9:05', '10 min left']
+after / round 1, step 3: banner words ['Channel 2', 'Channel 2', '8:54\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 1, step 4: banner words ['Evening Program 1', 'Channel 3', '8:30 - 8:55', '·', '1 min left', 'Made-up test data.']; times ['8:30 - 8:55', '1 min left']
+after / round 1, step 5: banner words ['Channel 4', 'Channel 4', '8:55\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 1, step 6: banner words ['Evening Program 2', 'Channel 5', '8:05 - 9:05', '·', '9 min left', 'Made-up test data.']; times ['8:05 - 9:05', '9 min left']
+after / round 1, step 7: banner words ['Channel 6', 'Channel 6', '8:55\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 1, step 8: banner words ['Evening Program 1', 'Channel 7', '8:30 - 8:55', 'Made-up test data.', '8:55\u202fa.m.', 'Live TV']; times ['8:30 - 8:55']
+after / round 2, step 1: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '8 min left', 'Made-up test data.']; times ['8:05 - 9:05', '8 min left']
+after / round 2, step 2: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '8 min left', 'Made-up test data.']; times ['8:05 - 9:05', '8 min left']
+after / round 2, step 3: banner words ['Channel 2', 'Channel 2', '8:56\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 2, step 4: banner words ['Short filler 2', 'Channel 3', '8:55 - 9:00', '·', '3 min left', 'Made-up test data.']; times ['8:55 - 9:00', '3 min left']
+after / round 2, step 5: banner words ['Channel 4', 'Channel 4', '8:57\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 2, step 6: banner words ['Evening Program 2', 'Channel 5', '8:05 - 9:05', '·', '7 min left', 'Made-up test data.']; times ['8:05 - 9:05', '7 min left']
+after / round 2, step 7: banner words ['Channel 6', 'Channel 6', '8:57\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 2, step 8: banner words ['Short filler 2', 'Channel 7', '8:55 - 9:00', '·', '2 min left', 'Made-up test data.']; times ['8:55 - 9:00', '2 min left']
+after / round 3, step 1: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '7 min left', 'Made-up test data.']; times ['8:05 - 9:05', '7 min left']
+after / round 3, step 2: banner words ['Evening Program 2', 'Channel 1', '8:05 - 9:05', '·', '6 min left', 'Made-up test data.']; times ['8:05 - 9:05', '6 min left']
+after / round 3, step 3: banner words ['Channel 2', 'Channel 2', '8:58\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 3, step 4: banner words ['Short filler 2', 'Channel 3', '8:55 - 9:00', '·', '1 min left', 'Made-up test data.']; times ['8:55 - 9:00', '1 min left']
+after / round 3, step 5: banner words ['Channel 4', 'Channel 4', '8:58\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 3, step 6: banner words ['Evening Program 2', 'Channel 5', '8:05 - 9:05', '·', '6 min left', 'Made-up test data.']; times ['8:05 - 9:05', '6 min left']
+after / round 3, step 7: banner words ['Channel 6', 'Channel 6', '8:58\u202fa.m.', 'Live TV', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']; times []
+after / round 3, step 8: banner words ['Short filler 2', 'Channel 7', '8:55 - 9:00', '·', '1 min left', 'Made-up test data.']; times ['8:55 - 9:00', '1 min left']
+after: "left" of 3 hours or more in 0 of 24 steps, no program is longer than 1 hour: []; a real program with its times in 15 steps, no times at all in 9
+finished; crashes while starting: 0
+Not finished: none
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-26 13:24:49
+Tue Dec 29 09:59:55 MDT 2026
+List of devices attached
+192.168.1.251:5555	device
+192.168.100.129:39319	device
+
