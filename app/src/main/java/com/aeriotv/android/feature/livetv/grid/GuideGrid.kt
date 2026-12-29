@@ -1527,11 +1527,22 @@ private fun GridRow(
 /**
  * Channel logos as bitmaps for the row draw pass. A miss enqueues a Coil
  * load; when it lands the snapshot map changes and the rows that read the
- * url redraw. Bounded by the number of distinct logo urls in the playlist.
+ * url redraw. One that fails is asked for again later ([GuideLogoRetries]).
+ * Bounded by the number of distinct logo urls in the playlist.
  */
 class GuideLogoCache(private val context: android.content.Context) {
     private val bitmaps = mutableStateMapOf<String, ImageBitmap?>()
     private val inFlight = HashSet<String>()
+    private val retries = GuideLogoRetries()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * Drop the failed logos whose wait is over. That redraws the rows on screen, and a row that
+     * draws one of them asks for it again; a logo nobody is looking at is not asked for.
+     */
+    private fun releaseDue() {
+        for (url in retries.takeDue(android.os.SystemClock.uptimeMillis())) bitmaps.remove(url)
+    }
 
     fun bitmap(url: String): ImageBitmap? {
         bitmaps[url]?.let { return it }
@@ -1555,9 +1566,14 @@ class GuideLogoCache(private val context: android.content.Context) {
                     // decoded bitmap: every surface reads the same answer.
                     com.aeriotv.android.core.ui.ArtworkTile.sample(url, bitmap)
                     bitmaps[url] = bitmap.asImageBitmap()
+                    retries.forget(url)
                     inFlight.remove(url)
                 },
-                onError = { bitmaps[url] = null; inFlight.remove(url) },
+                onError = {
+                    bitmaps[url] = null
+                    retries.failed(url, android.os.SystemClock.uptimeMillis())?.let { main.postDelayed(::releaseDue, it) }
+                    inFlight.remove(url)
+                },
             )
             .build()
         SingletonImageLoader.get(context).enqueue(request)
