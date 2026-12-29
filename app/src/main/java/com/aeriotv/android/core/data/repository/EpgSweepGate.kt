@@ -5,8 +5,8 @@ import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.aeriotv.android.core.app.LaunchQueue
 import com.aeriotv.android.core.playback.PlaybackActivityTracker
-import com.aeriotv.android.core.playback.PlaybackYield
 import com.aeriotv.android.core.playback.ViewingState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -143,17 +143,19 @@ object EpgSweepGate {
         Log.i("EpgSweepGate", "[VIEWING] resuming $what")
     }
 
-    /** Runs [work] while nothing plays on a low-memory TV; see [PlaybackYield.whenFree]. */
+    /** Runs [work] in its turn, and not while something plays on a low-memory TV; see [LaunchQueue.run]. */
     suspend fun <T : Any> outsideViewing(
-        what: String,
+        what: LaunchQueue.Work,
         onHold: () -> Unit = {},
-        /** True when the work can no longer wait, also beside playback. */
+        /** True when the work can no longer wait: not for its turn, and also beside playback. */
         urgent: () -> Boolean = { false },
         work: suspend () -> T,
-    ): T = PlaybackYield.whenFree(
+    ): T = LaunchQueue.run(
+        what,
         mustWait = { heldForViewing && !urgent() },
+        wanted = urgent,
         onHold = { stopped ->
-            Log.i("EpgSweepGate", "[VIEWING] ${if (stopped) "stopped" else "holding"} $what while playing")
+            Log.i("EpgSweepGate", "[VIEWING] ${if (stopped) "stopped" else "holding"} ${what.label} while playing")
             onHold()
         },
         work = work,

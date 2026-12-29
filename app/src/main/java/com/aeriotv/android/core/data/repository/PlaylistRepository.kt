@@ -2713,8 +2713,15 @@ class PlaylistRepository @Inject constructor(
         if (!catchupReachPrunedAtLaunch.add(playlistId)) return
         layeringScope.launch(DeletedPlaylists.started(playlistId)) {
             awaitGuidePainted()
-            runCatching { pruneEpgBeyondCatchupReach(playlistId) }
-                .onFailure { Log.w("PlaylistRepo", "[EPG] launch catch-up reach prune failed", it) }
+            // It ended 2 s after a channel was opened on a Sony TV (2026-12-28), just before the picture stopped.
+            runCatching {
+                EpgSweepGate.outsideViewing(com.aeriotv.android.core.app.LaunchQueue.Work.GUIDE_CLEANUP) {
+                    pruneEpgBeyondCatchupReach(playlistId)
+                }
+            }.onFailure {
+                if (it is CancellationException) throw it
+                Log.w("PlaylistRepo", "[EPG] launch catch-up reach prune failed", it)
+            }
             runCatching { pruneGuideBeyondDays(playlistId) }
                 .onFailure {
                     if (it is CancellationException) throw it
@@ -3230,6 +3237,7 @@ class PlaylistRepository @Inject constructor(
      * subscribing, because the whole point is to be cheap and late.
      */
     private suspend fun awaitSweepWindow() {
+        com.aeriotv.android.core.app.LaunchQueue.awaitIdle()
         while (!EpgSweepGate.sweepAllowed) {
             delay(EPG_SWEEP_PAUSE_POLL_MS)
         }

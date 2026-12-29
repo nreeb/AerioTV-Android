@@ -1,6 +1,12 @@
 # Launch work: a plan
 
-Status: proposed 2026-12-28, not approved. No step starts without the fork owner's yes and a ledger row.
+Status, 2026-12-28: the fork owner chose to take turns first (step 3) with the log lines of step 1, both on
+`feature/launch-queue`, then the changed-only channel list. Steps 4 and 5 and the rest of step 2 are not approved.
+No step starts without the fork owner's yes and a ledger row.
+
+Not on the queue yet: the first library sweep of an empty library, the DVR list, Dispatcharr Sync, the server probe
+and the on-screen artwork passes. The movie and show refreshes still run beside each other. The pauses for playback stay,
+now asked by the queue.
 
 ## Why
 
