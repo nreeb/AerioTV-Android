@@ -1,0 +1,237 @@
+From bd62973571a07d6c56f2c7d2b5a2d8430bd54338 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 13:20:22 +0000
+Subject: [PATCH] Channel list: do not download the whole M3U guide again for a
+ channel it does not know
+
+The channel list prepares the schedule of its first 20 channels whenever it
+is built. On an M3U playlist a schedule that is not in the cache is looked up
+by downloading the complete XMLTV file. A channel whose guide id is not in
+that file is still missing afterwards, so each such channel costs one full
+download, one after another, on every build of the list.
+
+The feed is now noted as read once its schedules are stored. While they are
+kept, a missing schedule means the feed has none. A failed download is not
+noted, and a refresh by the person downloads again as before.
+
+Logic tests: Scripts/guide-feed-tests.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HgNcmvoZqkhJYaDVN8rjJG
+---
+ Aerio.xcodeproj/project.pbxproj       |  6 +++++
+ Features/Home/HomeView.swift          |  1 +
+ Features/LiveTV/ChannelListView.swift | 17 +++++++++++---
+ Scripts/guide-feed-tests/main.swift   | 34 +++++++++++++++++++++++++++
+ Scripts/guide-feed-tests/run.sh       | 10 ++++++++
+ Shared/GuideFeedLog.swift             | 34 +++++++++++++++++++++++++++
+ 6 files changed, 99 insertions(+), 3 deletions(-)
+ create mode 100644 Scripts/guide-feed-tests/main.swift
+ create mode 100755 Scripts/guide-feed-tests/run.sh
+ create mode 100644 Shared/GuideFeedLog.swift
+
+diff --git a/Aerio.xcodeproj/project.pbxproj b/Aerio.xcodeproj/project.pbxproj
+index e74c328e..2eb5a534 100644
+--- a/Aerio.xcodeproj/project.pbxproj
++++ b/Aerio.xcodeproj/project.pbxproj
+@@ -230,6 +230,8 @@
+ 		A1B2C3D4E5F67890C0A90002 /* CompanionNowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F67890C0A90003 /* CompanionNowPlaying.swift */; };
+ 		A1B2C3D4E5F67890C10C0001 /* ClockFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F67890C10C0003 /* ClockFormat.swift */; };
+ 		A1B2C3D4E5F67890C10C0002 /* ClockFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F67890C10C0003 /* ClockFormat.swift */; };
++		6C00CA11E5F6789063000001 /* GuideFeedLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C00CA11E5F6789063000003 /* GuideFeedLog.swift */; };
++		6C00CA11E5F6789063000002 /* GuideFeedLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C00CA11E5F6789063000003 /* GuideFeedLog.swift */; };
+ 		A1B2C3D4E5F67890C4A10001 /* ChannelNumberEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F67890C4A10003 /* ChannelNumberEntry.swift */; };
+ 		A1CDD0000000000000000B01 /* ChannelDigitDeduper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1CDD0000000000000000F01 /* ChannelDigitDeduper.swift */; };
+ 		A1CDD0000000000000000B02 /* ChannelDigitDeduper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1CDD0000000000000000F01 /* ChannelDigitDeduper.swift */; };
+@@ -611,6 +613,7 @@
+ 		A1B2C3D4E5F678905C1A0003 /* SkipIntervals.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SkipIntervals.swift; sourceTree = "<group>"; };
+ 		A1B2C3D4E5F67890C0A90003 /* CompanionNowPlaying.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionNowPlaying.swift; sourceTree = "<group>"; };
+ 		A1B2C3D4E5F67890C10C0003 /* ClockFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClockFormat.swift; sourceTree = "<group>"; };
++		6C00CA11E5F6789063000003 /* GuideFeedLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GuideFeedLog.swift; sourceTree = "<group>"; };
+ 		A1B2C3D4E5F67890C4A10003 /* ChannelNumberEntry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChannelNumberEntry.swift; sourceTree = "<group>"; };
+ 		A1CDD0000000000000000F01 /* ChannelDigitDeduper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChannelDigitDeduper.swift; sourceTree = "<group>"; };
+ 		A1B2C3D4E5F67890CAFE0003 /* TVPressGesture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TVPressGesture.swift; sourceTree = "<group>"; };
+@@ -1287,6 +1290,7 @@
+ 				B2E9D1F0000000000000BB01 /* EPGDayDiff.swift */,
+ 				A1B2C3D4E5F67890CAFE0003 /* TVPressGesture.swift */,
+ 				A1B2C3D4E5F67890C10C0003 /* ClockFormat.swift */,
++				6C00CA11E5F6789063000003 /* GuideFeedLog.swift */,
+ 				A1B2C3D4E5F678905C1A0003 /* SkipIntervals.swift */,
+ 				A1B2C3D4E5F67890D1C00003 /* PlayerInfoCardSettings.swift */,
+ 				A1B2C3D4E5F67890E7A70003 /* EventTimeParser.swift */,
+@@ -1716,6 +1720,7 @@
+ 				B2E9D1F0000000000000BB02 /* EPGDayDiff.swift in Sources */,
+ 				A1B2C3D4E5F67890CAFE0001 /* TVPressGesture.swift in Sources */,
+ 				A1B2C3D4E5F67890C10C0001 /* ClockFormat.swift in Sources */,
++				6C00CA11E5F6789063000001 /* GuideFeedLog.swift in Sources */,
+ 				A1B2C3D4E5F678905C1A0001 /* SkipIntervals.swift in Sources */,
+ 				A1B2C3D4E5F67890D1C00001 /* PlayerInfoCardSettings.swift in Sources */,
+ 				A1B2C3D4E5F67890E7A70001 /* EventTimeParser.swift in Sources */,
+@@ -1926,6 +1931,7 @@
+ 				B2E9D1F0000000000000BB03 /* EPGDayDiff.swift in Sources */,
+ 				A1B2C3D4E5F67890CAFE0002 /* TVPressGesture.swift in Sources */,
+ 				A1B2C3D4E5F67890C10C0002 /* ClockFormat.swift in Sources */,
++				6C00CA11E5F6789063000002 /* GuideFeedLog.swift in Sources */,
+ 				A1B2C3D4E5F678905C1A0002 /* SkipIntervals.swift in Sources */,
+ 				A1B2C3D4E5F67890D1C00002 /* PlayerInfoCardSettings.swift in Sources */,
+ 				A1B2C3D4E5F67890E7A70002 /* EventTimeParser.swift in Sources */,
+diff --git a/Features/Home/HomeView.swift b/Features/Home/HomeView.swift
+index a7a9edd3..c45575f3 100644
+--- a/Features/Home/HomeView.swift
++++ b/Features/Home/HomeView.swift
+@@ -3319,6 +3319,7 @@ final class ChannelStore: ObservableObject {
+                     await EPGCache.shared.set(upcoming, for: "m3u_\(tvgID)")
+                 }
+             }
++            await EPGCache.shared.noteFeedRead(epgURL)
+             // Annotate each channel item with its current program.
+             for idx in items.indices {
+                 guard let tvgID = items[idx].tvgID,
+diff --git a/Features/LiveTV/ChannelListView.swift b/Features/LiveTV/ChannelListView.swift
+index d680bd60..fff819e1 100644
+--- a/Features/LiveTV/ChannelListView.swift
++++ b/Features/LiveTV/ChannelListView.swift
+@@ -9,16 +9,22 @@ actor EPGCache {
+     static let shared = EPGCache()
+     private struct Entry { let programs: [EPGEntry]; let fetchedAt: Date }
+     private var cache: [String: Entry] = [:]
+-    private let ttl: TimeInterval = 1800  // 30 minutes, EPG loaded upfront on launch
++    private static let ttl: TimeInterval = 1800  // 30 minutes, EPG loaded upfront on launch
++    // A minute less, so a schedule never runs out while its feed still counts as read.
++    private var feeds = GuideFeedLog(keepFor: ttl - 60)
+ 
+     func get(_ key: String) -> [EPGEntry]? {
+-        guard let e = cache[key], Date().timeIntervalSince(e.fetchedAt) < ttl else { return nil }
++        guard let e = cache[key], Date().timeIntervalSince(e.fetchedAt) < Self.ttl else { return nil }
+         return e.programs
+     }
+     func set(_ programs: [EPGEntry], for key: String) {
+         cache[key] = Entry(programs: programs, fetchedAt: Date())
+     }
+-    func invalidateAll() { cache.removeAll() }
++    func invalidateAll() { cache.removeAll(); feeds.forgetAll() }
++
++    /// The whole M3U guide at `feed` was read, see `GuideFeedLog`.
++    func noteFeedRead(_ feed: String) { feeds.noteRead(feed, at: Date()) }
++    func feedWasReadLately(_ feed: String) -> Bool { feeds.wasReadLately(feed, at: Date()) }
+ }
+ 
+ // MARK: - Default Live TV group
+@@ -3713,6 +3719,9 @@ struct ChannelListView: View {
+             let cacheKey = "m3u_\(tvgID)"
+             return {
+                 if let cached = await EPGCache.shared.get(cacheKey) { return cached }
++                // The feed was read lately and has nothing for this channel:
++                // reading it again would not find anything either.
++                if await EPGCache.shared.feedWasReadLately(epgURL) { return [] }
+                 // Cache miss, re-fetch and re-index the full XMLTV feed.
+                 guard !epgURL.isEmpty, let epgURLParsed = URL(string: epgURL),
+                       let programs = try? await XMLTVParser.fetchAndParse(url: epgURLParsed)
+@@ -3744,6 +3753,8 @@ struct ChannelListView: View {
+                         await EPGCache.shared.set(upcoming, for: "m3u_\(channelID)")
+                     }
+                 }
++                // After the schedules are stored: until then a missing one means nothing.
++                await EPGCache.shared.noteFeedRead(epgURL)
+                 return await EPGCache.shared.get(cacheKey) ?? []
+             }
+         }
+diff --git a/Scripts/guide-feed-tests/main.swift b/Scripts/guide-feed-tests/main.swift
+new file mode 100644
+index 00000000..b770263b
+--- /dev/null
++++ b/Scripts/guide-feed-tests/main.swift
+@@ -0,0 +1,34 @@
++import Foundation
++
++var failures = 0
++func check(_ ok: Bool, _ what: String) {
++    print((ok ? "ok    " : "FAILED: ") + what)
++    if !ok { failures += 1 }
++}
++
++let t = Date(timeIntervalSince1970: 1_800_000_000)
++let feed = "http://guide.test/guide.xml"
++var log = GuideFeedLog(keepFor: 1800)
++
++check(!log.wasReadLately(feed, at: t), "a feed never read is downloaded")
++log.noteRead(feed, at: t)
++check(log.wasReadLately(feed, at: t), "not downloaded again right after it was read")
++check(log.wasReadLately(feed, at: t.addingTimeInterval(1799)), "not downloaded again for 30 minutes")
++check(!log.wasReadLately(feed, at: t.addingTimeInterval(1800)), "downloaded again after 30 minutes")
++check(!log.wasReadLately("http://guide.test/other.xml", at: t), "another feed has its own time")
++check(!log.wasReadLately(feed, at: t.addingTimeInterval(-60)), "a clock set back does not block a download")
++
++// Twenty channels the feed does not know, asked for one after another.
++var downloads = 0
++log.forgetAll()
++for n in 0..<20 {
++    let now = t.addingTimeInterval(Double(n))
++    if !log.wasReadLately(feed, at: now) { downloads += 1; log.noteRead(feed, at: now) }
++}
++check(downloads == 1, "twenty unknown channels cost one download, not twenty (\(downloads))")
++
++log.forgetAll()
++check(!log.wasReadLately(feed, at: t), "a refresh by the person downloads again")
++
++print(failures == 0 ? "ALL TESTS PASSED" : "\(failures) FAILED")
++exit(failures == 0 ? 0 : 1)
+diff --git a/Scripts/guide-feed-tests/run.sh b/Scripts/guide-feed-tests/run.sh
+new file mode 100755
+index 00000000..918b80ba
+--- /dev/null
++++ b/Scripts/guide-feed-tests/run.sh
+@@ -0,0 +1,10 @@
++#!/bin/zsh
++# Pure-logic tests for when the whole M3U guide is downloaded again
++# (Shared/GuideFeedLog.swift). Must end with ALL TESTS PASSED.
++set -e
++cd "$(dirname "$0")"
++OUT=$(mktemp -d)
++xcrun swiftc -swift-version 6 -O -o "$OUT/guide_feed_tests" \
++    main.swift \
++    ../../Shared/GuideFeedLog.swift
++"$OUT/guide_feed_tests"
+diff --git a/Shared/GuideFeedLog.swift b/Shared/GuideFeedLog.swift
+new file mode 100644
+index 00000000..4797b52b
+--- /dev/null
++++ b/Shared/GuideFeedLog.swift
+@@ -0,0 +1,34 @@
++import Foundation
++
++/// Which M3U guide feeds were read lately, so a channel the feed does not
++/// know is not looked up by downloading the whole feed again.
++///
++/// The channel list prepares the schedule of its first 20 channels whenever
++/// it is built. A schedule missing from `EPGCache` means a download of the
++/// complete XMLTV file, and a channel whose id is not in that file is still
++/// missing afterwards: one download for each such channel, every time.
++///
++/// Foundation only, and given the time by its caller, so the logic tests
++/// compile it alone.
++struct GuideFeedLog {
++    /// A little less than a schedule is kept, so a schedule never runs out
++    /// while its feed still counts as read.
++    let keepFor: TimeInterval
++    private var readAt: [String: Date] = [:]
++
++    init(keepFor: TimeInterval) { self.keepFor = keepFor }
++
++    /// The feed was read and its schedules are stored. A failed download is not noted, so
++    /// the next channel asks again.
++    mutating func noteRead(_ feed: String, at now: Date) { readAt[feed] = now }
++
++    /// True while a missing schedule means "not in the feed". A time in the
++    /// future (the clock was set back) does not count.
++    func wasReadLately(_ feed: String, at now: Date) -> Bool {
++        guard let at = readAt[feed] else { return false }
++        let age = now.timeIntervalSince(at)
++        return age >= 0 && age < keepFor
++    }
++
++    mutating func forgetAll() { readAt.removeAll() }
++}
+-- 
+2.43.0
+
