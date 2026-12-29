@@ -1,0 +1,38 @@
+From d8f7ac1d76b3f797733f358a949cacc1544030c8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 12:04:50 +0000
+Subject: [PATCH] Guide: keep the past days that a Dispatcharr load fetched
+
+A load is saved before its window walk ends, and the background sweep refreshes
+only the last two past days. The older days were noted as cached all the same.
+After the next launch they were missing from the guide, and nothing asked for
+them until that note ran out after 12 hours. Save once more when the walk is
+done; the save writes only what changed.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HgNcmvoZqkhJYaDVN8rjJG
+---
+ Features/LiveTV/EPGGuideView.swift | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/Features/LiveTV/EPGGuideView.swift b/Features/LiveTV/EPGGuideView.swift
+index 1288395b..67bfe9af 100644
+--- a/Features/LiveTV/EPGGuideView.swift
++++ b/Features/LiveTV/EPGGuideView.swift
+@@ -2935,6 +2935,13 @@ final class GuideStore: ObservableObject {
+         let pruned = _pendingPrograms
+         _pendingPrograms = [:]
+         _ = commitPrograms(pruned, for: serverID, source: "grid-window-prune")
++        // The caller saved the guide before this walk began, and the background
++        // sweep below refreshes only the last two past days. Without this save
++        // the older days were noted as cached but never stored, so they were
++        // gone from the guide after the next launch, for up to 12 hours.
++        if walk.fetched > 0, displayedServerID == serverID, let container = cachedContainer {
++            saveToCache(modelContext: ModelContext(container), serverID: serverID)
++        }
+         // Source-change gate (Logan 2026-09-12). One request for the source
+         // list: an explicit Refresh just rewrote every chunk in the foreground
+         // so it simply ADOPTS the current fingerprint, while an ordinary load
+-- 
+2.43.0
+
