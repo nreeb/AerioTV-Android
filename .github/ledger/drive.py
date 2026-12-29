@@ -251,7 +251,9 @@ def reopen():
 
 def add_playlist(guide=False):
     """With [guide] the made-up guide too: the app does not read its address from the playlist."""
-    tap('Other source types'); tap('M3U Playlist')
+    if TV:   # with the remote: on Android 16 the list can still scroll when the tap lands
+        for name in ('Other source types', 'M3U Playlist'): find(name); reach(name, back=True); key('DPAD_CENTER'); time.sleep(3)
+    else: tap('Other source types'); tap('M3U Playlist')
     field('Name', 'Test'); field('M3U URL', 'http://127.0.0.1:8092/list.m3u')
     if guide: field('EPG URL (Optional)', 'http://127.0.0.1:8092/guide.xml')
     for _ in range(4):

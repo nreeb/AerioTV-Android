@@ -1,0 +1,7 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / at first: ['Hockey | NHL', 'News', 'Hockey | AHL', 'Films', 'Music']
+after / Hockey | WHL is new, option off: ['Hockey | NHL', 'News', 'Hockey | AHL', 'Films', 'Music', 'Hockey | WHL']
+after / option On, after a restart: ['Hockey | NHL', 'News', 'Hockey | AHL', 'Hockey | WHL', 'Films', 'Music']
+after / option Off, after a restart: ['Hockey | NHL', 'News', 'Hockey | AHL', 'Films', 'Music', 'Hockey | WHL']
+after / option On, after a restart: ['Hockey | NHL', 'News', 'Hockey | AHL', 'Hockey | WHL', 'Films', 'Music']
+finished; crashes while starting: 0
