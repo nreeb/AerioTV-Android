@@ -1,0 +1,6 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / 1-guide: words about recording: ['Hold OK  Record  ·  Hold Left  Groups  ·  Back  Top channel']; on screen ['9:20\u202fa.m.', 'Live TV', 'DVR', 'Movies', 'TV Shows', 'Settings', 'Hold OK  Record  ·  Hold Left  Groups  ·  Back  Top channel']
+after / 3-dvr-one-recording: words about recording: ['All Recordings']; on screen ['Continue Watching', 'Evening Program', 'Channel 1 · Dec 28 7:21\u202fa.m. to 8:21\u202fa.m. · 1 h', 'Play', 'Details', 'All Recordings', '1', 'Evening Program', 'Channel 1', '1 h', 'Evening Program', 'Dec 28, 2026', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'DVR']
+after / 3-dvr-empty: words about recording: ['No Recordings', 'To record, hold OK on a channel or guide program and choose Record, or use the Record button in the player.']; on screen ['No Recordings', 'To record, hold OK on a channel or guide program and choose Record, or use the Record button in the player.', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'DVR']
+after / 4-player: words about recording: []; on screen []
+finished; crashes while starting: 0

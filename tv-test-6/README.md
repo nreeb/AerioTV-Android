@@ -20,7 +20,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 6 | stale | 265 | needs the TV's own network | |
 | 7 | banner | 266 | done 2026-12-29, over Tailscale | "1440 h left" on a channel without a guide 9 of 9 times on the parent, no times 9 of 9 with the fix; see `banner/README.md` |
 | 8 | blackout | 268 | to do in this round | |
-| 9 | hints | 269 | to do in this round | |
+| 9 | hints | 269 | done 2026-12-29, over Tailscale, but for the player | guide line and empty DVR tab say how to record with the change, not on the parent; the player controls were not caught on either build; see `hints/README.md` |
 | 10 | season | 262 | to do in this round | |
 | 11 | search | 260 | to do in this round | |
 | 12 | tiles | bug 24 | needs the TV's own network | |
