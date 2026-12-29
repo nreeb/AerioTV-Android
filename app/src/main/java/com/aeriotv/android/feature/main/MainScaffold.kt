@@ -103,8 +103,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.invisibleToUser
-import androidx.compose.runtime.toMutableStateList
-import androidx.compose.runtime.mutableStateListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -818,10 +816,24 @@ fun MainScaffold(
     // ALREADY built is free, so it must commit on the same frame as the pill
     // highlight, while a first visit still gets the settle window that keeps a
     // pill walk from cold-building every tab it passes through.
-    val visitedTabs = rememberSaveable(saver = androidx.compose.runtime.saveable.listSaver(
-        save = { it.map { t -> t.name } },
-        restore = { names -> names.mapNotNull { n -> AppTab.entries.firstOrNull { it.name == n } }.toMutableStateList() },
-    )) { mutableStateListOf<AppTab>() }
+    // After Back from the player only the shown tab is built at once (KeptTabs).
+    val keptTabs = rememberSaveable(saver = KeptTabs.Saver) { KeptTabs() }
+    val visitedTabs = keptTabs.built
+    LaunchedEffect(keptTabs) {
+        while (true) {
+            val next = keptTabs.next() ?: break
+            val arrivedAt = android.os.SystemClock.uptimeMillis()
+            androidx.compose.runtime.withFrameNanos { }
+            while (true) {
+                val left = KeptTabs.quietLeft(
+                    android.os.SystemClock.uptimeMillis(), arrivedAt, com.aeriotv.android.core.app.LaunchWorkHold.lastKeyAtMs,
+                )
+                if (left == 0L) break
+                kotlinx.coroutines.delay(left)
+            }
+            if (next !in visitedTabs) visitedTabs.add(next)
+        }
+    }
 
     // Honour the saved defaultTab once its tab is actually available. On Demand /
     // DVR now materialise a beat after launch (their content loads async), so we
