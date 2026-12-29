@@ -182,7 +182,7 @@ object SyncItemCatalog {
             SyncItem("hiddenTitles", "Hidden Titles", isData = true, dsyncSuffix = "hiddenTitles"),
             SyncItem("hiddenGroups", "Hidden Groups", isData = true, dsyncSuffix = "hiddenGroups"),
             // The per-playlist group choices ride `settings` but follow this toggle (Apple parity).
-            SyncItem("groupOrder", "Group Order", listOf("defaultGroup", "lastGroup", "recentGroupVisible"), isData = true, dsyncSuffix = "groupOrder"),
+            SyncItem("groupOrder", "Group Order", listOf("defaultGroup", "lastGroup", "recentGroupVisible", "newGroupsBesideSimilar"), isData = true, dsyncSuffix = "groupOrder"),
             SyncItem("profiles", "Profiles", isData = true, dsyncSuffix = "profiles", dsyncOnly = true),
             // Plex, Emby and Jellyfin sign-ins through Dispatcharr Sync (Google Drive carries them
             // under Credentials). No key suffix: the Plex one rides inside `mediaServers`, whose

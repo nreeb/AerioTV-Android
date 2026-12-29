@@ -24,4 +24,5 @@ The guide opens on Channel 1 in both, so on the parent's build the Sports channe
 **Unit tests.** Run 51853333537, 2026-12-25, parent's full unit tests on the branch by itself: 1445 (github) and 1442 (play),
 0 failed, 20 skipped in each.
 
-**Other apps.** Apple: P160 (closed) has the same change. Roku: not checked.
+**Other apps.** Apple: seen on Apple main 0b82d855, Apple TV simulator, 2026-12-28 (run 52302522491): starts at Channel 02 after a move, 3 of 3; at Channel 01 with
+the change, 3 of 3. `ready/all-channels-order` on the Apple fork, split off its `ready/group-move` the same day; in the Apple EnhancedMain. Text: `comment-273-apple.md`. Roku: not checked.
