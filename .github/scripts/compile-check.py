@@ -47,8 +47,8 @@ def tap(names, wait, own=True, passing=()):
 def version(): return (re.findall(r'versionName=(\S+)', sh(f'dumpsys package {PKG}')) or [''])[0]
 def compiled():
     size = sum(int(l.split()[4]) for l in sh(f"find /data/app -path '*{PKG}*' -name '*.odex' -exec ls -l {{}} \\;").splitlines() if len(l.split()) > 4)
-    st = re.search(r'\[' + re.escape(PKG) + r'\](.*?)(?=\n  \[|\Z)', sh('dumpsys package dexopt'), re.S)
-    return f'compiled code {size / 1e6:.2f} MB, {" ".join(dict.fromkeys(re.findall(r"[[(]?(?:status|reason)=[^])]*", st[1]))) if st else "?"}'
+    d = sh('dumpsys package dexopt'); open(f'{OUT}/{LABEL}-dexopt.txt', 'w').write(d); i = d.find(f'[{PKG}]'); st = re.findall(r'\[(?:status|reason)=[^]]*\]', d[i:i + 600]) if i >= 0 else []
+    return f'compiled code {size / 1e6:.2f} MB, Android says {" ".join(st[:2])}'
 def starts():
     ms = []
     for _ in range(11):
@@ -57,7 +57,6 @@ def starts():
 
 threading.Thread(target=ThreadingHTTPServer(('127.0.0.1', 8099), Server).serve_forever, daemon=True).start()
 adb('root'); time.sleep(4); adb('wait-for-device'); adb('reverse', 'tcp:8099', 'tcp:8099')
-sh('wm size 1080x2400; wm density 420'); time.sleep(3)   # the default one is so small that buttons are out of sight
 say(f'{LABEL}: Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), root: {"uid=0" in sh("id")}')
 if 'Success' not in adb('install', '-g', f'{DIR}/old.apk'): stop('the old version did not install')
 sh(f'appops set {PKG} REQUEST_INSTALL_PACKAGES allow'); adb('logcat', '-G', '16M'); adb('logcat', '-c'); sh(f'am start -W -n {PKG}/.MainActivity')
@@ -67,5 +66,9 @@ while version() != '0.5.16':
     if time.time() - t0 > 240: stop('still on ' + version())
     time.sleep(.5)
 say(f'updated from inside the app, {time.time() - t0:.0f} s after Android asked; files the app downloaded: {", ".join(a for a in dict.fromkeys(asked) if a != "latest")}')
-time.sleep(10); shot('updated'); say('after the update:', compiled()); say('after the update:', starts())
+quiet = time.time()
+while time.time() - quiet < 10 and time.time() - t0 < 400:   # Android can report the new version before it has compiled it
+    if sh('pidof dex2oat dex2oat32 dex2oat64').strip(): quiet = time.time()
+    time.sleep(.5)
+say(f'Android was done {quiet - t0:.0f} s after it asked'); shot('updated'); say('after the update:', compiled()); say('after the update:', starts())
 open(f'{OUT}/{LABEL}.log', 'w').write(adb('logcat', '-d'))
