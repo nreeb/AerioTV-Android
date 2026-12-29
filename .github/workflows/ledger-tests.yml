@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [color-slider-focus]
+        fix: [compile-on-install]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,86 @@
+# Feature 14: an update through the app's own updater, with the parent's updater and with the change, from the same made-up release. Fork only,
+# GitHub's machines. The builds differ from the real ones only in the address they ask, http instead of https, and a throwaway signing key.
+name: Ledger compile
+on:
+  push:
+    branches: ['ledger/compile-on-install']
+    paths: ['.github/workflows/ledger-compile.yml', '.github/scripts/compile-check.py']
+permissions:
+  contents: read
+env:
+  PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
+jobs:
+  build:
+    if: github.repository == 'nreeb/AerioTV-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.label == 'before' && '75b8ca520c8e636b4d526bee6f1990046f1e642a' || 'ready/compile-on-install' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The old and the new version
+        run: |
+          [ "$(git merge-base HEAD $PARENT)" = "$PARENT" ]
+          sed -i '/foojay-resolver-convention/d' settings.gradle.kts
+          keytool -genkeypair -keystore t.keystore -storepass android -keypass android -alias t -keyalg RSA -keysize 2048 -validity 60 -dname "CN=T"
+          printf 'storeFile=t.keystore\nstorePassword=android\nkeyAlias=t\nkeyPassword=android\n' > keystore.properties
+          key=$(keytool -list -v -keystore t.keystore -storepass android | grep SHA256: | head -1 | sed 's/.*SHA256: *//; s/://g' | tr 'A-F' 'a-f')
+          d=app/src/github/java/com/aeriotv/android/core/update
+          sed -i "s/ab94078f621e6b65b75d1bf1f49a1b2fd657cc6629eb4729cae5e74d280df005/$key/; s#https://api.github.com/repos/jonzey231/AerioTV-Android/releases/latest#http://127.0.0.1:8099/latest#; s#startsWith(\"https://\")#startsWith(\"http://\")#" $d/*.kt
+          git diff --stat; r=app/build/outputs/apk/github/release; mkdir out
+          ./gradlew --no-daemon :app:assembleGithubRelease; cp $r/app-github-release.apk out/old.apk
+          sed -i 's/versionCode = 75$/versionCode = 76/; s/versionName = "0.5.15"/versionName = "0.5.16"/' app/build.gradle.kts; git diff app/build.gradle.kts
+          ./gradlew --no-daemon :app:assembleGithubRelease; cp $r/app-github-release.apk out/new.apk
+          for n in 0 1; do cp $r/baselineProfiles/$n/app-github-release.dm out/$n.dm; done; cat $r/output-metadata.json; ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks-${{ matrix.label }}
+          path: out
+          retention-days: 3
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [before, after]
+        sdk: [28, 34]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks-${{ matrix.label }}
+          path: apks
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; mkdir -p "$ANDROID_AVD_HOME" out; img="system-images;android-${{ matrix.sdk }};google_apis;x86_64"
+          yes 2>/dev/null | sdkmanager --install "$img" emulator platform-tools > /dev/null 2>&1 || true
+          echo no | avdmanager create avd -f -n t -k "$img" > /dev/null
+          nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > out/emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          for _ in $(seq 1 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; sleep 20
+          adb shell settings put global package_verifier_enable 0; adb shell settings put global verifier_verify_adb_installs 0
+      - run: python3 .github/scripts/compile-check.py ${{ matrix.label }} apks out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compile-${{ matrix.label }}-${{ matrix.sdk }}
+          path: out
+          retention-days: 14
