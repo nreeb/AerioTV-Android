@@ -31,3 +31,7 @@ On Android 14 the message does not appear when notifications are turned off for 
 I replaced the app from a computer, not by pressing Install, and I have not tried it on a real device.
 
 **Apple app:** Not needed, the App Store does the updates.
+
+The message on Android 14:
+
+![the message after an update](https://raw.githubusercontent.com/nreeb/AerioTV-Android/f5f17ceed5aaca83eeb8dc93827f846ae47c1bbe/docs/ready/update-finished/after.png)
