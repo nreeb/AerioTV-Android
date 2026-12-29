@@ -341,6 +341,7 @@ A new merge into EnhancedMain adds its number here.
 | On TVs with under 3 GB the work after a launch takes turns, and every device logs each piece (bug 35) | 152 | | |
 | A channel logo that failed to load is asked for again while its row is on screen (bug 36) | 153 | | |
 | Channel numbers above 9999 and the scan stop, for Apple (issues 246, 253) | | 62 | |
+| The parent's contribution rules of 2026-12-22, brought in from `main`. No app code | 156 | 64 | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
