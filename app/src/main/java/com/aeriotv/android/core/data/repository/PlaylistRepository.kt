@@ -3599,7 +3599,12 @@ class PlaylistRepository @Inject constructor(
             // never returned wedging every later call on this latch. If that
             // recurs, this line is the tell.
             Log.i("PlaylistRepo", "loadEpg: joining in-flight load for ${key.take(8)}")
-            return winner.await()
+            val joined = winner.await()
+            val stopped = joined.exceptionOrNull().let { it is CancellationException && it !is TimeoutCancellationException }
+            if (!stopped) return joined
+            // The other caller was stopped (a channel was opened), not the guide: load it here.
+            inFlightLoads.remove(key, winner)
+            return loadEpg(playlist, knownChannelKeys)
         }
         return try {
             // Hard ceiling so a load that hangs pre-network (same report:

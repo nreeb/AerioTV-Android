@@ -26,4 +26,11 @@ class SnapshotStalenessTest {
         assertNull(SnapshotStamp.decode("garbage"))
         assertNull(SnapshotStamp.decode(null))
     }
+
+    @Test
+    fun `an assignment changes only when the set of channel profiles does`() {
+        assertEquals(false, SnapshotStaleness.assignmentChanged("3, 1", "1,3"))
+        assertEquals(true, SnapshotStaleness.assignmentChanged("", "3"))
+        assertEquals(true, SnapshotStaleness.assignmentChanged("1,3", "3"))
+    }
 }

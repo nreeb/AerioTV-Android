@@ -249,6 +249,8 @@ class PlaylistViewModel @Inject constructor(
          * making quick app revisits zero-network.
          */
         private const val EPG_CACHE_TTL_MS = 30L * 60L * 1000L
+        /** How often a held channel refresh looks whether the account's channels changed. */
+        private const val ACCESS_CHECK_MS = 5_000L
         /** GH #147: last resume-triggered refresh, process-wide. */
         private val lastResumeRefreshAtMs = java.util.concurrent.atomic.AtomicLong(0L)
         /** ensureGuideRange: a request at most this far past the built
@@ -581,7 +583,7 @@ class PlaylistViewModel @Inject constructor(
                 // in place, no scrim, no stop.
                 // Silent: no spinner, no forced guide reload; the guide
                 // reinstalls only when the channel set actually changed.
-                if (!r.fromSwitch) { silentChannelRefresh("channel-profiles change"); return@collect }
+                if (!r.fromSwitch) { silentChannelRefresh("channel-profiles change", accessChanged = true); return@collect }
                 // Fast switch: paint this profile's cached snapshot and drop
                 // the scrim now; the first-ever switch still waits for the fetch.
                 if (fastProfileSwitchFromCache(r)) return@collect
@@ -1010,11 +1012,24 @@ class PlaylistViewModel @Inject constructor(
                 Log.i(TAG, "[STARTUP] channel refresh dropped: the profile changed while it waited (the switch refreshes its own)")
                 return@launch
             }
-            // Re-read the row: the one read at launch may predate a capability
-            // or credential change made while the refresh waited.
-            val refreshRow = repository.activePlaylist()?.takeIf { it.id == saved.id } ?: saved
-            Log.i(TAG, "bootstrap: refreshing channels (hadCache=$hasChannelCache)")
-            repository.refresh(refreshRow, bootBinding).fold(
+            val refreshNow: suspend () -> Result<List<M3UChannel>> = {
+                // Re-read the row: the one read at launch may predate a capability
+                // or credential change made while the refresh waited.
+                val refreshRow = repository.activePlaylist()?.takeIf { it.id == saved.id } ?: saved
+                Log.i(TAG, "bootstrap: refreshing channels (hadCache=$hasChannelCache)")
+                repository.refresh(refreshRow, bootBinding)
+            }
+            // The stored list is on screen, so on a low-memory TV this waits while something plays.
+            // It took 75 to 192 s for 7,800 channels on a Sony TV (2026-12-28), beside a channel
+            // opened meanwhile.
+            val refreshed = if (!hasChannelCache) refreshNow() else {
+                refreshOutsideViewing("channel refresh", saved, refreshNow)
+            }
+            if (hasChannelCache && repository.activePlaylist()?.id != saved.id) {
+                Log.i(TAG, "[STARTUP] channel refresh dropped: another playlist was opened while it waited")
+                return@launch
+            }
+            refreshed.fold(
                 onSuccess = { channels ->
                     if (!bootBinding.isCurrent()) {
                         Log.i(TAG, "[STARTUP] channel refresh landed after a profile change; dropped")
@@ -2281,12 +2296,7 @@ class PlaylistViewModel @Inject constructor(
         // launch picker / PIN gate to close.
         com.aeriotv.android.core.app.LaunchWorkHold.awaitStage(com.aeriotv.android.core.app.LaunchWorkHold.STAGE_EPG, com.aeriotv.android.core.app.LaunchWorkHold.STAGE_EPG_NAME, "EPG fetch", com.aeriotv.android.core.app.LaunchWorkHold.IDLE_EPG_MS)
         // On a low-memory TV an automatic refresh of a stored guide waits while something
-        // plays. A forced Refresh, or a first load with nothing to show, does not.
-        if (!forceRefresh && hasCache && com.aeriotv.android.core.data.repository.EpgSweepGate.heldForViewing) {
-            // The stored guide is on screen, so its loading note must not outlast the wait.
-            _state.update { it.copy(guidePaintPending = false, guideReadyIds = null) }
-            com.aeriotv.android.core.data.repository.EpgSweepGate.awaitViewingOver("EPG refresh")
-        }
+        // plays (below). A forced Refresh, or a first load with nothing to show, does not.
         Log.i(TAG, "loadEpgIfConfigured: fetching EPG for ${playlist.sourceType} (force=$forceRefresh, hadCache=$hasCache)")
         // A forced reload (Refresh on Edit Playlist, Refresh EPG Data, Refresh
         // Everything) means "get fresh guide data": forget which one-day grid
@@ -2306,7 +2316,16 @@ class PlaylistViewModel @Inject constructor(
         // -- the same speedup the windowed cache load (P1 #5) gives the
         // downstream pipeline, but applied to fresh network fetches too.
         val knownKeys = buildChannelEpgKeyBridge(_state.value.channels).keys
-        return repository.loadEpg(playlist, knownKeys).fold(
+        val loaded = if (forceRefresh || !hasCache) repository.loadEpg(playlist, knownKeys) else {
+            com.aeriotv.android.core.data.repository.EpgSweepGate.outsideViewing(
+                "EPG refresh",
+                // The stored guide is on screen, so its loading note must not outlast the wait.
+                onHold = { _state.update { it.copy(guidePaintPending = false, guideReadyIds = null) } },
+            ) {
+                repository.loadEpg(playlist, knownKeys)
+            }
+        }
+        return loaded.fold(
             onSuccess = { rawProgrammes ->
                 // Channels may have arrived between the cache-paint above
                 // and the network fetch; re-read so we bridge against the
@@ -3724,23 +3743,80 @@ class PlaylistViewModel @Inject constructor(
      * reload, bound to the profile it started under, and the guide reinstalls
      * only when the channel set changed. Used for an admin's Channel Profiles
      * change on the active profile and on return to the foreground.
+     *
+     * On a low-memory TV it waits while something plays, and reads the active playlist and
+     * profile only then. [accessChanged] never waits: channels may have been taken away.
      */
-    fun silentChannelRefresh(reason: String) {
-        if (silentRefreshJob?.isActive == true) return
+    fun silentChannelRefresh(reason: String, accessChanged: Boolean = false) {
+        if (silentRefreshJob?.isActive == true) {
+            if (!accessChanged) return
+            silentRefreshJob?.cancel()
+        }
         silentRefreshJob = viewModelScope.launch {
-            val active = repository.activePlaylist() ?: return@launch
-            if (_state.value.playlist?.id != active.id) return@launch
-            val binding = com.aeriotv.android.core.profiles.ScopeBinding.capture(active.id)
-            Log.i(TAG, "[REFRESH] silent channel refresh ($reason)")
-            repository.refresh(active, binding).fold(
+            // Only the download can be stopped by playback: what it brought is always published
+            // in full, or the guide would miss the new channels.
+            val landed = if (accessChanged) downloadChannelsSilently(reason) else {
+                refreshOutsideViewing("silent channel refresh", repository.activePlaylist()) { downloadChannelsSilently(reason) }
+            }
+            val active = landed.playlist ?: return@launch
+            landed.channels.fold(
                 onSuccess = { channels ->
-                    if (!binding.isCurrent()) return@fold
-                    val updated = repository.activePlaylist()?.takeIf { it.id == active.id } ?: active
+                    if (!landed.binding.isCurrent()) return@fold
+                    val updated = repository.activePlaylist()?.takeIf { it.id == active.id } ?: return@fold
                     publishRefreshedChannels(updated, channels, "silent refresh ($reason)")
                 },
                 onFailure = { t -> Log.w(TAG, "[REFRESH] silent channel refresh ($reason) failed: ${LogSanitizer.redact(t.message ?: "")}") },
             )
         }
+    }
+
+    /**
+     * [work] outside viewing, but at once when the account's Channel Profiles differ from those the
+     * stored list was fetched with ([before] when that is not known): channels may have been taken
+     * away on the server. The launch and foreground permission reads store them, and do not wait
+     * for playback.
+     */
+    private suspend fun <T : Any> refreshOutsideViewing(
+        what: String,
+        before: PlaylistEntity?,
+        work: suspend () -> T,
+    ): T = kotlinx.coroutines.coroutineScope {
+        val changed = java.util.concurrent.atomic.AtomicBoolean(false)
+        val watcher = launch {
+            if (before == null) return@launch
+            val listed = repository.snapshotStamp(before.id)?.assignment ?: before.dispatcharrAccountProfileIds
+            while (!changed.get()) {
+                kotlinx.coroutines.delay(ACCESS_CHECK_MS)
+                val now = runCatching { repository.activePlaylist() }.getOrNull() ?: continue
+                if (now.id == before.id && com.aeriotv.android.core.profiles.SnapshotStaleness.assignmentChanged(
+                        listed, now.dispatcharrAccountProfileIds,
+                    )
+                ) {
+                    Log.i(TAG, "[REFRESH] $what no longer waits: the account's Channel Profiles changed")
+                    changed.set(true)
+                }
+            }
+        }
+        try {
+            com.aeriotv.android.core.data.repository.EpgSweepGate.outsideViewing(what, urgent = changed::get, work = work)
+        } finally {
+            watcher.cancel()
+        }
+    }
+
+    /** [playlist] is null when there was nothing to refresh. */
+    private class SilentRefresh(
+        val playlist: PlaylistEntity?,
+        val binding: com.aeriotv.android.core.profiles.ScopeBinding,
+        val channels: Result<List<M3UChannel>>,
+    )
+
+    private suspend fun downloadChannelsSilently(reason: String): SilentRefresh {
+        val active = repository.activePlaylist()?.takeIf { _state.value.playlist?.id == it.id }
+        val binding = com.aeriotv.android.core.profiles.ScopeBinding.capture(active?.id.orEmpty())
+        if (active == null) return SilentRefresh(null, binding, Result.success(emptyList()))
+        Log.i(TAG, "[REFRESH] silent channel refresh ($reason)")
+        return SilentRefresh(active, binding, repository.refresh(active, binding))
     }
 
     /** Foreground return: refresh channels behind the painted guide once the

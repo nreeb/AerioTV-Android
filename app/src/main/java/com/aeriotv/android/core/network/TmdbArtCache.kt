@@ -96,10 +96,14 @@ class TmdbArtCache @Inject constructor(
                 runCatching { dao.clearOverviews() }
                 dao.newest(MAX_ENTRIES)
             }.getOrElse {
+                // An interrupted load is not a finished one: counting it as loaded left the
+                // session without its saved art (Sony TV, 2026-12-28).
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 Log.w(TAG, "[TMDB-ART] load failed: ${it.message}")
                 emptyList()
             }
-            rows.forEach { entries[it.key] = TmdbArtEntry(it.tmdbId, it.poster, it.backdrop, null, it.at, it.year, it.rating, it.genres) }
+            // Art found while the load waited is newer than the stored row.
+            rows.forEach { entries.putIfAbsent(it.key, TmdbArtEntry(it.tmdbId, it.poster, it.backdrop, null, it.at, it.year, it.rating, it.genres)) }
             loaded = true
             if (rows.isNotEmpty()) {
                 Log.i(TAG, "[TMDB-ART] loaded ${rows.size} cached titles")
@@ -297,6 +301,8 @@ class TmdbArtCache @Inject constructor(
     fun enrichPaged(
         isMovie: Boolean,
         priority: List<Pair<String, String>>,
+        /** True while the saved art should stay unread: something plays and nobody looks at a library. */
+        loadMustWait: () -> Boolean = { false },
         nextPage: suspend (cursor: Long) -> Pair<Long, List<Pair<String, String>>>?,
     ) {
         val kind = if (isMovie) "movie" else "series"
@@ -309,7 +315,10 @@ class TmdbArtCache @Inject constructor(
             // wait for a PIN pad / picker and stage 4 (Streamer 2026-10-27
             // 14:37:59: "loaded 53778 cached titles" under the pad).
             com.aeriotv.android.core.app.LaunchWorkHold.awaitVod("TMDB art cache load and art pass ($kind)")
-            loadIfNeeded()
+            if (!loaded) com.aeriotv.android.core.playback.PlaybackYield.whenFree(
+                mustWait = loadMustWait,
+                onHold = { Log.i(TAG, "[TMDB-ART] saved art $kind: holding while playback runs") },
+            ) { loadIfNeeded() }
             restampShown(priority)
             val cutoff = System.currentTimeMillis() - MISS_TTL_MS
             var resolved = 0
