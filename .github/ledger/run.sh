@@ -28,6 +28,8 @@ elif [ "$item" = season ] || [ "$item" = place ] || [ "$item" = rows ] || [ "$it
 elif [ "$item" = silentpart ]; then "$PY" "$here/vod.py" 8094 "$apks/clip.h264" > "$out/server.log" 2>&1 &
 elif [ "$item" = watchnext ]; then "$PY" "$here/disp.py" 8094 2 0 20 shows "versions=$apks/episode.mp4" > "$out/server.log" 2>&1 &
 elif [ "$item" = groups ] || [ "$item" = order ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" groups > "$out/server.log" 2>&1 &
+elif [ "$item" = gone ] || [ "$item" = similar ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" leagues > "$out/server.log" 2>&1 &
+elif [ "$item" = logos ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" logos > "$out/server.log" 2>&1 &
 elif [ "$item" = banner ] || [ "$item" = listrow ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" gaps > "$out/server.log" 2>&1 &
 elif [ "$item" = late ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" "joined=$apks/joined.h264" > "$out/server.log" 2>&1 &
 elif [ "$item" = nopicture ] || [ "$item" = stuck ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" "sound=$apks/sound.ts" > "$out/server.log" 2>&1 &
@@ -37,7 +39,7 @@ else "$PY" "$here/disp.py" 8094 12 2 300 > "$out/server.log" 2>&1 & fi
 # The reader for what is on screen only for a moment, in the checks that need it.
 case "$item" in blackout|stale|nopicture|stuck|infobar) export LEDGER_READER="$apks/now.jar" ;; esac
 # Keys held as a hand holds them.
-case "$item" in groups|order) export LEDGER_KEYS="$apks/now.jar" ;; esac
+case "$item" in groups|order|gone|similar) export LEDGER_KEYS="$apks/now.jar" ;; esac
 server=$!; trap 'kill $server ${live:-} 2>/dev/null || true' EXIT
 if [ "$avd" != real ]; then   # a real TV (real-tv.sh) is on already, and its settings are left alone
   bash "$here/../scripts/emulator-boot.sh" "$avd" "$out" -wipe-data

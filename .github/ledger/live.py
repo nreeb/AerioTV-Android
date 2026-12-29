@@ -12,15 +12,18 @@ sends frames without the setup a decoder needs, so bytes come and nothing can be
 /ctl/cut?n=2&how=closed&silent=0&left=1 cuts channel 2 off for whoever watches it now: "closed" ends the connection, "quiet" keeps
 it open and sends nothing more. The next [left] connections send nothing for [silent] s, or for ever with 0; later ones are good.
 With "gaps" every other channel has no guide.
+/ctl/feeds?ahead=4&quiet=3 makes the silences 3 s; quiet=0 none, and no slow spell.
+With "logos" every channel has a pink logo; /ctl/logos?down=1 answers 503 for them, down=0 sends them again.
+With "leagues" the channels are in six groups of six, three of them leagues; /ctl/gone?n=2,5 takes groups 2 and 5 (from 0) out of the list.
 With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
 With "joined=<clip.h264>" channels 31 to 35 start as a real channel does that is joined while it runs: half a second after a whole picture,
 so the next one is 1.5 s away, at the speed of the channel and with nothing sent ahead.
 With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
-import json,os,re,sys,time,struct
+import json,os,re,sys,time,struct,zlib
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 from nopicture import feed
-NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; limit={}; cut={}; slow=0
+NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Hockey | NHL','Hockey | AHL','Films','Music','Hockey | WHL'] if 'leagues' in sys.argv else ['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; EACH=6 if 'leagues' in sys.argv else 8; gone=set(); logos_down=False; QUIET=9; limit={}; cut={}; slow=0
 SOUND=next((open(a[6:],'rb').read() for a in sys.argv if a.startswith('sound=')),None); FILES={21:feed(SOUND,'damaged'),22:feed(SOUND,'missing'),23:SOUND} if SOUND else {}; LENGTH=240   # seconds the file lasts
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
 raw=open(sys.argv[2],'rb').read()
@@ -64,8 +67,8 @@ def frame(i,cc,aus=aus):
 def ready(n,t):
     """Seconds of video channel n has sent t seconds after its first request; 3 s ahead at best."""
     if AHEAD:
-        slow=max(0,min(t,95)-75)*.7 if t<95 else 0   # what the slow spell holds back until it is over
-        if t%20>=10 and t%20<19: t-=t%20-10
+        slow=max(0,min(t,95)-75)*.7 if t<95 and QUIET==9 else 0   # what the slow spell holds back until it is over
+        if t%20>=10 and t%20<10+QUIET: t-=t%20-10
         return AHEAD+t-slow
     if n==4: return 3+.7*t
     k=int(t//30)-2
@@ -74,8 +77,12 @@ def ready(n,t):
 def ts(s): return time.strftime('%Y%m%d%H%M%S +0000',time.gmtime(s))
 def m3u():
     o=[f'#EXTM3U url-tvg="http://127.0.0.1:{PORT}/guide.xml"']
-    for i in range(1,N+1): o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}" group-title="{GROUPS[(i-1)//8%len(GROUPS)]}",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/'+(f'proxy/ts/stream/{i}' if 36<=i<=39 else f'live/{i}.ts')]
+    for i in range(1,N+1):
+        if (i-1)//EACH%len(GROUPS) in gone: continue
+        o+=[f'#EXTINF:-1 tvg-id="c{i}" tvg-chno="{NUM.get(i,i)}"'+(f' tvg-logo="http://127.0.0.1:{PORT}/logo/{i}.png"' if 'logos' in sys.argv else '')+f' group-title="{GROUPS[(i-1)//EACH%len(GROUPS)]}",Channel {i}'+(f' v{version}' if version>1 else ''),f'http://127.0.0.1:{PORT}/'+(f'proxy/ts/stream/{i}' if 36<=i<=39 else f'live/{i}.ts')]
     return '\n'.join(o).encode()
+def chunk(k,b): return struct.pack('>I',len(b))+k+b+struct.pack('>I',zlib.crc32(k+b))
+LOGO=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',240,160,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+b'\xff\0\xff'*240)*160))+chunk(b'IEND',b'')
 def guide():
     b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]
     for i in range(1,N+1):
@@ -99,11 +106,13 @@ class H(BaseHTTPRequestHandler):
         s.connection.settimeout(None); return gone
     def do_HEAD(s): s.do_GET()
     def do_GET(s):
-        global version,mode,delay,feeds,AHEAD,silent,slow
+        global version,mode,delay,feeds,AHEAD,silent,slow,QUIET,gone,logos_down
         u=urlparse(s.path); p=re.sub(r'^/proxy/ts/stream/(\d+)$',r'/live/\1.ts',u.path)   # channels 36 to 39 have a Dispatcharr address
         if p=='/ctl/log': return s.r(200,json.dumps(log).encode())
         if p=='/ctl/reset': log.clear(); return s.r(200,b'ok')
-        if p=='/ctl/feeds': feeds=True; AHEAD=int(parse_qs(u.query).get('ahead',['0'])[0]); begun.clear(); return s.r(200,b'ok')
+        if p=='/ctl/feeds': feeds=True; AHEAD=int(parse_qs(u.query).get('ahead',['0'])[0]); QUIET=int(parse_qs(u.query).get('quiet',['9'])[0]); begun.clear(); return s.r(200,b'ok')
+        if p=='/ctl/logos': logos_down=parse_qs(u.query)['down'][0]=='1'; return s.r(200,b'ok')
+        if p=='/ctl/gone': gone={int(x) for x in parse_qs(u.query).get('n',[''])[0].split(',') if x}; return s.r(200,b'ok')
         if p=='/ctl/change': version+=1; return s.r(200,b'ok')
         if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/silent': silent=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
@@ -122,6 +131,7 @@ class H(BaseHTTPRequestHandler):
                 except OSError: e['cut_short']=True
                 return
             time.sleep(delay); e['sent']=time.strftime('%H:%M:%S'); return s.r(200,m3u()) if mode!='down' else s.r(503)
+        if p.startswith('/logo/'): e['answer']=503 if logos_down else 200; return s.r(503) if logos_down else s.r(200,LOGO,'image/png')
         if p=='/guide.xml': return s.r(200,guide(),'application/xml')
         if not p.startswith('/live/'): return s.r(404)
         if mode!='ok': return s.r(int(mode))

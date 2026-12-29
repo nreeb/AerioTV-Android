@@ -7,7 +7,7 @@ name: Ledger evidence
 
 on:
   push:
-    branches: [claude/practical-carson-lkcpeg]
+    branches: [claude/practical-carson-lkcpeg, ledger/reproduce-31-34-36-37]
     paths: ['.github/ledger/**', '.github/workflows/ledger-evidence.yml', 'docs/ready/**/fix.patch', 'docs/ready/**/change.patch']
   workflow_dispatch:
 
@@ -32,7 +32,10 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: color, ready: color-slider-focus }
+          - { item: logos, ready: guide-logo-retry, test: GuideLogoRetriesTest }
+          - { item: relearn, ready: start-wait-expired }
+          - { item: gone, ready: group-keeps-place, test: GroupOrderTest }
+          - { item: similar, ready: new-groups-beside-similar, test: NewGroupPlaceTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -134,7 +137,10 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: color, ready: color-slider-focus, avd: tv_api34 }
+          - { item: logos, ready: guide-logo-retry, avd: tv_api34 }
+          - { item: relearn, ready: start-wait-expired, avd: phone_api34 }
+          - { item: gone, ready: group-keeps-place, avd: tv_api34 }
+          - { item: similar, ready: new-groups-beside-similar, avd: tv_api34, labels: after }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

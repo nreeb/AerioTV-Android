@@ -4,6 +4,10 @@ drive.py refresh <label> <apk> <out>   background refresh, with the made-up chan
 drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk and after-startup.apk in turn (port 8092)
 drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
 drive.py learn both <apk-dir> <out>       is a start buffer learned from silences that did not stop the picture (port 8092)
+drive.py logos <label> <apk> <out>      channel logos whose server was down for a moment, on the TV emulator (port 8092)
+drive.py relearn <label> <apk> <out>    a learned start buffer that has expired, and then a short stall (port 8092)
+drive.py gone <label> <apk> <out>       a group whose channels are gone for a while, in Manual order (port 8092)
+drive.py similar <label> <apk> <out>    a new group in Manual order, with the option off and on (port 8092)
 drive.py late <label> <apk> <out>       a channel whose server sends nothing for its first 20 s (port 8092)
 drive.py tiles <label> <apk> <out>      Multiview with a server that sends nothing for its first 20 s (port 8092)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
@@ -1579,5 +1583,90 @@ def startover():
         if 'Play from Beginning' not in w: say(f'{LABEL}: no Play from Beginning'); break
         play('Play from Beginning', 25, f'8-over-beginning-{r}')
 
-{'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+def pink():
+    """How much of the screen has the made-up logos' color, in thousandths."""
+    d = adb('exec-out', 'screencap', text=False); r, g, b = d[16::16], d[17::16], d[18::16]
+    return round(1000 * sum(x > 240 and y < 20 and z > 240 for x, y, z in zip(r, g, b)) / max(1, len(b)), 1)
+
+def logos():
+    """The server of the logos answers 503 while the guide opens, and is good again 15 s later. Are the logos there 100 s after that, with
+    the guide left alone? And after going to Settings and back? The app's stored pictures are deleted before every round."""
+    install(); add_playlist(); came = 0
+    asked = lambda: [e for e in json.loads(ctl(8092, 'log')) if e['path'].startswith('/logo/')]
+    for r in (1, 2, 3):
+        ctl(8092, 'logos?down=1'); sh(f'am force-stop {PKG}'); sh(f'run-as {PKG} rm -rf cache'); open_app('Live TV'); time.sleep(15); a = pink(); shot(f'logos-{r}-1-server-down')
+        bad = [e['answer'] for e in asked()]
+        if not bad or 200 in bad: stop(f'the guide did not ask for its logos while the server was down: {bad}')
+        ctl(8092, 'logos?down=0'); ctl(8092, 'reset'); time.sleep(100); b = pink(); again = len(asked()); shot(f'logos-{r}-2-server-good-100s')
+        tab('Settings'); time.sleep(3); tab('Live TV'); time.sleep(12); c = pink(); shot(f'logos-{r}-3-guide-reopened'); came += b > 1
+        say(f'{LABEL} / round {r}: {len(bad)} logos asked for and refused; logo color on screen {a} of 1000; server good for 100 s: asked again {again}, color {b}; after Settings and back: asked {len(asked()) - again}, color {c}')
+        if c <= 1: stop('no logo after the guide was opened again either, so this says nothing')
+    say(f'{LABEL}: logos came back by themselves {came} of 3 times')
+
+def relearn():
+    """A channel stalls after a silence of 9 s, so its next start waits up to 10 s. 40 minutes later that has expired. Then a silence of 3 s
+    stalls it: how long does the start after that wait? A channel of its own for every round; the feed is even in the starts that are timed."""
+    install(); add_playlist(); told = []
+    def learned(name): return [m[0] for l in open(f'{OUT}/{LABEL}-{name}.log') for m in [re.search(r'start buffer \d+ -> \d+ ms', l)] if m]
+    def first(name): m = re.search(r'press->firstFrame (\d+)ms', open(f'{OUT}/{LABEL}-{name}.log').read()); return int(m[1]) if m else None
+    for r in (1, 2, 3):
+        ch = 1 + r; n = f'round{r}'
+        uneven(f'{n}-1-long-silence', ch, 70, 'feeds?ahead=4&quiet=9'); a = learned(f'{n}-1-long-silence')
+        if not a: stop('nothing was learned from the long silence')
+        uneven(f'{n}-2-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0'); forward(40 * 60)
+        uneven(f'{n}-3-40-minutes-later', ch, 25, 'feeds?ahead=2&quiet=0')
+        uneven(f'{n}-4-short-silence', ch, 50, 'feeds?ahead=2&quiet=3'); b = learned(f'{n}-4-short-silence')
+        uneven(f'{n}-5-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0')
+        told.append((a[-1], b[-1] if b else 'nothing', [first(f'{n}-{k}') for k in ('2-start-after-it', '3-40-minutes-later', '5-start-after-it')]))
+        say(f'{LABEL} / {n}: learned from 9 s of silence: {told[-1][0]}; 40 minutes later, from 3 s: {told[-1][1]}; ms to the picture after the long silence, 40 minutes later, after the short silence: {told[-1][2]}')
+
+LEAGUES = ('News', 'Hockey | NHL', 'Hockey | AHL', 'Films', 'Music', 'Hockey | WHL')
+def refresh_list(gone):
+    """Takes groups out of the playlist, and has the app load it again with Refresh Playlist."""
+    ctl(8092, f'gone?n={gone}'); open_app('Settings'); tab('Settings'); time.sleep(3); playlist_page(); ctl(8092, 'reset'); key('DPAD_CENTER'); asked_for(8092, '/list.m3u'); time.sleep(20)
+
+def groups_panel():
+    """The groups in the guide's Groups panel, from the top."""
+    open_app('Live TV'); time.sleep(12); key('DPAD_DOWN', 2)
+    for _ in range(3):
+        sh('input keyevent --longpress KEYCODE_DPAD_LEFT'); time.sleep(2)
+        if find('Groups', wait=1): return [w for w in dict.fromkeys(words()) if w in LEAGUES]
+    stop('Hold Left did not open the Groups panel')
+
+def manage():
+    n = next((n for n in nodes() if n['desc'].startswith('Manage groups')), None) or stop('no Manage groups button')
+    sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); tap('Manual'); time.sleep(3)
+
+def one_up(name):
+    """Moves a group up one place in Manual order. If it is Off after that, a fault of its own (issue 270), it is turned On again."""
+    groups_panel(); manage(); reach(name); pick_up(name); press(19, .1); time.sleep(1); press(4, .1); time.sleep(1)
+    if find('Manual', wait=1):
+        if state(name) == 'Off': say(f'  {name} was Off after it was put down (issue 270), turned On again'); key('DPAD_CENTER'); time.sleep(1)
+        key('BACK')
+    time.sleep(3)
+
+def gone():
+    """Manual order. A group has no channels in the playlist for a while, meanwhile another group is moved up one place. Where is the first group
+    when its channels are back?"""
+    install(); ctl(8092, 'gone?n=5'); add_playlist(); one_up('Hockey | NHL'); bottom = 0
+    for r, (name, k, other) in enumerate((('Hockey | AHL', 2, 'Films'), ('News', 0, 'Music'), ('Hockey | NHL', 1, 'Hockey | AHL')), 1):
+        a = groups_panel(); shot(f'gone-{r}-1-before'); refresh_list(f'{k},5'); b = groups_panel()
+        if name in b: stop(f'{name} is still there: {b}')
+        one_up(other); c = groups_panel(); refresh_list('5'); d = groups_panel(); shot(f'gone-{r}-2-back')
+        if name not in d: stop(f'{name} did not come back: {d}')
+        bottom += d[-1] == name; say(f'{LABEL} / round {r}: {a}; without {name}, {other} moved up: {c}; {name} back: {d}')
+    say(f'{LABEL}: came back at the bottom {bottom} of 3 times')
+
+def similar():
+    """Manual order and a group that is new in the playlist: where is it with the option off and on?"""
+    install(); ctl(8092, 'gone?n=5'); add_playlist(); one_up('Hockey | NHL'); say(f'{LABEL} / at first: {groups_panel()}')
+    refresh_list(''); say(f'{LABEL} / Hockey | WHL is new, option off: {groups_panel()}'); shot('similar-1-off'); manage()
+    for want in ('On', 'Off', 'On'):
+        ns = nodes(); r = next((n for n in ns if n['text'] == 'New Groups Next to Similar Ones'), None) or stop('no such option in Manual order')
+        b = next((n for n in ns if n['text'] == want and abs(n['y'] - r['y']) < 25), None) or stop(f'no {want} beside the option')
+        sh(f'input tap {b["x"]} {b["y"]}'); time.sleep(2); shot(f'similar-2-option-{want}'); key('BACK'); time.sleep(2)
+        say(f'{LABEL} / option {want}, after a restart: {groups_panel()}'); shot(f'similar-3-panel-{want}')
+        manage()
+
+{'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

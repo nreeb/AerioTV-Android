@@ -1,0 +1,161 @@
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt
+index 848c970f..10d52509 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt
+@@ -1527,11 +1527,22 @@ private fun GridRow(
+ /**
+  * Channel logos as bitmaps for the row draw pass. A miss enqueues a Coil
+  * load; when it lands the snapshot map changes and the rows that read the
+- * url redraw. Bounded by the number of distinct logo urls in the playlist.
++ * url redraw. One that fails is asked for again later ([GuideLogoRetries]).
++ * Bounded by the number of distinct logo urls in the playlist.
+  */
+ class GuideLogoCache(private val context: android.content.Context) {
+     private val bitmaps = mutableStateMapOf<String, ImageBitmap?>()
+     private val inFlight = HashSet<String>()
++    private val retries = GuideLogoRetries()
++    private val main = android.os.Handler(android.os.Looper.getMainLooper())
++
++    /**
++     * Drop the failed logos whose wait is over. That redraws the rows on screen, and a row that
++     * draws one of them asks for it again; a logo nobody is looking at is not asked for.
++     */
++    private fun releaseDue() {
++        for (url in retries.takeDue(android.os.SystemClock.uptimeMillis())) bitmaps.remove(url)
++    }
+ 
+     fun bitmap(url: String): ImageBitmap? {
+         bitmaps[url]?.let { return it }
+@@ -1555,9 +1566,14 @@ class GuideLogoCache(private val context: android.content.Context) {
+                     // decoded bitmap: every surface reads the same answer.
+                     com.aeriotv.android.core.ui.ArtworkTile.sample(url, bitmap)
+                     bitmaps[url] = bitmap.asImageBitmap()
++                    retries.forget(url)
++                    inFlight.remove(url)
++                },
++                onError = {
++                    bitmaps[url] = null
++                    retries.failed(url, android.os.SystemClock.uptimeMillis())?.let { main.postDelayed(::releaseDue, it) }
+                     inFlight.remove(url)
+                 },
+-                onError = { bitmaps[url] = null; inFlight.remove(url) },
+             )
+             .build()
+         SingletonImageLoader.get(context).enqueue(request)
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideLogoRetries.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideLogoRetries.kt
+new file mode 100644
+index 00000000..d96ae28c
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideLogoRetries.kt
+@@ -0,0 +1,44 @@
++package com.aeriotv.android.feature.livetv.grid
++
++/**
++ * When a channel logo that failed to load is asked for again.
++ *
++ * Why (2026-12-28): a failed logo stayed blank until the guide was left and opened again. The
++ * pictures of the day's games are made on request and can take longer than the server waits, so
++ * one slow moment left them blank all evening.
++ *
++ * The waits grow and then stop, because a playlist can hold many logos that no longer exist.
++ * Opening the guide again starts over ([clear]). Pure bookkeeping, main thread only, like
++ * [GuideLogoCache].
++ */
++internal class GuideLogoRetries(private val waitsMs: List<Long> = WAITS_MS) {
++    private class Failure(val count: Int, val dueAt: Long?)
++
++    private val failures = HashMap<String, Failure>()
++
++    /** [url] failed at [now]. Returns how long to wait before [takeDue] hands it back, null = not again. */
++    fun failed(url: String, now: Long): Long? {
++        val count = failures[url]?.count ?: 0
++        val wait = waitsMs.getOrNull(count)
++        failures[url] = Failure(count + 1, wait?.let { now + it })
++        return wait
++    }
++
++    /** The logos whose wait is over at [now], each handed back once per failure. */
++    fun takeDue(now: Long): List<String> {
++        val due = failures.filterValues { it.dueAt != null && it.dueAt <= now }
++        for ((url, failure) in due) failures[url] = Failure(failure.count, null)
++        return due.keys.toList()
++    }
++
++    /** [url] loaded, or is no longer kept. */
++    fun forget(url: String) {
++        failures.remove(url)
++    }
++
++    fun clear() = failures.clear()
++
++    companion object {
++        val WAITS_MS = listOf(15_000L, 60_000L, 5 * 60_000L, 15 * 60_000L)
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/feature/livetv/grid/GuideLogoRetriesTest.kt b/app/src/test/java/com/aeriotv/android/feature/livetv/grid/GuideLogoRetriesTest.kt
+new file mode 100644
+index 00000000..9197d872
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/livetv/grid/GuideLogoRetriesTest.kt
+@@ -0,0 +1,61 @@
++package com.aeriotv.android.feature.livetv.grid
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Test
++
++class GuideLogoRetriesTest {
++    private val none = emptyList<String>()
++
++    @Test fun aFailedLogoComesBackOnceAfterItsWait() {
++        val r = GuideLogoRetries(listOf(10, 20))
++        assertEquals(10L, r.failed("a", now = 100))
++        assertEquals(none, r.takeDue(109))
++        assertEquals(listOf("a"), r.takeDue(110))
++        assertEquals(none, r.takeDue(1_000))
++    }
++
++    @Test fun theWaitsGrowAndThenStop() {
++        val r = GuideLogoRetries(listOf(10, 20))
++        r.failed("a", 0)
++        r.takeDue(10)
++        assertEquals(20L, r.failed("a", 10))
++        assertEquals(listOf("a"), r.takeDue(30))
++        assertNull(r.failed("a", 30))
++        assertEquals(none, r.takeDue(Long.MAX_VALUE))
++    }
++
++    @Test fun aLogoThatLoadedIsNotAskedForAgainAndStartsOver() {
++        val r = GuideLogoRetries(listOf(10, 20))
++        r.failed("a", 0)
++        r.forget("a")
++        assertEquals(none, r.takeDue(10))
++        assertEquals(10L, r.failed("a", 10))
++    }
++
++    @Test fun openingTheGuideAgainStartsOver() {
++        val r = GuideLogoRetries(listOf(10))
++        r.failed("a", 0)
++        assertNull(r.failed("a", 0))
++        r.clear()
++        assertEquals(none, r.takeDue(100))
++        assertEquals(10L, r.failed("a", 100))
++    }
++
++    @Test fun aTimerFromBeforeTheGuideWasOpenedAgainDoesNotCutTheNewWaitShort() {
++        val r = GuideLogoRetries(listOf(10))
++        r.failed("a", 0)
++        r.clear()
++        r.failed("a", 5)
++        assertEquals(none, r.takeDue(10))
++        assertEquals(listOf("a"), r.takeDue(15))
++    }
++
++    @Test fun onlyTheLogosWhoseWaitIsOverComeBack() {
++        val r = GuideLogoRetries(listOf(10))
++        r.failed("a", 0)
++        r.failed("b", 5)
++        assertEquals(listOf("a"), r.takeDue(10))
++        assertEquals(listOf("b"), r.takeDue(15))
++    }
++}
