@@ -2,6 +2,8 @@
 
 **Part of it runs over Tailscale since 2026-12-29, with the owner's OK, while the owner is away.** Only the items that do not depend on smooth video:
 groups, order, banner, hints, season, search, errors, blackout. The connection: 30 of 30 pings answered, 197 ms on average, 20 MB in 78 s.
+**Stopped on 2026-12-29 at 10:41 US Mountain** after groups, order, banner and hints: the TV was turned off or put on another input by someone at home,
+and the link had become too slow to install the next build. Season, search, errors and blackout are left of this part.
 The others wait for the TV's own network: late, stuck, startover, stale, tiles, jump, silentpart, sync, cutoff.
 
 Builds since 2026-12-29: run 52180945414, scripts of `aa783c30`. The first try of `late` below is older.
@@ -19,11 +21,11 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 5 | startover | 274, 275 | needs the TV's own network | |
 | 6 | stale | 265 | needs the TV's own network | |
 | 7 | banner | 266 | done 2026-12-29, over Tailscale | "1440 h left" on a channel without a guide 9 of 9 times on the parent, no times 9 of 9 with the fix; see `banner/README.md` |
-| 8 | blackout | 268 | to do in this round | |
+| 8 | blackout | 268 | to do, waits for the TV | |
 | 9 | hints | 269 | done 2026-12-29, over Tailscale, but for the player | guide line and empty DVR tab say how to record with the change, not on the parent; the player controls were not caught on either build; see `hints/README.md` |
-| 10 | season | 262 | to do in this round | |
-| 11 | search | 260 | to do in this round | |
+| 10 | season | 262 | not run yet | the build did not install over the slow link, and the TV was turned off meanwhile; see `season/README.md` |
+| 11 | search | 260 | to do, waits for the TV | |
 | 12 | tiles | bug 24 | needs the TV's own network | |
-| - | errors | 267 | to do in this round | the owner's word is given, 2026-12-29 |
+| - | errors | 267 | to do, waits for the TV | the owner's word is given, 2026-12-29 |
 
 Also done today: the background refresh test (issue 250), in `tv-test-4/part-f`.
