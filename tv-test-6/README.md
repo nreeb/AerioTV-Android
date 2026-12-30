@@ -31,5 +31,9 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 11 | search | 260 | done 2026-12-29, over Tailscale | changed build only: 6 of 6 searches as expected, 5 of 5 results open their page with the remote in it; see `search/README.md` |
 | 12 | tiles | 276 | done 2026-12-30, on the TV's own network | a server silent for 20 s: "Playback Problem" on 6 of 6 tiles on the parent, 0 of 6 with the fix; the pictures show no video on either build, the times are from the log; see `tiles/README.md` |
 | - | errors | 267 | done 2026-12-29, over Tailscale | the parent shows the technical text with the server's address 3 of 3 times, the change a plain sentence without it 3 of 3; see `errors/README.md` |
+| 13 | jump | 257 | done 2026-12-30, on the TV's own network | when a slow list arrives the player goes back to the earlier channel 3 of 3 times on the parent, 0 of 3 with the fix; see `jump/README.md` |
+| 14 | silentpart | 256 | to do | |
+| 15 | sync | 258 | to do | |
+| 16 | cutoff | 277 | to do | |
 
 Also done today: the background refresh test (issue 250), in `tv-test-4/part-f`.

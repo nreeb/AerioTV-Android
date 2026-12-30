@@ -1,0 +1,35 @@
+Wed Dec 30 13:41:42 MDT 2026
+on screen:       topResumedActivity=ActivityRecord{225219b u0 com.google.android.apps.tv.launcherx/.home.HomeActivity t54309}
+players started: 0
+== jump on Chromecast HD, 2026-12-30 13:41
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / round 1: list asked for at 0, there after 60.0 s; channels opened (second, channel) [(35.2, '3'), (44.9, '2'), (60.4, '3')]; opened by itself after the list: ['3']
+    12-30 12:52:13.761 I AerioTrace: [TUNE] press->firstFrame 1530ms ch=Channel 3 | playUrl=16 open=718 firstByte=334 ready=1301 frame=1530
+    12-30 12:52:22.462 I AerioTrace: [TUNE] press->firstFrame 479ms ch=Channel 2 | playUrl=29 open=188 firstByte=48 ready=514 frame=479
+    12-30 12:52:38.152 I AerioTrace: [TUNE] press->firstFrame 564ms ch=Channel 3 v2 | playUrl=0 open=108 firstByte=14 ready=592 frame=564
+before / round 2: list asked for at 0, there after 60.0 s; channels opened (second, channel) [(34.1, '3'), (43.7, '2'), (60.3, '3')]; opened by itself after the list: ['3']
+    12-30 12:54:39.160 I AerioTrace: [TUNE] press->firstFrame 1467ms ch=Channel 3 v2 | playUrl=28 open=587 firstByte=467 ready=1496 frame=1467
+    12-30 12:54:47.815 I AerioTrace: [TUNE] press->firstFrame 380ms ch=Channel 2 v2 | playUrl=19 open=126 firstByte=49 ready=394 frame=380
+    12-30 12:55:04.357 I AerioTrace: [TUNE] press->firstFrame 323ms ch=Channel 3 v3 | playUrl=0 open=93 firstByte=2 ready=336 frame=323
+before / round 3: list asked for at 0, there after 60.0 s; channels opened (second, channel) [(34.6, '3'), (44.3, '2'), (60.3, '3')]; opened by itself after the list: ['3']
+    12-30 12:57:04.832 I AerioTrace: [TUNE] press->firstFrame 1501ms ch=Channel 3 v3 | playUrl=23 open=697 firstByte=326 ready=1248 frame=1501
+    12-30 12:57:13.483 I AerioTrace: [TUNE] press->firstFrame 386ms ch=Channel 2 v3 | playUrl=28 open=161 firstByte=31 ready=407 frame=386
+    12-30 12:57:29.533 I AerioTrace: [TUNE] press->firstFrame 394ms ch=Channel 3 v4 | playUrl=0 open=86 firstByte=25 ready=423 frame=394
+before: went back to channel 3 by itself 3 of 3 times
+finished; crashes while starting: 0
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round 1: list asked for at 0, there after 60.0 s; channels opened (second, channel) [(35.6, '3'), (45.3, '2')]; opened by itself after the list: none
+    12-30 13:08:42.391 I AerioTrace: [TUNE] press->firstFrame 1576ms ch=Channel 3 v4 | playUrl=15 open=735 firstByte=340 ready=1337 frame=1576
+    12-30 13:08:51.080 I AerioTrace: [TUNE] press->firstFrame 489ms ch=Channel 2 v4 | playUrl=30 open=190 firstByte=47 ready=489 frame=489
+after / round 2: list asked for at 0, there after 60.0 s; channels opened (second, channel) [(34.7, '3'), (44.3, '2')]; opened by itself after the list: none
+    12-30 13:11:07.095 I AerioTrace: [TUNE] press->firstFrame 1656ms ch=Channel 3 v5 | playUrl=24 open=788 firstByte=566 ready=1714 frame=1656
+    12-30 13:11:15.497 I AerioTrace: [TUNE] press->firstFrame 378ms ch=Channel 2 v5 | playUrl=7 open=110 firstByte=42 ready=398 frame=378
+after / round 3: list asked for at 0, there after 60.0 s; channels opened (second, channel) [(35.1, '3'), (44.6, '2')]; opened by itself after the list: none
+    12-30 13:13:30.929 I AerioTrace: [TUNE] press->firstFrame 1607ms ch=Channel 3 v6 | playUrl=36 open=666 firstByte=431 ready=1421 frame=1607
+    12-30 13:13:39.398 I AerioTrace: [TUNE] press->firstFrame 396ms ch=Channel 2 v6 | playUrl=16 open=132 firstByte=18 ready=412 frame=396
+after: went back to channel 3 by itself 0 of 3 times
+finished; crashes while starting: 0
+Not finished: none
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-29 19:48:52
+Wed Dec 30 14:14:19 MDT 2026
