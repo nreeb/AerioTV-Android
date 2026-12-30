@@ -1,0 +1,28 @@
+Wed Dec 30 14:27:12 MDT 2026
+on screen:       topResumedActivity=ActivityRecord{225219b u0 com.google.android.apps.tv.launcherx/.home.HomeActivity t54309}
+players started: 0
+== sync on Chromecast HD, 2026-12-30 14:27
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / 1-channel-1-first: Audio Sync on channel 1 says 0 ms; ['Positive plays audio later; negative plays it earlier.']
+before / the remote went over ['the slider', 'the slider', 'the slider', 'the slider', 'the slider']; the value is 0 ms
+before / Up again: on the slider
+before / Right four times on the slider: 0 ms
+before / then +100 ms thirteen times by touch, the remote cannot get there: 100 (or not shown)
+before / 5-channel-2-after-a-restart: Audio Sync on channel 2 says 0 ms; ['Positive plays audio later; negative plays it earlier.']
+before / 6-channel-1-after-a-restart: Audio Sync on channel 1 says 0 ms; ['Positive plays audio later; negative plays it earlier.']
+finished; crashes while starting: 0
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / 1-channel-1-first: Audio Sync on channel 1 says 0 ms; ['Positive plays audio later; negative plays it earlier. Saved for this channel.']
+after / the remote went over ['the slider', '+100 ms']; the value is 0 ms
+after / Up again: on the slider
+after / Right four times on the slider: +200 ms
+after / the remote went over ['the slider', '+100 ms']; the value is +200 ms
+after / then +100 ms thirteen times with the remote: +1500 ms
+after / 5-channel-2-after-a-restart: Audio Sync on channel 2 says 0 ms; ['Positive plays audio later; negative plays it earlier. Saved for this channel.']
+after / 6-channel-1-after-a-restart: Audio Sync on channel 1 says +1500 ms; ['Positive plays audio later; negative plays it earlier. Saved for this channel.']
+    12-30 14:00:40.439 I AudioSyncChannel: restoring audio sync 1500 ms for ch=m3u:c1
+finished; crashes while starting: 0
+Not finished: none
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-29 19:48:52
+Wed Dec 30 15:01:22 MDT 2026

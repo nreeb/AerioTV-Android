@@ -1,8 +1,8 @@
 diff --git a/.github/ledger/drive.py b/.github/ledger/drive.py
-index a012c70f..8aad923b 100644
+index a012c70f..5f6536a4 100644
 --- a/.github/ledger/drive.py
 +++ b/.github/ledger/drive.py
-@@ -163,8 +163,12 @@ def open_app(tab, port=8092):
+@@ -163,11 +163,15 @@ def open_app(tab, port=8092):
      starting (its pull request 217): that is saved and counted, and the app is opened again."""
      global crashes
      for _ in range(8):
@@ -15,7 +15,11 @@ index a012c70f..8aad923b 100644
 +                if not in_front(): say('  the home screen came in front, so the app was opened once more'); t0 = time.time(); launch()
              c = adb('logcat', '-b', 'crash', '-d')
              if 'FATAL' in c and PKG in c: break
-             if find(tab, wait=0): return t0
+-            if find(tab, wait=0): return t0
++            if find(tab, wait=0) and (not REAL or in_front()): return t0   # the home screen of a Google TV has a Movies tab too
+             time.sleep(1)
+         else: stop(f'{tab} did not come up')
+         crashes += 1; say(f'  crashed while starting (crash {crashes} so far), opened again'); open(f'{OUT}/{LABEL}-{ITEM}-startup-crash-{crashes}.txt', 'w').write(c)
 diff --git a/.github/ledger/live.py b/.github/ledger/live.py
 index ad5a3e0a..d9d81cf9 100644
 --- a/.github/ledger/live.py

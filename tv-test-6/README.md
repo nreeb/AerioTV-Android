@@ -33,7 +33,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | - | errors | 267 | done 2026-12-29, over Tailscale | the parent shows the technical text with the server's address 3 of 3 times, the change a plain sentence without it 3 of 3; see `errors/README.md` |
 | 13 | jump | 257 | done 2026-12-30, on the TV's own network | when a slow list arrives the player goes back to the earlier channel 3 of 3 times on the parent, 0 of 3 with the fix; see `jump/README.md` |
 | 14 | silentpart | 256 | to do | |
-| 15 | sync | 258 | to do | |
+| 15 | sync | 258 | done 2026-12-30, on the TV's own network | with a remote Audio Sync cannot be changed on the parent; with the change it can, and channel 1 keeps +1500 ms after a restart while channel 2 stays at 0; see `sync/README.md` |
 | 16 | cutoff | 277 | to do | |
 
 Also done today: the background refresh test (issue 250), in `tv-test-4/part-f`.
