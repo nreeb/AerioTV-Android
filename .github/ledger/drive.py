@@ -955,13 +955,15 @@ def hints():
     else: tap('DVR', last=True)
     time.sleep(6); note('3-dvr-one-recording'); ctl(8094, 'recordings?n=0'); time.sleep(75); note('3-dvr-empty')   # the tab looks again every 30 s
     if TV:
-        # The controls show by themselves while a channel starts, and OK then hides them. So press until the screen says they are there.
+        # The controls show by themselves while a channel starts, and OK then hides them; so press until the screen says they are there.
+        # They stay for three seconds, which is one look: the words first, and the picture at the next press.
+        wake = 'input keyevent KEYCODE_A; sleep 0.3; input keyevent KEYCODE_DPAD_CENTER; sleep 0.4'
         tab('Live TV'); time.sleep(5); key('DPAD_DOWN', 3); key('DPAD_CENTER'); time.sleep(20)
         for n in range(1, 7):
-            sh('input keyevent KEYCODE_A; sleep 0.3; input keyevent KEYCODE_DPAD_CENTER; sleep 0.8'); shot('hints-4-player')
-            w = [x for a in nodes() for x in (a['text'], a['desc']) if x]
-            if 'Options' in w: return say(f'{LABEL} / 4-player, press {n}: about recording: {sorted({x for x in w if "ecord" in x})}; on screen {w[:40]}')
-            time.sleep(8)
+            sh(wake); w = [x for a in nodes() for x in (a['text'], a['desc']) if x]; time.sleep(8)
+            if 'Options' not in w: continue
+            sh(wake); shot('hints-4-player')
+            return say(f'{LABEL} / 4-player, press {n}: about recording: {sorted({x for x in w if "ecord" in x})}; on screen {w[:40]}')
         stop('the player controls did not show')
     else:
         tap('Live TV', last=True); time.sleep(5); tap('Show List', wait=2, need=False); time.sleep(3); n = find('Channel 1', 'CH 1', 'Program 1', wait=5)
