@@ -1,11 +1,10 @@
 # TV test 6: the logged bugs and features on a real TV
 
-**State, 2026-12-29:** `groups`, `order`, `banner`, `hints`, `season`, `search`, `errors` and `blackout` are done on the Chromecast HD, over Tailscale, because
-they do not depend on smooth video. Results: `ledger-evidence`, folder `tv-test-6`. Only the player step of `hints` has no result; it is corrected since.
-**Still to do, on the TV's own network and with a new yes from the fork owner:** `late` (from the start), `stuck`, `startover`, `stale`, `tiles`, `jump`,
-`silentpart`, `sync`, `cutoff`, and `hints` once more. Look at the TV itself first: every picture with video has a black area, mostly at the upper left, on
-both builds, and so have two of TV test 4 (`b-*-player-typed-12417.png`). The emulator's have none with the same clip. It is not known whether the
-screenshot, the link or the TV makes it.
+**Done, 2026-12-29 and 30.** All 17 items ran on the Chromecast HD; results in `ledger-evidence`, folder `tv-test-6`. The first eight went over Tailscale, because they do not
+depend on smooth video; the other nine and `hints` again on the TV's own network. `hints` has its player step since then: a Record button on both builds.
+
+**Pictures of this TV do not show its video.** They have a black or dark grey area over it, on every build. The owner looked at the TV on 2026-12-30: the test video looks normal
+there. So whether a channel plays is read from the log.
 
 **Use build run 52180945414 and the newest scripts of EnhancedMain.** The builds are kept until 2027-01-10. If another run of these scripts is going on the
 same laptop, set `LEDGER_PORT_SHIFT=10000`. A run that stops keeps a picture and a log only while the test app is in front.

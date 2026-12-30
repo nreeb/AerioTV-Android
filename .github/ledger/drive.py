@@ -163,11 +163,15 @@ def open_app(tab, port=8092):
     starting (its pull request 217): that is saved and counted, and the app is opened again."""
     global crashes
     for _ in range(8):
-        sh(f'am force-stop {PKG}'); ctl(port, 'reset'); adb('logcat', '-c'); t0 = time.time(); launch()
+        sh(f'am force-stop {PKG}'); ctl(port, 'reset'); adb('logcat', '-c'); t0 = time.time(); launch(); again = REAL
         while time.time() - t0 < 120:
+            # A real TV's home screen can come in front just after the app opened. The app is then opened once more, and that is said.
+            if again and time.time() - t0 > 8:
+                again = False
+                if not in_front(): say('  the home screen came in front, so the app was opened once more'); t0 = time.time(); launch()
             c = adb('logcat', '-b', 'crash', '-d')
             if 'FATAL' in c and PKG in c: break
-            if find(tab, wait=0): return t0
+            if find(tab, wait=0) and (not REAL or in_front()): return t0   # the home screen of a Google TV has a Movies tab too
             time.sleep(1)
         else: stop(f'{tab} did not come up')
         crashes += 1; say(f'  crashed while starting (crash {crashes} so far), opened again'); open(f'{OUT}/{LABEL}-{ITEM}-startup-crash-{crashes}.txt', 'w').write(c)
@@ -1379,7 +1383,7 @@ def cutoff(slow=False):
             time.sleep(max(0, cut + at - time.time())); shot(f'cutoff-{name}-{at}s'); seen.append((at, [w for w in words() if re.search('econnecting|uffering|aiting|navailable|Retry|Problem', w)]))
         raw = adb('logcat', '-d', '-v', 'epoch').splitlines(); at = lambda l: float(l.split()[0]) - t0
         log = [l for l in raw if re.search(r'\[(TUNE|NO-DATA|CODEC|RECOVER|STALL|FAILOVER|UNAVAILABLE|MPV-RELOAD|RETUNE|FAILURE|LIVE-END)\]', l)]
-        open(f'{OUT}/{LABEL}-cutoff-{name}.log', 'w').write('\n'.join(raw) + '\n')
+        open(f'{OUT}/{LABEL}-cutoff-{name}.log', 'w').write('\n'.join(l for l in raw if not REAL or re.search(r' Aerio\w+ *:', l)) + '\n')   # on a real device nothing of other apps
         asks = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts' and e['t'] > cut - .5]; since = lambda e, k: round(e[k] - cut, 1) if k in e else None
         good = [since(e, 'first') for e in asks if 'first' in e]; silences = [round(e['end'] - e['t'], 1) for e in asks if 'silent' in e and 'end' in e]
         picture = [round(at(l), 1) for l in log if 'press->firstFrame' in l]
