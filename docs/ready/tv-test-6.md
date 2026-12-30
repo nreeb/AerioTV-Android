@@ -1,14 +1,16 @@
 # TV test 6: the logged bugs and features on a real TV
 
-**Paused by the fork owner on 2026-12-27, for a couple of days**, during the first item. It goes on when the laptop is on the same network as the TV, and `late`
-starts again from the beginning: over the slow link its video stalled. Before going on, look at one picture and at the TV itself: the pictures of `late` have
-black blocks, also without a wait, and so have two player pictures of TV test 4 (`b-*-player-typed-12417.png`). The emulator's have none with the same clip.
-It is not known whether the screenshot or the TV makes them.
+**State, 2026-12-29:** `groups`, `order`, `banner`, `hints`, `season`, `search`, `errors` and `blackout` are done on the Chromecast HD, over Tailscale, because
+they do not depend on smooth video. Results: `ledger-evidence`, folder `tv-test-6`. Only the player step of `hints` has no result; it is corrected since.
+**Still to do, on the TV's own network and with a new yes from the fork owner:** `late` (from the start), `stuck`, `startover`, `stale`, `tiles`, `jump`,
+`silentpart`, `sync`, `cutoff`, and `hints` once more. Look at the TV itself first: every picture with video has a black area, mostly at the upper left, on
+both builds, and so have two of TV test 4 (`b-*-player-typed-12417.png`). The emulator's have none with the same clip. It is not known whether the
+screenshot, the link or the TV makes it.
 
-**Use build run 52180945414 and the scripts of EnhancedMain after the merge of PR 139.** Not run 52108895659 or 52178687927: the first lacks the video for the
-new cases of `late` and four of the apps, the second has an Audio Sync app without its last fix and no `stale`. The builds are kept until 2027-01-10.
+**Use build run 52180945414 and the newest scripts of EnhancedMain.** The builds are kept until 2027-01-10. If another run of these scripts is going on the
+same laptop, set `LEDGER_PORT_SHIFT=10000`. A run that stops keeps a picture and a log only while the test app is in front.
 Every item below has passed on the emulator. The corrected steps of `errors` passed on the emulator on
-2026-12-27, all three parts. They can run on the TV once the fork owner says so.
+2026-12-27, all three parts.
 
 Asked for by the fork owner, 2026-12-27: every open issue without a result from a real TV gets one, on the Chromecast HD.
 The laptop session runs it; the same script as on the emulator does the pressing (`.github/ledger/real-tv.sh`).
