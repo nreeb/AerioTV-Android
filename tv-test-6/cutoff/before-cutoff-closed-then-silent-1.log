@@ -1,0 +1,46 @@
+         1798664516.112  2358  2358 I AerioExoPlayer: [STALL] starving: buffered ahead 1079ms, ingest quiet 2000ms ch=m3u:c2
+         1798664517.113  2358  2358 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 82ms, ingest quiet 3003ms ch=m3u:c2; showing Reconnecting
+         1798664517.210  2358  2358 I AerioExoPlayer: ExoPlayer state -> ENDED
+         1798664517.212  2358  2358 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c2; reconnecting in 0ms (session 2647792 B, empty in a row 0)
+         1798664517.215  2358  2358 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 2
+         1798664517.229  2358  2358 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c2
+         1798664517.230  2358  2358 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+         1798664517.230  2358  2358 I AerioTrace: [TUNE] playUrl ch=Channel 2 +0ms url-kind=live
+         1798664517.230  2358  2358 I AerioLiveSource: live factory headers=[] auth=none uaCustom=false
+         1798664517.238  2358  2358 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798664517.242  2358  2358 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 358ms, first attempt)
+         1798664517.256  2358  2610 I AerioLiveSource: live source open host=<host> url=http://<host>/live/2.ts dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+         1798664517.275  2358  2358 I AerioTrace: [TUNE] open +45ms
+         1798664517.287  2358  2610 I AerioLiveSource: live source response finalUrl=http://<host>/live/2.ts type=null len=-1
+         1798664518.116  2358  2358 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c2
+         1798664518.116  2358  2358 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c2; hiding Reconnecting
+         1798664545.467  2358  2358 I AerioTrace: [FAILOVER] channel=Channel 2 no bytes for 28223ms (budget 28000ms); no switchable streams, staying on the retry path
+         1798664567.438  2358  2358 W AerioExoPlayer: [NO-DATA] live no bytes after 50208ms ch=m3u:c2; surfacing unavailable
+         1798664567.500  2358  2358 W AerioTrace: [RECOVER] stream unavailable; stopping ch=Channel 2
+         1798664567.509  2358  2358 I AerioExoPlayer: ExoPlayer state -> IDLE
+         1798664567.547  2358  2358 I AerioExoPlayer: [UNAVAILABLE] auto-retry armed in 5s reason=No data received from the stream category=NO_DATA ch=m3u:c2 appStarted=true
+         1798664567.586  2358  2610 W AerioLiveSource: live source closed after 50330ms with 0 bytes received (host=<host>) - connection opened but never delivered data (see GH #32)
+         1798664572.553  2358  2358 I AerioExoPlayer: [UNAVAILABLE] auto-retry firing attempt=1 ch=m3u:c2 appStarted=true
+         1798664572.564  2358  2358 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+         1798664572.566  2358  2358 I AerioTrace: [TUNE] playUrl ch=Channel 2 +0ms url-kind=live
+         1798664572.567  2358  2358 I AerioLiveSource: live factory headers=[] auth=none uaCustom=false
+         1798664572.576  2358  2358 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798664572.577  2358  2736 I AerioLiveSource: live source open host=<host> url=http://<host>/live/2.ts dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+         1798664572.578  2358  2358 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 358ms, first attempt)
+         1798664572.615  2358  2358 I AerioTrace: [TUNE] open +50ms
+         1798664572.750  2358  2736 I AerioLiveSource: live source response finalUrl=http://<host>/live/2.ts type=null len=-1
+         1798664572.777  2358  2736 I AerioLiveSource: live source first bytes +201ms n=8 sync0x47=true hex=474000100000b00d
+         1798664572.777  2358  2736 I AerioTrace: [TUNE] firstByte +212ms
+         1798664572.793  2358  2358 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 216ms; learning
+         1798664572.929  2358  2358 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798664573.028  2358  2358 I AerioExoPlayer: first video frame rendered ch=m3u:c2 (+463ms)
+         1798664573.046  2358  2358 I AerioTrace: [TUNE] ready +480ms
+         1798664573.046  2358  2358 I AerioTrace: [TUNE] press->firstFrame 462ms ch=Channel 2 | playUrl=0 open=50 firstByte=212 ready=480 frame=462
+         1798664573.046  2358  2358 I AerioExoPlayer: ExoPlayer state -> READY
+         1798664573.047  2358  2358 I AerioExoPlayer: [UNAVAILABLE] retry attempt reached READY ch=m3u:c2; recovery hold released
+         1798664588.565  2358  2358 I AerioTrace: [PERF] ch=Channel 2 stalls=0 dropped=+0(0) buffered=3300ms liveOffset=-1ms bw=319kbps pos=15533ms render=30.6fps maxGap=42ms procOffset=0us
+         1798664588.565  2358  2358 I AerioTrace: [FEED] 184kbps avg over 30s, worst gap 25ms without bytes
+         1798664603.571  2358  2358 I AerioTrace: [PERF] ch=Channel 2 stalls=0 dropped=+0(0) buffered=3294ms liveOffset=-1ms bw=319kbps pos=30539ms render=30.5fps maxGap=43ms procOffset=0us
+         1798664603.571  2358  2358 I AerioTrace: [FEED] 282kbps avg over 30s, worst gap 33ms without bytes
+         1798664618.577  2358  2358 I AerioTrace: [PERF] ch=Channel 2 stalls=0 dropped=+0(0) buffered=3294ms liveOffset=-1ms bw=319kbps pos=45539ms render=30.5fps maxGap=42ms procOffset=0us
+         1798664618.578  2358  2358 I AerioTrace: [FEED] 282kbps avg over 30s, worst gap 5ms without bytes

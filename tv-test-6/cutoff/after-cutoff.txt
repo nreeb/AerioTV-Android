@@ -1,0 +1,198 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / closed-then-silent-1: cut at 0, watched 110 s; next connections (opened, silent, first video sent, ended) [(4.2, 'for ever', None, 32.4), (32.4, 'no', 32.4, None)]; pictures after [32.9] s; on screen [(10, ['Buffering...', 'Waiting for stream data  7 s']), (30, []), (50, []), (70, []), (110, [])]
+       3.2 I AerioExoPlayer: [STALL] starving: buffered ahead 855ms, ingest quiet 3005ms ch=m3u:c2
+       4.1 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c2; reconnecting in 0ms (session 2669224 B, empty in a row 0)
+       4.1 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 2
+       4.1 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c2
+       4.1 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 517ms, first attempt)
+       4.2 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c2
+      32.4 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c2 reason=silent 28273ms after a cut-off attempt=1
+      32.4 W AerioTrace: [RECOVER] in-place reload reason=silent 28273ms after a cut-off attempt=1 ch=Channel 2
+      32.4 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 517ms, first attempt)
+      32.7 I AerioTrace: [TUNE] firstByte +318ms
+      32.7 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 306ms; learning
+      32.9 I AerioTrace: [TUNE] ready +489ms
+      32.9 I AerioTrace: [TUNE] press->firstFrame 488ms ch=Channel 2 | playUrl=0 open=56 firstByte=318 ready=489 frame=488
+after / closed-then-silent-2: cut at 0, watched 110 s; next connections (opened, silent, first video sent, ended) [(4.0, 'for ever', None, 32.9), (32.9, 'no', 32.9, None)]; pictures after [33.1] s; on screen [(10, ['Buffering...', 'Waiting for stream data  7 s']), (30, []), (50, []), (70, []), (110, [])]
+       2.8 I AerioExoPlayer: [STALL] starving: buffered ahead 1130ms, ingest quiet 2001ms ch=m3u:c3
+       3.8 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 124ms, ingest quiet 3001ms ch=m3u:c3; showing Reconnecting
+       4.0 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c3; reconnecting in 0ms (session 2605680 B, empty in a row 0)
+       4.0 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 3
+       4.0 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c3
+       4.0 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 28000ms (learned 363ms, first attempt)
+       4.8 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c3
+       4.8 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c3; hiding Reconnecting
+      32.1 I AerioTrace: [FAILOVER] channel=Channel 3 no bytes for 28069ms (budget 28000ms); no switchable streams, staying on the retry path
+      32.9 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c3 reason=silent 28935ms after a cut-off attempt=1
+      32.9 W AerioTrace: [RECOVER] in-place reload reason=silent 28935ms after a cut-off attempt=1 ch=Channel 3
+      32.9 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 28000ms (learned 363ms, first attempt)
+      33.0 I AerioTrace: [TUNE] firstByte +68ms
+      33.0 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 63ms; learning
+      33.1 I AerioTrace: [TUNE] ready +173ms
+      33.1 I AerioTrace: [TUNE] press->firstFrame 154ms ch=Channel 3 | playUrl=0 open=22 firstByte=68 ready=173 frame=154
+after / closed-then-silent-3: cut at 0, watched 110 s; next connections (opened, silent, first video sent, ended) [(4.1, 'for ever', None, 32.9), (32.9, 'no', 32.9, None)]; pictures after [33.1] s; on screen [(10, ['Buffering...', 'Waiting for stream data  8 s']), (30, []), (50, []), (70, []), (110, [])]
+       2.8 I AerioExoPlayer: [STALL] starving: buffered ahead 1265ms, ingest quiet 2001ms ch=m3u:c4
+       4.0 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c4; reconnecting in 0ms (session 2616960 B, empty in a row 0)
+       4.0 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 4
+       4.0 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c4
+       4.1 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned 610ms, first attempt)
+       4.8 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c4
+      32.3 I AerioTrace: [FAILOVER] channel=Channel 4 no bytes for 28259ms (budget 28000ms); no switchable streams, staying on the retry path
+      32.9 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c4 reason=silent 28857ms after a cut-off attempt=1
+      32.9 W AerioTrace: [RECOVER] in-place reload reason=silent 28857ms after a cut-off attempt=1 ch=Channel 4
+      32.9 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned 610ms, first attempt)
+      33.0 I AerioTrace: [TUNE] firstByte +69ms
+      33.0 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 62ms; learning
+      33.1 I AerioTrace: [TUNE] ready +243ms
+      33.1 I AerioTrace: [TUNE] press->firstFrame 229ms ch=Channel 4 | playUrl=0 open=22 firstByte=69 ready=243 frame=229
+after / quiet-then-silent-1: cut at 0, watched 130 s; next connections (opened, silent, first video sent, ended) [(25.8, 'for ever', None, 53.9), (53.9, 'no', 53.9, None)]; pictures after [54.1] s; on screen [(10, ['Reconnecting...']), (30, ['Buffering...', 'Waiting for stream data  7 s']), (50, []), (70, []), (130, [])]
+       2.8 I AerioExoPlayer: [STALL] starving: buffered ahead 1189ms, ingest quiet 2002ms ch=m3u:c12
+       3.8 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 188ms, ingest quiet 3003ms ch=m3u:c12; showing Reconnecting
+       3.9 W AerioTrace: [STALL] at +35666ms pos=35676ms buffered=57ms liveOffset=-1ms ch=Channel 12
+      25.8 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c12 reason=stale=21016ms ingest-stale=25022ms attempt=1
+      25.8 W AerioTrace: [RECOVER] in-place reload reason=stale=21016ms ingest-stale=25022ms attempt=1 ch=Channel 12
+      26.8 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c12
+      26.8 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c12; hiding Reconnecting
+      53.9 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c12 reason=silent 28128ms after a cut-off attempt=2
+      53.9 W AerioTrace: [RECOVER] in-place reload reason=silent 28128ms after a cut-off attempt=2 ch=Channel 12
+      53.9 I AerioTrace: [FAILOVER] channel=Channel 12 silent-start budget 28000ms (learned 392ms, first attempt)
+      54.0 I AerioTrace: [TUNE] firstByte +103ms
+      54.0 I AerioTrace: [FAILOVER] channel=Channel 12 firstByte in 99ms; learning
+      54.1 I AerioTrace: [TUNE] ready +185ms
+      54.1 I AerioTrace: [TUNE] press->firstFrame 171ms ch=Channel 12 | playUrl=0 open=6 firstByte=103 ready=185 frame=171
+after / quiet-then-silent-2: cut at 0, watched 130 s; next connections (opened, silent, first video sent, ended) [(25.6, 'for ever', None, 53.7), (53.7, 'no', 53.7, None)]; pictures after [53.9] s; on screen [(10, ['Reconnecting...']), (30, ['Buffering...', 'Waiting for stream data  7 s']), (50, []), (70, []), (130, [])]
+       3.6 I AerioExoPlayer: [STALL] starving: buffered ahead 831ms, ingest quiet 3000ms ch=m3u:c13
+       4.3 W AerioTrace: [STALL] at +35981ms pos=35942ms buffered=58ms liveOffset=-1ms ch=Channel 13
+       4.6 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 54ms, ingest quiet 4001ms ch=m3u:c13; showing Reconnecting
+      25.6 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c13 reason=stale=21038ms ingest-stale=25039ms attempt=1
+      25.6 W AerioTrace: [RECOVER] in-place reload reason=stale=21038ms ingest-stale=25039ms attempt=1 ch=Channel 13
+      26.6 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c13
+      26.6 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c13; hiding Reconnecting
+      53.7 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c13 reason=silent 28108ms after a cut-off attempt=2
+      53.7 W AerioTrace: [RECOVER] in-place reload reason=silent 28108ms after a cut-off attempt=2 ch=Channel 13
+      53.7 I AerioTrace: [FAILOVER] channel=Channel 13 silent-start budget 28000ms (learned 459ms, first attempt)
+      53.8 I AerioTrace: [TUNE] firstByte +55ms
+      53.8 I AerioTrace: [FAILOVER] channel=Channel 13 firstByte in 50ms; learning
+      53.9 I AerioTrace: [TUNE] ready +166ms
+      53.9 I AerioTrace: [TUNE] press->firstFrame 155ms ch=Channel 13 | playUrl=0 open=13 firstByte=55 ready=166 frame=155
+after / quiet-then-silent-3: cut at 0, watched 130 s; next connections (opened, silent, first video sent, ended) [(25.9, 'for ever', None, 53.8), (53.9, 'no', 53.9, None)]; pictures after [54.3] s; on screen [(10, ['Reconnecting...']), (30, ['Buffering...', 'Waiting for stream data  7 s']), (50, []), (70, []), (130, [])]
+       3.5 I AerioExoPlayer: [STALL] starving: buffered ahead 579ms, ingest quiet 3002ms ch=m3u:c14
+       4.0 W AerioTrace: [STALL] at +35680ms pos=35932ms buffered=68ms liveOffset=-1ms ch=Channel 14
+       4.5 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 66ms, ingest quiet 4006ms ch=m3u:c14; showing Reconnecting
+      25.7 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c14 reason=stale=21191ms ingest-stale=25197ms attempt=1
+      25.7 W AerioTrace: [RECOVER] in-place reload reason=stale=21191ms ingest-stale=25197ms attempt=1 ch=Channel 14
+      26.7 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c14
+      26.7 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c14; hiding Reconnecting
+      53.8 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c14 reason=silent 28151ms after a cut-off attempt=2
+      53.8 W AerioTrace: [RECOVER] in-place reload reason=silent 28151ms after a cut-off attempt=2 ch=Channel 14
+      53.8 I AerioTrace: [FAILOVER] channel=Channel 14 silent-start budget 28000ms (learned 695ms, first attempt)
+      54.1 I AerioTrace: [TUNE] firstByte +289ms
+      54.2 I AerioTrace: [FAILOVER] channel=Channel 14 firstByte in 332ms; learning
+      54.3 I AerioTrace: [TUNE] ready +440ms
+      54.3 I AerioTrace: [TUNE] press->firstFrame 435ms ch=Channel 14 | playUrl=0 open=8 firstByte=289 ready=440 frame=435
+after / closed-then-good-1: cut at 0, watched 80 s; next connections (opened, silent, first video sent, ended) [(4.2, 'no', 4.2, None)]; pictures after [4.3] s; on screen [(10, []), (30, []), (50, []), (70, []), (80, [])]
+       3.0 I AerioExoPlayer: [STALL] starving: buffered ahead 1140ms, ingest quiet 2001ms ch=m3u:c5
+       4.0 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 138ms, ingest quiet 3002ms ch=m3u:c5; showing Reconnecting
+       4.2 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c5; reconnecting in 0ms (session 2575976 B, empty in a row 0)
+       4.2 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 5
+       4.2 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c5
+       4.2 I AerioTrace: [FAILOVER] channel=Channel 5 silent-start budget 28000ms (learned 589ms, first attempt)
+       4.2 I AerioTrace: [TUNE] firstByte +73ms
+       4.2 I AerioTrace: [FAILOVER] channel=Channel 5 firstByte in 56ms; learning
+       4.3 I AerioTrace: [TUNE] ready +130ms
+       4.3 I AerioTrace: [TUNE] press->firstFrame 112ms ch=Channel 5 | playUrl=0 open=42 firstByte=73 ready=130 frame=112
+       5.0 I AerioExoPlayer: [STALL] fed: buffered ahead 3009ms ch=m3u:c5
+       5.0 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3009ms ch=m3u:c5; hiding Reconnecting
+after / quiet-then-good-1: cut at 0, watched 80 s; next connections (opened, silent, first video sent, ended) [(25.4, 'no', 25.4, None)]; pictures after [25.5] s; on screen [(10, ['Reconnecting...']), (30, []), (50, []), (70, []), (80, [])]
+       3.3 I AerioExoPlayer: [STALL] starving: buffered ahead 774ms, ingest quiet 3002ms ch=m3u:c15
+       4.0 W AerioTrace: [STALL] at +36024ms pos=36005ms buffered=61ms liveOffset=-1ms ch=Channel 15
+       4.3 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 58ms, ingest quiet 4003ms ch=m3u:c15; showing Reconnecting
+      25.4 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c15 reason=stale=21095ms ingest-stale=25098ms attempt=1
+      25.4 W AerioTrace: [RECOVER] in-place reload reason=stale=21095ms ingest-stale=25098ms attempt=1 ch=Channel 15
+      25.5 I AerioTrace: [TUNE] firstByte +80ms
+      25.5 I AerioTrace: [TUNE] ready +152ms
+      25.5 I AerioTrace: [TUNE] press->firstFrame 133ms ch=Channel 15 | playUrl=0 open=33 firstByte=80 ready=152 frame=133
+      26.4 I AerioExoPlayer: [STALL] fed: buffered ahead 2891ms ch=m3u:c15
+      26.4 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 2891ms ch=m3u:c15; hiding Reconnecting
+after / closed-then-20s-1: cut at 0, watched 100 s; next connections (opened, silent, first video sent, ended) [(4.6, 20, 24.6, None)]; pictures after [24.9] s; on screen [(10, ['Buffering...', 'Waiting for stream data  7 s']), (30, []), (50, []), (70, []), (100, [])]
+       3.9 I AerioExoPlayer: [STALL] starving: buffered ahead 680ms, ingest quiet 3001ms ch=m3u:c6
+       4.6 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c6; reconnecting in 0ms (session 2614328 B, empty in a row 0)
+       4.6 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 6
+       4.6 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c6
+       4.6 I AerioTrace: [FAILOVER] channel=Channel 6 silent-start budget 28000ms (learned 982ms, first attempt)
+       4.9 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c6
+      24.8 I AerioTrace: [TUNE] firstByte +20235ms
+      24.8 I AerioTrace: [FAILOVER] channel=Channel 6 firstByte in 20219ms; learning
+      24.9 I AerioTrace: [TUNE] ready +20339ms
+      24.9 I AerioTrace: [TUNE] press->firstFrame 20338ms ch=Channel 6 | playUrl=0 open=41 firstByte=20235 ready=20339 frame=20338
+after / closed-then-40s-1: cut at 0, watched 120 s; next connections (opened, silent, first video sent, ended) [(3.8, 40, None, 32.6), (32.6, 40, 72.6, None)]; pictures after [73.4] s; on screen [(10, ['Buffering...', 'Waiting for stream data  9 s']), (30, ['Reconnecting...', 'Waiting for stream data  1 s']), (50, ['Reconnecting...', 'Waiting for stream data  20 s']), (70, []), (120, [])]
+       2.6 I AerioExoPlayer: [STALL] starving: buffered ahead 1224ms, ingest quiet 2000ms ch=m3u:c7
+       3.6 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 225ms, ingest quiet 3001ms ch=m3u:c7; showing Reconnecting
+       3.8 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c7; reconnecting in 0ms (session 2614328 B, empty in a row 0)
+       3.8 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 7
+       3.8 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c7
+       3.8 I AerioTrace: [FAILOVER] channel=Channel 7 silent-start budget 28000ms (learned 452ms, first attempt)
+       4.6 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c7
+       4.6 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c7; hiding Reconnecting
+      31.9 I AerioTrace: [FAILOVER] channel=Channel 7 no bytes for 28072ms (budget 28000ms); no switchable streams, staying on the retry path
+      32.6 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c7 reason=silent 28791ms after a cut-off attempt=1
+      32.6 W AerioTrace: [RECOVER] in-place reload reason=silent 28791ms after a cut-off attempt=1 ch=Channel 7
+      32.6 I AerioTrace: [FAILOVER] channel=Channel 7 silent-start budget 28000ms (learned 452ms, first attempt)
+      60.6 I AerioTrace: [FAILOVER] channel=Channel 7 no bytes for 28023ms (budget 28000ms); no switchable streams, staying on the retry path
+      72.7 I AerioTrace: [TUNE] firstByte +40131ms
+      72.7 I AerioTrace: [FAILOVER] channel=Channel 7 firstByte in 40134ms; learning
+      73.4 I AerioTrace: [TUNE] ready +40860ms
+      73.4 I AerioTrace: [TUNE] press->firstFrame 40196ms ch=Channel 7 | playUrl=0 open=13 firstByte=40131 ready=40860 frame=40196
+after / dispatcharr-then-silent-1: cut at 0, watched 110 s; next connections (opened, silent, first video sent, ended) [(4.2, 'for ever', None, 47.1), (47.1, 'no', 47.1, None)]; pictures after [47.2] s; on screen [(10, ['Buffering...', 'Waiting for stream data  8 s']), (30, ['Reconnecting...', 'Waiting for stream data  2 s']), (50, []), (70, []), (110, [])]
+       2.7 I AerioExoPlayer: [STALL] starving: buffered ahead 1399ms, ingest quiet 2002ms ch=m3u:c36
+       4.1 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c36; reconnecting in 0ms (session 2625232 B, empty in a row 0)
+       4.1 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 36
+       4.1 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c36
+       4.1 I AerioTrace: [FAILOVER] channel=Channel 36 silent-start budget 28000ms (learned 416ms, first attempt)
+       4.7 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c36
+      32.6 I AerioTrace: [FAILOVER] channel=Channel 36 no bytes for 28415ms (budget 28000ms); no switchable streams, staying on the retry path
+      47.1 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c36 reason=silent 42962ms after a cut-off attempt=1
+      47.1 W AerioTrace: [RECOVER] in-place reload reason=silent 42962ms after a cut-off attempt=1 ch=Channel 36
+      47.1 I AerioTrace: [FAILOVER] channel=Channel 36 silent-start budget 28000ms (learned 416ms, first attempt)
+      47.2 I AerioTrace: [TUNE] firstByte +77ms
+      47.2 I AerioTrace: [FAILOVER] channel=Channel 36 firstByte in 73ms; learning
+      47.2 I AerioTrace: [TUNE] ready +152ms
+      47.2 I AerioTrace: [TUNE] press->firstFrame 133ms ch=Channel 36 | playUrl=0 open=26 firstByte=77 ready=152 frame=133
+after / dispatcharr-then-silent-2: cut at 0, watched 110 s; next connections (opened, silent, first video sent, ended) [(4.3, 'for ever', None, 46.3), (46.3, 'no', 46.3, None)]; pictures after [46.7] s; on screen [(10, ['Buffering...', 'Waiting for stream data  7 s']), (30, ['Reconnecting...', 'Waiting for stream data  2 s']), (50, []), (70, []), (110, [])]
+       3.2 I AerioExoPlayer: [STALL] starving: buffered ahead 1030ms, ingest quiet 3002ms ch=m3u:c37
+       4.2 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 30ms, ingest quiet 4004ms ch=m3u:c37; showing Reconnecting
+       4.2 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c37; reconnecting in 0ms (session 2614328 B, empty in a row 0)
+       4.2 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 37
+       4.2 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c37
+       4.2 I AerioTrace: [FAILOVER] channel=Channel 37 silent-start budget 28000ms (learned 766ms, first attempt)
+       5.2 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c37
+       5.2 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c37; hiding Reconnecting
+      32.3 I AerioTrace: [FAILOVER] channel=Channel 37 no bytes for 28100ms (budget 28000ms); no switchable streams, staying on the retry path
+      46.3 W AerioExoPlayer: [MPV-RELOAD] live stall reload ch=m3u:c37 reason=silent 42028ms after a cut-off attempt=1
+      46.3 W AerioTrace: [RECOVER] in-place reload reason=silent 42028ms after a cut-off attempt=1 ch=Channel 37
+      46.3 I AerioTrace: [FAILOVER] channel=Channel 37 silent-start budget 28000ms (learned 766ms, first attempt)
+      46.7 I AerioTrace: [TUNE] firstByte +403ms
+      46.7 I AerioTrace: [FAILOVER] channel=Channel 37 firstByte in 396ms; learning
+      46.7 I AerioTrace: [TUNE] ready +481ms
+      46.7 I AerioTrace: [TUNE] press->firstFrame 470ms ch=Channel 37 | playUrl=0 open=12 firstByte=403 ready=481 frame=470
+after / dispatcharr-then-40s-1: cut at 0, watched 110 s; next connections (opened, silent, first video sent, ended) [(4.1, 40, 44.1, None)]; pictures after [45.1] s; on screen [(10, ['Buffering...', 'Waiting for stream data  7 s']), (30, ['Reconnecting...', 'Waiting for stream data  1 s']), (50, []), (70, []), (110, [])]
+       2.8 I AerioExoPlayer: [STALL] starving: buffered ahead 1268ms, ingest quiet 2000ms ch=m3u:c38
+       4.1 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c38; reconnecting in 0ms (session 2600416 B, empty in a row 0)
+       4.1 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 38
+       4.1 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c38
+       4.1 I AerioTrace: [FAILOVER] channel=Channel 38 silent-start budget 28000ms (learned 436ms, first attempt)
+       4.8 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c38
+      32.2 I AerioTrace: [FAILOVER] channel=Channel 38 no bytes for 28103ms (budget 28000ms); no switchable streams, staying on the retry path
+      45.0 I AerioTrace: [TUNE] firstByte +40947ms
+      45.0 I AerioTrace: [FAILOVER] channel=Channel 38 firstByte in 40963ms; learning
+      45.1 I AerioTrace: [TUNE] ready +41050ms
+      45.1 I AerioTrace: [TUNE] press->firstFrame 40999ms ch=Channel 38 | playUrl=0 open=39 firstByte=40947 ready=41050 frame=40999
+after / closed-then-silent: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(2, [28.2], 32.4, 32.9), (2, [28.9], 32.9, 33.1), (2, [28.8], 32.9, 33.1)]
+after / quiet-then-silent: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(2, [28.1], 53.9, 54.1), (2, [28.1], 53.7, 53.9), (2, [28.0], 53.9, 54.3)]
+after / closed-then-good: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(1, [], 4.2, 4.3)]
+after / quiet-then-good: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(1, [], 25.4, 25.5)]
+after / closed-then-20s: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(1, [], 24.6, 24.9)]
+after / closed-then-40s: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(2, [28.7], 72.6, 73.4)]
+after / dispatcharr-then-silent: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(2, [42.9], 47.1, 47.2), (2, [42.0], 46.3, 46.7)]
+after / dispatcharr-then-40s: (connections after the cut, seconds the app waited on the silent one, first video sent after, last picture after) [(1, [], 44.1, 45.1)]
+finished; crashes while starting: 0

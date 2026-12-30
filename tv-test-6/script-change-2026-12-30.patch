@@ -1,5 +1,5 @@
 diff --git a/.github/ledger/drive.py b/.github/ledger/drive.py
-index a012c70f..5f6536a4 100644
+index a012c70f..e631dbfe 100644
 --- a/.github/ledger/drive.py
 +++ b/.github/ledger/drive.py
 @@ -163,11 +163,15 @@ def open_app(tab, port=8092):
@@ -20,6 +20,15 @@ index a012c70f..5f6536a4 100644
              time.sleep(1)
          else: stop(f'{tab} did not come up')
          crashes += 1; say(f'  crashed while starting (crash {crashes} so far), opened again'); open(f'{OUT}/{LABEL}-{ITEM}-startup-crash-{crashes}.txt', 'w').write(c)
+@@ -1377,7 +1381,7 @@ def cutoff(slow=False):
+             time.sleep(max(0, cut + at - time.time())); shot(f'cutoff-{name}-{at}s'); seen.append((at, [w for w in words() if re.search('econnecting|uffering|aiting|navailable|Retry|Problem', w)]))
+         raw = adb('logcat', '-d', '-v', 'epoch').splitlines(); at = lambda l: float(l.split()[0]) - t0
+         log = [l for l in raw if re.search(r'\[(TUNE|NO-DATA|CODEC|RECOVER|STALL|FAILOVER|UNAVAILABLE|MPV-RELOAD|RETUNE|FAILURE|LIVE-END)\]', l)]
+-        open(f'{OUT}/{LABEL}-cutoff-{name}.log', 'w').write('\n'.join(raw) + '\n')
++        open(f'{OUT}/{LABEL}-cutoff-{name}.log', 'w').write('\n'.join(l for l in raw if not REAL or re.search(r' Aerio\w+ *:', l)) + '\n')   # on a real device nothing of other apps
+         asks = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == f'/live/{n}.ts' and e['t'] > cut - .5]; since = lambda e, k: round(e[k] - cut, 1) if k in e else None
+         good = [since(e, 'first') for e in asks if 'first' in e]; silences = [round(e['end'] - e['t'], 1) for e in asks if 'silent' in e and 'end' in e]
+         picture = [round(at(l), 1) for l in log if 'press->firstFrame' in l]
 diff --git a/.github/ledger/live.py b/.github/ledger/live.py
 index ad5a3e0a..d9d81cf9 100644
 --- a/.github/ledger/live.py

@@ -1,0 +1,38 @@
+         1798665904.928  6647  6647 I AerioExoPlayer: [STALL] starving: buffered ahead 1149ms, ingest quiet 2002ms ch=m3u:c6
+         1798665905.928  6647  6647 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 141ms, ingest quiet 3003ms ch=m3u:c6; showing Reconnecting
+         1798665906.070  6647  6647 I AerioExoPlayer: ExoPlayer state -> ENDED
+         1798665906.070  6647  6647 W AerioExoPlayer: [RECOVER] clean end (ENDED) #1 ch=m3u:c6; reconnecting in 0ms (session 2594776 B, empty in a row 0)
+         1798665906.070  6647  6647 W AerioTrace: [RECOVER] clean end (ENDED) #1; reconnect in 0ms ch=Channel 6
+         1798665906.075  6647  6647 I AerioExoPlayer: [RECOVER] clean end #1: reconnecting ch=m3u:c6
+         1798665906.075  6647  6647 I AerioExoPlayer: [HOLDBACK] ch=Channel 6 start gate 1200 ms (learned 0 ms)
+         1798665906.075  6647  6647 I AerioTrace: [TUNE] playUrl ch=Channel 6 +0ms url-kind=live
+         1798665906.075  6647  6647 I AerioLiveSource: live factory headers=[] auth=none uaCustom=false
+         1798665906.081  6647  6647 I AerioExoPlayer: ExoPlayer state -> BUFFERING
+         1798665906.087  6647  6647 I AerioTrace: [FAILOVER] channel=Channel 6 silent-start budget 28000ms (learned 354ms, first attempt)
+         1798665906.096  6647  6868 I AerioLiveSource: live source open host=<host> url=http://<host>/live/6.ts dsHeaders=[Icy-MetaData] auth=none-in-dataspec
+         1798665906.111  6647  6647 I AerioTrace: [TUNE] open +36ms
+         1798665906.139  6647  6868 I AerioLiveSource: live source response finalUrl=http://<host>/live/6.ts type=null len=-1
+         1798665906.930  6647  6647 I AerioExoPlayer: [STALL] fed: buffered ahead 0ms ch=m3u:c6
+         1798665906.930  6647  6647 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 0ms ch=m3u:c6; hiding Reconnecting
+         1798665926.293  6647  6868 I AerioLiveSource: live source first bytes +20197ms n=8 sync0x47=true hex=474000100000b00d
+         1798665926.293  6647  6868 I AerioTrace: [TUNE] firstByte +20217ms
+         1798665926.293  6647  6868 W AerioTrace: [FEED] gap 20217ms without bytes
+         1798665926.315  6647  6647 I AerioTrace: [FAILOVER] channel=Channel 6 firstByte in 20228ms; learning
+         1798665926.343  6647  6647 W AerioExoPlayer: ExoPlayer audio: stream exposes NO audio track group
+         1798665926.378  6647  6647 I AerioExoPlayer: first video frame rendered ch=m3u:c6 (+20302ms)
+         1798665926.378  6647  6647 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=?
+         1798665926.378  6647  6647 I AerioTrace: [TUNE] ready +20303ms
+         1798665926.378  6647  6647 I AerioTrace: [TUNE] press->firstFrame 20302ms ch=Channel 6 | playUrl=0 open=36 firstByte=20217 ready=20303 frame=20302
+         1798665926.378  6647  6647 I AerioExoPlayer: ExoPlayer state -> READY
+         1798665927.130  6647  6647 I AerioTrace: [PERF] ch=Channel 6 stalls=0 dropped=+0(0) buffered=3185ms liveOffset=-1ms bw=319kbps pos=748ms render=0.0fps maxGap=0ms procOffset=0us
+         1798665927.130  6647  6647 I AerioTrace: [FEED] 39kbps avg over 30s, worst gap 20217ms without bytes
+         1798665942.135  6647  6647 I AerioTrace: [PERF] ch=Channel 6 stalls=0 dropped=+0(0) buffered=3176ms liveOffset=-1ms bw=319kbps pos=15757ms render=30.9fps maxGap=42ms procOffset=0us
+         1798665942.135  6647  6647 I AerioTrace: [FEED] 184kbps avg over 30s, worst gap 20217ms without bytes
+         1798665957.145  6647  6647 I AerioTrace: [PERF] ch=Channel 6 stalls=0 dropped=+0(0) buffered=3173ms liveOffset=-1ms bw=319kbps pos=30760ms render=30.4fps maxGap=42ms procOffset=0us
+         1798665957.145  6647  6647 I AerioTrace: [FEED] 283kbps avg over 30s, worst gap 30ms without bytes
+         1798665972.151  6647  6647 I AerioTrace: [PERF] ch=Channel 6 stalls=0 dropped=+0(0) buffered=3162ms liveOffset=-1ms bw=319kbps pos=45771ms render=30.3fps maxGap=42ms procOffset=0us
+         1798665972.151  6647  6647 I AerioTrace: [FEED] 283kbps avg over 30s, worst gap 2ms without bytes
+         1798665987.158  6647  6647 I AerioTrace: [PERF] ch=Channel 6 stalls=0 dropped=+0(0) buffered=3157ms liveOffset=-1ms bw=319kbps pos=60776ms render=30.4fps maxGap=42ms procOffset=0us
+         1798665987.158  6647  6647 I AerioTrace: [FEED] 284kbps avg over 30s, worst gap 1ms without bytes
+         1798666002.165  6647  6647 I AerioTrace: [PERF] ch=Channel 6 stalls=0 dropped=+0(0) buffered=3181ms liveOffset=-1ms bw=319kbps pos=75785ms render=30.5fps maxGap=42ms procOffset=0us
+         1798666002.165  6647  6647 I AerioTrace: [FEED] 283kbps avg over 30s, worst gap 15ms without bytes
