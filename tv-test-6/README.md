@@ -32,7 +32,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 12 | tiles | 276 | done 2026-12-30, on the TV's own network | a server silent for 20 s: "Playback Problem" on 6 of 6 tiles on the parent, 0 of 6 with the fix; the pictures show no video on either build, the times are from the log; see `tiles/README.md` |
 | - | errors | 267 | done 2026-12-29, over Tailscale | the parent shows the technical text with the server's address 3 of 3 times, the change a plain sentence without it 3 of 3; see `errors/README.md` |
 | 13 | jump | 257 | done 2026-12-30, on the TV's own network | when a slow list arrives the player goes back to the earlier channel 3 of 3 times on the parent, 0 of 3 with the fix; see `jump/README.md` |
-| 14 | silentpart | 256 | to do | |
+| 14 | silentpart | 256 | done 2026-12-30, on the TV's own network | the movie stays frozen at the silent part 3 of 3 times on the parent; with the fix it goes on after about 16 s, 3 of 3; see `silentpart/README.md` |
 | 15 | sync | 258 | done 2026-12-30, on the TV's own network | with a remote Audio Sync cannot be changed on the parent; with the change it can, and channel 1 keeps +1500 ms after a restart while channel 2 stays at 0; see `sync/README.md` |
 | 16 | cutoff | 277 | to do | |
 

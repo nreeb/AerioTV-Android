@@ -1,0 +1,106 @@
+12-30 14:24:47.477 27778 27778 I AerioTrace: [TUNE] press ch=Silent Stretch
+12-30 14:24:47.692 27778 27778 I AerioTrace: [TUNE] playUrl ch=Silent Stretch +216ms url-kind=vod
+12-30 14:24:47.693 27778 27778 I VODPlayerScreen: Loading VOD on ExoPlayer: http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:24:47.747 27778 28376 I AerioTrace: [VOD-HTTP] req #1 @0 len=open GET range=none ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=first url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:24:47.863 27778 27778 I AerioTrace: [TUNE] open +387ms
+12-30 14:24:47.973 27778 28376 I AerioTrace: [VOD-HTTP] resp #1 200 h1 cl=150128148 cr=none ar=bytes ct=video/mp4 redirects=0 socket=new headers=235ms
+12-30 14:24:48.168 27778 28375 I AerioTrace: [TUNE] firstByte +693ms
+12-30 14:24:48.862 27778 27778 I AerioTrace: [TUNE] format 640x360 30.0 video/avc dec=c2.amlogic.avc.decoder
+12-30 14:24:49.101 27778 27778 I AerioTrace: [TUNE] ready +1626ms
+12-30 14:24:49.102 27778 27778 I AerioTrace: [TUNE] press->firstFrame 1591ms ch=Silent Stretch | playUrl=216 open=387 firstByte=693 ready=1626 frame=1591
+12-30 14:25:02.900 27778 27778 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=40304ms liveOffset=-1ms bw=0kbps pos=13796ms render=30.5fps maxGap=83ms procOffset=0us
+12-30 14:25:02.903 27778 27778 I AerioTrace: [FEED] 3646kbps avg over 30s, worst gap 13523ms without bytes
+12-30 14:25:17.914 27778 27778 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=25287ms liveOffset=-1ms bw=0kbps pos=28813ms render=30.5fps maxGap=42ms procOffset=0us
+12-30 14:25:17.914 27778 27778 I AerioTrace: [FEED] 3365kbps avg over 30s, worst gap 28539ms without bytes
+12-30 14:25:28.216 27778 28375 W AerioTrace: [FEED] gap 38841ms without bytes
+12-30 14:25:32.928 27778 27778 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=16138ms liveOffset=-1ms bw=0kbps pos=43828ms render=30.5fps maxGap=42ms procOffset=0us
+12-30 14:25:32.929 27778 27778 I AerioTrace: [FEED] 392kbps avg over 30s, worst gap 38841ms without bytes
+12-30 14:25:47.940 27778 27778 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=1132ms liveOffset=-1ms bw=0kbps pos=58834ms render=30.6fps maxGap=42ms procOffset=0us
+12-30 14:25:47.940 27778 27778 I AerioTrace: [FEED] 392kbps avg over 30s, worst gap 38841ms without bytes
+12-30 14:25:49.013 27778 27778 W AerioTrace: [STALL] at +59946ms pos=59905ms buffered=61ms liveOffset=-1ms ch=Silent Stretch
+12-30 14:25:58.251 27778 28375 I AerioTrace: [VOD-HTTP] end #1 @0 read=15145848 expected=150128148 dur=70534ms how=error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeoutException: timeout
+12-30 14:25:58.274 27778 28446 I AerioTrace: [VOD-HTTP] req #2 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:26:28.286 27778 28375 I AerioTrace: [VOD-HTTP] end #2 @15145848 read=0 expected=unknown dur=30021ms how=open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout cause=IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:26:29.316 27778 28446 I AerioTrace: [VOD-HTTP] req #3 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:26:59.320 27778 28375 I AerioTrace: [VOD-HTTP] end #3 @15145848 read=0 expected=unknown dur=30032ms how=open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout cause=IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:27:01.326 27778 28446 I AerioTrace: [VOD-HTTP] req #4 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:27:31.330 27778 28375 I AerioTrace: [VOD-HTTP] end #4 @15145848 read=0 expected=unknown dur=30008ms how=open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout cause=IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: VOD ExoPlayer error: ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:736)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:708)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at android.os.Looper.loop(Looper.java:294)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: Caused by: androidx.media3.datasource.HttpDataSource$HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.datasource.okhttp.OkHttpDataSource.open(OkHttpDataSource.java:272)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.playback.StreamGate$GatedDataSource.open(StreamGate.kt:285)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:275)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.playback.VodHttpTrace$TracedSource.open(VodHttpTrace.kt:177)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.playback.PlaybackTracer$TracingDataSource.open(PlaybackTrace.kt:793)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:86)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1045)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:421)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at java.lang.Thread.run(Thread.java:1012)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: Caused by: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.datasource.okhttp.OkHttpDataSource.executeCall(OkHttpDataSource.java:440)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.datasource.okhttp.OkHttpDataSource.open(OkHttpDataSource.java:267)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	... 10 more
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: Caused by: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.google.common.util.concurrent.AbstractFuture.getDoneValue(AbstractFuture.java:594)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.google.common.util.concurrent.AbstractFuture.get(AbstractFuture.java:573)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.google.common.util.concurrent.AbstractFuture$TrustedFuture.get(AbstractFuture.java:110)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at androidx.media3.datasource.okhttp.OkHttpDataSource.executeCall(OkHttpDataSource.java:435)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	... 11 more
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: Caused by: java.net.SocketTimeoutException: timeout
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okio.internal.SocketAsyncTimeout.newTimeoutException(-JavaIo.kt:30)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okio.AsyncTimeout.access$newTimeoutException(AsyncTimeout.kt:210)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okio.internal.DefaultSocket$SocketSource.read(DefaultSocket.kt:186)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okio.RealBufferedSource.indexOf(RealBufferedSource.kt:457)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okio.RealBufferedSource.readUtf8LineStrict(RealBufferedSource.kt:350)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http1.HeadersReader.readLine(HeadersReader.kt:31)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http1.Http1ExchangeCodec.readResponseHeaders(Http1ExchangeCodec.kt:196)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.connection.Exchange.readResponseHeaders(Exchange.kt:117)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.CallServerInterceptor.intercept(CallServerInterceptor.kt:97)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.network.RedirectAuthRule.strip$lambda$0(RedirectAuthRule.kt:247)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.network.RedirectAuthRule$$ExternalSyntheticLambda3.intercept(D8$$SyntheticClass:0)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.connection.ConnectInterceptor.intercept(ConnectInterceptor.kt:34)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.cache.CacheInterceptor.intercept(CacheInterceptor.kt:101)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.BridgeInterceptor.intercept(BridgeInterceptor.kt:85)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(RetryAndFollowUpInterceptor.kt:74)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.network.RedirectAuthRule.stamp$lambda$0(RedirectAuthRule.kt:201)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.network.RedirectAuthRule$$ExternalSyntheticLambda2.intercept(D8$$SyntheticClass:0)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.network.StreamAddresses.interceptor$lambda$0(StreamAddresses.kt:152)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at com.aeriotv.android.core.network.StreamAddresses$$ExternalSyntheticLambda3.intercept(D8$$SyntheticClass:0)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:126)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp(RealCall.kt:226)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okhttp3.internal.connection.RealCall$AsyncCall.run(RealCall.kt:574)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	... 3 more
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: Caused by: java.net.SocketException: Socket closed
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at java.net.SocketInputStream.read(SocketInputStream.java:188)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at java.net.SocketInputStream.read(SocketInputStream.java:143)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	at okio.internal.DefaultSocket$SocketSource.read(DefaultSocket.kt:124)
+12-30 14:27:31.444 27778 27778 E VODPlayerScreen: 	... 29 more
+12-30 14:27:31.447 27778 27778 W AerioTrace: [VOD-HTTP] summary on ERROR_CODE_IO_NETWORK_CONNECTION_FAILED (4 conn): #1 @0 200 15145848B error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeou | #2 @15145848 - 0B open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionEx | #3 @15145848 - 0B open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionEx | #4 @15145848 - 0B open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionEx
+12-30 14:27:31.470 27778 27778 W VODPlayerScreen: [FAILURE] ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout category=NO_DATA http=-
+12-30 14:27:36.631 27778 28446 I AerioTrace: [VOD-HTTP] req #5 @0 len=open GET range=none ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:27:36.658 27778 28446 I AerioTrace: [VOD-HTTP] resp #5 200 h1 cl=150128148 cr=none ar=bytes ct=video/mp4 redirects=0 socket=new headers=32ms
+12-30 14:27:36.727 27778 28562 W AerioTrace: [FEED] gap 128494ms without bytes
+12-30 14:27:36.863 27778 28562 I AerioTrace: [VOD-HTTP] end #5 @0 read=150196 expected=150128148 dur=236ms how=closed-by-player
+12-30 14:27:36.873 27778 28446 I AerioTrace: [VOD-HTTP] req #6 @14644137 len=open GET range=bytes=14644137- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-close url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:27:36.928 27778 28446 I AerioTrace: [VOD-HTTP] resp #6 206 h1 cl=135484011 cr=bytes 14644137-150128147/150128148 ar=bytes ct=video/mp4 redirects=0 socket=new headers=60ms
+12-30 14:27:37.246 27778 27778 W AerioTrace: [JUDDER] max frame gap 108241ms (1 gaps > 83ms) fps=1/s pos=59911ms
+12-30 14:28:06.983 27778 28562 I AerioTrace: [VOD-HTTP] end #6 @14644137 read=501711 expected=135484011 dur=30117ms how=error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeoutException: timeout
+12-30 14:28:06.996 27778 28446 I AerioTrace: [VOD-HTTP] req #7 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:28:37.000 27778 28562 I AerioTrace: [VOD-HTTP] end #7 @15145848 read=0 expected=unknown dur=30015ms how=open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout cause=IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:28:38.011 27778 28446 I AerioTrace: [VOD-HTTP] req #8 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4

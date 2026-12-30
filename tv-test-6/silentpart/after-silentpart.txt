@@ -1,0 +1,23 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round 1: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, 0.0), (60.0, 0.0, True, 24.8), (60.0, 0.0, True, 40.8), (60.0, 0.0, True, 57.8), (68.0, 0.0, True, 66.4), (88.0, 128.0, False, 76.4)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-30 14:36:26.635 I AerioTrace: [TUNE] press->firstFrame 1974ms ch=Silent Stretch | playUrl=481 open=830 firstByte=789 ready=2091 frame=1974
+    12-30 14:37:26.448 W AerioTrace: [STALL] at +59934ms pos=59915ms buffered=51ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:37:31.569 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69916ms
+    12-30 14:37:41.577 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89916ms
+    12-30 14:37:42.221 I AerioTrace: [STALL] recovered after 15773ms
+  the home screen came in front, so the app was opened once more
+after / round 2: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.3), (60.0, 0.0, True, 24.2), (60.0, 0.0, True, 40.2), (60.0, 0.0, True, 57.3), (68.0, 0.0, True, 66.1), (88.0, 128.0, False, 76.1)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-30 14:41:59.599 I AerioTrace: [TUNE] press->firstFrame 1540ms ch=Silent Stretch | playUrl=248 open=420 firstByte=547 ready=1578 frame=1540
+    12-30 14:42:59.490 W AerioTrace: [STALL] at +59930ms pos=59907ms buffered=59ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:43:04.804 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69907ms
+    12-30 14:43:14.815 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89907ms
+    12-30 14:43:15.601 I AerioTrace: [STALL] recovered after 16111ms
+  the home screen came in front, so the app was opened once more
+after / round 3: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.4), (60.0, 0.0, True, 24.1), (60.0, 0.0, True, 40.1), (60.0, 0.0, True, 57.1), (68.0, 0.0, True, 65.6), (88.0, 128.0, False, 75.6)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-30 14:47:30.977 I AerioTrace: [TUNE] press->firstFrame 1345ms ch=Silent Stretch | playUrl=303 open=542 firstByte=518 ready=1355 frame=1345
+    12-30 14:48:30.885 W AerioTrace: [STALL] at +59918ms pos=59907ms buffered=59ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:48:35.913 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69908ms
+    12-30 14:48:45.920 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89908ms
+    12-30 14:48:46.311 I AerioTrace: [STALL] recovered after 15426ms
+after: (second at which the movie went on past the silent part, picture on which Playback Problem was first seen) [(76.4, None), (76.1, None), (75.6, None)]
+finished; crashes while starting: 0

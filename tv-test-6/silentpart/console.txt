@@ -1,0 +1,48 @@
+Wed Dec 30 15:01:27 MDT 2026
+on screen:       topResumedActivity=ActivityRecord{225219b u0 com.google.android.apps.tv.launcherx/.home.HomeActivity t54309}
+players started: 0
+== silentpart on Chromecast HD, 2026-12-30 15:01
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / round 1: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.2), (60.0, 0.0, True, 70.6), (60.0, 0.0, True, 101.7), (60.0, 0.0, True, 133.7), (0.0, 15.1, True, 169.3), (58.0, 0.5, True, 169.6), (60.0, 0.0, True, 199.7), (60.0, 0.0, True, 230.8)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, ['Playback Problem', 'Retrying in 6s', 'Retry Now']), (200, ['Playback Problem', 'Retrying in 26s', 'Retry Now']), (230, ['Playback Problem', 'Retrying in 26s', 'Retry Now'])]
+    12-30 14:13:49.708 I AerioTrace: [TUNE] press->firstFrame 2146ms ch=Silent Stretch | playUrl=379 open=713 firstByte=584 ready=2163 frame=2146
+    12-30 14:14:49.610 W AerioTrace: [STALL] at +59919ms pos=59906ms buffered=60ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:16:32.190 W VODPlayerScreen: [FAILURE] ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout category=NO_DATA http=-
+  the home screen came in front, so the app was opened once more
+before / round 2: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.3), (60.0, 0.0, True, 70.0), (60.0, 0.0, True, 101.1), (60.0, 0.0, True, 133.0), (0.0, 15.1, True, 168.3), (58.0, 0.5, True, 168.6), (60.0, 0.0, True, 198.7), (60.0, 0.0, True, 229.8)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, ['Playback Problem', 'Retrying in 5s', 'Retry Now']), (200, ['Playback Problem', 'Retrying in 26s', 'Retry Now']), (230, ['Playback Problem', 'Retrying in 25s', 'Retry Now'])]
+    12-30 14:19:18.095 I AerioTrace: [TUNE] press->firstFrame 1482ms ch=Silent Stretch | playUrl=377 open=700 firstByte=588 ready=1514 frame=1482
+    12-30 14:20:17.992 W AerioTrace: [STALL] at +59930ms pos=59911ms buffered=55ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:22:00.443 W VODPlayerScreen: [FAILURE] ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout category=NO_DATA http=-
+  the home screen came in front, so the app was opened once more
+before / round 3: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.4), (60.0, 0.0, True, 70.1), (60.0, 0.0, True, 101.1), (60.0, 0.0, True, 133.1), (0.0, 15.1, True, 168.4), (58.0, 0.5, True, 168.7), (60.0, 0.0, True, 198.8), (60.0, 0.0, True, 229.9)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, ['Playback Problem', 'Retrying in 5s', 'Retry Now']), (200, ['Playback Problem', 'Retrying in 26s', 'Retry Now']), (230, ['Playback Problem', 'Retrying in 26s', 'Retry Now'])]
+    12-30 14:24:49.102 I AerioTrace: [TUNE] press->firstFrame 1591ms ch=Silent Stretch | playUrl=216 open=387 firstByte=693 ready=1626 frame=1591
+    12-30 14:25:49.013 W AerioTrace: [STALL] at +59946ms pos=59905ms buffered=61ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:27:31.470 W VODPlayerScreen: [FAILURE] ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout category=NO_DATA http=-
+before: (second at which the movie went on past the silent part, picture on which Playback Problem was first seen) [(None, 170), (None, 170), (None, 170)]
+finished; crashes while starting: 0
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round 1: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, 0.0), (60.0, 0.0, True, 24.8), (60.0, 0.0, True, 40.8), (60.0, 0.0, True, 57.8), (68.0, 0.0, True, 66.4), (88.0, 128.0, False, 76.4)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-30 14:36:26.635 I AerioTrace: [TUNE] press->firstFrame 1974ms ch=Silent Stretch | playUrl=481 open=830 firstByte=789 ready=2091 frame=1974
+    12-30 14:37:26.448 W AerioTrace: [STALL] at +59934ms pos=59915ms buffered=51ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:37:31.569 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69916ms
+    12-30 14:37:41.577 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89916ms
+    12-30 14:37:42.221 I AerioTrace: [STALL] recovered after 15773ms
+  the home screen came in front, so the app was opened once more
+after / round 2: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.3), (60.0, 0.0, True, 24.2), (60.0, 0.0, True, 40.2), (60.0, 0.0, True, 57.3), (68.0, 0.0, True, 66.1), (88.0, 128.0, False, 76.1)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-30 14:41:59.599 I AerioTrace: [TUNE] press->firstFrame 1540ms ch=Silent Stretch | playUrl=248 open=420 firstByte=547 ready=1578 frame=1540
+    12-30 14:42:59.490 W AerioTrace: [STALL] at +59930ms pos=59907ms buffered=59ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:43:04.804 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69907ms
+    12-30 14:43:14.815 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89907ms
+    12-30 14:43:15.601 I AerioTrace: [STALL] recovered after 16111ms
+  the home screen came in front, so the app was opened once more
+after / round 3: requests (second asked for, sent MB, silent, asked at) [(0.0, 15.1, True, -0.4), (60.0, 0.0, True, 24.1), (60.0, 0.0, True, 40.1), (60.0, 0.0, True, 57.1), (68.0, 0.0, True, 65.6), (88.0, 128.0, False, 75.6)]; on screen [(45, []), (70, []), (90, []), (120, []), (170, []), (200, []), (230, [])]
+    12-30 14:47:30.977 I AerioTrace: [TUNE] press->firstFrame 1345ms ch=Silent Stretch | playUrl=303 open=542 firstByte=518 ready=1355 frame=1345
+    12-30 14:48:30.885 W AerioTrace: [STALL] at +59918ms pos=59907ms buffered=59ms liveOffset=-1ms ch=Silent Stretch
+    12-30 14:48:35.913 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69908ms
+    12-30 14:48:45.920 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89908ms
+    12-30 14:48:46.311 I AerioTrace: [STALL] recovered after 15426ms
+after: (second at which the movie went on past the silent part, picture on which Playback Problem was first seen) [(76.4, None), (76.1, None), (75.6, None)]
+finished; crashes while starting: 0
+Not finished: none
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-29 19:48:52
+Wed Dec 30 15:51:35 MDT 2026

@@ -1,0 +1,70 @@
+12-30 14:36:24.542 29987 29987 I AerioTrace: [TUNE] press ch=Silent Stretch
+12-30 14:36:25.020 29987 29987 I AerioTrace: [TUNE] playUrl ch=Silent Stretch +481ms url-kind=vod
+12-30 14:36:25.027 29987 29987 I VODPlayerScreen: Loading VOD on ExoPlayer: http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:36:25.118 29987 30492 I AerioTrace: [VOD-HTTP] req #1 @0 len=open GET range=none ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=first url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:36:25.229 29987 30492 I AerioTrace: [VOD-HTTP] resp #1 200 h1 cl=150128148 cr=none ar=bytes ct=video/mp4 redirects=0 socket=new headers=142ms
+12-30 14:36:25.328 29987 30491 I AerioTrace: [TUNE] firstByte +789ms
+12-30 14:36:25.370 29987 29987 I AerioTrace: [TUNE] open +830ms
+12-30 14:36:26.253 29987 29987 I AerioTrace: [TUNE] format 640x360 30.0 video/avc dec=c2.amlogic.avc.decoder
+12-30 14:36:26.631 29987 29987 I AerioTrace: [TUNE] ready +2091ms
+12-30 14:36:26.635 29987 29987 I AerioTrace: [TUNE] press->firstFrame 1974ms ch=Silent Stretch | playUrl=481 open=830 firstByte=789 ready=2091 frame=1974
+12-30 14:36:30.647 29987 30491 W AerioTrace: [FEED] gap 3655ms without bytes
+12-30 14:36:40.421 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=46084ms liveOffset=-1ms bw=0kbps pos=13882ms render=30.3fps maxGap=128ms procOffset=0us
+12-30 14:36:40.425 29987 29987 I AerioTrace: [FEED] 4038kbps avg over 30s, worst gap 5536ms without bytes
+12-30 14:36:49.925 29987 30491 I AerioTrace: [VOD-HTTP] end #1 @0 read=15145848 expected=150128148 dur=24868ms how=error HttpDataSourceException: java.net.SocketTimeoutException: timeout cause=SocketTimeoutException: timeout
+12-30 14:36:49.945 29987 30492 I AerioTrace: [VOD-HTTP] req #2 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:36:55.435 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=31072ms liveOffset=-1ms bw=4906kbps pos=28894ms render=30.4fps maxGap=42ms procOffset=0us
+12-30 14:36:55.435 29987 29987 I AerioTrace: [FEED] 3757kbps avg over 30s, worst gap 20552ms without bytes
+12-30 14:37:04.949 29987 30491 I AerioTrace: [VOD-HTTP] end #2 @15145848 read=0 expected=unknown dur=15015ms how=open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout cause=IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:37:05.957 29987 30492 I AerioTrace: [VOD-HTTP] req #3 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:37:10.445 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=16059ms liveOffset=-1ms bw=4906kbps pos=43907ms render=30.3fps maxGap=42ms procOffset=0us
+12-30 14:37:10.445 29987 29987 I AerioTrace: [FEED] 0kbps avg over 30s, worst gap 35563ms without bytes
+12-30 14:37:20.965 29987 30491 I AerioTrace: [VOD-HTTP] end #3 @15145848 read=0 expected=unknown dur=15015ms how=open-failed HttpDataSourceException: java.io.IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout cause=IOException: java.util.concurrent.ExecutionException: java.net.SocketTimeoutException: timeout
+12-30 14:37:22.978 29987 30492 I AerioTrace: [VOD-HTTP] req #4 @15145848 len=open GET range=bytes=15145848- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error contiguous url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:37:25.457 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=0 dropped=+0(0) buffered=1042ms liveOffset=-1ms bw=4906kbps pos=58924ms render=30.6fps maxGap=42ms procOffset=0us
+12-30 14:37:25.457 29987 29987 I AerioTrace: [FEED] 0kbps avg over 30s, worst gap 50574ms without bytes
+12-30 14:37:26.448 29987 29987 W AerioTrace: [STALL] at +59934ms pos=59915ms buffered=51ms liveOffset=-1ms ch=Silent Stretch
+12-30 14:37:31.569 29987 29987 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 69916ms
+12-30 14:37:31.575 29987 30491 I AerioTrace: [VOD-HTTP] end #4 @15145848 read=0 expected=unknown dur=8608ms how=open-failed HttpDataSourceException: java.io.InterruptedIOException cause=InterruptedIOException: 
+12-30 14:37:31.589 29987 30492 I AerioTrace: [VOD-HTTP] req #5 @17143842 len=open GET range=bytes=17143842- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:37:41.577 29987 29987 W AerioTrace: [RECOVER] frozen on a part that will not load; skipping to 89916ms
+12-30 14:37:41.582 29987 30491 I AerioTrace: [VOD-HTTP] end #5 @17143842 read=0 expected=unknown dur=9996ms how=open-failed HttpDataSourceException: java.io.InterruptedIOException cause=InterruptedIOException: 
+12-30 14:37:41.593 29987 30492 I AerioTrace: [VOD-HTTP] req #6 @22143252 len=open GET range=bytes=22143252- ae=identity conn-hdr=Keep-Alive ua=AerioTV/0.5.15 reopen=after-error url=http://<host>/movie/<user>/<pass>/<id>.mp4
+12-30 14:37:41.893 29987 30492 I AerioTrace: [VOD-HTTP] resp #6 206 h1 cl=127984896 cr=bytes 22143252-150128147/150128148 ar=bytes ct=video/mp4 redirects=0 socket=new headers=307ms
+12-30 14:37:41.894 29987 30491 W AerioTrace: [FEED] gap 67012ms without bytes
+12-30 14:37:42.198 29987 29987 W AerioTrace: [JUDDER] max frame gap 15750ms (1 gaps > 83ms) fps=6/s pos=89916ms
+12-30 14:37:42.221 29987 29987 I AerioTrace: [STALL] recovered after 15773ms
+12-30 14:37:42.475 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=18269ms liveOffset=-1ms bw=4906kbps pos=90164ms render=18.5fps maxGap=15750ms procOffset=44896us
+12-30 14:37:42.475 29987 29987 I AerioTrace: [FEED] 1363kbps avg over 30s, worst gap 67012ms without bytes
+12-30 14:37:53.423 29987 30491 W AerioTrace: [FEED] gap 4177ms without bytes
+12-30 14:37:57.555 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=50053ms liveOffset=-1ms bw=4906kbps pos=105247ms render=30.5fps maxGap=42ms procOffset=0us
+12-30 14:37:57.555 29987 29987 I AerioTrace: [FEED] 4485kbps avg over 30s, worst gap 67012ms without bytes
+12-30 14:38:06.022 29987 30491 W AerioTrace: [FEED] gap 4181ms without bytes
+12-30 14:38:12.575 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=51848ms liveOffset=-1ms bw=4906kbps pos=120262ms render=30.7fps maxGap=42ms procOffset=0us
+12-30 14:38:12.582 29987 29987 I AerioTrace: [FEED] 3177kbps avg over 30s, worst gap 4183ms without bytes
+12-30 14:38:18.655 29987 30491 W AerioTrace: [FEED] gap 4216ms without bytes
+12-30 14:38:27.596 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=53684ms liveOffset=-1ms bw=4906kbps pos=135282ms render=30.5fps maxGap=41ms procOffset=0us
+12-30 14:38:27.601 29987 29987 I AerioTrace: [FEED] 1964kbps avg over 30s, worst gap 4216ms without bytes
+12-30 14:38:31.280 29987 30491 W AerioTrace: [FEED] gap 4174ms without bytes
+12-30 14:38:42.615 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=51262ms liveOffset=-1ms bw=4906kbps pos=150304ms render=30.7fps maxGap=42ms procOffset=0us
+12-30 14:38:42.615 29987 29987 I AerioTrace: [FEED] 1962kbps avg over 30s, worst gap 4216ms without bytes
+12-30 14:38:43.883 29987 30491 W AerioTrace: [FEED] gap 4180ms without bytes
+12-30 14:38:56.482 29987 30491 W AerioTrace: [FEED] gap 4177ms without bytes
+12-30 14:38:57.764 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=52964ms liveOffset=-1ms bw=4906kbps pos=165457ms render=30.7fps maxGap=42ms procOffset=0us
+12-30 14:38:57.768 29987 29987 I AerioTrace: [FEED] 1962kbps avg over 30s, worst gap 4183ms without bytes
+12-30 14:39:09.122 29987 30491 W AerioTrace: [FEED] gap 4179ms without bytes
+12-30 14:39:12.781 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=50526ms liveOffset=-1ms bw=4906kbps pos=180474ms render=30.6fps maxGap=42ms procOffset=0us
+12-30 14:39:12.781 29987 29987 I AerioTrace: [FEED] 1962kbps avg over 30s, worst gap 4218ms without bytes
+12-30 14:39:21.719 29987 30491 W AerioTrace: [FEED] gap 4184ms without bytes
+12-30 14:39:27.793 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=52314ms liveOffset=-1ms bw=4906kbps pos=195486ms render=30.6fps maxGap=42ms procOffset=0us
+12-30 14:39:27.793 29987 29987 I AerioTrace: [FEED] 1959kbps avg over 30s, worst gap 4218ms without bytes
+12-30 14:39:34.323 29987 30491 W AerioTrace: [FEED] gap 4181ms without bytes
+12-30 14:39:42.806 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=54133ms liveOffset=-1ms bw=4906kbps pos=210500ms render=30.5fps maxGap=42ms procOffset=0us
+12-30 14:39:42.806 29987 29987 I AerioTrace: [FEED] 2242kbps avg over 30s, worst gap 4210ms without bytes
+12-30 14:39:46.948 29987 30491 W AerioTrace: [FEED] gap 4168ms without bytes
+12-30 14:39:57.816 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=51728ms liveOffset=-1ms bw=4906kbps pos=225505ms render=30.6fps maxGap=42ms procOffset=0us
+12-30 14:39:57.816 29987 29987 I AerioTrace: [FEED] 1961kbps avg over 30s, worst gap 4210ms without bytes
+12-30 14:39:59.554 29987 30491 W AerioTrace: [FEED] gap 4183ms without bytes
+12-30 14:40:12.153 29987 30491 W AerioTrace: [FEED] gap 4188ms without bytes
+12-30 14:40:12.828 29987 29987 I AerioTrace: [PERF] ch=Silent Stretch stalls=1 dropped=+0(0) buffered=53512ms liveOffset=-1ms bw=4906kbps pos=240521ms render=30.5fps maxGap=41ms procOffset=0us
+12-30 14:40:12.828 29987 29987 I AerioTrace: [FEED] 1960kbps avg over 30s, worst gap 4192ms without bytes
