@@ -41,7 +41,7 @@ elif [ "$item" = digits ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" num
 elif [ "$item" != library ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" > "$out/server.log" 2>&1 &
 else "$PY" "$here/disp.py" 8094 12 2 300 > "$out/server.log" 2>&1 & fi
 # The reader for what is on screen only for a moment, in the checks that need it.
-case "$item" in blackout|stale|nopicture|stuck|infobar) export LEDGER_READER="$apks/now.jar" ;; esac
+case "$item" in blackout|stale|nopicture|stuck|infobar|hints) export LEDGER_READER="$apks/now.jar" ;; esac
 # Keys held as a hand holds them.
 case "$item" in groups|order|gone|similar) export LEDGER_KEYS="$apks/now.jar" ;; esac
 server=$!; trap 'kill $server ${live:-} 2>/dev/null || true' EXIT

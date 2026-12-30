@@ -180,4 +180,4 @@ class H(BaseHTTPRequestHandler):
                 if d>0: time.sleep(d)
             e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True
         except OSError: e['ended']=time.strftime('%H:%M:%S'); e['end']=time.time(); s.close_connection=True
-print(len(aus),'frames'); ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()
+print(len(aus),'frames'); ThreadingHTTPServer.allow_reuse_address=__import__('os').name!='nt'; ThreadingHTTPServer(('127.0.0.1',PORT+int(__import__('os').environ.get('LEDGER_PORT_SHIFT','0'))),H).serve_forever()

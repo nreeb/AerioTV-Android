@@ -135,4 +135,4 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/vod/series/': return s.r(200,{"count":0,"next":None,"previous":None,"results":[]})
             e['404']=True; s.r(404 if "app-data" in p or 'catchup' in p else 200,[])
         except OSError: e['gone']=round(time.time()-T0,1); s.close_connection=True
-ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()
+ThreadingHTTPServer.allow_reuse_address=__import__('os').name!='nt'; ThreadingHTTPServer(('127.0.0.1',PORT+int(__import__('os').environ.get('LEDGER_PORT_SHIFT','0'))),H).serve_forever()
