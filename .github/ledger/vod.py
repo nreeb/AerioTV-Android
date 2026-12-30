@@ -72,4 +72,4 @@ class H(BaseHTTPRequestHandler):
         e["end"]=time.time()
 if __name__=='__main__':
     if len(sys.argv)>3: open(sys.argv[3],'wb').write(data(0,len(HEAD)+20*CH))
-    print(G,'frames a chunk',N,'chunks',SIZE,'bytes'); ThreadingHTTPServer(('127.0.0.1',PORT),H).serve_forever()
+    print(G,'frames a chunk',N,'chunks',SIZE,'bytes'); ThreadingHTTPServer.allow_reuse_address=__import__('os').name!='nt'; ThreadingHTTPServer(('127.0.0.1',PORT+int(__import__('os').environ.get('LEDGER_PORT_SHIFT','0'))),H).serve_forever()

@@ -56,11 +56,20 @@ def say(*a):
     s = ' '.join(str(x) for x in a); lines.append(s); print(s, flush=True)
     open(f'{OUT}/{LABEL}-{ITEM}.txt', 'w').write('\n'.join(lines) + '\n')
 
+# The laptop's own ports, so that another run of these scripts on it is not in the way. The device keeps 8092 and 8094.
+# Windows lets two servers listen on one port, so there a taken port is an error in disp.py, live.py and vod.py.
+SHIFT = int(os.environ.get('LEDGER_PORT_SHIFT', '0'))
 def ctl(port, path):
-    with urllib.request.urlopen(f'http://127.0.0.1:{port}/ctl/{path}', timeout=10) as r: return r.read().decode()
+    with urllib.request.urlopen(f'http://127.0.0.1:{port + SHIFT}/ctl/{path}', timeout=10) as r: return r.read().decode()
+
+def in_front():
+    """Whether the test app is the one on screen. Someone's own TV can show anything else: their pictures, names, messages."""
+    return any(PKG + '/' in l for l in sh('dumpsys activity activities').splitlines() if 'ResumedActivity' in l)
 
 def shot(name):
+    """The picture is taken first, so that asking what is in front does not delay it, and is dropped if it is not the test app."""
     b = adb('exec-out', 'screencap', '-p', text=False)
+    if b and REAL and not in_front(): return say(f'  {name}: the test app is not in front, so no picture is kept')
     if b: open(f'{OUT}/{LABEL}-{name}.png', 'wb').write(b)
 
 NOW = os.environ.get('LEDGER_READER', ''); now_works = None
@@ -92,11 +101,18 @@ def nodes():
         if len(b) == 4: out.append({'text': unescape(a.get('text', '')), 'desc': unescape(a.get('content-desc', '')), 'cls': a.get('class', ''), 'focused': a.get('focused') == 'true', 'x': (b[0]+b[2])//2, 'y': (b[1]+b[3])//2})
     return out
 
+def own_log():
+    """The log for a file: on a real device the test app's lines only, because the rest is about what its owner does."""
+    p = pid() if REAL else ''
+    return adb('logcat', '-d', '--pid', p.split()[0]) if p else '' if REAL else adb('logcat', '-d')
+
 def stop(why):
-    say('STOPPED:', why); shot(f'{ITEM}-stopped')
-    for n in nodes():
+    say('STOPPED:', why)
+    if REAL and not in_front(): say('  the test app is not in front, so nothing of the screen or the log is kept'); sys.exit(1)
+    shot(f'{ITEM}-stopped')
+    for n in nodes() if not REAL or in_front() else []:
         if n['text'] or n['desc'] or 'EditText' in n['cls']: say('  ', n['x'], n['y'], n['cls'].split('.')[-1], repr(n['text'][:90]), repr(n['desc'][:60]))
-    open(f'{OUT}/{LABEL}-{ITEM}-stopped.log', 'w').write(adb('logcat', '-d')); sys.exit(1)
+    open(f'{OUT}/{LABEL}-{ITEM}-stopped.log', 'w').write(own_log()); sys.exit(1)
 
 def find(*names, wait=20, last=False):
     end = time.time() + wait
@@ -172,10 +188,10 @@ def forward(seconds):
 
 def install():
     if not REAL: sh('settings put global auto_time 0'); adb('root'); time.sleep(3); adb('wait-for-device')
-    for p in (8092, 8094): adb('reverse', f'tcp:{p}', f'tcp:{p}')
+    for p in (8092, 8094): adb('reverse', f'tcp:{p}', f'tcp:{p + SHIFT}')
     adb('uninstall', PKG)
     for _ in range(3):
-        if 'Success' in adb('install', '-g', APK, timeout=400): break
+        if 'Success' in adb('install', '-g', APK, timeout=900): break
         time.sleep(10)
     else: stop('the APK did not install')
     sh(f'cmd package compile -m speed -f {PKG}', timeout=400)
@@ -938,7 +954,17 @@ def hints():
     if TV: tab('DVR')
     else: tap('DVR', last=True)
     time.sleep(6); note('3-dvr-one-recording'); ctl(8094, 'recordings?n=0'); time.sleep(75); note('3-dvr-empty')   # the tab looks again every 30 s
-    if TV: tab('Live TV'); time.sleep(5); key('DPAD_DOWN', 3); key('DPAD_CENTER'); time.sleep(10); key('DPAD_CENTER'); time.sleep(1)
+    if TV:
+        # The controls show by themselves while a channel starts, and OK then hides them; so press until the screen says they are there.
+        # They stay for three seconds, which is one look: the words first, and the picture at the next press.
+        wake = 'input keyevent KEYCODE_A; sleep 0.3; input keyevent KEYCODE_DPAD_CENTER; sleep 0.4'
+        tab('Live TV'); time.sleep(5); key('DPAD_DOWN', 3); key('DPAD_CENTER'); time.sleep(20)
+        for n in range(1, 7):
+            sh(wake); w = [x for a in nodes() for x in (a['text'], a['desc']) if x]; time.sleep(8)
+            if 'Options' not in w: continue
+            sh(wake); shot('hints-4-player')
+            return say(f'{LABEL} / 4-player, press {n}: about recording: {sorted({x for x in w if "ecord" in x})}; on screen {w[:40]}')
+        stop('the player controls did not show')
     else:
         tap('Live TV', last=True); time.sleep(5); tap('Show List', wait=2, need=False); time.sleep(3); n = find('Channel 1', 'CH 1', 'Program 1', wait=5)
         sh(f'input tap {n["x"]} {n["y"]}' if n else f'input tap {W//2} {H//2}'); time.sleep(10); sh(f'input tap {W//2} {H//2}'); time.sleep(1)
