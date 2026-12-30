@@ -277,6 +277,10 @@ Checked the same day by number, title, date and count of comments.
 and the Apple results on 259, 269, 274, 275, 280 and 284.** Checked the same day by number, title and count of comments. The count went up by two and not by one on
 259, 269, 274, 275, 280 and 284, so the Apple comment may be on them twice. Prepared later that day and waiting to be posted: the second iPhone result for 269.
 
+**TV test 7, planned 2026-12-30, not started** (`docs/ready/tv-test-7.md`). 19 logged Android issues have no result from a real TV with the change in it: 182, 237, 241 to 244, 259
+and 278 to 289. The plan runs them on the Chromecast HD, except 285, which no known steps bring about. 243 needs a reboot, 286 and 287 a logging property, 288 and 289 permission to
+install apps, and a part on the Sony is a question of its own; each waits for the fork owner's yes. Tried on a TV and not settled: 240, 245 and 271.
+
 **Which Apple answers come from a Mac.** "Mac" is GitHub's own Mac running the parent's code and the fix on Apple's simulator; "read" is from the code alone and proves less.
 No Apple answer comes from a real iPhone, iPad or Apple TV.
 
@@ -393,7 +397,7 @@ A new merge into EnhancedMain adds its number here.
 | The parent's contribution rules of 2026-12-22, brought in from `main`. No app code | 156 | 64 | |
 | Six checked fixes brought to Apple: past guide days kept (bug 42), logos asked for again, a group without channels keeps its place, the first guide load keeps to the Catch-up History limit, Play from Beginning, Watch from Start (issues 259, 274, 275, 280, 284) | | 65 | |
 | Recording hints: Apple with the words of the ready version, and shown to accounts that may not record on the server, which can still record to the device (issue 269) | | 66 | |
-| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171, 172, 173, 174 | | |
+| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171, 172, 173, 174, 175 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
