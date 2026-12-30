@@ -1,17 +1,22 @@
-         1798386231.390 24705 24705 I AerioTrace: [TUNE] press ch=Channel 3
-         1798386231.398 24705 24705 I AerioTrace: [TUNE] playUrl ch=Channel 3 +10ms url-kind=live
-         1798386231.454 24705 24705 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 28000ms (learned none, first attempt)
-         1798386231.745 24705 24705 I AerioTrace: [TUNE] open +357ms
-         1798386252.471 24705 24896 I AerioTrace: [TUNE] firstByte +21083ms
-         1798386252.473 24705 24705 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 21019ms; learning
-         1798386252.906 24705 24705 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
-         1798386253.066 24705 24705 I AerioTrace: [TUNE] ready +21678ms
-         1798386253.066 24705 24705 I AerioTrace: [TUNE] press->firstFrame 21653ms ch=Channel 3 | playUrl=10 open=357 firstByte=21083 ready=21678 frame=21653
-         1798386296.560 24705 24705 I AerioExoPlayer: [STALL] starving: buffered ahead 1045ms, ingest quiet 2002ms ch=m3u:c3
-         1798386297.562 24705 24705 I AerioExoPlayer: [STALL] fed: buffered ahead 1141ms ch=m3u:c3
-         1798386314.568 24705 24705 I AerioExoPlayer: [STALL] starving: buffered ahead 227ms, ingest quiet 2001ms ch=m3u:c3
-         1798386314.568 24705 24705 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 227ms, ingest quiet 2001ms ch=m3u:c3; showing Reconnecting
-         1798386314.735 24705 24705 W AerioTrace: [STALL] at +61693ms pos=61669ms buffered=64ms liveOffset=-1ms ch=Channel 3
-         1798386321.921 24705 24705 I AerioTrace: [STALL] recovered after 7187ms
-         1798386322.571 24705 24705 I AerioExoPlayer: [STALL] fed: buffered ahead 11312ms ch=m3u:c3
-         1798386322.572 24705 24705 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 11312ms ch=m3u:c3; hiding Reconnecting
+         1798639804.616 13748 13748 I AerioTrace: [TUNE] press ch=Channel 3
+         1798639804.621 13748 13748 I AerioTrace: [TUNE] playUrl ch=Channel 3 +6ms url-kind=live
+         1798639804.661 13748 13748 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 28000ms (learned none, first attempt)
+         1798639805.013 13748 13748 I AerioTrace: [TUNE] open +398ms
+         1798639825.949 13748 13961 I AerioTrace: [TUNE] firstByte +21334ms
+         1798639825.954 13748 13748 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 21289ms; learning
+         1798639826.384 13748 13748 W AerioExoPlayer: [NO-DATA] bytes flowing (161 KB in budget) but no decoded progress; rebuilding player ch=m3u:c3
+         1798639826.385 13748 13748 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+         1798639826.385 13748 13748 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c3 attempt=1 settle=600ms
+         1798639826.386 13748 13748 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 3
+         1798639827.089 13748 13748 I AerioTrace: [TUNE] playUrl ch=Channel 3 +0ms url-kind=live
+         1798639827.103 13748 13748 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 31933ms (learned 21289ms, first attempt)
+         1798639827.113 13748 13748 I AerioTrace: [TUNE] open +24ms
+         1798639847.874 13748 13998 I AerioTrace: [TUNE] firstByte +20786ms
+         1798639847.886 13748 13748 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 20782ms; learning
+         1798639848.065 13748 13748 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798639848.242 13748 13748 I AerioTrace: [TUNE] ready +21154ms
+         1798639848.242 13748 13748 I AerioTrace: [TUNE] press->firstFrame 21127ms ch=Channel 3 | playUrl=0 open=24 firstByte=20786 ready=21154 frame=21127
+         1798639865.548 13748 13748 I AerioExoPlayer: [STALL] starving: buffered ahead 801ms, ingest quiet 2001ms ch=m3u:c3
+         1798639866.283 13748 13748 W AerioTrace: [STALL] at +18068ms pos=18039ms buffered=61ms liveOffset=-1ms ch=Channel 3
+         1798639866.551 13748 13748 I AerioExoPlayer: [STALL] fed: buffered ahead 57ms ch=m3u:c3
+         1798639867.014 13748 13748 I AerioTrace: [STALL] recovered after 731ms

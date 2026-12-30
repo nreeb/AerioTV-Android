@@ -1,0 +1,35 @@
+         1798640514.392 15907 15907 I AerioTrace: [TUNE] press ch=Channel 31
+         1798640514.394 15907 15907 I AerioTrace: [TUNE] playUrl ch=Channel 31 +1ms url-kind=live
+         1798640514.421 15907 15907 I AerioTrace: [FAILOVER] channel=Channel 31 silent-start budget 28000ms (learned none, first attempt)
+         1798640514.631 15907 15907 I AerioTrace: [TUNE] open +238ms
+         1798640536.026 15907 16106 I AerioTrace: [TUNE] firstByte +21634ms
+         1798640536.027 15907 15907 I AerioTrace: [FAILOVER] channel=Channel 31 firstByte in 21606ms; learning
+         1798640536.678 15907 15907 W AerioExoPlayer: [NO-DATA] bytes flowing (578 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+         1798640536.678 15907 15907 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+         1798640536.678 15907 15907 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c31 attempt=1 settle=600ms
+         1798640536.678 15907 15907 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 31
+         1798640537.295 15907 15907 I AerioTrace: [TUNE] playUrl ch=Channel 31 +0ms url-kind=live
+         1798640537.305 15907 15907 I AerioTrace: [FAILOVER] channel=Channel 31 silent-start budget 32409ms (learned 21606ms, first attempt)
+         1798640537.316 15907 15907 I AerioTrace: [TUNE] open +21ms
+         1798640558.440 15907 16114 I AerioTrace: [TUNE] firstByte +21145ms
+         1798640558.440 15907 15907 I AerioTrace: [FAILOVER] channel=Channel 31 firstByte in 21136ms; learning
+         1798640558.731 15907 15907 W AerioExoPlayer: [NO-DATA] bytes flowing (613 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+         1798640558.731 15907 15907 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+         1798640558.732 15907 15907 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c31 attempt=2 settle=1800ms
+         1798640558.732 15907 15907 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 31
+         1798640560.537 15907 15907 I AerioTrace: [TUNE] playUrl ch=Channel 31 +0ms url-kind=live
+         1798640560.545 15907 15907 I AerioTrace: [FAILOVER] channel=Channel 31 silent-start budget 32056ms (learned 21371ms, first attempt)
+         1798640560.555 15907 15907 I AerioTrace: [TUNE] open +18ms
+         1798640582.612 15907 16121 I AerioTrace: [TUNE] firstByte +22076ms
+         1798640582.613 15907 15907 I AerioTrace: [FAILOVER] channel=Channel 31 firstByte in 22068ms; learning
+         1798640582.789 15907 15907 W AerioExoPlayer: [NO-DATA] bytes flowing (161 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+         1798640582.789 15907 15907 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798640583.789 15907 15907 W AerioExoPlayer: [NO-DATA] bytes flowing (665 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+         1798640583.789 15907 15907 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798640584.732 15907 15907 I AerioTrace: [TUNE] format 1280x720 ? video/avc dec=c2.amlogic.avc.decoder
+         1798640584.790 15907 15907 W AerioExoPlayer: [NO-DATA] bytes flowing (1163 KB in budget) but no decoded progress; rebuilding player ch=m3u:c31
+         1798640584.790 15907 15907 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798640584.958 15907 15907 I AerioTrace: [TUNE] ready +24421ms
+         1798640584.958 15907 15907 I AerioTrace: [TUNE] press->firstFrame 24395ms ch=Channel 31 | playUrl=0 open=18 firstByte=22076 ready=24421 frame=24395
+         1798640589.437 15907 15907 W AerioTrace: [STALL] at +4506ms pos=4475ms buffered=58ms liveOffset=-1ms ch=Channel 31
+         1798640592.353 15907 15907 I AerioTrace: [STALL] recovered after 2916ms

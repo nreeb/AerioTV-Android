@@ -15,7 +15,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 
 | Order | Item | Issue | Status | Result |
 |---|---|---|---|---|
-| 1 | late | 272 | needs the TV's own network | parent only: player not rebuilt in 5 of 5 silent starts, see `late/README.md` |
+| 1 | late | 272 | done 2026-12-30, on the TV's own network | a server silent for 20 s: the joined channel's connection is dropped twice 3 of 3 times on the parent, picture after 70 to 75 s; never with the change, 23 s; see `late/README.md` |
 | 2 | groups | 270 | done 2026-12-29, over Tailscale | put down with OK, the group is hidden 2 of 2 times on the parent, 0 of 2 with the fix; see `groups/README.md` |
 | 3 | order | 273 | done 2026-12-29, over Tailscale | with Sports moved above News, All Channels starts with Channel 9 on the parent, 3 of 3 starts, and with Channel 1 with the fix, 3 of 3; see `order/README.md` |
 | 4 | stuck | 271 | done 2026-12-30, on the TV's own network | the fault does not happen on this TV, 0 of 3 on both builds, so the change is not tested by it; a damaged picture is shown without a message; see `stuck/README.md` |

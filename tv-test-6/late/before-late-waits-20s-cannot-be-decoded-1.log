@@ -1,0 +1,22 @@
+         1798641235.377 18019 18019 I AerioTrace: [TUNE] press ch=Channel 30
+         1798641235.378 18019 18019 I AerioTrace: [TUNE] playUrl ch=Channel 30 +1ms url-kind=live
+         1798641235.406 18019 18019 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 291ms, first attempt)
+         1798641235.614 18019 18019 I AerioTrace: [TUNE] open +237ms
+         1798641255.799 18019 18211 I AerioTrace: [TUNE] firstByte +20423ms
+         1798641255.800 18019 18019 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 20394ms; learning
+         1798641256.664 18019 18019 W AerioExoPlayer: [NO-DATA] bytes flowing (150 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641256.665 18019 18019 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+         1798641256.665 18019 18019 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=1 settle=600ms
+         1798641256.665 18019 18019 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 30
+         1798641257.276 18019 18019 I AerioTrace: [TUNE] playUrl ch=Channel 30 +0ms url-kind=live
+         1798641257.285 18019 18019 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 30591ms (learned 20394ms, first attempt)
+         1798641257.293 18019 18019 I AerioTrace: [TUNE] open +17ms
+         1798641278.006 18019 18218 I AerioTrace: [TUNE] firstByte +20730ms
+         1798641278.006 18019 18019 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 20722ms; learning
+         1798641278.719 18019 18019 W AerioExoPlayer: [NO-DATA] bytes flowing (158 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641278.719 18019 18019 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+         1798641278.719 18019 18019 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=2 settle=1800ms
+         1798641278.719 18019 18019 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 30
+         1798641280.526 18019 18019 I AerioTrace: [TUNE] playUrl ch=Channel 30 +0ms url-kind=live
+         1798641280.533 18019 18019 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 31083ms (learned 20722ms, first attempt)
+         1798641280.541 18019 18019 I AerioTrace: [TUNE] open +16ms

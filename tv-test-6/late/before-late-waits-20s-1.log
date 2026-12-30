@@ -1,13 +1,11 @@
-         1798386093.632 24374 24374 I AerioTrace: [TUNE] press ch=Channel 2
-         1798386093.638 24374 24374 I AerioTrace: [TUNE] playUrl ch=Channel 2 +5ms url-kind=live
-         1798386093.738 24374 24374 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned none, first attempt)
-         1798386094.244 24374 24374 I AerioTrace: [TUNE] open +612ms
-         1798386114.528 24374 24552 I AerioTrace: [TUNE] firstByte +20895ms
-         1798386114.553 24374 24374 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 20814ms; learning
-         1798386115.160 24374 24374 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
-         1798386119.708 24374 24374 I AerioTrace: [TUNE] ready +26075ms
-         1798386119.708 24374 24374 I AerioTrace: [TUNE] press->firstFrame 26065ms ch=Channel 2 | playUrl=5 open=612 firstByte=20895 ready=26075 frame=26065
-         1798386122.155 24374 24374 I AerioExoPlayer: [STALL] starving: buffered ahead 707ms, ingest quiet 2444ms ch=m3u:c2
-         1798386122.810 24374 24374 W AerioTrace: [STALL] at +3113ms pos=3113ms buffered=53ms liveOffset=-1ms ch=Channel 2
-         1798386123.156 24374 24374 I AerioExoPlayer: [STALL] fed: buffered ahead 50ms ch=m3u:c2
-         1798386136.920 24374 24374 I AerioTrace: [STALL] recovered after 14109ms
+         1798639679.155 13284 13284 I AerioTrace: [TUNE] press ch=Channel 2
+         1798639679.158 13284 13284 I AerioTrace: [TUNE] playUrl ch=Channel 2 +2ms url-kind=live
+         1798639679.195 13284 13284 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned none, first attempt)
+         1798639679.555 13284 13284 I AerioTrace: [TUNE] open +400ms
+         1798639700.050 13284 13505 I AerioTrace: [TUNE] firstByte +20894ms
+         1798639700.051 13284 13284 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 20856ms; learning
+         1798639700.548 13284 13284 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798639700.745 13284 13284 I AerioTrace: [TUNE] ready +21590ms
+         1798639700.745 13284 13284 I AerioTrace: [TUNE] press->firstFrame 21518ms ch=Channel 2 | playUrl=2 open=400 firstByte=20894 ready=21590 frame=21518
+         1798639733.894 13284 13284 I AerioExoPlayer: [STALL] starving: buffered ahead 1102ms, ingest quiet 3002ms ch=m3u:c2
+         1798639734.895 13284 13284 I AerioExoPlayer: [STALL] fed: buffered ahead 4260ms ch=m3u:c2

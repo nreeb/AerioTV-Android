@@ -1,0 +1,52 @@
+         1798641045.848 17442 17442 I AerioTrace: [TUNE] press ch=Channel 30
+         1798641045.857 17442 17442 I AerioTrace: [TUNE] playUrl ch=Channel 30 +10ms url-kind=live
+         1798641045.911 17442 17442 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned none, first attempt)
+         1798641046.204 17442 17628 I AerioTrace: [TUNE] firstByte +357ms
+         1798641046.248 17442 17442 I AerioTrace: [TUNE] open +401ms
+         1798641046.362 17442 17442 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 451ms; learning
+         1798641060.876 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (639 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641060.876 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+         1798641060.876 17442 17442 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=1 settle=600ms
+         1798641060.876 17442 17442 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=1 ch=Channel 30
+         1798641061.495 17442 17442 I AerioTrace: [TUNE] playUrl ch=Channel 30 +0ms url-kind=live
+         1798641061.508 17442 17442 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 451ms, first attempt)
+         1798641061.517 17442 17442 I AerioTrace: [TUNE] open +23ms
+         1798641061.799 17442 17652 I AerioTrace: [TUNE] firstByte +304ms
+         1798641061.826 17442 17442 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 319ms; learning
+         1798641077.237 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (660 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641077.238 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuilding player
+         1798641077.238 17442 17442 W AerioExoPlayer: [RECOVER] no decoded progress; rebuilding player and surface ch=m3u:c30 attempt=2 settle=1800ms
+         1798641077.238 17442 17442 W AerioTrace: [RECOVER] no decoded progress; rebuilding player and surface attempt=2 ch=Channel 30
+         1798641079.045 17442 17442 I AerioTrace: [TUNE] playUrl ch=Channel 30 +0ms url-kind=live
+         1798641079.059 17442 17442 I AerioTrace: [FAILOVER] channel=Channel 30 silent-start budget 28000ms (learned 385ms, first attempt)
+         1798641079.069 17442 17442 I AerioTrace: [TUNE] open +25ms
+         1798641079.335 17442 17656 I AerioTrace: [TUNE] firstByte +290ms
+         1798641079.359 17442 17442 I AerioTrace: [FAILOVER] channel=Channel 30 firstByte in 300ms; learning
+         1798641094.541 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (659 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641094.542 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641095.556 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (692 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641095.556 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641096.572 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (731 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641096.572 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641097.609 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (767 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641097.609 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641098.627 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (805 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641098.627 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641099.646 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (839 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641099.646 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641100.661 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (878 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641100.661 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641101.680 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (912 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641101.680 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641102.720 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (951 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641102.720 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641103.733 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (985 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641103.733 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641104.770 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (1023 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641104.770 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641105.786 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (1059 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641105.786 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641106.802 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (1096 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641106.802 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over
+         1798641107.817 17442 17442 W AerioExoPlayer: [NO-DATA] bytes flowing (1132 KB in budget) but no decoded progress; rebuilding player ch=m3u:c30
+         1798641107.817 17442 17442 W AerioExoPlayer: [CODEC] media decoder died: no decoded progress; rebuild budget spent, failover takes over

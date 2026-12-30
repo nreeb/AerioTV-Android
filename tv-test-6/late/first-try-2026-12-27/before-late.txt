@@ -1,0 +1,89 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / waits-20s-1: 90 s; connections 1 [('10:41:36', 'open')]; first bytes after [21.9] s; rebuilt after [] s; picture after [27.1] s; on screen []
+       1.0 I AerioTrace: [TUNE] press ch=Channel 2
+       1.1 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned none, first attempt)
+      21.9 I AerioTrace: [TUNE] firstByte +20895ms
+      21.9 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 20814ms; learning
+      27.1 I AerioTrace: [TUNE] ready +26075ms
+      27.1 I AerioTrace: [TUNE] press->firstFrame 26065ms ch=Channel 2 | playUrl=5 open=612 firstByte=20895 ready=26075 frame=26065
+      29.5 I AerioExoPlayer: [STALL] starving: buffered ahead 707ms, ingest quiet 2444ms ch=m3u:c2
+      30.2 W AerioTrace: [STALL] at +3113ms pos=3113ms buffered=53ms liveOffset=-1ms ch=Channel 2
+      30.5 I AerioExoPlayer: [STALL] fed: buffered ahead 50ms ch=m3u:c2
+      44.3 I AerioTrace: [STALL] recovered after 14109ms
+before / waits-20s-2: 90 s; connections 1 [('10:43:54', 'open')]; first bytes after [21.6] s; rebuilt after [] s; picture after [22.1] s; on screen []
+       0.5 I AerioTrace: [TUNE] press ch=Channel 3
+       0.5 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 28000ms (learned none, first attempt)
+      21.6 I AerioTrace: [TUNE] firstByte +21083ms
+      21.6 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 21019ms; learning
+      22.1 I AerioTrace: [TUNE] ready +21678ms
+      22.1 I AerioTrace: [TUNE] press->firstFrame 21653ms ch=Channel 3 | playUrl=10 open=357 firstByte=21083 ready=21678 frame=21653
+      65.6 I AerioExoPlayer: [STALL] starving: buffered ahead 1045ms, ingest quiet 2002ms ch=m3u:c3
+      66.6 I AerioExoPlayer: [STALL] fed: buffered ahead 1141ms ch=m3u:c3
+      83.7 I AerioExoPlayer: [STALL] starving: buffered ahead 227ms, ingest quiet 2001ms ch=m3u:c3
+      83.7 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 227ms, ingest quiet 2001ms ch=m3u:c3; showing Reconnecting
+      83.8 W AerioTrace: [STALL] at +61693ms pos=61669ms buffered=64ms liveOffset=-1ms ch=Channel 3
+      91.0 I AerioTrace: [STALL] recovered after 7187ms
+      91.7 I AerioExoPlayer: [STALL] fed: buffered ahead 11312ms ch=m3u:c3
+      91.7 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 11312ms ch=m3u:c3; hiding Reconnecting
+before / waits-20s-3: 90 s; connections 1 [('10:46:09', 'open')]; first bytes after [22.2] s; rebuilt after [] s; picture after [23.0] s; on screen []
+       1.0 I AerioTrace: [TUNE] press ch=Channel 4
+       1.1 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 28000ms (learned none, first attempt)
+      22.2 I AerioTrace: [TUNE] firstByte +21239ms
+      22.3 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 21161ms; learning
+      22.9 I AerioExoPlayer: [STALL] starving: buffered ahead 0ms, ingest quiet 657ms ch=m3u:c4
+      23.0 I AerioTrace: [TUNE] ready +22007ms
+      23.0 I AerioTrace: [TUNE] press->firstFrame 21748ms ch=Channel 4 | playUrl=19 open=561 firstByte=21239 ready=22007 frame=21748
+      23.9 I AerioExoPlayer: [STALL] fed: buffered ahead 3398ms ch=m3u:c4
+before / waits-20s-4: 90 s; connections 1 [('10:48:29', 'open')]; first bytes after [21.0] s; rebuilt after [] s; picture after [21.6] s; on screen []
+       0.5 I AerioTrace: [TUNE] press ch=Channel 5
+       0.5 I AerioTrace: [FAILOVER] channel=Channel 5 silent-start budget 28000ms (learned none, first attempt)
+      21.0 I AerioTrace: [TUNE] firstByte +20496ms
+      21.0 I AerioTrace: [FAILOVER] channel=Channel 5 firstByte in 20451ms; learning
+      21.6 I AerioTrace: [TUNE] ready +21111ms
+      21.6 I AerioTrace: [TUNE] press->firstFrame 21073ms ch=Channel 5 | playUrl=3 open=354 firstByte=20496 ready=21111 frame=21073
+      32.1 I AerioExoPlayer: [STALL] starving: buffered ahead 1223ms, ingest quiet 2001ms ch=m3u:c5
+      33.1 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 225ms, ingest quiet 3001ms ch=m3u:c5; showing Reconnecting
+      33.2 W AerioTrace: [STALL] at +11672ms pos=11647ms buffered=53ms liveOffset=-1ms ch=Channel 5
+      34.1 I AerioExoPlayer: [STALL] fed: buffered ahead 484ms ch=m3u:c5
+      34.1 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 484ms ch=m3u:c5; hiding Reconnecting
+      36.3 I AerioTrace: [STALL] recovered after 3061ms
+before / waits-20s-5: 90 s; connections 1 [('10:51:06', 'open')]; first bytes after [22.2] s; rebuilt after [] s; picture after [25.0] s; on screen []
+       0.6 I AerioTrace: [TUNE] press ch=Channel 6
+       0.7 I AerioTrace: [FAILOVER] channel=Channel 6 silent-start budget 28000ms (learned none, first attempt)
+      22.2 I AerioTrace: [TUNE] firstByte +21665ms
+      22.2 I AerioTrace: [FAILOVER] channel=Channel 6 firstByte in 21539ms; learning
+      23.1 I AerioExoPlayer: [STALL] starving: buffered ahead 0ms, ingest quiet 846ms ch=m3u:c6
+      25.0 I AerioTrace: [TUNE] press->firstFrame 22366ms ch=Channel 6 | playUrl=23 open=550 firstByte=21665 ready=n/a frame=22366
+      25.1 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=true buffered ahead 0ms, ingest quiet 2882ms ch=m3u:c6; showing Reconnecting
+      26.6 I AerioTrace: [TUNE] ready +26057ms
+      27.2 I AerioExoPlayer: [STALL] fed: buffered ahead 3749ms ch=m3u:c6
+      27.2 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 3749ms ch=m3u:c6; hiding Reconnecting
+      30.2 I AerioExoPlayer: [STALL] starving: buffered ahead 744ms, ingest quiet 3540ms ch=m3u:c6
+      30.9 W AerioTrace: [STALL] at +7917ms pos=4242ms buffered=58ms liveOffset=-1ms ch=Channel 6
+      31.0 I AerioTrace: [STALL] recovered after 121ms
+      31.2 I AerioExoPlayer: [STALL] fed: buffered ahead 3823ms ch=m3u:c6
+before / no-wait-1: 30 s; connections 1 [('10:53:25', 'open')]; first bytes after [1.9] s; rebuilt after [] s; picture after [4.4] s; on screen []
+       0.5 I AerioTrace: [TUNE] press ch=Channel 2
+       0.6 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 31221ms (learned 20814ms, first attempt)
+       1.9 I AerioTrace: [TUNE] firstByte +1381ms
+       1.9 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 1329ms; learning
+       4.4 I AerioTrace: [TUNE] press->firstFrame 1857ms ch=Channel 2 | playUrl=4 open=372 firstByte=1381 ready=n/a frame=1857
+       8.1 I AerioTrace: [TUNE] ready +7589ms
+before / no-wait-2: 30 s; connections 1 [('10:54:40', 'open')]; first bytes after [1.7] s; rebuilt after [] s; picture after [2.2] s; on screen []
+       0.7 I AerioTrace: [TUNE] press ch=Channel 3
+       0.7 I AerioTrace: [FAILOVER] channel=Channel 3 silent-start budget 31528ms (learned 21019ms, first attempt)
+       1.7 I AerioTrace: [TUNE] firstByte +1046ms
+       1.7 I AerioTrace: [FAILOVER] channel=Channel 3 firstByte in 1013ms; learning
+       2.2 I AerioTrace: [TUNE] ready +1509ms
+       2.2 I AerioTrace: [TUNE] press->firstFrame 1506ms ch=Channel 3 | playUrl=1 open=361 firstByte=1046 ready=1509 frame=1506
+      37.8 I AerioExoPlayer: [STALL] starving: buffered ahead 927ms, ingest quiet 2001ms ch=m3u:c3
+      38.7 W AerioTrace: [STALL] at +36501ms pos=36507ms buffered=59ms liveOffset=-1ms ch=Channel 3
+      38.8 I AerioExoPlayer: [STALL] fed: buffered ahead 55ms ch=m3u:c3
+      40.9 I AerioTrace: [STALL] recovered after 2191ms
+before / no-wait-3: 30 s; connections 1 [('10:56:17', 'open')]; first bytes after [7.6] s; rebuilt after [] s; picture after [8.3] s; on screen []
+       0.6 I AerioTrace: [TUNE] press ch=Channel 4
+       0.6 I AerioTrace: [FAILOVER] channel=Channel 4 silent-start budget 31741ms (learned 21161ms, first attempt)
+       7.6 I AerioTrace: [TUNE] firstByte +7090ms
+       7.7 I AerioTrace: [FAILOVER] channel=Channel 4 firstByte in 7043ms; learning
+       8.3 I AerioTrace: [TUNE] ready +7703ms
+       8.3 I AerioTrace: [TUNE] press->firstFrame 7669ms ch=Channel 4 | playUrl=8 open=383 firstByte=7090 ready=7703 frame=7669

@@ -1,0 +1,9 @@
+         1798646203.212  2061  2061 I AerioTrace: [TUNE] press ch=Channel 34
+         1798646203.219  2061  2061 I AerioTrace: [TUNE] playUrl ch=Channel 34 +8ms url-kind=live
+         1798646203.264  2061  2061 I AerioTrace: [FAILOVER] channel=Channel 34 silent-start budget 28000ms (learned none, first attempt)
+         1798646203.513  2061  2277 I AerioTrace: [TUNE] firstByte +302ms
+         1798646203.607  2061  2061 I AerioTrace: [TUNE] open +395ms
+         1798646203.672  2061  2061 I AerioTrace: [FAILOVER] channel=Channel 34 firstByte in 407ms; learning
+         1798646205.436  2061  2061 I AerioTrace: [TUNE] format 1280x720 ? video/avc dec=c2.amlogic.avc.decoder
+         1798646205.719  2061  2061 I AerioTrace: [TUNE] ready +2507ms
+         1798646205.719  2061  2061 I AerioTrace: [TUNE] press->firstFrame 2501ms ch=Channel 34 | playUrl=8 open=395 firstByte=302 ready=2507 frame=2501
