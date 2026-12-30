@@ -1,0 +1,33 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round 1: the stream at 12:08:20: []
+after / round 1: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 44 seconds.']; closed 14 s after the channel was picked, media state then []; channel asked for again 0 times in the next 80 s; media state at the end []; on screen ['11:08\u202fa.m.', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
+    12-30 11:06:41.746 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
+    12-30 11:06:42.019 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
+    12-30 11:06:43.683 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 44s left
+    12-30 11:06:44.915 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 42s left
+    12-30 11:06:52.482 I AerioTV : [RETAIN] TV mini close via hold-right
+    12-30 11:06:54.295 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 33s left
+    12-30 11:07:12.261 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
+    12-30 11:07:24.287 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 3s left
+after / round 2: the stream at 12:10:20: []
+after / round 2: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 44 seconds.']; closed 13 s after the channel was picked, media state then []; channel asked for again 0 times in the next 80 s; media state at the end []; on screen ['11:10\u202fa.m.', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
+    12-30 11:08:42.103 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
+    12-30 11:08:42.213 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
+    12-30 11:08:44.793 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 43s left
+    12-30 11:08:45.979 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 42s left
+    12-30 11:08:52.148 I AerioTV : [RETAIN] TV mini close via hold-right
+    12-30 11:08:55.212 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 32s left
+    12-30 11:09:12.860 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
+    12-30 11:09:25.214 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 2s left
+after / round 3: the stream at 12:12:21: []
+after / round 3: message ['Dispatcharr rate-limited this network after too many failed API key attempts. Trying again in 44 seconds.']; closed 14 s after the channel was picked, media state then []; channel asked for again 0 times in the next 80 s; media state at the end []; on screen ['11:12\u202fa.m.', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
+    12-30 11:10:42.354 I AerioStreamGate: [RATE] stream HTTP 429 reason=ApiKeyLockout Retry-After=45; no stream opens for 45s
+    12-30 11:10:42.366 W AerioExoPlayer: [RATE] stream rate-limited (ApiKeyLockout) ch=disp:00000000-0000-4000-8000-000000000004 wait=45s retries=0/2; stopping, no failover
+    12-30 11:10:45.542 I DispatcharrGate: [RATE] skipped GET /api/vod/categories/: server paused after a 429 (ApiKeyLockout), 42s left
+    12-30 11:10:46.383 I DispatcharrGate: [RATE] skipped GET /api/epg/sources/: server paused after a 429 (ApiKeyLockout), 41s left
+    12-30 11:10:53.386 I AerioTV : [RETAIN] TV mini close via hold-right
+    12-30 11:10:55.932 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 32s left
+    12-30 11:11:13.093 I DispatcharrGate: [RATE] skipped GET /api/vod/series/: server paused after a 429 (ApiKeyLockout), 15s left
+    12-30 11:11:25.947 I DispatcharrGate: [RATE] skipped GET /api/channels/recordings/: server paused after a 429 (ApiKeyLockout), 2s left
+after: the closed channel started again by itself 0 of 3 times, and its stream was still open at the end 0 of 3 times
+finished; crashes while starting: 0

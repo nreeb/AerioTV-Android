@@ -1,3 +1,21 @@
+diff --git a/.github/ledger/drive.py b/.github/ledger/drive.py
+index a012c70f..8aad923b 100644
+--- a/.github/ledger/drive.py
++++ b/.github/ledger/drive.py
+@@ -163,8 +163,12 @@ def open_app(tab, port=8092):
+     starting (its pull request 217): that is saved and counted, and the app is opened again."""
+     global crashes
+     for _ in range(8):
+-        sh(f'am force-stop {PKG}'); ctl(port, 'reset'); adb('logcat', '-c'); t0 = time.time(); launch()
++        sh(f'am force-stop {PKG}'); ctl(port, 'reset'); adb('logcat', '-c'); t0 = time.time(); launch(); again = REAL
+         while time.time() - t0 < 120:
++            # A real TV's home screen can come in front just after the app opened. The app is then opened once more, and that is said.
++            if again and time.time() - t0 > 8:
++                again = False
++                if not in_front(): say('  the home screen came in front, so the app was opened once more'); t0 = time.time(); launch()
+             c = adb('logcat', '-b', 'crash', '-d')
+             if 'FATAL' in c and PKG in c: break
+             if find(tab, wait=0): return t0
 diff --git a/.github/ledger/live.py b/.github/ledger/live.py
 index ad5a3e0a..d9d81cf9 100644
 --- a/.github/ledger/live.py
