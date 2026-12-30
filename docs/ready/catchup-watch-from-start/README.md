@@ -28,6 +28,10 @@ item `startover`; `before.txt`, `after.txt`):
   did not always add up there. That is how seeking in catch-up with sessions works on parent main too, by reading.
 - Not tried: a phone, the list's menu, Xtream Codes, a real provider. The build with the change crashed twice while starting, the known crash (issue 245).
 
-**Apple:** by reading, the same rule: only a program that is over. `ready/catchup-watch-from-start` on the Apple fork (2026-12-29) has the same rules, times and words. First run on an Apple TV simulator, 2026-12-29
-([run 52586447331](https://github.com/nreeb/AerioTV/actions/runs/52586447331)), one round with the change: "Watch from Start" and "Play from Beginning" were in the menus and started at the
-beginning, never two connections at once. Then the simulator went black and stopped answering, before the next parts and before the parent's version. Again in short parts, waiting for a Mac. **Roku:** not checked.
+**Apple:** by reading, the same rule: only a program that is over. `ready/catchup-watch-from-start` on the Apple fork (2026-12-29) has the same rules, times and words. Apple TV 4K simulator, tvOS 26.5, 2026-12-30 ([run 52631737713](https://github.com/nreeb/AerioTV/actions/runs/52631737713)), one round:
+- The menu of the program that is on has "Watch from Start", on the parent's code not. It opened at 0 s, and skipping forward stopped at 6:15 when live was at about 7:18.
+- The server ends the stream where its recording ends: the app showed the waiting text and went on by itself, from 381, 472 and 564 s.
+- A recording that stopped after 60 s: asked again three times a minute apart, then "No more of this program is available yet". Never two connections at once.
+- A first run (52586447331) showed the menu and the start too, then the simulator went black and stopped answering. The cause is not known. The second run started the simulator afresh for each part.
+
+Numbers: `apple-tv.txt`. Text to post: `comment-275-apple.md`. Not tried: an iPhone, a real Apple TV, a real provider, going back after the last message. **Roku:** not checked.
