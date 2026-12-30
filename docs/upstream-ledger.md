@@ -392,7 +392,7 @@ A new merge into EnhancedMain adds its number here.
 | Downloads of an unchanged playlist and of the guide, the card for a channel with no picture, and clearer error text, for Apple (issues 242, 267, 271, bug 27) | | 63 | |
 | The parent's contribution rules of 2026-12-22, brought in from `main`. No app code | 156 | 64 | |
 | Six checked fixes brought to Apple: past guide days kept (bug 42), logos asked for again, a group without channels keeps its place, the first guide load keeps to the Catch-up History limit, Play from Beginning, Watch from Start (issues 259, 274, 275, 280, 284) | | 65 | |
-| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171 | | |
+| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171, 172 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
