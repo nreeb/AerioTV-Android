@@ -4,7 +4,8 @@
 groups, order, banner, hints, season, search, errors, blackout. The connection: 30 of 30 pings answered, 197 ms on average, 20 MB in 78 s.
 It paused from 10:41 to 11:28 US Mountain, because the TV was off and the Chromecast asleep. The owner agreed to going on.
 **This round ended 2026-12-29, 14:43: all eight items are done**, but for the player part of hints, which has no result. No connection drop.
-**The others run on the TV's own network since 2026-12-30**, with a new OK from the owner: late, stuck, startover, stale, tiles, jump, silentpart, sync, cutoff.
+**TV test 6 is over, 2026-12-30, 17:54: all 17 items have run.**
+**The others ran on the TV's own network, 2026-12-30**, with a new OK from the owner: late, stuck, startover, stale, tiles, jump, silentpart, sync, cutoff.
 Scripts of `73b20eb6` with `script-change-2026-12-30.patch`: a channel tested with the 20 s silence broke the made-up playlist for the next build. The app had no part in it.
 
 **The black or dark grey area in pictures with video is only in the screenshots.** The owner looked at the TV while a test video played, 2026-12-30, and it
@@ -26,7 +27,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 6 | stale | 265 | done 2026-12-30, on the TV's own network | a channel closed during the server's wait starts again unseen 3 of 3 times on the parent, 0 of 3 with the fix; see `stale/README.md` |
 | 7 | banner | 266 | done 2026-12-29, over Tailscale | "1440 h left" on a channel without a guide 9 of 9 times on the parent, no times 9 of 9 with the fix; see `banner/README.md` |
 | 8 | blackout | 268 | done 2026-12-29, over Tailscale | changed build only: the button and the automatic check both reach the good stream, 3 of 3 each; a channel with the program on both streams is left alone; see `blackout/README.md` |
-| 9 | hints | 269 | done 2026-12-29, over Tailscale, but for the player | guide line and empty DVR tab say how to record with the change, not on the parent; the player controls were not caught on either build; see `hints/README.md` |
+| 9 | hints | 269 | done 2026-12-29 and 30 | guide line and empty DVR tab say how to record with the change, not on the parent; the player has a Record button on both; see `hints/README.md` |
 | 10 | season | 262 | done 2026-12-29, over Tailscale | changed build only: marking, unmarking and Cancel all work, and it is kept after a restart; see `season/README.md` |
 | 11 | search | 260 | done 2026-12-29, over Tailscale | changed build only: 6 of 6 searches as expected, 5 of 5 results open their page with the remote in it; see `search/README.md` |
 | 12 | tiles | 276 | done 2026-12-30, on the TV's own network | a server silent for 20 s: "Playback Problem" on 6 of 6 tiles on the parent, 0 of 6 with the fix; the pictures show no video on either build, the times are from the log; see `tiles/README.md` |

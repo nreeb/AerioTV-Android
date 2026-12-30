@@ -22,3 +22,25 @@ List of devices attached
 192.168.1.251:5555	device
 192.168.100.129:39319	device
 
+
+# 2026-12-30: all steps again, on the TV's own network
+Wed Dec 30 17:36:10 MDT 2026
+on screen:       topResumedActivity=ActivityRecord{225219b u0 com.google.android.apps.tv.launcherx/.home.HomeActivity t54309}
+players started: 0
+== hints on Chromecast HD, 2026-12-30 17:36
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / 1-guide: words about recording: []; on screen ['4:41\u202fp.m.', 'Live TV', 'DVR', 'Movies', 'TV Shows', 'Settings', 'Hold Left  Groups  ·  Back  Top channel']
+before / 3-dvr-one-recording: words about recording: ['All Recordings']; on screen ['Continue Watching', 'Evening Program', 'Channel 1 · Dec 29 2:42\u202fp.m. to 3:42\u202fp.m. · 1 h', 'Play', 'Details', 'All Recordings', '1', 'Evening Program', 'Channel 1', '1 h', 'Evening Program', 'Dec 29, 2026', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'DVR']
+before / 3-dvr-empty: words about recording: ['No Recordings', 'Record a program from the guide or Live TV.']; on screen ['No Recordings', 'Record a program from the guide or Live TV.', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'DVR']
+before / 4-player, press 1: about recording: ['Record']; on screen ['Record', 'Back 10 seconds', 'Pause', 'Pause', 'Forward 30 seconds', 'Add a multiview tile', 'Options', 'ExoPlayer · TS', '360p · 30 fps', 'Up/Down  Channels  ·  Left  Channel list  ·  Right  Previous channel  ·  Hold Left  TV Guide  ·  Hold Right  Program info  ·  Back  Mini player  ·  Back twice  Close', 'CH', '3  Channel 3', 'Channel 3', '4:41\u202fp.m. – 6:00\u202fp.m.  ·  49h 18m']
+finished; crashes while starting: 0
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / 1-guide: words about recording: ['Hold OK  Record  ·  Hold Left  Groups  ·  Back  Top channel']; on screen ['4:50\u202fp.m.', 'Live TV', 'DVR', 'Movies', 'TV Shows', 'Settings', 'Hold OK  Record  ·  Hold Left  Groups  ·  Back  Top channel']
+after / 3-dvr-one-recording: words about recording: ['All Recordings']; on screen ['Continue Watching', 'Evening Program', 'Channel 1 · Dec 29 2:51\u202fp.m. to 3:51\u202fp.m. · 1 h', 'Play', 'Details', 'All Recordings', '1', 'Evening Program', 'Channel 1', '1 h', 'Evening Program', 'Dec 29, 2026', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'DVR']
+after / 3-dvr-empty: words about recording: ['No Recordings', 'To record, hold OK on a channel or guide program and choose Record, or use the Record button in the player.']; on screen ['No Recordings', 'To record, hold OK on a channel or guide program and choose Record, or use the Record button in the player.', 'Live TV', 'Movies', 'TV Shows', 'Settings', 'DVR']
+after / 4-player, press 1: about recording: ['Record']; on screen ['Record', 'Back 10 seconds', 'Pause', 'Pause', 'Forward 30 seconds', 'Add a multiview tile', 'Options', 'ExoPlayer · TS', '360p · 30 fps', 'Up/Down  Channels  ·  Left  Channel list  ·  Right  Previous channel  ·  Hold Left  TV Guide  ·  Hold Right  Program info  ·  Back  Mini player  ·  Back twice  Close', 'CH', '3  Channel 3', 'Channel 3', '4:50\u202fp.m. – 6:00\u202fp.m.  ·  49h 9m']
+finished; crashes while starting: 0
+Not finished: none
+The owner's app is as it was:     versionName=0.5.15
+    lastUpdateTime=2026-12-29 19:48:52
+Wed Dec 30 17:54:04 MDT 2026
