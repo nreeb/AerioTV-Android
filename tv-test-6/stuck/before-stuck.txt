@@ -1,0 +1,11 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / round 1: opened 1 times in 150 s; on screen, with the second it came [(3, [])]; the card came after None s
+before / round 2: opened 1 times in 150 s; on screen, with the second it came [(2, [])]; the card came after None s
+before / round 3: opened 1 times in 150 s; on screen, with the second it came [(3, [])]; the card came after None s
+before: still on Reconnecting after 150 s, with no new try, 0 of 3 times; the card came 0 of 3 times
+before / the undamaged feed: opened 1 times in 60 s; on screen [(2, [])]
+    12-30 09:06:20.951 I AerioExoPlayer: [STALL] starving: buffered ahead 895ms, ingest quiet 3002ms ch=m3u:c23
+    12-30 09:06:21.819 W AerioTrace: [STALL] at +25328ms pos=25193ms buffered=23ms liveOffset=-1ms ch=Channel 23
+    12-30 09:06:21.936 I AerioTrace: [STALL] recovered after 117ms
+    12-30 09:06:21.952 I AerioExoPlayer: [STALL] fed: buffered ahead 4900ms ch=m3u:c23
+finished; crashes while starting: 0

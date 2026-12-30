@@ -1,0 +1,19 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round 1: opened 1 times in 150 s; on screen, with the second it came [(3, [])]; the card came after None s
+    12-30 09:18:07.668 I AerioExoPlayer: [STALL] starving: buffered ahead 1382ms, ingest quiet 2001ms ch=m3u:c21
+    12-30 09:18:09.046 W AerioTrace: [STALL] at +94082ms pos=93924ms buffered=23ms liveOffset=-1ms ch=Channel 21
+    12-30 09:18:09.670 I AerioExoPlayer: [STALL] playback stalled: state=2 frozen=false buffered ahead 23ms, ingest quiet 4002ms ch=m3u:c21; showing Reconnecting
+    12-30 09:18:09.720 I AerioTrace: [STALL] recovered after 675ms
+    12-30 09:18:10.671 I AerioExoPlayer: [STALL] fed: buffered ahead 5120ms ch=m3u:c21
+    12-30 09:18:10.671 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 5120ms ch=m3u:c21; hiding Reconnecting
+after / round 2: opened 1 times in 150 s; on screen, with the second it came [(2, [])]; the card came after None s
+after / round 3: opened 1 times in 150 s; on screen, with the second it came [(2, [])]; the card came after None s
+    12-30 09:24:38.925 I AerioExoPlayer: [STALL] starving: buffered ahead 239ms, ingest quiet 2004ms ch=m3u:c21
+    12-30 09:24:38.926 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 239ms, ingest quiet 2004ms ch=m3u:c21; showing Reconnecting
+    12-30 09:24:39.145 W AerioTrace: [STALL] at +119126ms pos=119002ms buffered=23ms liveOffset=-1ms ch=Channel 21
+    12-30 09:24:39.658 I AerioTrace: [STALL] recovered after 512ms
+    12-30 09:24:39.930 I AerioExoPlayer: [STALL] fed: buffered ahead 4671ms ch=m3u:c21
+    12-30 09:24:39.930 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 4671ms ch=m3u:c21; hiding Reconnecting
+after: still on Reconnecting after 150 s, with no new try, 0 of 3 times; the card came 0 of 3 times
+after / the undamaged feed: opened 1 times in 60 s; on screen [(2, [])]
+finished; crashes while starting: 0

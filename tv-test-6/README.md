@@ -4,7 +4,8 @@
 groups, order, banner, hints, season, search, errors, blackout. The connection: 30 of 30 pings answered, 197 ms on average, 20 MB in 78 s.
 It paused from 10:41 to 11:28 US Mountain, because the TV was off and the Chromecast asleep. The owner agreed to going on.
 **This round ended 2026-12-29, 14:43: all eight items are done**, but for the player part of hints, which has no result. No connection drop.
-The others wait for the TV's own network: late, stuck, startover, stale, tiles, jump, silentpart, sync, cutoff.
+**The others run on the TV's own network since 2026-12-30**, with a new OK from the owner: late, stuck, startover, stale, tiles, jump, silentpart, sync, cutoff.
+Scripts of `73b20eb6` with `script-change-2026-12-30.patch`: a channel tested with the 20 s silence broke the made-up playlist for the next build. The app had no part in it.
 
 Builds since 2026-12-29: run 52180945414, scripts of `aa783c30`. The first try of `late` below is older.
 
@@ -17,7 +18,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 1 | late | 272 | needs the TV's own network | parent only: player not rebuilt in 5 of 5 silent starts, see `late/README.md` |
 | 2 | groups | 270 | done 2026-12-29, over Tailscale | put down with OK, the group is hidden 2 of 2 times on the parent, 0 of 2 with the fix; see `groups/README.md` |
 | 3 | order | 273 | done 2026-12-29, over Tailscale | with Sports moved above News, All Channels starts with Channel 9 on the parent, 3 of 3 starts, and with Channel 1 with the fix, 3 of 3; see `order/README.md` |
-| 4 | stuck | 271 | needs the TV's own network | |
+| 4 | stuck | 271 | done 2026-12-30, on the TV's own network | the fault does not happen on this TV, 0 of 3 on both builds, so the change is not tested by it; a damaged picture is shown without a message; see `stuck/README.md` |
 | 5 | startover | 274, 275 | needs the TV's own network | |
 | 6 | stale | 265 | needs the TV's own network | |
 | 7 | banner | 266 | done 2026-12-29, over Tailscale | "1440 h left" on a channel without a guide 9 of 9 times on the parent, no times 9 of 9 with the fix; see `banner/README.md` |
