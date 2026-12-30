@@ -26,7 +26,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 9 | hints | 269 | done 2026-12-29, over Tailscale, but for the player | guide line and empty DVR tab say how to record with the change, not on the parent; the player controls were not caught on either build; see `hints/README.md` |
 | 10 | season | 262 | done 2026-12-29, over Tailscale | changed build only: marking, unmarking and Cancel all work, and it is kept after a restart; see `season/README.md` |
 | 11 | search | 260 | done 2026-12-29, over Tailscale | changed build only: 6 of 6 searches as expected, 5 of 5 results open their page with the remote in it; see `search/README.md` |
-| 12 | tiles | bug 24 | needs the TV's own network | |
+| 12 | tiles | 276 | done 2026-12-30, on the TV's own network | a server silent for 20 s: "Playback Problem" on 6 of 6 tiles on the parent, 0 of 6 with the fix; the pictures show no video on either build, the times are from the log; see `tiles/README.md` |
 | - | errors | 267 | done 2026-12-29, over Tailscale | the parent shows the technical text with the server's address 3 of 3 times, the change a plain sentence without it 3 of 3; see `errors/README.md` |
 
 Also done today: the background refresh test (issue 250), in `tv-test-4/part-f`.

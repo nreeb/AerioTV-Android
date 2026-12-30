@@ -1,0 +1,28 @@
+         1798655998.472  7460  7460 I AerioTrace: [TUNE] press ch=Channel 1
+         1798655998.483  7460  7460 I AerioTrace: [TUNE] press ch=Channel 2
+         1798655998.562  7460  7460 I MultiviewScreen: Tile ExoPlayer loading: Channel 1
+         1798655998.605  7460  7460 I AerioTrace: [TUNE] playUrl ch=Channel 1 +134ms url-kind=live
+         1798655998.737  7460  7460 I MultiviewScreen: Tile view: SurfaceView scaling=fit
+         1798655998.758  7460  7460 I MultiviewScreen: Tile ExoPlayer loading: Channel 2
+         1798655998.758  7460  7460 I AerioTrace: [TUNE] playUrl ch=Channel 2 +276ms url-kind=live
+         1798655998.777  7460  7460 I MultiviewScreen: Tile view: SurfaceView scaling=fit
+         1798655998.926  7460  7460 I AerioTrace: [TUNE] open +456ms
+         1798655998.929  7460  7460 I AerioTrace: [TUNE] open +447ms
+         1798656050.258  7460  7460 W MultiviewScreen: [FAILURE] tile Channel 1 no data, stalled for 50251ms category=NO_DATA
+         1798656050.264  7460  7460 W MultiviewScreen: [FAILURE] tile Channel 2 no data, stalled for 50279ms category=NO_DATA
+         1798656055.318  7460  7460 I MultiviewScreen: Tile error-overlay retry: Channel 1
+         1798656055.322  7460  7460 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+         1798656055.322  7460  7460 I AerioTrace: [TUNE] playUrl ch=Channel 1 +0ms url-kind=live
+         1798656055.323  7460  7460 I MultiviewScreen: Tile error-overlay retry: Channel 2
+         1798656055.324  7460  7460 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+         1798656055.324  7460  7460 I AerioTrace: [TUNE] playUrl ch=Channel 2 +0ms url-kind=live
+         1798656055.333  7460  7460 I AerioTrace: [TUNE] open +10ms
+         1798656055.334  7460  7460 I AerioTrace: [TUNE] open +10ms
+         1798656065.371  7460  7460 I MultiviewScreen: Tile error-overlay retry: Channel 1
+         1798656065.372  7460  7460 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+         1798656065.372  7460  7460 I AerioTrace: [TUNE] playUrl ch=Channel 1 +10050ms url-kind=live
+         1798656065.373  7460  7460 I MultiviewScreen: Tile error-overlay retry: Channel 2
+         1798656065.374  7460  7460 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+         1798656065.374  7460  7460 I AerioTrace: [TUNE] playUrl ch=Channel 2 +10049ms url-kind=live
+         1798656065.385  7460  7460 I AerioTrace: [TUNE] open +10063ms
+         1798656065.388  7460  7460 I AerioTrace: [TUNE] open +10064ms

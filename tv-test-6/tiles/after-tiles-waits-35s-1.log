@@ -1,0 +1,32 @@
+         1798655800.734  6192  6192 I AerioTrace: [TUNE] press ch=Channel 1
+         1798655800.747  6192  6192 I AerioTrace: [TUNE] press ch=Channel 2
+         1798655800.852  6192  6192 I MultiviewScreen: Tile ExoPlayer loading: Channel 1
+         1798655800.885  6192  6192 I AerioTrace: [TUNE] playUrl ch=Channel 1 +151ms url-kind=live
+         1798655801.016  6192  6192 I MultiviewScreen: Tile view: SurfaceView scaling=fit
+         1798655801.039  6192  6192 I MultiviewScreen: Tile ExoPlayer loading: Channel 2
+         1798655801.040  6192  6192 I AerioTrace: [TUNE] playUrl ch=Channel 2 +293ms url-kind=live
+         1798655801.058  6192  6192 I MultiviewScreen: Tile view: SurfaceView scaling=fit
+         1798655801.236  6192  6192 I AerioTrace: [TUNE] open +502ms
+         1798655801.238  6192  6192 I AerioTrace: [TUNE] open +491ms
+         1798655836.374  6192  6777 I AerioTrace: [TUNE] firstByte +35626ms
+         1798655836.374  6192  6770 I AerioTrace: [TUNE] firstByte +35640ms
+         1798655836.375  6192  6777 W AerioTrace: [FEED] gap 35333ms without bytes
+         1798655836.375  6192  6770 W AerioTrace: [FEED] gap 35489ms without bytes
+         1798655836.855  6192  6192 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798655836.856  6192  6192 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798655837.063  6192  6192 I AerioTrace: [TUNE] ready +36328ms
+         1798655837.063  6192  6192 I AerioTrace: [TUNE] press->firstFrame 36299ms ch=Channel 1 | playUrl=151 open=502 firstByte=35640 ready=36328 frame=36299
+         1798655837.079  6192  6192 I AerioTrace: [TUNE] ready +36332ms
+         1798655837.079  6192  6192 I AerioTrace: [TUNE] press->firstFrame 36279ms ch=Channel 2 | playUrl=293 open=491 firstByte=35626 ready=36332 frame=36279
+         1798655837.358  6192  6192 I AerioTrace: [FEED] 42kbps avg over 30s, worst gap 35489ms without bytes
+         1798655837.358  6192  6192 I AerioTrace: [FEED] 42kbps avg over 30s, worst gap 35333ms without bytes
+         1798655852.365  6192  6192 I AerioTrace: [FEED] 187kbps avg over 30s, worst gap 35489ms without bytes
+         1798655852.366  6192  6192 I AerioTrace: [FEED] 187kbps avg over 30s, worst gap 35333ms without bytes
+         1798655867.376  6192  6192 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 16ms without bytes
+         1798655867.377  6192  6192 I AerioTrace: [FEED] 286kbps avg over 30s, worst gap 1ms without bytes
+         1798655882.388  6192  6192 I AerioTrace: [FEED] 286kbps avg over 30s, worst gap 104ms without bytes
+         1798655882.389  6192  6192 I AerioTrace: [FEED] 284kbps avg over 30s, worst gap 117ms without bytes
+         1798655897.398  6192  6192 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 9ms without bytes
+         1798655897.399  6192  6192 I AerioTrace: [FEED] 287kbps avg over 30s, worst gap 0ms without bytes
+         1798655912.411  6192  6192 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 15ms without bytes
+         1798655912.411  6192  6192 I AerioTrace: [FEED] 288kbps avg over 30s, worst gap 1ms without bytes

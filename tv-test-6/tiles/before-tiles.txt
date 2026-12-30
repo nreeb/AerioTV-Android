@@ -1,0 +1,91 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / waits-20s-1: 110 s; connections {'/live/1.ts': [('12:52:47', '12:53:04'), ('12:53:04', 'open')], '/live/2.ts': [('12:52:48', '12:53:04'), ('12:53:04', 'open')]}; first bytes after [37.1, 37.1] s; pictures after [37.8, 37.9] s; connected again after [16.9, 16.9] s; failure card after [33.0, 33.0] s; on screen [(1, []), (35, ['Retrying in 1s', 'Retry', 'Retrying in 1s', 'Retry']), (43, [])]
+      16.9 W MultiviewScreen: [RECOVER] tile Channel 1 no buffer growth for 15020ms (buffered=0ms); re-priming
+      16.9 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      16.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      16.9 W MultiviewScreen: [RECOVER] tile Channel 2 no buffer growth for 15026ms (buffered=0ms); re-priming
+      16.9 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      16.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      33.0 W MultiviewScreen: [FAILURE] tile Channel 1 no data after two stall re-primes (15024ms) category=NO_DATA
+      33.0 W MultiviewScreen: [FAILURE] tile Channel 2 no data after two stall re-primes (15042ms) category=NO_DATA
+      37.8 I AerioTrace: [TUNE] press->firstFrame 20894ms ch=Channel 1 | playUrl=0 open=11 firstByte=20170 ready=20896 frame=20894
+      37.9 I AerioTrace: [TUNE] press->firstFrame 20894ms ch=Channel 2 | playUrl=0 open=12 firstByte=20184 ready=20943 frame=20894
+before / waits-20s-2: 110 s; connections {'/live/1.ts': [('12:56:08', '12:56:24'), ('12:56:24', 'open')], '/live/2.ts': [('12:56:08', '12:56:24'), ('12:56:24', 'open')]}; first bytes after [36.9, 36.9] s; pictures after [37.6, 37.6] s; connected again after [16.7, 16.7] s; failure card after [32.8, 32.8] s; on screen [(1, []), (35, ['Retrying in 1s', 'Retry', 'Retrying in 1s', 'Retry']), (42, [])]
+      16.7 W MultiviewScreen: [RECOVER] tile Channel 1 no buffer growth for 15035ms (buffered=0ms); re-priming
+      16.7 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      16.7 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      16.7 W MultiviewScreen: [RECOVER] tile Channel 2 no buffer growth for 15055ms (buffered=0ms); re-priming
+      16.7 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      16.7 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      32.8 W MultiviewScreen: [FAILURE] tile Channel 1 no data after two stall re-primes (15023ms) category=NO_DATA
+      32.8 W MultiviewScreen: [FAILURE] tile Channel 2 no data after two stall re-primes (15044ms) category=NO_DATA
+      37.6 I AerioTrace: [TUNE] press->firstFrame 20790ms ch=Channel 2 | playUrl=0 open=8 firstByte=20172 ready=20816 frame=20790
+      37.6 I AerioTrace: [TUNE] press->firstFrame 20792ms ch=Channel 1 | playUrl=0 open=8 firstByte=20171 ready=20820 frame=20792
+before / waits-20s-3: 110 s; connections {'/live/1.ts': [('12:59:26', '12:59:43'), ('12:59:43', 'open')], '/live/2.ts': [('12:59:26', '12:59:43'), ('12:59:43', 'open')]}; first bytes after [37.1, 37.1] s; pictures after [37.7, 37.8] s; connected again after [16.9, 16.9] s; failure card after [33.0, 33.0] s; on screen [(1, []), (34, ['Retrying in 3s', 'Retry', 'Retrying in 2s', 'Retry']), (41, [])]
+      16.9 W MultiviewScreen: [RECOVER] tile Channel 1 no buffer growth for 15019ms (buffered=0ms); re-priming
+      16.9 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      16.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      16.9 W MultiviewScreen: [RECOVER] tile Channel 2 no buffer growth for 15031ms (buffered=0ms); re-priming
+      16.9 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      16.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      33.0 W MultiviewScreen: [FAILURE] tile Channel 1 no data after two stall re-primes (15036ms) category=NO_DATA
+      33.0 W MultiviewScreen: [FAILURE] tile Channel 2 no data after two stall re-primes (15071ms) category=NO_DATA
+      37.7 I AerioTrace: [TUNE] press->firstFrame 20848ms ch=Channel 1 | playUrl=0 open=9 firstByte=20164 ready=20850 frame=20848
+      37.8 I AerioTrace: [TUNE] press->firstFrame 20846ms ch=Channel 2 | playUrl=0 open=3 firstByte=20157 ready=20888 frame=20846
+before / no-wait-1: 40 s; connections {'/live/1.ts': [('13:02:48', 'open')], '/live/2.ts': [('13:02:48', 'open')]}; first bytes after [0.8, 0.9] s; pictures after [2.0, 2.0] s; connected again after [] s; failure card after [] s; on screen [(1, [])]
+       2.0 I AerioTrace: [TUNE] press->firstFrame 1596ms ch=Channel 1 | playUrl=187 open=525 firstByte=436 ready=1598 frame=1596
+       2.0 I AerioTrace: [TUNE] press->firstFrame 1586ms ch=Channel 2 | playUrl=329 open=516 firstByte=487 ready=1590 frame=1586
+before / no-wait-2: 40 s; connections {'/live/1.ts': [('13:05:00', 'open')], '/live/2.ts': [('13:05:00', 'open')]}; first bytes after [0.8, 0.8] s; pictures after [2.0, 2.0] s; connected again after [] s; failure card after [] s; on screen [(1, [])]
+       2.0 I AerioTrace: [TUNE] press->firstFrame 1612ms ch=Channel 1 | playUrl=181 open=527 firstByte=428 ready=1614 frame=1612
+       2.0 I AerioTrace: [TUNE] press->firstFrame 1607ms ch=Channel 2 | playUrl=338 open=523 firstByte=463 ready=1610 frame=1607
+before / waits-35s-1: 110 s; connections {'/live/1.ts': [('13:07:11', '13:07:27'), ('13:07:27', '13:07:48'), ('13:07:48', '13:07:58'), ('13:07:58', '13:08:19'), ('13:08:19', '13:08:49'), ('13:08:49', '13:08:49'), ('13:08:49', 'open')], '/live/2.ts': [('13:07:11', '13:07:27'), ('13:07:27', '13:07:48'), ('13:07:48', '13:07:58'), ('13:07:59', '13:08:19'), ('13:08:19', '13:08:49'), ('13:08:49', '13:08:49'), ('13:08:49', 'open')]}; first bytes after [] s; pictures after [] s; connected again after [17.3, 17.3] s; failure card after [33.3, 33.3] s; on screen [(1, []), (35, ['Retrying in 2s', 'Retry', 'Retrying in 2s', 'Retry']), (42, ['Retrying in 5s', 'Retry', 'Retrying in 5s', 'Retry']), (48, ['Retrying in 19s', 'Retry', 'Retrying in 19s', 'Retry']), (53, ['Retrying in 14s', 'Retry', 'Retrying in 14s', 'Retry']), (59, ['Retrying in 8s', 'Retry', 'Retrying in 8s', 'Retry']), (65, ['Retrying in 2s', 'Retry', 'Retrying in 2s', 'Retry']), (71, ['Retrying in 26s', 'Retry', 'Retrying in 26s', 'Retry']), (77, ['Retrying in 20s', 'Retry', 'Retrying in 20s', 'Retry']), (82, ['Retrying in 15s', 'Retry', 'Retrying in 15s', 'Retry']), (88, ['Retrying in 9s', 'Retry', 'Retrying in 9s', 'Retry']), (94, ['Retrying in 3s', 'Retry', 'Retrying in 3s', 'Retry']), (99, ['Retrying in 28s', 'Retry', 'Retrying in 28s', 'Retry']), (105, ['Retrying in 22s', 'Retry', 'Retrying in 22s', 'Retry'])]
+      17.3 W MultiviewScreen: [RECOVER] tile Channel 1 no buffer growth for 15016ms (buffered=0ms); re-priming
+      17.3 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      17.3 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      17.3 W MultiviewScreen: [RECOVER] tile Channel 2 no buffer growth for 15022ms (buffered=0ms); re-priming
+      17.3 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      17.3 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      33.3 W MultiviewScreen: [FAILURE] tile Channel 1 no data after two stall re-primes (15021ms) category=NO_DATA
+      33.3 W MultiviewScreen: [FAILURE] tile Channel 2 no data after two stall re-primes (15032ms) category=NO_DATA
+      38.4 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      38.4 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      38.4 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      38.4 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      48.5 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      48.5 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      48.5 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      48.5 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      68.5 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      68.5 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      68.5 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      68.6 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      98.6 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      98.6 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      98.6 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      98.6 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+before / never-sends-1: 80 s; connections {'/live/1.ts': [('13:10:29', '13:10:45'), ('13:10:45', '13:11:07'), ('13:11:07', '13:11:17'), ('13:11:17', '13:11:37'), ('13:11:37', 'open')], '/live/2.ts': [('13:10:29', '13:10:45'), ('13:10:45', '13:11:07'), ('13:11:07', '13:11:17'), ('13:11:17', '13:11:37'), ('13:11:37', 'open')]}; first bytes after [] s; pictures after [] s; connected again after [16.7, 16.7] s; failure card after [32.8, 32.8] s; on screen [(1, []), (35, ['Retrying in 1s', 'Retry', 'Retrying in 1s', 'Retry']), (42, ['Retrying in 4s', 'Retry', 'Retrying in 4s', 'Retry']), (48, ['Retrying in 19s', 'Retry', 'Retrying in 19s', 'Retry']), (54, ['Retrying in 13s', 'Retry', 'Retrying in 13s', 'Retry']), (59, ['Retrying in 7s', 'Retry', 'Retrying in 7s', 'Retry']), (64, ['Retrying in 2s', 'Retry', 'Retrying in 2s', 'Retry']), (71, ['Retrying in 25s', 'Retry', 'Retrying in 25s', 'Retry']), (77, ['Retrying in 20s', 'Retry', 'Retrying in 20s', 'Retry'])]
+      16.7 W MultiviewScreen: [RECOVER] tile Channel 1 no buffer growth for 15026ms (buffered=0ms); re-priming
+      16.7 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      16.7 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      16.7 W MultiviewScreen: [RECOVER] tile Channel 2 no buffer growth for 15037ms (buffered=0ms); re-priming
+      16.7 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      16.7 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      32.8 W MultiviewScreen: [FAILURE] tile Channel 1 no data after two stall re-primes (15025ms) category=NO_DATA
+      32.8 W MultiviewScreen: [FAILURE] tile Channel 2 no data after two stall re-primes (15057ms) category=NO_DATA
+      37.9 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      37.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      37.9 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      37.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      47.9 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      47.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      47.9 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      47.9 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+      68.0 I MultiviewScreen: Tile error-overlay retry: Channel 1
+      68.0 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 1
+      68.0 I MultiviewScreen: Tile error-overlay retry: Channel 2
+      68.0 W AerioTrace: [RECOVER] tile error-overlay retry ch=Channel 2
+before / waits-20s, two tiles: (connections, seconds to a picture, seconds to a failure card) [(4, [37.8, 37.9], [33.0, 33.0]), (4, [37.6, 37.6], [32.8, 32.8]), (4, [37.7, 37.8], [33.0, 33.0])]
+before / no-wait, two tiles: (connections, seconds to a picture, seconds to a failure card) [(2, [2.0, 2.0], []), (2, [2.0, 2.0], [])]
+before / waits-35s, two tiles: (connections, seconds to a picture, seconds to a failure card) [(14, [], [33.3, 33.3])]
+before / never-sends, two tiles: (connections, seconds to a picture, seconds to a failure card) [(10, [], [32.8, 32.8])]
+finished; crashes while starting: 0
