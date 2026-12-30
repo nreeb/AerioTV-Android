@@ -277,6 +277,10 @@ Checked the same day by number, title, date and count of comments.
 and the Apple results on 259, 269, 274, 275, 280 and 284.** Checked the same day by number, title and count of comments. The count went up by two and not by one on
 259, 269, 274, 275, 280 and 284, so the Apple comment may be on them twice. Prepared later that day and waiting to be posted: the second iPhone result for 269.
 
+**TV test 7, planned 2026-12-30, not started** (`docs/ready/tv-test-7.md`). 19 logged Android issues have no result from a real TV with the change in it: 182, 237, 241 to 244, 259
+and 278 to 289. The plan runs them on the Chromecast HD, except 285, which no known steps bring about. 243 needs a reboot, 286 and 287 a logging property, 288 and 289 permission to
+install apps, and a part on the Sony is a question of its own; each waits for the fork owner's yes. Tried on a TV and not settled: 240, 245 and 271.
+
 **Which Apple answers come from a Mac.** "Mac" is GitHub's own Mac running the parent's code and the fix on Apple's simulator; "read" is from the code alone and proves less.
 No Apple answer comes from a real iPhone, iPad or Apple TV.
 
