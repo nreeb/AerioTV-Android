@@ -24,4 +24,7 @@ item `startover`; `before.txt`, `after.txt`). A program that is over was watched
 One round each. The repeats did not run: each play from the beginning was closed after 25 s, which drops the saved position (above). Not tried: a phone,
 the list's menu, a real server. The build with the change crashed twice while starting, the parent's known crash (issue 245).
 
-**Apple:** by reading, the same: it resumes, and has no such button for catch-up. `ready/catchup-start-over` on the Apple fork (2026-12-29) adds it with the same words; not built yet. **Roku:** not checked.
+**Apple:** by reading, the same: it resumes, and has no such button for catch-up. `ready/catchup-start-over` on the Apple fork (2026-12-29) adds it with the same words.
+Apple TV 4K simulator, tvOS 26.5, 2026-12-30 ([run 52631737713](https://github.com/nreeb/AerioTV/actions/runs/52631737713)), one round: on the parent's code the menu has Watch only, which went to 188 s; with the
+change it has Play from Beginning, which went to 0 s (also in run 52586447331). Numbers: `../catchup-watch-from-start/apple-tv.txt`. Text to post:
+`comment-274-apple.md`. Not tried: an iPhone, a real Apple TV, Watch with the change. **Roku:** not checked.
