@@ -48,4 +48,9 @@ DVR text again. The TV player step missed its controls on both builds. The uncha
 **Apple TV, 2026-12-29** ([run 52516671345](https://github.com/nreeb/AerioTV/actions/runs/52516671345)). Apple branch `ready/recording-hints` on the Apple TV 4K
 simulator, tvOS 26.5, with a made-up M3U playlist and a made-up Dispatcharr server. The guide's hint line starts with "Hold Select Record" 4 of 4 times and
 has nothing on recording on the parent, 4 of 4. The empty DVR tab says how to record, with other words for M3U, which records only what is on now
-(`apple-tv.txt`, text to post in `comment-269-apple.md`). The iPhone part is written and not tried: eight tries found no free Mac with Xcode 27.
+(`apple-tv.txt`, text to post in `comment-269-apple.md`). 
+
+**iPhone, 2026-12-30** ([run 52672959194](https://github.com/nreeb/AerioTV/actions/runs/52672959194) and [run 52816098908](https://github.com/nreeb/AerioTV/actions/runs/52816098908)).
+iPhone 18 Pro Max simulator, iOS 27.2. The first run shows the How to record row, its list and the empty DVR text. The second has an M3U playlist: the row
+and its list show there too, and the player has a Record button in 3 of 3 pictures, in none on the parent. The app kept running in all of them. Apple
+EnhancedMain builds for the iPhone. Not tried: tapping Record and making a recording, and an iPad. Text to post for the second run: `comment-269-iphone.md`.
