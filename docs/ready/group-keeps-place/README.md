@@ -19,4 +19,8 @@ was sometimes Off after it was put down. That is issue 270, and the script turne
 The parent's full unit tests pass on the branch in both flavors, with `GroupOrderTest` for the new function
 ([run 52427683770](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683770)).
 
-**Not tried:** a real device. **Other apps:** Apple has the same fault and Roku seems to (both read, 2026-12-28), not built there.
+**Apple TV, 2026-12-29** ([run 52601648911](https://github.com/nreeb/AerioTV/actions/runs/52601648911)). Apple branch `ready/group-keeps-place`, Apple TV
+4K simulator, tvOS 26.5, a made-up M3U with six groups, three rounds with a new install each. The group came back at the bottom 3 of 3 times on the
+parent's code (0b82d855) and at its place 3 of 3 with the fix. Numbers: `apple-tv.txt`. Text to post: `comment-280-apple.md`.
+
+**Not tried:** a real device, an iPhone, a Dispatcharr server on Apple. **Other apps:** Roku seems to have the same fault (read, 2026-12-28), not built there.

@@ -21,4 +21,10 @@ The parent's full unit tests pass on the branch in both flavors, with the test f
 ([run 52427683770](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683770)).
 
 **Not tried:** a real device, or a server that is slow and does not refuse. The parent's closed issue 56, "Missing Channel logos for teamarr
-channels", may be about something else; the issue text only mentions it. **Other apps:** not checked.
+channels", may be about something else; the issue text only mentions it. **Other apps:** Roku not checked.
+
+**Apple TV, 2026-12-29** ([run 52617632170](https://github.com/nreeb/AerioTV/actions/runs/52617632170)). Apple branch `ready/guide-logo-retry`, Apple TV 4K
+simulator, tvOS 26.5, three rounds. The guide was left alone after the logo server was good again: no logo after 100 s in 3 of 3 rounds on the parent's
+code (0b82d855, 0 logos asked for again), all of them after 25 s in 3 of 3 with the fix (6 asked for). The check also wanted to leave the tab and come
+back, but the test runner stood waiting for the app to be idle, so that part was not seen. The Apple change has no unit test of its own.
+Numbers: `apple-tv.txt`. Text to post: `comment-284-apple.md`. Not tried: an iPhone, a real Apple TV.

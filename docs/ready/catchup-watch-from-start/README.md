@@ -28,4 +28,6 @@ item `startover`; `before.txt`, `after.txt`):
   did not always add up there. That is how seeking in catch-up with sessions works on parent main too, by reading.
 - Not tried: a phone, the list's menu, Xtream Codes, a real provider. The build with the change crashed twice while starting, the known crash (issue 245).
 
-**Apple:** by reading, the same rule: only a program that is over. `ready/catchup-watch-from-start` on the Apple fork (2026-12-29) has the same rules, times and words; not built yet. **Roku:** not checked.
+**Apple:** by reading, the same rule: only a program that is over. `ready/catchup-watch-from-start` on the Apple fork (2026-12-29) has the same rules, times and words. First run on an Apple TV simulator, 2026-12-29
+([run 52586447331](https://github.com/nreeb/AerioTV/actions/runs/52586447331)), one round with the change: "Watch from Start" and "Play from Beginning" were in the menus and started at the
+beginning, never two connections at once. Then the simulator went black and stopped answering, before the next parts and before the parent's version. Again in short parts, waiting for a Mac. **Roku:** not checked.
