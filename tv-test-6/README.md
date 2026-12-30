@@ -19,7 +19,7 @@ Each finished item has its own folder here with its pictures, logs and result.
 | 2 | groups | 270 | done 2026-12-29, over Tailscale | put down with OK, the group is hidden 2 of 2 times on the parent, 0 of 2 with the fix; see `groups/README.md` |
 | 3 | order | 273 | done 2026-12-29, over Tailscale | with Sports moved above News, All Channels starts with Channel 9 on the parent, 3 of 3 starts, and with Channel 1 with the fix, 3 of 3; see `order/README.md` |
 | 4 | stuck | 271 | done 2026-12-30, on the TV's own network | the fault does not happen on this TV, 0 of 3 on both builds, so the change is not tested by it; a damaged picture is shown without a message; see `stuck/README.md` |
-| 5 | startover | 274, 275 | needs the TV's own network | |
+| 5 | startover | 274, 275 | done 2026-12-30, on the TV's own network | Watch from Start opens a program that is on at its start 11 of 11 times and goes on by itself; Play from Beginning goes to 0 s (once); neither is on the parent; see `startover/README.md` |
 | 6 | stale | 265 | done 2026-12-30, on the TV's own network | a channel closed during the server's wait starts again unseen 3 of 3 times on the parent, 0 of 3 with the fix; see `stale/README.md` |
 | 7 | banner | 266 | done 2026-12-29, over Tailscale | "1440 h left" on a channel without a guide 9 of 9 times on the parent, no times 9 of 9 with the fix; see `banner/README.md` |
 | 8 | blackout | 268 | done 2026-12-29, over Tailscale | changed build only: the button and the automatic check both reach the good stream, 3 of 3 each; a channel with the program on both streams is left alone; see `blackout/README.md` |

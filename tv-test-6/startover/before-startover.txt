@@ -1,0 +1,19 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / 1-on-now: menu ['Program 16', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+before / 2-no-catch-up: menu ['Program 16', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Record from Now', 'Cancel']
+before / 6-over-new: menu ['Program 15', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Cancel']
+before: before it was watched, Play from Beginning offered: False
+before / 6-over-new: 'Watch' for 100 s; sessions asked for, seconds into the program: [0], channel [1], minutes [60]; on screen []
+    12-30 10:14:26.125 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-30 10:14:26.128 I PlayerScreen: [CATCHUP] no resume entry for disp:00000000-0000-4000-8000-000000000001@1798642800000
+    12-30 10:15:56.335 I CatchupResume: [CATCHUP] resume saved at 89s
+before / 7-over-watch: menu ['Program 15', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Cancel']
+before / 7-over-watch: 'Watch' for 25 s; sessions asked for, seconds into the program: [0, 106], channel [1], minutes [60, 59]; on screen []
+    12-30 10:16:54.461 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-30 10:16:55.411 I PlayerScreen: [CATCHUP] resuming at 106s
+    12-30 10:16:55.455 I AerioExoPlayer: [CATCHUP] tuned archive replay
+    12-30 10:16:55.455 I PlayerScreen: [CATCHUP] native re-tune to 106s
+    12-30 10:17:24.550 I CatchupResume: [CATCHUP] resume saved at 135s
+before / 8-over-beginning-1: menu ['Program 15', 'Watch', 'Mark as Radio Channel', 'Add to Favorites', 'Add to Multiview', 'Add Channel to Collection', 'Program Info', 'Cancel']
+before: no Play from Beginning
+finished; crashes while starting: 0
