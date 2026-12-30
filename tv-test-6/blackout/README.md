@@ -18,5 +18,5 @@ The changed build only: the parent has no such button to compare with. Made-up c
 - In rounds 1 and 2 of "by itself" the script did not catch "Playing Feed 3" in time. The app's log and the end pictures show Feed 3 playing.
 - **Not a speed test.** The seconds in the log include the slow link, and the video came over it too ("Buffering..." in some pictures).
 - Every picture with video has a black area, mostly at the upper left, on notices and program alike. It was in the player pictures of
-  `../hints` too, on both builds. Cause not known: it can be the made-up clip, the link or the screenshot. To look at on the TV's own network.
+  `../hints` too, on both builds. **The owner looked at the TV on 2026-12-30: the test video looks normal there, so the black area is only in the screenshots.**
 - No crash while starting. The owner's app was the same before and after, and the test app was removed.

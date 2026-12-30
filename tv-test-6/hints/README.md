@@ -18,6 +18,6 @@ step in the script and not only this link: being at home alone may not settle it
 on a TV it changes the words, not the player.
 
 Both player pictures have black blocks in the top left, over the made-up video. The same was seen in TV test 4 and in `../late`. It is on
-the parent and on the changed build alike; the cause is still not known.
+the parent and on the changed build alike; the cause is still not known. The owner looked at the TV on 2026-12-30: the test video looks normal there, so this is only in the screenshots.
 
 One run per build. The owner's app was the same before and after, and the test app was removed.

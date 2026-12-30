@@ -20,6 +20,6 @@ Two runs: the parent's build 08:56 to 09:35, the build with the change 10:27 to 
   just before the 25.6 s picture, which may be why that one is later. The other run had none.
 - **Two runs because of the test script**: a channel tested with the 20 s of silence broke the made-up playlist for the next build. Corrected in
   `../script-change-2026-12-30.patch`. The parent's half ran before that could matter.
-- The black area in the pictures is there on this network too, on both builds. Cause not known.
+- The black area in the pictures is there on this network too, on both builds. **The owner looked at the TV on 2026-12-30: the test video looks normal there, so the black area is only in the screenshots.**
 - `first-try-2026-12-27` is the stopped first try over a slow link. It did not show the fault; do not count it.
 - No crash while starting. The owner's app was the same before and after each run, and the test app was removed.
