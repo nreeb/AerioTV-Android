@@ -213,7 +213,7 @@ every ready branch, in the same or a later form. Compared again 2026-12-27, all 
 | Reminders follow a moved program (feature) | 237 | ready | ready, checked on the Apple TV simulator (run 52445734954, 2026-12-29), result posted that day; `docs/ready/reminders-follow-moved` | R37 open |
 | Media servers (feature) | 238 | on EnhancedMain | on EnhancedMain | R32 open |
 | Large movie library is slow | 239 | ready | declined (P162) | not needed |
-| Bursty streams stall | 240 | ready | branch cut, build queued | not needed |
+| Bursty streams stall | 240 | ready | fix on EnhancedMain, builds for both; the behavior not tried | not needed |
 | Slow guide save | 241 | ready | not needed | not needed |
 | Unchanged playlist downloaded again | 242 | ready | ready, Apple TV simulator 2026-12-29: again 6 of 6 times on parent main, 0 of 6 with the fix. Result posted 2026-12-29: `docs/ready/m3u-unchanged-skip` | possible gap, small |
 | Reminders lost on restart | 243 | ready | not needed | not needed |
@@ -243,7 +243,7 @@ every ready branch, in the same or a later form. Compared again 2026-12-27, all 
 | Blackout check (feature) | [268](https://github.com/jonzey231/AerioTV-Android/issues/268) | ready | later | not done |
 | Recording hints (feature) | [269](https://github.com/jonzey231/AerioTV-Android/issues/269) | ready | Apple TV: ready, seen on the simulator; iPhone: row, list, DVR text and player button seen on the simulator | R29 open |
 | Moving a group on a TV hides it | [270](https://github.com/jonzey231/AerioTV-Android/issues/270) | ready | ready, result posted | in R33, open |
-| Stuck on "Reconnecting..." with no picture | [271](https://github.com/jonzey231/AerioTV-Android/issues/271) | ready | happens (black, no message); fix written, its check is in line | to be tried on a Roku |
+| Stuck on "Reconnecting..." with no picture | [271](https://github.com/jonzey231/AerioTV-Android/issues/271) | ready | happens (black, no message); fix ready, seen on the Apple TV simulator, result posted | to be tried on a Roku |
 | Slow channel dropped as it starts | [272](https://github.com/jonzey231/AerioTV-Android/issues/272) | ready | not the same fault (read) | not the same fault (read) |
 | All Channels in number order (feature) | [273](https://github.com/jonzey231/AerioTV-Android/issues/273) | ready | ready, result posted | has it already (read) |
 | Play from Beginning (feature) | [274](https://github.com/jonzey231/AerioTV-Android/issues/274) | ready | `ready/catchup-start-over`, works on the Apple TV simulator | has it already (read) |
@@ -292,7 +292,8 @@ No Apple answer comes from a real iPhone, iPad or Apple TV.
 | Mac, Apple TV simulator | 237, 242, 246, 249, 252, 255 (not needed), 259, 267, 269, 270, 271, 273, 274, 275, 277 (not needed), 280, 284; Apple 172, 173, 174; bug 42 |
 | Mac, iPhone or iPad simulator | 248, 252, 253, 269 |
 | Mac, check waiting or running (2026-12-30) | none |
-| Read only, a Mac check is still to be made | 282 (timing) |
+| A Mac check is still to be made | 282 (timing, read only so far), 240 (the fix builds, its behavior not tried), 274 and 275 on the iPhone |
+| Not looked at yet | 286, 287 |
 | Not built on Apple yet | 258, 268, 281 |
 | Read only, and no fault found in the code | 239, 241, 243, 244, 245, 247, 250, 251, 254, 256, 257, 265, 266, 272, 276 (a related one), 278, 279, 283, 285 |
 
@@ -400,7 +401,7 @@ A new merge into EnhancedMain adds its number here.
 | The parent's contribution rules of 2026-12-22, brought in from `main`. No app code | 156 | 64 | |
 | Six checked fixes brought to Apple: past guide days kept (bug 42), logos asked for again, a group without channels keeps its place, the first guide load keeps to the Catch-up History limit, Play from Beginning, Watch from Start (issues 259, 274, 275, 280, 284) | | 65 | |
 | Recording hints: Apple with the words of the ready version, and shown to accounts that may not record on the server, which can still record to the device (issue 269) | | 66 | |
-| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171, 172, 173, 174, 175, 176 | | |
+| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
