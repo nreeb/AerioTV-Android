@@ -1,0 +1,6 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / first refresh: 7800 channels stored, 0 written again as new rows, 0 more moved, 7800 left as they were
+after / nothing changed: 7800 channels stored, 0 written again as new rows, 0 more moved, 7800 left as they were
+after / one channel more in the middle: 7801 channels stored, 1 written again as new rows, 0 more moved, 7800 left as they were
+after / that channel gone again: 7800 channels stored, 0 written again as new rows, 0 more moved, 7800 left as they were
+finished; crashes while starting: 0

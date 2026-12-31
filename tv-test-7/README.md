@@ -12,3 +12,4 @@ Pictures of this TV do not show its video, see `../tv-test-6/README.md`.
 | similar | 281 | done 2026-12-31 | changed build only: a new Hockey group goes behind the last Hockey group with the option on, 2 of 2, and to the bottom with it off, 2 of 2; see `similar/README.md` |
 | back | 282 | done 2026-12-31 | Back until the guide takes the buttons, with the other tabs opened: 602 ms on the parent, 432 ms with the fix; without them 439 ms on both; see `back/README.md` |
 | logos | 284 | done 2026-12-31 | logos stay blank after their server was down 3 of 3 times on the parent, back by themselves 3 of 3 with the fix; see `logos/README.md` |
+| save | 283 | done 2026-12-31 | the parent writes all 7,800 stored channels again at 4 of 4 refreshes, the fix none, or only the one that was added; see `save/README.md` |
