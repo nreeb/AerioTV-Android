@@ -1793,7 +1793,12 @@ def backsearch():
             if log_focus() == 'header:Search': break
             key(way)
         else: stop(f'the focus never reached Search, it is on {log_focus()}')
-        key('DPAD_CENTER'); time.sleep(2); sh(f"input text '01-000{r}'"); time.sleep(6)
+        key('DPAD_CENTER'); time.sleep(4)
+        for _ in range(3):   # the field opens without always taking the typing at once
+            f = next((n for n in nodes() if 'EditText' in n['cls']), None) or stop('no search field')
+            if f['text'] == f'01-000{r}': break
+            sh(f'input tap {f["x"]} {f["y"]}'); time.sleep(2); sh('input keyevent 123 ' + '67 ' * 12); sh(f"input text '01-000{r}'"); time.sleep(3)
+        time.sleep(4)
         if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(2)
         def state(): w = words(); return f'01-000{r}' in w, sorted(x for x in w if re.match(r'Movie 0\d-', x))
         a = state(); shot(f'backsearch-{r}-1-found')
