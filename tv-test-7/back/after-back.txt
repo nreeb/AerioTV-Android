@@ -1,0 +1,6 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+memory: MemTotal:        1431172 kB
+after / no other tab opened: 8 of 8 rounds, middle 439 ms, all [495, 444, 425, 439, 435, 430, 451, 428]
+after / Movies, TV Shows and Settings opened: 8 of 8 rounds, middle 432 ms, all [514, 429, 422, 431, 433, 432, 427, 444]
+after / Movies afterwards: a movie is on screen: True
+finished; crashes while starting: 0

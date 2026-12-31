@@ -10,3 +10,4 @@ Pictures of this TV do not show its video, see `../tv-test-6/README.md`.
 | color | 278 | done 2026-12-31 | the remote cannot leave the brightness slider 3 of 3 times on the parent, only Back gets out; with the fix it leaves on the first press, 3 of 3; see `color/README.md` |
 | gone | 280 | done 2026-12-31 | a group without channels for a while comes back at the bottom 3 of 3 times on the parent, at its own place 3 of 3 with the fix; see `gone/README.md` |
 | similar | 281 | done 2026-12-31 | changed build only: a new Hockey group goes behind the last Hockey group with the option on, 2 of 2, and to the bottom with it off, 2 of 2; see `similar/README.md` |
+| back | 282 | done 2026-12-31 | Back until the guide takes the buttons, with the other tabs opened: 602 ms on the parent, 432 ms with the fix; without them 439 ms on both; see `back/README.md` |
