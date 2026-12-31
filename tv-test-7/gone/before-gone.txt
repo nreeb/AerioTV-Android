@@ -1,0 +1,6 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / round 1: ['Hockey | NHL', 'News', 'Hockey | AHL', 'Films', 'Music']; without Hockey | AHL, Films moved up: ['Hockey | NHL', 'Films', 'News', 'Music']; Hockey | AHL back: ['Hockey | NHL', 'Films', 'News', 'Music', 'Hockey | AHL']
+before / round 2: ['Hockey | NHL', 'Films', 'News', 'Music', 'Hockey | AHL']; without News, Music moved up: ['Hockey | NHL', 'Music', 'Films', 'Hockey | AHL']; News back: ['Hockey | NHL', 'Music', 'Films', 'Hockey | AHL', 'News']
+before / round 3: ['Hockey | NHL', 'Music', 'Films', 'Hockey | AHL', 'News']; without Hockey | NHL, Hockey | AHL moved up: ['Music', 'Films', 'Hockey | AHL', 'News']; Hockey | NHL back: ['Music', 'Films', 'Hockey | AHL', 'News', 'Hockey | NHL']
+before: came back at the bottom 3 of 3 times
+finished; crashes while starting: 0

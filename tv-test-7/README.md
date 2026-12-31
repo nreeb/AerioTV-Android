@@ -8,3 +8,4 @@ Pictures of this TV do not show its video, see `../tv-test-6/README.md`.
 | Item | Issue | Status | Result |
 |---|---|---|---|
 | color | 278 | done 2026-12-31 | the remote cannot leave the brightness slider 3 of 3 times on the parent, only Back gets out; with the fix it leaves on the first press, 3 of 3; see `color/README.md` |
+| gone | 280 | done 2026-12-31 | a group without channels for a while comes back at the bottom 3 of 3 times on the parent, at its own place 3 of 3 with the fix; see `gone/README.md` |
