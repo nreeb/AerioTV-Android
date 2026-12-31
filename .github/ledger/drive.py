@@ -208,6 +208,10 @@ def install():
         time.sleep(10)
     adb('logcat', '-G', '16M'); adb('logcat', '-c'); launch()
     say(f'{LABEL}: {sh("getprop ro.product.model").strip()}, Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), {W}x{H}, root: {"yes" if "uid=0" in sh("id") else "no"}')
+    if REAL:   # as in open_app: the home screen can come in front just after the app was opened, or somebody took the remote
+        time.sleep(8)
+        if not in_front(): say('  something else came in front, so the app was opened once more'); launch(); time.sleep(8)
+        if not in_front(): stop('something else is in front again, so somebody may be using the TV')
     # The TV's tab bar does not answer to touch, so there the server is added from the welcome screen.
     if TV: tap('Connect a Server', wait=60); time.sleep(2); shot('tv-server-types')
     else: tap('Skip for now', wait=60); tap('Settings', last=True); tap('Add Playlist')
@@ -1772,29 +1776,33 @@ def bar_refresh(until):
         key('DPAD_UP')
     reach('Refresh channels and guide', way='DPAD_LEFT', n=12); ctl(8092, 'reset'); key('DPAD_CENTER'); asked_for(8092, until)
 
+def log_focus():
+    """What the app's own log says has the remote's focus. The screen reader sees no name on a poster."""
+    ls = [l.split(' -> ')[-1].strip() for l in app_log('AerioFocus') if '[FOCUS]' in l and ' -> ' in l]; return ls[-1] if ls else 'nothing'
+
 def backsearch():
     """Movies, a search, one of its titles, Back: are the search and its results still there? Three titles, one after another."""
     add_dispatcharr('sweep: generation'); time.sleep(30); kept = 0
     for r in (1, 2, 3):
-        want = f'Movie 01-000{r} (2001)'; open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(6)
-        for way in ('DPAD_DOWN', 'DPAD_RIGHT') * 12:   # down to the row above the posters, then along it to its Search
-            w, b = focused()
-            if b and b[3] > 200 and w == 'Search': break
-            key(way if way == 'DPAD_DOWN' and not (b and find('Sort', wait=0) and abs(find('Sort', wait=0)['y'] - (b[1] + b[3]) // 2) < 40) else 'DPAD_RIGHT')
-        else: stop(f'the focus never reached Search, it is on {focused()}')
-        key('DPAD_CENTER'); time.sleep(2); sh(f"input text '01-000{r}'"); time.sleep(3)
+        name = f'Movie 01-000{r}'; open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(6)
+        key('DPAD_DOWN'); key('DPAD_UP')   # Down goes past the row with Search to the posters
+        for way in ('DPAD_RIGHT',) * 6 + ('DPAD_LEFT',) * 10:
+            if log_focus() == 'header:Search': break
+            key(way)
+        else: stop(f'the focus never reached Search, it is on {log_focus()}')
+        key('DPAD_CENTER'); time.sleep(2); sh(f"input text '01-000{r}'"); time.sleep(6)
         if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(2)
-        def state(): w = words(); return f'01-000{r}' in w, len([x for x in w if x.startswith('Movie 0')])
+        def state(): w = words(); return f'01-000{r}' in w, sorted(x for x in w if re.match(r'Movie 0\d-', x))
         a = state(); shot(f'backsearch-{r}-1-found')
-        if not a[0] or a[1] != 1: stop(f'the search did not find just one title: {a}, {words()}')
+        if a != (True, [name]): stop(f'the search did not find just {name}: {a}, {words()}')
         for _ in range(6):
-            if want in focused()[0]: break
+            if name in log_focus(): break
             key('DPAD_DOWN')
-        else: stop(f'the focus never reached {want}, it is on {focused()}')
-        key('DPAD_CENTER'); time.sleep(5)
-        if not find('Play', 'Play Movie', wait=8): stop(f'the page of the movie did not open: {words()}')
-        shot(f'backsearch-{r}-2-title'); key('BACK'); time.sleep(4); b = state(); shot(f'backsearch-{r}-3-back'); ok = b == a; kept += ok
-        say(f'{LABEL} / round {r}: searched, titles on screen {a[1]}; opened {want}; Back: search {"still there" if b[0] else "GONE"}, titles on screen {b[1]}')
+        else: stop(f'the focus never reached {name}, it is on {log_focus()}')
+        key('DPAD_CENTER'); time.sleep(6); w = words()
+        if not any(x.startswith(('Play', 'Resume')) for x in w): stop(f'the page of the movie did not open: {w}')
+        shot(f'backsearch-{r}-2-title'); key('BACK'); time.sleep(5); b = state(); shot(f'backsearch-{r}-3-back'); kept += b == a
+        say(f'{LABEL} / round {r}: found {a[1]}, opened it; Back: the search is {"still there" if b[0] else "GONE"}, {len(b[1])} titles on screen, the remote is on {log_focus()}')
     say(f'{LABEL}: the search was kept {kept} of 3 times')
 
 def alarms():
@@ -1805,33 +1813,29 @@ def moved():
     """Reminders on four shows. The next guide has the first 30 minutes later, the second 30 minutes earlier, the third 2 hours later and the
     fourth where it was. When do the alarms go off before and after? A reminder goes off 5 minutes before its show."""
     for n in (1, 2, 3, 4): ctl(8092, f'move?n={n}&m=0')
-    install(); add_playlist(guide=True); open_app('Live TV'); time.sleep(15); key('DPAD_DOWN'); one = {}
-    for n in (1, 2, 3, 4):
-        name = f'Moving Show {n}'; old = alarms()
-        for _ in range(14):
-            if name in focused()[0]: break
+    install(); add_playlist(guide=True)
+    def menu(n):
+        """Opens the guide anew and goes along channel [n] until the menu that a held OK opens is that of its Moving Show."""
+        open_app('Live TV'); time.sleep(15); key('DPAD_DOWN', n); seen = []
+        for _ in range(12):
+            sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); w = words(); seen.append(next((x for x in w if 'Program ' in x or 'Moving' in x), w[:3]))
+            if f'Moving Show {n}' in w and 'Cancel' in w: return w
+            if 'Cancel' in w: key('BACK'); time.sleep(1)
             key('DPAD_RIGHT')
-        else: stop(f'the focus never reached {name}, it is on {focused()}')
-        sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); reach('Set Reminder', n=14); key('DPAD_CENTER'); time.sleep(3)
-        now_ = alarms(); one[n] = [a for a in now_ if a not in old]; say(f'{LABEL} / {name}: reminder set; alarms {now_}')
-        if n < 4: key('DPAD_DOWN')
+        stop(f'the menu of Moving Show {n} never opened, only those of {seen}')
+    for n in (1, 2, 3, 4):
+        menu(n); old = alarms(); reach('Set Reminder', n=14); key('DPAD_CENTER'); time.sleep(3); got = alarms()
+        say(f'{LABEL} / Moving Show {n}: reminder set; alarm {[a for a in got if a not in old] or "the same time as another one"}')
     shot('moved-1-set'); first = alarms()
     if not first: stop('no alarm of the app is in the system list: ' + '; '.join(l.strip() for l in sh('dumpsys alarm').splitlines() if PKG in l)[:600])
     for n, m in ((1, 30), (2, -30), (3, 120)): ctl(8092, f'move?n={n}&m={m}')
-    adb('logcat', '-c'); bar_refresh('/guide.xml'); time.sleep(45); shot('moved-2-new-guide'); after = alarms()
-    say(f'{LABEL}: alarms before {first}; after the new guide {after}')
+    adb('logcat', '-c'); bar_refresh('/guide.xml'); time.sleep(45); after = alarms()
+    say(f'{LABEL}: alarms before: {first}; after the new guide: {after}')
     for l in adb('logcat', '-d').splitlines():
         if '[REMINDER]' in l: say('   ', short(l))
-    open_app('Live TV'); time.sleep(15); key('DPAD_DOWN')
-    for n in (1, 2, 3, 4):
-        name = f'Moving Show {n}'
-        for way in ('DPAD_RIGHT',) * 9 + ('DPAD_LEFT',) * 14:
-            if name in focused()[0]: break
-            key(way)
-        else: stop(f'the focus never reached {name} again, it is on {focused()}')
-        sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); w = words(); shot(f'moved-3-menu-{n}')
-        say(f'{LABEL} / {name}, on its slot now: {"Cancel Reminder, so it has one" if "Cancel Reminder" in w else "Set Reminder, so it has NONE" if "Set Reminder" in w else w}'); key('BACK'); time.sleep(1)
-        if n < 4: key('DPAD_DOWN')
+    for n, what in ((1, '30 minutes later'), (2, '30 minutes earlier'), (3, '2 hours later'), (4, 'not moved')):
+        w = menu(n); shot(f'moved-2-menu-{n}')
+        say(f'{LABEL} / Moving Show {n}, {what}: the menu on its new place says {"Cancel Reminder, so it HAS one" if "Cancel Reminder" in w else "Set Reminder, so it has NONE" if "Set Reminder" in w else w}')
 
 def guidesave():
     """A guide of 7894 channels, stored once and then again four times with the Refresh button. The times are the app's own."""
