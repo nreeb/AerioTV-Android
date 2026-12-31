@@ -77,3 +77,20 @@ a channel opens later. With 4 s in hand and a 10 s buffer that is about 6 s more
 2026-12-27, the fork owner's choice**, so there is no code. The feed is made up, and its slow spell would not be mended.
 
 Apple: `apple-fix.patch`, commit b5fb5010 on the Apple parent's main, kept here because its test branch was deleted.
+
+**Apple TV, 2026-12-31: not needed.** Simulator, tvOS 26.5, parent main `0b82d855` against the fix, 3 channels each, a first play of 245 s and a next play
+of 155 s, plus one play each of a feed at 0.7 of real time ([run 52979761647](https://github.com/nreeb/AerioTV/actions/runs/52979761647),
+[logs](https://github.com/nreeb/AerioTV/tree/ci-screenshots/evidence-bursty_feed/52979761647)). The run is red because the fault it looks for did not happen.
+
+| | Parent | Fix |
+|---|---|---|
+| Bursty feed: held after a freeze / skipped as too slow | 15 / 0 | 19 / 0 |
+| Bursty feed, first play: freezes and time standing still per play | 2.7, 12.5 s | 3.0, 10.8 s |
+| Bursty feed, next play | 1.7, 10.7 s | 2.0, 14.0 s |
+| Slow feed: skipped as too slow | 10 | 11 |
+| Rate read at the freezes on the bursty feed, both builds | 1.00 to 1.01 | 1.00 to 1.01 |
+
+Why: Android measured up to now, so the silence going on counted. Apple's 30 s end at the last segment that came in. `apple-rate.py` puts 24 other patterns
+through both formulas: they agree in 22. The fix changes the answer only for silences of 6 to 10 s every 20 to 40 s followed by a very slow catch-up
+(1.2 times real time), 9% and 13% of those freezes, by calculation and not seen in the app. The change stays in Apple EnhancedMain, where it does no harm that
+was seen; it is not offered to the Apple parent. The text for the issue is `comment-240-apple.md`.
