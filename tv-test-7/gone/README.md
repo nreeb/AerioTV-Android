@@ -11,5 +11,6 @@ A group's channels leave the playlist, another group is moved up one place, then
 
 - **The fault of issue 280 happens on a real TV, 3 of 3, and is gone with the fix, 0 of 3.** The same as on the emulator.
 - On the parent the group is even below All Channels, see `before-gone-1-2-back.png`.
-- With the fix, three of the four moved groups were switched off when they were put down, and the script switched them on again. That is issue 270, which this build does not fix.
+- A moved group was found switched off right after it was put down in 3 of 4 moves with the fix and 0 of 4 on the parent; the script switched it on again. That is issue 270,
+  which neither build fixes, and not the work of this fix: it only acts when the window is closed, and the group was off before that. On the emulator it was 2 and 2.
 - No crash while starting. The owner's app was the same before and after, and the test app was removed.
