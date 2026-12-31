@@ -1784,7 +1784,11 @@ def backsearch():
     """Movies, a search, one of its titles, Back: are the search and its results still there? Three titles, one after another."""
     add_dispatcharr('sweep: generation'); time.sleep(30); kept = 0
     for r in (1, 2, 3):
-        name = f'Movie 01-000{r}'; open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(6)
+        name = f'Movie 01-000{r}'; open_app('Movies', 8094); time.sleep(5)
+        for _ in range(3):   # a press can come too late and go one tab too far
+            tab('Movies'); time.sleep(6)
+            if find('All Movies', wait=4): break
+        else: stop('the Movies tab did not open')
         key('DPAD_DOWN')   # goes past the row with Search and the row of groups, to the posters
         for _ in range(4):
             if log_focus().startswith('header:'): break
