@@ -19,4 +19,15 @@ The parent's full unit tests pass on the branch in both flavors, with `KeptTabsT
 ([run 52449601943](https://github.com/nreeb/AerioTV-Android/actions/runs/52449601943)).
 
 **Not tried:** the timing on a real TV. The fork owner's Sony took 1.2 to 2.0 s before the fix, and its log does not say which tabs were open.
-The guide itself is still built again on every Back; this fix does not change that. **Other apps:** not checked.
+The guide itself is still built again on every Back; this fix does not change that. **Roku:** not checked.
+
+**Apple TV simulator, 2026-12-31**, the parent's code only ([run 52967957570](https://github.com/nreeb/AerioTV/actions/runs/52967957570)), 2 starts of 8 presses each way,
+Back until the guide has the focus:
+
+| | Middle | Fastest to slowest |
+|---|---|---|
+| No other tab opened | 1708 ms | 1355 to 2779 |
+| Movies, TV Shows and Settings opened | 2333 ms | 1471 to 4630 |
+
+Not settled. The ranges overlap, and in one of the two starts the last three presses were as quick as without the tabs. Movies still said "Updating" when it was opened, so loading in the
+background may be the cause. By reading, the Apple app does not build the tabs again on Back. The simulator is slow, so the times say nothing about a real Apple TV. No comment for the issue yet.
