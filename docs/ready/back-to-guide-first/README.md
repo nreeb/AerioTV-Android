@@ -18,7 +18,10 @@ the guide has the focus, in the app's own log. 8 rounds each, 300 ms of each tim
 The parent's full unit tests pass on the branch in both flavors, with `KeptTabsTest`
 ([run 52449601943](https://github.com/nreeb/AerioTV-Android/actions/runs/52449601943)).
 
-**Not tried:** the timing on a real TV. The fork owner's Sony took 1.2 to 2.0 s before the fix, and its log does not say which tabs were open.
+**Chromecast HD, 2026-12-31** (TV test 7, `back`; https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/back), middle of 8: with the other tabs opened
+602 ms on the parent and 432 ms with the fix, without them 439 ms on both.
+
+**Not tried:** a large library on a TV. The fork owner's Sony took 1.2 to 2.0 s before the fix, and its log does not say which tabs were open.
 The guide itself is still built again on every Back; this fix does not change that. **Roku:** not checked.
 
 **Apple TV simulator, 2026-12-31**, the parent's code only ([run 52967957570](https://github.com/nreeb/AerioTV/actions/runs/52967957570)), 2 starts of 8 presses each way,
