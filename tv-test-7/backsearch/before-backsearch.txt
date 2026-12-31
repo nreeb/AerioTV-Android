@@ -1,0 +1,6 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / round 1: found ['Movie 01-0001'], opened it; Back: the search is GONE, 7 titles on screen, the remote is on grid r0c1 Movie 01-0001
+before / round 2: found ['Movie 01-0002'], opened it; Back: the search is GONE, 7 titles on screen, the remote is on grid r0c2 Movie 01-0002
+before / round 3: found ['Movie 01-0003'], opened it; Back: the search is GONE, 7 titles on screen, the remote is on grid r0c3 Movie 01-0003
+before: the search was kept 0 of 3 times
+finished; crashes while starting: 0
