@@ -1677,7 +1677,9 @@ def relearn():
         ch = 1 + r; n = f'round{r}'
         uneven(f'{n}-1-long-silence', ch, 70, 'feeds?ahead=4&quiet=9'); a = learned(f'{n}-1-long-silence')
         if not a: stop('nothing was learned from the long silence')
-        uneven(f'{n}-2-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0'); forward(40 * 60)
+        uneven(f'{n}-2-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0')
+        if REAL: time.sleep(40 * 60)   # its clock is not moved, so this is waited for
+        else: forward(40 * 60)
         uneven(f'{n}-3-40-minutes-later', ch, 25, 'feeds?ahead=2&quiet=0')
         uneven(f'{n}-4-short-silence', ch, 50, 'feeds?ahead=2&quiet=3'); b = learned(f'{n}-4-short-silence')
         uneven(f'{n}-5-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0')

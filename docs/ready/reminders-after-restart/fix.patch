@@ -1,0 +1,85 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 3a9e8ae1..ffd243ce 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -44,6 +44,8 @@
+          DVR setting (default ON, iOS parity). Normal-protection, granted at
+          install. -->
+     <uses-permission android:name="android.permission.WAKE_LOCK" />
++    <!-- Reminders are set again after a restart (ReminderBootReceiver). -->
++    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+ 
+     <!-- Detail screens offer "Play in YouTube" for trailers on TV. API 30+
+          package-visibility filtering hides other apps from resolveActivity
+@@ -286,6 +288,16 @@
+             </intent-filter>
+         </receiver>
+ 
++        <!-- A restart drops every alarm too: set the reminders again.
++             BOOT_COMPLETED is a protected broadcast, so exported=false is safe. -->
++        <receiver
++            android:name=".feature.reminders.ReminderBootReceiver"
++            android:exported="false">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED" />
++            </intent-filter>
++        </receiver>
++
+         <!-- Audit #47: the TV launcher asks the app to (re)populate its
+              home-screen channel row when the user enables it from the
+              launcher's customize UI. Must be exported for the launcher to
+diff --git a/app/src/main/java/com/aeriotv/android/feature/reminders/ReminderBootReceiver.kt b/app/src/main/java/com/aeriotv/android/feature/reminders/ReminderBootReceiver.kt
+new file mode 100644
+index 00000000..b96f30ef
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/reminders/ReminderBootReceiver.kt
+@@ -0,0 +1,49 @@
++package com.aeriotv.android.feature.reminders
++
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.util.Log
++import com.aeriotv.android.core.data.db.dao.ReminderDao
++import dagger.hilt.android.AndroidEntryPoint
++import javax.inject.Inject
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.launch
++
++/**
++ * Sets every reminder still ahead again after the device restarts.
++ * AlarmManager drops all alarms on a restart, so without this a reminder is
++ * silent until the app is opened. PackageReplacedReceiver does the same after
++ * an app update.
++ *
++ * ReminderEntity does not store the channel id, so an alarm set here loses
++ * the banner's tap-to-tune, not the reminder itself.
++ */
++@AndroidEntryPoint
++class ReminderBootReceiver : BroadcastReceiver() {
++
++    @Inject lateinit var reminderDao: ReminderDao
++
++    override fun onReceive(context: Context, intent: Intent) {
++        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
++        val app = context.applicationContext
++        val pending = goAsync()
++        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
++            try {
++                val now = System.currentTimeMillis()
++                // Reminders whose playlist is not on this device get no alarm (ReminderVisibility).
++                val ahead = reminderDao.allVisibleScopesOnce().filter { ReminderVisibility.stillAhead(it, now) }
++                ahead.forEach { ReminderAlarms.schedule(app, it, now) }
++                Log.i(TAG, "[REMINDER] ${ahead.size} reminder alarm(s) set again after a restart")
++            } catch (t: Throwable) {
++                Log.w(TAG, "reminders not set after a restart", t)
++            } finally {
++                pending.finish()
++            }
++        }
++    }
++
++    private companion object { const val TAG = "ReminderBoot" }
++}

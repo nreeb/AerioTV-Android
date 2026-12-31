@@ -24,10 +24,12 @@ trap tidy EXIT
 file() { find "$builds" -name "$1" -type f | head -1; }
 failed=""
 for item in "$@"; do
-  case "$item" in blackout|season|search) labels=after ;; *) labels="before after" ;; esac   # features the parent has nothing to show for
+  case "$item" in blackout|season|search|similar) labels=after ;; *) labels="before after" ;; esac   # features the parent has nothing to show for
   dir="$out/$item"; apks="$out/.apks"; rm -rf "$apks"; mkdir -p "$dir" "$apks"
   for f in clip.h264 joined.h264 sound.ts movie.mp4 episode.mp4 now.jar; do cp "$(file "$f")" "$apks/"; done
-  cp "$(file parent-main.apk)" "$apks/before-$item.apk"; cp "$(file "tv-$item.apk")" "$apks/after-$item.apk"
+  # These read the app's own files, which only the "db" builds allow.
+  case "$item" in logos|save|history|watchnext|remap|art) main=parent-main-db ;; *) main=parent-main ;; esac
+  cp "$(file "$main.apk")" "$apks/before-$item.apk"; cp "$(file "tv-$item.apk")" "$apks/after-$item.apk"
   echo "== $item on $model, $(date '+%Y-%m-%d %H:%M')"
   LABELS="${LABELS:-$labels}" bash "$here/run.sh" "$item" real "$apks" "$dir" || { failed="$failed $item"; echo "== $item did not finish"; }
 done

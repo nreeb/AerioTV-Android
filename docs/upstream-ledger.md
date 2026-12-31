@@ -280,7 +280,7 @@ and the Apple results on 259, 269, 274, 275, 280 and 284.** Checked the same day
 **TV test 6 is over, 2026-12-30.** The second part, on the TV's own network: 256, 257, 258, 265, 271, 272, 274, 275, 276 and 277. The fault, or the missing feature, shows on the Chromecast HD and the change
 takes care of it in all of them but 271, which does not happen there. Waiting to be posted: these ten.
 
-**TV test 7, planned 2026-12-30, not started** (`docs/ready/tv-test-7.md`). 19 logged Android issues have no result from a real TV with the change in it: 182, 237, 241 to 244, 259
+**TV test 7, started 2026-12-31 on the fork owner's word: groups A and B, on the Chromecast HD** (`docs/ready/tv-test-7.md`). Groups C, D and E wait for a yes of their own. 19 logged Android issues have no result from a real TV with the change in it: 182, 237, 241 to 244, 259
 and 278 to 289. The plan runs them on the Chromecast HD, except 285, which no known steps bring about. 243 needs a reboot, 286 and 287 a logging property, 288 and 289 permission to
 install apps, and a part on the Sony is a question of its own; each waits for the fork owner's yes. Tried on a TV and not settled: 240, 245 and 271.
 
