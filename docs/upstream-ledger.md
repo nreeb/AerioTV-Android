@@ -275,10 +275,10 @@ day by number, date and count of comments; their text was not read again.
 Checked the same day by number, title, date and count of comments.
 **On 2026-12-30 the fork owner logged 286 to 289, and 176 on the Apple app's own list, and posted the Chromecast HD results on 260, 262, 266, 267, 268, 269, 270 and 273
 and the Apple results on 259, 269, 274, 275, 280 and 284.** Checked the same day by number, title and count of comments. The count went up by two and not by one on
-259, 269, 274, 275, 280 and 284, so the Apple comment may be on them twice. Prepared later that day and waiting to be posted: the second iPhone result for 269.
+259, 269, 274, 275, 280 and 284, so the Apple comment may be on them twice. The second iPhone result for 269 followed on 2026-12-31.
 
 **TV test 6 is over, 2026-12-30.** The second part, on the TV's own network: 256, 257, 258, 265, 271, 272, 274, 275, 276 and 277. The fault, or the missing feature, shows on the Chromecast HD and the change
-takes care of it in all of them but 271, which does not happen there. Waiting to be posted: these ten.
+takes care of it in all of them but 271, which does not happen there. **The fork owner posted these ten on 2026-12-31, and the second iPhone result for 269**; checked the same day, one new comment on each.
 
 **TV test 7, started 2026-12-31 on the fork owner's word: groups A and B, on the Chromecast HD** (`docs/ready/tv-test-7.md`). Groups C, D and E wait for a yes of their own. 19 logged Android issues have no result from a real TV with the change in it: 182, 237, 241 to 244, 259
 and 278 to 289. The plan runs them on the Chromecast HD, except 285, which no known steps bring about. 243 needs a reboot, 286 and 287 a logging property, 288 and 289 permission to
