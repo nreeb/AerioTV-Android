@@ -1785,8 +1785,11 @@ def backsearch():
     add_dispatcharr('sweep: generation'); time.sleep(30); kept = 0
     for r in (1, 2, 3):
         name = f'Movie 01-000{r}'; open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(6)
-        key('DPAD_DOWN'); key('DPAD_UP')   # Down goes past the row with Search to the posters
-        for way in ('DPAD_RIGHT',) * 6 + ('DPAD_LEFT',) * 10:
+        key('DPAD_DOWN')   # goes past the row with Search and the row of groups, to the posters
+        for _ in range(4):
+            if log_focus().startswith('header:'): break
+            key('DPAD_UP')
+        for way in ('DPAD_LEFT',) * 4 + ('DPAD_RIGHT',) * 4:
             if log_focus() == 'header:Search': break
             key(way)
         else: stop(f'the focus never reached Search, it is on {log_focus()}')
