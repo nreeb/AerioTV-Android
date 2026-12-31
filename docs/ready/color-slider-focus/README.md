@@ -20,4 +20,5 @@ An earlier run (52282558406) says that the fixed build does not reach Done. That
   reached with a gray. With the fix one can go up again and add color, then leave with Back, which keeps it. Moving on without losing the color would be a
   change of design.
 - Apple TV: not needed, read. Neither SwiftUI's Slider nor its ColorPicker exists on tvOS. Roku: not checked. Phones and tablets use another sheet.
-- Not tried: a real TV, and the Accent Color window, which is the same code.
+- **Chromecast HD, 2026-12-31:** the same result, 3 rounds on each build (https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/color).
+- Not tried: the Accent Color window, which is the same code.
