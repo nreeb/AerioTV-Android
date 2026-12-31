@@ -122,6 +122,9 @@ class H(BaseHTTPRequestHandler):
                 s.send_response(301); s.send_header('Location',p.rstrip('/')+'/vod_1'); s.send_header('Content-Length','0'); s.end_headers(); return
             if p=='/api/vod/movies/':
                 pg=int(q.get('page',1)); n=int(q.get('page_size',100)); cat=q.get('category')
+                if q.get('search'):
+                    hit=[m for g in range(1,G+1) for k in range(M) for m in [movie(g,k)] if q['search'].lower() in m['name'].lower()]
+                    return s.r(200,{"count":len(hit),"next":None,"previous":None,"results":hit[(pg-1)*n:pg*n]})
                 if not cat: return s.r(200,{"count":G*M,"next":None,"previous":None,"results":[movie(1,k) for k in range(min(n,M))]})
                 g=int(cat.split('|')[0].split()[-1])
                 if g<=SLOW: e['slow']=True; s.connection.settimeout(400); s.connection.recv(1); e['gone']=round(time.time()-T0,1); s.close_connection=True; return
