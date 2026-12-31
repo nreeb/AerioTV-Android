@@ -1,0 +1,32 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round 1: opened, on ('the color grid', '0A1628')
+   to the slider: 16 times DOWN, from ('the color grid', '0A1628') to ('the slider', '282828')
+   ten times Right: 282828 to ('the slider', '424242')
+   Up: LEFT the slider for the grid after 1: [('the slider', '424242'), ('the color grid', '424242')]
+   five more times Up in the grid: ('the color grid', '313842')
+   down to the slider again: ('the slider', '424242') after 7
+   Down: LEFT the slider after 1: [('the slider', '424242'), ('424242', '424242')]
+   the keyboard is open, closed with Back
+   to Done with the remote: yes, [('424242', '424242'), ('Done', '424242')]
+   the dialog is closed, with Done
+after / round 2: opened, on ('the color grid', '424242')
+   to the slider: 1 times DOWN, from ('the color grid', '424242') to ('the slider', '424242')
+   ten times Right: 424242 to ('the slider', '5B5B5B')
+   Up: LEFT the slider for the grid after 1: [('the slider', '5B5B5B'), ('the color grid', '5B5B5B')]
+   five more times Up in the grid: ('the color grid', '5B4545')
+   down to the slider again: ('the slider', '5B5B5B') after 7
+   Down: LEFT the slider after 1: [('the slider', '5B5B5B'), ('5B5B5B', '5B5B5B')]
+   the keyboard is open, closed with Back
+   to Done with the remote: yes, [('5B5B5B', '5B5B5B'), ('Done', '5B5B5B')]
+   the dialog is closed, with Done
+after / round 3: opened, on ('the color grid', '5B5B5B')
+   to the slider: 1 times DOWN, from ('the color grid', '5B5B5B') to ('the slider', '5B5B5B')
+   ten times Right: 5B5B5B to ('the slider', '747474')
+   Up: LEFT the slider for the grid after 1: [('the slider', '747474'), ('the color grid', '747474')]
+   five more times Up in the grid: ('the color grid', '745757')
+   down to the slider again: ('the slider', '747474') after 7
+   Down: LEFT the slider after 1: [('the slider', '747474'), ('747474', '747474')]
+   the keyboard is open, closed with Back
+   to Done with the remote: yes, [('747474', '747474'), ('Done', '747474')]
+   the dialog is closed, with Done
+finished; crashes while starting: 0

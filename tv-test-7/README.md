@@ -1,0 +1,10 @@
+# TV test 7: results as they come in
+
+Real Chromecast HD, Android 14, from 2026-12-31, on the TV's own network. Plan: `docs/ready/tv-test-7.md` on EnhancedMain. Builds from run 52963617431: the
+parent's main at da8ce45f, which differs from the 75b8ca52 of TV test 6 only in its README, and the same with one change.
+Separate test app; the owner's own app is not touched and is compared before and after. Made-up servers. Each finished item has its own folder.
+Pictures of this TV do not show its video, see `../tv-test-6/README.md`.
+
+| Item | Issue | Status | Result |
+|---|---|---|---|
+| color | 278 | done 2026-12-31 | the remote cannot leave the brightness slider 3 of 3 times on the parent, only Back gets out; with the fix it leaves on the first press, 3 of 3; see `color/README.md` |

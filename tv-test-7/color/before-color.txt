@@ -1,0 +1,23 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / round 1: opened, on ('the color grid', '0A1628')
+   to the slider: 16 times DOWN, from ('the color grid', '0A1628') to ('the slider', '282828')
+   ten times Right: 282828 to ('the slider', '424242')
+   Up: NOT on the grid after 5: [('the slider', '424242'), ('the slider', '444444'), ('the slider', '474747'), ('the slider', '494949'), ('the slider', '4C4C4C'), ('the slider', '4E4E4E')]
+   Down: STUCK on the slider after 5: [('the slider', '4E4E4E'), ('the slider', '4C4C4C'), ('the slider', '494949'), ('the slider', '474747'), ('the slider', '444444'), ('the slider', '424242')]
+   to Done with the remote: NO, [('the slider', '424242'), ('the slider', '3F3F3F'), ('the slider', '3C3C3C'), ('the slider', '3A3A3A'), ('the slider', '373737'), ('the slider', '353535'), ('the slider', '323232')]
+   the dialog is closed, with Back
+before / round 2: opened, on ('the color grid', '323232')
+   to the slider: 1 times DOWN, from ('the color grid', '323232') to ('the slider', '323232')
+   ten times Right: 323232 to ('the slider', '4B4B4B')
+   Up: NOT on the grid after 5: [('the slider', '4B4B4B'), ('the slider', '4E4E4E'), ('the slider', '515151'), ('the slider', '535353'), ('the slider', '565656'), ('the slider', '585858')]
+   Down: STUCK on the slider after 5: [('the slider', '585858'), ('the slider', '565656'), ('the slider', '535353'), ('the slider', '515151'), ('the slider', '4E4E4E'), ('the slider', '4B4B4B')]
+   to Done with the remote: NO, [('the slider', '4B4B4B'), ('the slider', '494949'), ('the slider', '464646'), ('the slider', '444444'), ('the slider', '414141'), ('the slider', '3F3F3F'), ('the slider', '3C3C3C')]
+   the dialog is closed, with Back
+before / round 3: opened, on ('the color grid', '3C3C3C')
+   to the slider: 1 times DOWN, from ('the color grid', '3C3C3C') to ('the slider', '3C3C3C')
+   ten times Right: 3C3C3C to ('the slider', '555555')
+   Up: NOT on the grid after 5: [('the slider', '555555'), ('the slider', '585858'), ('the slider', '5B5B5B'), ('the slider', '5D5D5D'), ('the slider', '606060'), ('the slider', '626262')]
+   Down: STUCK on the slider after 5: [('the slider', '626262'), ('the slider', '606060'), ('the slider', '5D5D5D'), ('the slider', '5B5B5B'), ('the slider', '585858'), ('the slider', '555555')]
+   to Done with the remote: NO, [('the slider', '555555'), ('the slider', '535353'), ('the slider', '505050'), ('the slider', '4E4E4E'), ('the slider', '4B4B4B'), ('the slider', '494949'), ('the slider', '464646')]
+   the dialog is closed, with Back
+finished; crashes while starting: 0
