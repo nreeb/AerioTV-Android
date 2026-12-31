@@ -38,6 +38,9 @@ An earlier try stopped, because the emulator put its own "Set up Google TV" wind
 **Seen:** on a TV the choices are in the page and the line under the setting's name, "Past programs kept on this device. Older ones are
 removed.", is not drawn there.
 
+**Chromecast HD, Android 14, 2026-12-31** (TV test 7, `history`, one run, no crash): 58 MB as it comes, 34 with Catch-up History at 3 Days, 15 with Guide Days
+at 3 Days as well. Evidence: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/history. Text to post: `comment-259-tv.md`.
+
 **Apple TV, 2026-12-29** ([run 52570077912](https://github.com/nreeb/AerioTV/actions/runs/52570077912), one round). Apple branches `ready/catchup-history` and
 `ready/guide-days-size`, Apple TV 4K simulator, tvOS 26.5, a made-up Dispatcharr server with 100 channels. The settings were chosen with the remote. After the
 next start:
