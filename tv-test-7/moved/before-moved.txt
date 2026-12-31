@@ -1,0 +1,11 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / Moving Show 1: reminder set; alarm ['2026-12-31 17:55']
+before / Moving Show 2: reminder set; alarm ['2026-12-31 17:55']
+before / Moving Show 3: reminder set; alarm ['2026-12-31 17:55']
+before / Moving Show 4: reminder set; alarm the same time as another one
+before: alarms before: ['2026-12-31 17:55']; after the new guide: ['2026-12-31 17:55']
+before / Moving Show 1, 30 minutes later: the menu on its new place says Set Reminder, so it has NONE
+before / Moving Show 2, 30 minutes earlier: the menu on its new place says Set Reminder, so it has NONE
+before / Moving Show 3, 2 hours later: the menu on its new place says Set Reminder, so it has NONE
+before / Moving Show 4, not moved: the menu on its new place says Cancel Reminder, so it HAS one
+finished; crashes while starting: 0

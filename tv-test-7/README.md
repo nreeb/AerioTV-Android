@@ -16,3 +16,4 @@ Pictures of this TV do not show its video, see `../tv-test-6/README.md`.
 | watchnext | 182 | done 2026-12-31 | a finished episode takes the show out of Continue Watching 2 of 2 times on the parent; with the fix it stays and offers the next one, 2 of 2. Home screen row not checked; see `watchnext/README.md` |
 | history | 259 | done 2026-12-31 | changed build only: Catch-up History at 3 Days took the past programs from 67,600 to 14,800 and the database from 58 to 34 MB, the days ahead untouched; Guide Days at 3 Days as well, 15 MB; see `history/README.md` |
 | backsearch | 244 | done 2026-12-31 | Back from a movie closes the search 3 of 3 times on the parent, 0 of 3 with the fix; see `backsearch/README.md` |
+| moved | 237 | done 2026-12-31 | reminders follow a show moved by 30 minutes, later or earlier, with the change, and are lost on the parent; a move of 2 hours is left alone; see `moved/README.md` |
