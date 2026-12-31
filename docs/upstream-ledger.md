@@ -328,6 +328,19 @@ What has to be true so that an issue can be answered with a branch the day the m
 - **One branch is behind EnhancedMain: `background-refresh-after-player` (250).** A pause to refill counts there as "nothing plays", so the refresh can start in the
   middle of a stall. EnhancedMain has that corrected (`mainHolding`, fork PR 146). To be taken into the branch before it is offered.
 
+**What the fork owner's daily use does and does not show** (each difference read 2026-12-31). For most of the 27 the difference is wording, a name, a test, or room for something
+only EnhancedMain has. Five are more than that:
+
+| Issue | Daily use in EnhancedMain | Say so in the issue |
+|---|---|---|
+| 279 | another rule: a channel starts at once and waits only after stalls in 3 plays in a row. The offered line is not in it | "tested", not "used every day" |
+| 250 | the offered fix and a later correction | fine once the branch has the correction |
+| 241 | the same effect through an index | "my build solves it another way"; the offered line itself is tested |
+| 249 | the larger version, which is 263 | the same for 249: tested alone, used as part of 263 |
+| 269 | the player has Record on every playlist, so the help always names it | the offered words follow the account |
+
+EnhancedMain also has all the others at the same time, and media servers. Daily use shows that a fix does no harm there, the ledger's own tests show it alone.
+
 ### Where the two differ
 
 Every `ready/` branch was compared with EnhancedMain on 2026-12-26 (fork PR 132), and all 48 again on 2026-12-28: 31 are the same, 17 differ as listed. Left different on purpose, because
