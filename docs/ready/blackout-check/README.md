@@ -78,4 +78,9 @@ the missing button says nothing. The controls had hidden before the tap. The tes
 that the menu is open, and fails if the button is missing.
 The TV check of that run stopped at the same step, so it is no result either.
 
-**Apple.** P143 has the same two objections. Not looked at for this pack.
+**Apple TV, 2026-12-31: works.** `ready/blackout-check` on the Apple fork (`654daaa2`, cut from the Apple parent's main `0b82d855`), Apple TV simulator,
+tvOS 26.5 ([run 52997446017](https://github.com/nreeb/AerioTV/actions/runs/52997446017),
+[logs and pictures](https://github.com/nreeb/AerioTV/tree/ci-screenshots/evidence-blackout_tv/52997446017)): 12 of 12, six cases twice. The table is in
+`comment-268-apple.md`. The longest time with two streams open was 0.4 s, and nothing asked the server to switch the channel for everybody.
+In an earlier run (52978637740) the six tries by itself passed too; its six tries with the button do not count, the test pressed Right with the controls hidden.
+P143 has the same two objections as A208. Not tried: a real notice, a real Apple TV, an iPhone.
