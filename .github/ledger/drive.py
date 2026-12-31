@@ -410,21 +410,39 @@ def library():
 
 # ---------------------------------------------------------------- scans nobody waits for
 
-def sql(q):
-    """One query on the app's database, in the form of the sqlite3 command. The TV emulator has no such command, so
-    there the files are copied here and read; a copy taken in the middle of a write is taken again."""
+copied = [None, 0.0]   # the last good copy of the app's database, and when it was taken
+
+COPY = r'''cd databases; look() { stat -c "%n %s %y" aerio.db aerio.db-wal 2>/dev/null; }; a=$(look); rm -f ../cache/l.db-wal; mkdir -p ../cache
+cp aerio.db ../cache/l.db; cp aerio.db-wal ../cache/l.db-wal 2>/dev/null; b=$(look); [ -n "$a" ] && [ "$a" = "$b" ] && echo STILL || echo "$b"'''
+
+def take_copy(limit=300):
+    """Copies the app's database: first on the device, which takes a second or two, then here. Kept only when neither file
+    changed meanwhile, since the app may be saving. Over Wi-Fi a big one takes much longer than the pauses between saves."""
+    d = copied[0] or tempfile.mkdtemp(); end = time.time() + limit; r = 'no copy'
+    while time.time() < end:
+        got = sh(f"run-as {PKG} sh -c '{COPY}'", timeout=120)
+        if 'STILL' not in got: r = 'the app kept writing: ' + got.strip()[:150]; time.sleep(2); continue
+        for f in os.listdir(d): os.remove(f'{d}/{f}')
+        for f in ('l.db', 'l.db-wal'):
+            b = adb('exec-out', 'run-as', PKG, 'cat', f'cache/{f}', timeout=600, text=False)
+            if b.startswith((b'SQLite format 3', b'\x37\x7f\x06')): open(f'{d}/{f}', 'wb').write(b)
+        sh(f'run-as {PKG} rm -f cache/l.db cache/l.db-wal')
+        try:
+            with contextlib.closing(sqlite3.connect(f'{d}/l.db')) as c: ok = c.execute('PRAGMA quick_check').fetchone()[0]
+        except sqlite3.DatabaseError as e: ok = str(e)
+        if ok == 'ok': copied[:] = [d, time.time()]; return ''
+        r = f'the copy could not be read: {ok}'; time.sleep(2)
+    return r
+
+def sql(q, same=0):
+    """One query on the app's database, in the form of the sqlite3 command. A TV has no such command, so there the
+    files are copied here and read. [same]: a copy of at most so many seconds old will do."""
     r = adb('shell', f'run-as {PKG} sqlite3 databases/aerio.db "{q}" 2>&1', timeout=600).strip()
     if 'sqlite3: ' not in r: return r
-    for _ in range(5):
-        with tempfile.TemporaryDirectory() as d:
-            for f in ('aerio.db', 'aerio.db-wal'):
-                b = adb('exec-out', 'run-as', PKG, 'cat', f'databases/{f}', timeout=600, text=False)
-                if b.startswith((b'SQLite format 3', b'\x37\x7f\x06')): open(f'{d}/{f}', 'wb').write(b)
-            try:
-                with contextlib.closing(sqlite3.connect(f'{d}/aerio.db')) as c: return '\n'.join('|'.join('' if v is None else str(v) for v in row) for row in c.execute(q))
-            except sqlite3.DatabaseError as e: r = f'the copy could not be read: {e}'
-        time.sleep(3)
-    return r
+    if not (copied[0] and time.time() - copied[1] < same):
+        bad = take_copy()
+        if bad: return bad
+    with contextlib.closing(sqlite3.connect(f'{copied[0]}/l.db')) as c: return '\n'.join('|'.join('' if v is None else str(v) for v in row) for row in c.execute(q))
 
 def published(n, since, limit=120):
     """Device time at which the app says it shows a library of n titles, after [since]."""
@@ -699,12 +717,13 @@ def history():
     of 24 programs a day; the odd channels have 14 days of catch-up, the even ones none."""
     def stored():
         t = int(time.time()) * 1000; day = 86400000   # the emulator's clock is the machine's
-        def n(w): v = sql(f'SELECT count(*) FROM epg_programme WHERE {w}'); return int(v) if v.isdigit() else stop('the database said: ' + v[:200])
+        def n(w, same=600): v = sql(f'SELECT count(*) FROM epg_programme WHERE {w}', same); return int(v) if v.isdigit() else stop('the database said: ' + v[:200])
+        past = n(f'endMillis < {t}', 0)   # a new copy, which the others share
         # How far back each channel goes, in whole days, and how many channels go that far.
-        deep = sql(f'SELECT CAST(({t} - m) / {day} AS INTEGER) AS d, count(*) FROM (SELECT min(endMillis) AS m FROM epg_programme GROUP BY channelId) GROUP BY d').split()
+        deep = sql(f'SELECT CAST(({t} - m) / {day} AS INTEGER) AS d, count(*) FROM (SELECT min(endMillis) AS m FROM epg_programme GROUP BY channelId) GROUP BY d', 600).split()
         deep = ', '.join('{1} channels {0} days'.format(*v.split('|')) for v in deep if '|' in v)
         size = sum(int(x) for x in re.findall(r'^(\d+)$', sh(f'run-as {PKG} stat -c %s databases/aerio.db databases/aerio.db-wal'), re.M))
-        return n(f'endMillis < {t}'), n(f'endMillis >= {t}'), deep, n(f'endMillis >= {t} AND startMillis > {t} + 4 * {day}'), size
+        return past, n(f'endMillis >= {t}'), deep, n(f'endMillis >= {t} AND startMillis > {t} + 4 * {day}'), size
     def settle(name, limit=600):
         t0 = time.time(); last = None; since = t0
         while time.time() - t0 < limit:

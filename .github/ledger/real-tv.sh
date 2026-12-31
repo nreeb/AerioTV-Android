@@ -24,7 +24,7 @@ trap tidy EXIT
 file() { find "$builds" -name "$1" -type f | head -1; }
 failed=""
 for item in "$@"; do
-  case "$item" in blackout|season|search|similar) labels=after ;; *) labels="before after" ;; esac   # features the parent has nothing to show for
+  case "$item" in blackout|season|search|similar|history) labels=after ;; *) labels="before after" ;; esac   # features the parent has nothing to show for
   dir="$out/$item"; apks="$out/.apks"; rm -rf "$apks"; mkdir -p "$dir" "$apks"
   for f in clip.h264 joined.h264 sound.ts movie.mp4 episode.mp4 now.jar; do cp "$(file "$f")" "$apks/"; done
   # These read the app's own files, which only the "db" builds allow.
