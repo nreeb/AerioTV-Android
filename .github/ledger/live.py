@@ -18,15 +18,17 @@ With "leagues" the channels are in six groups of six, three of them leagues; /ct
 With "groups" the channels are in five groups of eight. /ctl/limit?n=4&s=40 makes channel 4 answer 429, wait 40 s; s=0 ends it.
 With "joined=<clip.h264>" channels 31 to 35 start as a real channel does that is joined while it runs: half a second after a whole picture,
 so the next one is 1.5 s away, at the speed of the channel and with nothing sent ahead.
+With "moves" channels 1 to 4 have "Moving Show 1" to 4 two hours ahead; /ctl/move?n=2&m=-30 puts channel 2's show 30 minutes earlier.
+With "many" there are 7894 channels of 8 programs, in groups of three that share their times, as the times in a real guide do.
 With "sound=<file.ts>" channel 21 has sound and only damaged video, 22 sound and one frame, 23 the file as it is."""
 import json,os,re,sys,time,struct,zlib
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 from nopicture import feed
-NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=40; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Hockey | NHL','Hockey | AHL','Films','Music','Hockey | WHL'] if 'leagues' in sys.argv else ['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; EACH=6 if 'leagues' in sys.argv else 8; gone=set(); logos_down=False; QUIET=9; limit={}; cut={}; slow=0
+NUM={11:1241,12:12417} if 'numbers' in sys.argv else {}; PORT=int(sys.argv[1]); N=7894 if 'many' in sys.argv else 40; moved={}; delay=0; version=1; mode='ok'; log=[]; feeds=False; AHEAD=0; begun={}; silent=0; GROUPS=['News','Hockey | NHL','Hockey | AHL','Films','Music','Hockey | WHL'] if 'leagues' in sys.argv else ['News','Sports','Films','Kids','Music'] if 'groups' in sys.argv else ['Test']; EACH=6 if 'leagues' in sys.argv else 8; gone=set(); logos_down=False; QUIET=9; limit={}; cut={}; slow=0
 SOUND=next((open(a[6:],'rb').read() for a in sys.argv if a.startswith('sound=')),None); FILES={21:feed(SOUND,'damaged'),22:feed(SOUND,'missing'),23:SOUND} if SOUND else {}; LENGTH=240   # seconds the file lasts
 GAPS=[6,4,8,5,10,7,4,9,6,10,5,8]   # seconds of silence, one every 30 s from the 60th second on, written down before any run
-raw=open(sys.argv[2],'rb').read()
+START=int(time.time()); raw=open(sys.argv[2],'rb').read()
 def units(raw,setup=True):
     nals=[n for n in re.split(b'\x00\x00\x00\x01|\x00\x00\x01',raw) if n]
     cfg=b''.join(b'\0\0\0\1'+n for n in nals if n[0]&31 in(7,8))[:400]*setup; aus=[]
@@ -85,7 +87,20 @@ def chunk(k,b): return struct.pack('>I',len(b))+k+b+struct.pack('>I',zlib.crc32(
 LOGO=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',240,160,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+b'\xff\0\xff'*240)*160))+chunk(b'IEND',b'')
 def guide():
     b=int(time.time())//1800*1800-3600; o=['<?xml version="1.0"?><tv>']+[f'<channel id="c{i}"><display-name>Channel {i}</display-name></channel>' for i in range(1,N+1)]
+    if 'many' in sys.argv:
+        # Eight programs of 3 hours; the start and the end differ from one group of three channels to the next.
+        for i in range(1,N+1):
+            g=(i-1)//3; a=b-(g%180)*60; z=(g//180)*60
+            for k in range(8): o.append(f'<programme start="{ts(a+k*10800)}" stop="{ts(a+(k+1)*10800+(z if k==7 else 0))}" channel="c{i}"><title>Program {k}</title></programme>')
+        return '\n'.join(o+['</tv>']).encode()
     for i in range(1,N+1):
+        if 'moves' in sys.argv and i<=4:
+            # One hour before the hour the server was started in, plain programs; the show two to three hours after it.
+            h=START//3600*3600; t=h-3600; at=h+3*3600+moved.get(i,0)*60; k=0
+            while t<h+12*3600:
+                e=at if t<at<t+3600 else t+3600; title=f'Moving Show {i}' if t==at else f'Plain Program {k}'
+                o.append(f'<programme start="{ts(t)}" stop="{ts(e)}" channel="c{i}"><title>{title}</title><desc>Made-up test data.</desc></programme>'); t=e; k+=1
+            continue
         if 'gaps' in sys.argv and i%2==0: continue   # every other channel has no guide
         t=b
         for k in range(40):
@@ -113,6 +128,7 @@ class H(BaseHTTPRequestHandler):
         if p=='/ctl/feeds': feeds=True; AHEAD=int(parse_qs(u.query).get('ahead',['0'])[0]); QUIET=int(parse_qs(u.query).get('quiet',['9'])[0]); begun.clear(); return s.r(200,b'ok')
         if p=='/ctl/logos': logos_down=parse_qs(u.query)['down'][0]=='1'; return s.r(200,b'ok')
         if p=='/ctl/gone': gone={int(x) for x in parse_qs(u.query).get('n',[''])[0].split(',') if x}; return s.r(200,b'ok')
+        if p=='/ctl/move': q=parse_qs(u.query); moved[int(q['n'][0])]=int(q['m'][0]); return s.r(200,b'ok')
         if p=='/ctl/change': version+=1; return s.r(200,b'ok')
         if p=='/ctl/delay': delay=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')
         if p=='/ctl/silent': silent=int(parse_qs(u.query)['s'][0]); return s.r(200,b'ok')

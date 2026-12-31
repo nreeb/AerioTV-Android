@@ -34,7 +34,9 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: hints, ready: recording-hints }
+          - { item: backsearch, ready: search-kept-on-back }
+          - { item: moved, ready: reminders-follow-moved }
+          - { item: guidesave, ready: guide-save }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -136,7 +138,9 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: hints, ready: recording-hints, avd: tv_api34 }
+          - { item: backsearch, ready: search-kept-on-back, avd: tv_api34 }
+          - { item: moved, ready: reminders-follow-moved, avd: tv_api34 }
+          - { item: guidesave, ready: guide-save, avd: tv_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

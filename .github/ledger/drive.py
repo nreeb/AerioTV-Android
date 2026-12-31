@@ -5,6 +5,9 @@ drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk
 drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
 drive.py learn both <apk-dir> <out>       is a start buffer learned from silences that did not stop the picture (port 8092)
 drive.py logos <label> <apk> <out>      channel logos whose server was down for a moment, on the TV emulator (port 8092)
+drive.py backsearch <label> <apk> <out> a movie search, a title, and Back, on a TV (port 8094)
+drive.py moved <label> <apk> <out>      reminders whose shows move in the next guide, on a TV (port 8092)
+drive.py guidesave <label> <apk> <out>  how long the guide of 7894 channels takes to store, on a TV (port 8092)
 drive.py relearn <label> <apk> <out>    a learned start buffer that has expired, and then a short stall (port 8092)
 drive.py gone <label> <apk> <out>       a group whose channels are gone for a while, in Manual order (port 8092)
 drive.py similar <label> <apk> <out>    a new group in Manual order, with the option off and on (port 8092)
@@ -1673,7 +1676,7 @@ def relearn():
     install(); add_playlist(); told = []
     def learned(name): return [m[0] for l in open(f'{OUT}/{LABEL}-{name}.log') for m in [re.search(r'start buffer \d+ -> \d+ ms', l)] if m]
     def first(name): m = re.search(r'press->firstFrame (\d+)ms', open(f'{OUT}/{LABEL}-{name}.log').read()); return int(m[1]) if m else None
-    for r in (1, 2, 3):
+    for r in (1,) if REAL else (1, 2, 3):   # a round takes about 50 minutes where the clock is not moved
         ch = 1 + r; n = f'round{r}'
         uneven(f'{n}-1-long-silence', ch, 70, 'feeds?ahead=4&quiet=9'); a = learned(f'{n}-1-long-silence')
         if not a: stop('nothing was learned from the long silence')
@@ -1761,6 +1764,92 @@ def back():
     close_mini(); tab('Movies'); time.sleep(4); shot('back-movies-afterwards'); say(f'{LABEL} / Movies afterwards: a movie is on screen: {bool(find("Movie", wait=5) or [n for n in nodes() if n["text"].startswith("Movie ")])}')
     if len(a) < 5 or len(b) < 5: stop('too few rounds count')
 
+def bar_refresh(until):
+    """The round Refresh button left of the tabs, with the remote; then waits until the made-up server was asked for [until]."""
+    for _ in range(8):
+        w, b = focused()
+        if b and b[3] < 200: break
+        key('DPAD_UP')
+    reach('Refresh channels and guide', way='DPAD_LEFT', n=12); ctl(8092, 'reset'); key('DPAD_CENTER'); asked_for(8092, until)
+
+def backsearch():
+    """Movies, a search, one of its titles, Back: are the search and its results still there? Three titles, one after another."""
+    add_dispatcharr('sweep: generation'); time.sleep(30); kept = 0
+    for r in (1, 2, 3):
+        want = f'Movie 01-000{r} (2001)'; open_app('Movies', 8094); time.sleep(5); tab('Movies'); time.sleep(6)
+        for way in ('DPAD_DOWN', 'DPAD_RIGHT') * 12:   # down to the row above the posters, then along it to its Search
+            w, b = focused()
+            if b and b[3] > 200 and w == 'Search': break
+            key(way if way == 'DPAD_DOWN' and not (b and find('Sort', wait=0) and abs(find('Sort', wait=0)['y'] - (b[1] + b[3]) // 2) < 40) else 'DPAD_RIGHT')
+        else: stop(f'the focus never reached Search, it is on {focused()}')
+        key('DPAD_CENTER'); time.sleep(2); sh(f"input text '01-000{r}'"); time.sleep(3)
+        if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(2)
+        def state(): w = words(); return f'01-000{r}' in w, len([x for x in w if x.startswith('Movie 0')])
+        a = state(); shot(f'backsearch-{r}-1-found')
+        if not a[0] or a[1] != 1: stop(f'the search did not find just one title: {a}, {words()}')
+        for _ in range(6):
+            if want in focused()[0]: break
+            key('DPAD_DOWN')
+        else: stop(f'the focus never reached {want}, it is on {focused()}')
+        key('DPAD_CENTER'); time.sleep(5)
+        if not find('Play', 'Play Movie', wait=8): stop(f'the page of the movie did not open: {words()}')
+        shot(f'backsearch-{r}-2-title'); key('BACK'); time.sleep(4); b = state(); shot(f'backsearch-{r}-3-back'); ok = b == a; kept += ok
+        say(f'{LABEL} / round {r}: searched, titles on screen {a[1]}; opened {want}; Back: search {"still there" if b[0] else "GONE"}, titles on screen {b[1]}')
+    say(f'{LABEL}: the search was kept {kept} of 3 times')
+
+def alarms():
+    """When the app's reminder alarms go off, from the system's own list."""
+    d = sh('dumpsys alarm'); return sorted({m[1] for b in re.split(r'\n\s*(?=(?:RTC|ELAPSED)\w* #|\w+ #\d+: Alarm)', d) if PKG in b[:600] and 'ReminderBroadcastReceiver' in b[:600] for m in [re.search(r'origWhen=([\d-]+ \d+:\d+)', b)] if m})
+
+def moved():
+    """Reminders on four shows. The next guide has the first 30 minutes later, the second 30 minutes earlier, the third 2 hours later and the
+    fourth where it was. When do the alarms go off before and after? A reminder goes off 5 minutes before its show."""
+    for n in (1, 2, 3, 4): ctl(8092, f'move?n={n}&m=0')
+    install(); add_playlist(guide=True); open_app('Live TV'); time.sleep(15); key('DPAD_DOWN'); one = {}
+    for n in (1, 2, 3, 4):
+        name = f'Moving Show {n}'; old = alarms()
+        for _ in range(14):
+            if name in focused()[0]: break
+            key('DPAD_RIGHT')
+        else: stop(f'the focus never reached {name}, it is on {focused()}')
+        sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); reach('Set Reminder', n=14); key('DPAD_CENTER'); time.sleep(3)
+        now_ = alarms(); one[n] = [a for a in now_ if a not in old]; say(f'{LABEL} / {name}: reminder set; alarms {now_}')
+        if n < 4: key('DPAD_DOWN')
+    shot('moved-1-set'); first = alarms()
+    if not first: stop('no alarm of the app is in the system list: ' + '; '.join(l.strip() for l in sh('dumpsys alarm').splitlines() if PKG in l)[:600])
+    for n, m in ((1, 30), (2, -30), (3, 120)): ctl(8092, f'move?n={n}&m={m}')
+    adb('logcat', '-c'); bar_refresh('/guide.xml'); time.sleep(45); shot('moved-2-new-guide'); after = alarms()
+    say(f'{LABEL}: alarms before {first}; after the new guide {after}')
+    for l in adb('logcat', '-d').splitlines():
+        if '[REMINDER]' in l: say('   ', short(l))
+    open_app('Live TV'); time.sleep(15); key('DPAD_DOWN')
+    for n in (1, 2, 3, 4):
+        name = f'Moving Show {n}'
+        for way in ('DPAD_RIGHT',) * 9 + ('DPAD_LEFT',) * 14:
+            if name in focused()[0]: break
+            key(way)
+        else: stop(f'the focus never reached {name} again, it is on {focused()}')
+        sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); w = words(); shot(f'moved-3-menu-{n}')
+        say(f'{LABEL} / {name}, on its slot now: {"Cancel Reminder, so it has one" if "Cancel Reminder" in w else "Set Reminder, so it has NONE" if "Set Reminder" in w else w}'); key('BACK'); time.sleep(1)
+        if n < 4: key('DPAD_DOWN')
+
+def guidesave():
+    """A guide of 7894 channels, stored once and then again four times with the Refresh button. The times are the app's own."""
+    install(); add_playlist(guide=True)
+    def saves(): return [int(m[1]) for l in app_log('PlaylistRepo') for m in [re.search(r'\[EPG\] cache save: \d+ programmes in \d+ batches, (\d+) ms', l)] if m]
+    def wait(n):
+        end = time.time() + 900
+        while time.time() < end:
+            if len(saves()) >= n: return
+            time.sleep(5)
+        stop(f'save {n} never came: {[short(l) for l in app_log("PlaylistRepo")][-8:]}')
+    wait(1); time.sleep(20); a = saves(); say(f'{LABEL}: the first guide, saved in {a} ms'); open_app('Live TV'); time.sleep(40); b = saves(); say(f'{LABEL}: after a new start, saves {b} ms'); got = []
+    for r in (1, 2, 3, 4):
+        adb('logcat', '-c'); bar_refresh('/guide.xml'); wait(1); time.sleep(10); got += saves()
+        for l in app_log('PlaylistRepo'):
+            if 'cache save' in l: say(f'  refresh {r}:', short(l))
+    shot('guidesave-guide'); say(f'{LABEL}: saved again after Refresh, middle {sorted(got)[len(got) // 2]} ms, all {got}')
+
 def save():
     """7800 channels, loaded again with Refresh Playlist: which rows of the stored channel list are written? A row that is written again from
     scratch gets a new number (id), so the numbers tell without a build that says it."""
@@ -1812,5 +1901,5 @@ def remap():
     say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
     if not ms: stop('no save was seen')
 
-{'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'backsearch': backsearch, 'moved': moved, 'guidesave': guidesave, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
