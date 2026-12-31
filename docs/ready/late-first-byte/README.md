@@ -32,6 +32,9 @@ The one opening the parent kept had its picture 0.7 s after the first byte, befo
 fix; 3 openings each are too few to say that it is real. By reading, the change decides nothing for a channel that starts within 15 s. The parent's build crashed
 once while starting (issue 245). Not tried: a real TV with the fix, a phone, HLS. No pictures kept: the end of every run looks the same.
 
+**Chromecast HD, 2026-12-30, on the TV's own network** (https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-6/late): the joined channel is dropped twice, 3 of 3 times, on the parent, with a picture after
+70.4 to 74.6 s; never with the fix, 22.8 to 22.9 s. The simple channel: dropped 3 of 5 and 0 of 5. So the fault is there on this TV, and the paragraph below is history.
+
 **Chromecast HD, 2026-12-27: begun and paused, not a result** ([folder](https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-6/late)). Only the parent build was tried, and not all of its checks. With 20 s of
 nothing it kept the connection in 5 of 5 openings, so **the fault has not been seen on this TV**. In 4 of the 5 the first picture was made 0.5 to 0.7 s after
 the first byte. The parent only rebuilds when 64 KB have come and nothing is decoded at one of its looks, so a TV that is quick enough escapes, like the one

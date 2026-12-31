@@ -145,11 +145,11 @@ class H(BaseHTTPRequestHandler):
         if silent:
             # Watches for the app hanging up meanwhile, as the real server does.
             s.connection.settimeout(silent); e['silent']=silent
-            try: gone=not s.connection.recv(1)
-            except TimeoutError: gone=False
-            except OSError: gone=True
+            try: left=not s.connection.recv(1)
+            except TimeoutError: left=False
+            except OSError: left=True
             s.connection.settimeout(None)
-            if gone: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True; return
+            if left: e['ended']=time.strftime('%H:%M:%S'); s.close_connection=True; return
         c=cut.get(int(re.sub(r'\D','',p) or 0)); born=time.time()
         if c and c['left']>0:
             c['left']-=1; e['silent']=c['silent'] or 'for ever'
