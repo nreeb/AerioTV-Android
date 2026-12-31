@@ -14,3 +14,4 @@ Pictures of this TV do not show its video, see `../tv-test-6/README.md`.
 | logos | 284 | done 2026-12-31 | logos stay blank after their server was down 3 of 3 times on the parent, back by themselves 3 of 3 with the fix; see `logos/README.md` |
 | save | 283 | done 2026-12-31 | the parent writes all 7,800 stored channels again at 4 of 4 refreshes, the fix none, or only the one that was added; see `save/README.md` |
 | watchnext | 182 | done 2026-12-31 | a finished episode takes the show out of Continue Watching 2 of 2 times on the parent; with the fix it stays and offers the next one, 2 of 2. Home screen row not checked; see `watchnext/README.md` |
+| history | 259 | done 2026-12-31 | changed build only: Catch-up History at 3 Days took the past programs from 67,600 to 14,800 and the database from 58 to 34 MB, the days ahead untouched; Guide Days at 3 Days as well, 15 MB; see `history/README.md` |
