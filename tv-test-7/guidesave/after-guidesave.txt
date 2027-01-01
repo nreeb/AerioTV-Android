@@ -1,0 +1,9 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after: the first guide, saved in [31497] ms
+after: after a new start, saves [] ms
+  refresh 1: 01-01 08:26:54.264 I PlaylistRepo: [EPG] cache save: 63152 programmes in 7 batches, 30383 ms
+  refresh 2: 01-01 08:28:42.526 I PlaylistRepo: [EPG] cache save: 63152 programmes in 7 batches, 32230 ms
+  refresh 3: 01-01 08:30:21.842 I PlaylistRepo: [EPG] cache save: 63152 programmes in 7 batches, 28938 ms
+  refresh 4: 01-01 08:32:00.684 I PlaylistRepo: [EPG] cache save: 63152 programmes in 7 batches, 29577 ms
+after: saved again after Refresh, middle 30383 ms, all [30383, 32230, 28938, 29577]
+finished; crashes while starting: 0
