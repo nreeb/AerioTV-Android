@@ -23,6 +23,9 @@ show the wait: the first frame is drawn while the player still waits.
 
 **Not a fault:** the 30 minutes start again each time the channel is opened. The parent's comments say that this is meant.
 
-**Not tried:** a real device, and a wait of the full 10 s.
+**Chromecast HD, 2027-01-01**, one round on each build, parent main da8ce45f, with a real wait of 40 minutes: the wait goes 6.4, 1.2 and back to 6.4 s on the parent, and
+6.1, 1.2 and 3.5 s with the fix. The start after the short silence is ready after 4.6 s against 1.8 s. Evidence: `tv-test-7/relearn` on `ledger-evidence`. Comment to post: `comment-279-tv.md`.
+
+**Not tried:** a real channel, and a wait of the full 10 s.
 
 **Other apps:** Apple forgets an expired value (read, 2026-12-28). Roku has no such wait (read).
