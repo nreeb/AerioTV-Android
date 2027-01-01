@@ -1,0 +1,16 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / first background refresh: list asked for 1 times, answers [200], 879781 bytes sent
+    01-01 11:16:57.500 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+  unchanged-setting: the test app is not in front, so no picture is kept
+after / same list 1: list asked for 1 times, answers [304], 0 bytes sent; the app says: 01-01 11:20:02.629 I PlaylistRepo: refresh: playlist unchanged (304); download, parse and snapshot write skipped
+    01-01 11:20:55.280 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+after / same list 2: list asked for 1 times, answers [304], 0 bytes sent; the app says: 01-01 11:24:29.683 I PlaylistRepo: refresh: playlist unchanged (304); download, parse and snapshot write skipped
+    01-01 11:24:45.060 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+after / same list 3: list asked for 1 times, answers [304], 0 bytes sent; the app says: 01-01 11:27:58.646 I PlaylistRepo: refresh: playlist unchanged (304); download, parse and snapshot write skipped
+    01-01 11:28:14.395 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+after / same list 4: list asked for 1 times, answers [304], 0 bytes sent; the app says: 01-01 11:31:09.563 I PlaylistRepo: refresh: playlist unchanged (304); download, parse and snapshot write skipped
+    01-01 11:32:03.772 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+after / changed list: list asked for 1 times, answers [200], 879781 bytes sent
+    01-01 11:35:55.154 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+after: the same list downloaded again at 0 of 4 background refreshes; the changed list downloaded: yes
+finished; crashes while starting: 0

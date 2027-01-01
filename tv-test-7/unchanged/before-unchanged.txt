@@ -1,0 +1,18 @@
+before: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+before / first background refresh: list asked for 1 times, answers [200], 856099 bytes sent
+    01-01 10:47:23.579 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+  unchanged-setting: the test app is not in front, so no picture is kept
+before / same list 1: list asked for 1 times, answers [200], 856099 bytes sent
+    01-01 10:51:20.737 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+before / same list 2: list asked for 1 times, answers [200], 856099 bytes sent
+    01-01 10:55:13.262 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+    not finished the first time: 01-01 10:58:05.773 W PlaylistRefreshWorker: Channel refresh failed
+    not finished the first time: 01-01 10:58:05.773 W PlaylistRefreshWorker: kotlinx.coroutines.JobCancellationException: Job was cancelled; job=JobImpl{Cancelling}@d2eabb7
+before / same list 3: list asked for 1 times, answers [200], 856099 bytes sent
+    01-01 10:59:07.117 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+before / same list 4: list asked for 1 times, answers [200], 856099 bytes sent
+    01-01 11:02:19.467 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+before / changed list: list asked for 1 times, answers [200], 879781 bytes sent
+    01-01 11:05:31.029 I PlaylistRefreshWorker: Background refresh OK: 7894 channels, 0 programmes
+before: the same list downloaded again at 4 of 4 background refreshes; the changed list downloaded: yes
+finished; crashes while starting: 0
