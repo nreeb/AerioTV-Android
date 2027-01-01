@@ -406,7 +406,7 @@ A new merge into EnhancedMain adds its number here.
 | Blackout check: Apple with the ready version, which does not read text (issue 268) | | 67 | |
 | Manual group order, new groups next to similar ones, for Apple (issue 281) | | 68 | |
 | Audio Sync per channel on the normal player, for Apple (issue 258) | | 69 | |
-| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183 | | |
+| Ledger only: links to issues 279 to 289, the Apple answers and where they come from, possible bug 38, and bug 42 with the Apple results for 259 and 269 | 157, 160, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184 | | |
 | Fork only | 9, 10, 12, 14, 23, 48, 59, 80, 82, 83, 85, 88, 93, 96, 99, 102, 104, 108 to 115, 117, 118, 120, 121, 122, 126, 128, 129 | 33, 37, 38, 40, 49, 53, 61 | 25, 27, 28, 32 |
 
 About 90 older changes landed as direct commits or branch merges. They belong to media servers, Guide
