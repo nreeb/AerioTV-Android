@@ -510,13 +510,17 @@ def art():
 
 def uneven(name, channel, seconds, feeds='feeds'):
     """Plays a channel of live.py for [seconds] and adds up, from the app's own log, how often and how long the picture stood still."""
-    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3); ctl(8092, feeds); adb('logcat', '-c')
-    if not tap(f'Channel {channel}', need=False): stop(f'no Channel {channel}')
+    open_app('Live TV')
+    if TV:   # by its number on the remote
+        time.sleep(10); ctl(8092, feeds); key('DPAD_DOWN'); typed(str(channel)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); adb('logcat', '-c'); key('DPAD_CENTER')
+    else:
+        tap('Live TV', last=True); time.sleep(3); ctl(8092, feeds); adb('logcat', '-c')
+        if not tap(f'Channel {channel}', need=False): stop(f'no Channel {channel}')
     t0 = time.time(); shots = [40, seconds - 20]
     while time.time() - t0 < seconds:
         time.sleep(5)
         if shots and time.time() - t0 > shots[0]: shot(f'{name}-{shots.pop(0)}s')
-    raw = adb('logcat', '-d', '-v', 'epoch').splitlines()
+    raw = adb('logcat', '-d', '-v', 'epoch', *(['--pid', pid().split()[0]] if REAL else [])).splitlines()   # on a real device nothing of other apps
     log = [l for l in raw if re.search(r'\[(STALL|HOLDBACK|FEED|TUNE|RECOVER|FAILOVER|PERF)\]|econnect', l)]
     open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(log) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8092, 'log'))
     frozen = stood_still(log)
@@ -1704,7 +1708,12 @@ def relearn():
         uneven(f'{n}-1-long-silence', ch, 70, 'feeds?ahead=4&quiet=9'); a = learned(f'{n}-1-long-silence')
         if not a: stop('nothing was learned from the long silence')
         uneven(f'{n}-2-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0')
-        if REAL: time.sleep(40 * 60)   # its clock is not moved, so this is waited for
+        if REAL:   # its clock is not moved, so this is waited for: in the guide, with a key now and then so that the TV stays on
+            open_app('Live TV'); time.sleep(10); t0 = time.time(); k = 0
+            while time.time() - t0 < 40 * 60:
+                time.sleep(120); k += 1
+                if not in_front(): stop('something else is in front, so somebody may be using the TV')
+                key('DPAD_UP' if k % 2 == 0 else 'DPAD_DOWN')
         else: forward(40 * 60)
         uneven(f'{n}-3-40-minutes-later', ch, 25, 'feeds?ahead=2&quiet=0')
         uneven(f'{n}-4-short-silence', ch, 50, 'feeds?ahead=2&quiet=3'); b = learned(f'{n}-4-short-silence')
