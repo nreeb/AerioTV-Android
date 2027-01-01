@@ -29,5 +29,22 @@ Back until the guide has the focus:
 | No other tab opened | 1708 ms | 1355 to 2779 |
 | Movies, TV Shows and Settings opened | 2333 ms | 1471 to 4630 |
 
-Not settled. The ranges overlap, and in one of the two starts the last three presses were as quick as without the tabs. Movies still said "Updating" when it was opened, so loading in the
-background may be the cause. By reading, the Apple app does not build the tabs again on Back. The simulator is slow, so the times say nothing about a real Apple TV. No comment for the issue yet.
+Not settled by this run; see the next ones. The ranges overlap, and in one of the two starts the last three presses were as quick as without the tabs. Movies still said "Updating" when it was opened, so loading in the
+background may be the cause. By reading, the Apple app does not build the tabs again on Back. The simulator is slow, so the times say nothing about a real Apple TV.
+
+**Apple TV simulator, 2026-12-31, a longer run** ([run 53019440050](https://github.com/nreeb/AerioTV/actions/runs/53019440050)), 32 presses each way: 1.48 s without and 2.11 s with the tabs
+opened, and all four starts with the tabs were slower than all four without. So the fault is there.
+
+**What was tried for Apple.** In separate starts the Mac's own speed changed more than the fixes did (runs 53037593179 and 53050453125), so in
+[run 53070553587](https://github.com/nreeb/AerioTV/actions/runs/53070553587), 2027-01-01, old and new took turns within the same start: 4 starts, 12 presses of each in every start, the first press left out.
+
+| | As today | Hidden tabs not built again |
+|---|---|---|
+| Back until the guide has the focus, middle | 2008 ms | 1910 ms |
+| The same by start | 1960, 1790, 2062, 2168 | 1925, 1542, 1868, 2104 |
+| Frames missed, middle | 1784 ms | 1540 ms |
+| Work of the main thread until then, middle | 1070 ms | 924 ms |
+| Movies and Settings built again, per Back | 9 | 0 |
+
+Faster in 4 of 4 starts, but by about 0.1 s of 2 s (0.02 to 0.3 by resampling the presses). Not worth a change to how the tabs are drawn, so there is no Apple branch. The rest of the
+difference is not explained. The text for the issue is `comment-282-apple.md`.
