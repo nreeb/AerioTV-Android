@@ -55,6 +55,7 @@ import com.aeriotv.android.core.ui.EpgFlagsRow
 import com.aeriotv.android.core.ui.LocalShowEpgBadges
 import com.aeriotv.android.core.ui.ProgramArtSlot
 import com.aeriotv.android.core.ui.epgFlags
+import com.aeriotv.android.core.ui.rememberAppZoneId
 import com.aeriotv.android.core.ui.rememberClockMode
 import com.aeriotv.android.core.ui.seasonEpisodeLabel
 import com.aeriotv.android.core.ui.subtitleIsRedundant
@@ -231,7 +232,8 @@ fun GuidePreviewBanner(
     }
     val colors = MaterialTheme.colorScheme
     val clockMode = rememberClockMode()
-    val fmt = remember(clockMode) { ClockFormat.guideShort(clockMode) }
+    val zoneId = rememberAppZoneId()
+    val fmt = remember(clockMode, zoneId) { ClockFormat.guideShort(clockMode) }
     val showBadges = LocalShowEpgBadges.current
     // Appearance > "Rounded corners in Guide view" (default OFF).
     val guideRounded = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.guide

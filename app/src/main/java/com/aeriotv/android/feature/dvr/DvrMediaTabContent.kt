@@ -807,7 +807,8 @@ private fun TvDvrPage(
     canManageDvr: Boolean = true,
 ) {
     val red = Color(0xFFFF4757)
-    val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    val zoneId = com.aeriotv.android.core.ui.rememberAppZoneId()
+    val timeFmt = remember(zoneId) { DateFormat.getTimeInstance(DateFormat.SHORT) }
     fun timeRange(rec: Rec): String = timeFmt.format(Date(rec.startMillis)) + " to " + timeFmt.format(Date(rec.endMillis))
     fun durationLabel(rec: Rec): String = DvrFormat.duration(rec.endMillis - rec.startMillis)
     // A hero action opens a ROUTE over MAIN: arm the return state so Back

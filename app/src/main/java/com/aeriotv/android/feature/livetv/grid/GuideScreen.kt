@@ -548,7 +548,9 @@ fun GuideScreen(
     // phone keeps building fresh rows.
     // Plain holder, not state: written by the rows calc, read by the install log.
     val windowRoll = remember { LongArray(1) }
-    val rows = remember(displayChannels, state.epgByChannel, windowStartMs, windowEndMs, state.guidePaintPending) {
+    // Event times read from channel names depend on the zone too.
+    val zoneId = com.aeriotv.android.core.ui.rememberAppZoneId()
+    val rows = remember(displayChannels, state.epgByChannel, windowStartMs, windowEndMs, state.guidePaintPending, zoneId) {
         val held = grid.rows
         val roll = windowStartMs - held.windowStartMs
         if (state.guidePaintPending && state.epgByChannel !is GuideCatalog) {

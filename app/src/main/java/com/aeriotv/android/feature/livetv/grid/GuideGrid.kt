@@ -4,6 +4,7 @@ import com.aeriotv.android.ui.theme.decorSecondary
 import com.aeriotv.android.ui.theme.textAccent
 import com.aeriotv.android.ui.tv.TvFocusTrace
 import com.aeriotv.android.core.ui.subtitleIsRedundant
+import com.aeriotv.android.core.ui.rememberAppZoneId
 import com.aeriotv.android.core.ui.rememberClockMode
 import com.aeriotv.android.core.ui.ClockFormat
 import android.os.Trace
@@ -660,7 +661,8 @@ private fun TimeHeader(
     val rule = if (isTv) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
     val cornerFill = if (isTv) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface
     val clockMode = rememberClockMode()
-    val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
+    val zoneId = rememberAppZoneId()
+    val fmt = remember(clockMode, zoneId) { ClockFormat.guideLabel(clockMode) }
     Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
         // Clock / date cell: a plain tap (or Select on TV) opens Jump To Day,
         // and so does the long press that used to be the only way in (Roman
@@ -694,7 +696,7 @@ private fun TimeHeader(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val clock = remember(nowMs / 60_000L, clockMode) { ClockFormat.short(clockMode).format(Date(nowMs)) }
+            val clock = remember(nowMs / 60_000L, clockMode, zoneId) { ClockFormat.short(clockMode).format(Date(nowMs)) }
             Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 jumpLabel ?: clock,
@@ -832,6 +834,7 @@ private fun GridRow(
     val showSubtitles = com.aeriotv.android.core.ui.LocalShowProgramSubtitles.current
     val hiddenBadges = com.aeriotv.android.core.ui.LocalHiddenEpgBadges.current
     val clockMode = rememberClockMode()
+    val zoneId = rememberAppZoneId()
     val rail = com.aeriotv.android.core.ui.LocalGuideRailPrefs.current
     // Keep Recent Channels Live: KEPT chip in the rail band.
     val isKept = channel.id in com.aeriotv.android.feature.livetv.LocalRetainedChannelIds.current
@@ -846,7 +849,7 @@ private fun GridRow(
     // Live TV > "Rounded Program Cells" (default OFF): the program cell shape
     // has its own flag so logos and cells round independently.
     val roundedCells = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.programCells
-    val shortFmt = remember(clockMode) { ClockFormat.guideShort(clockMode) }
+    val shortFmt = remember(clockMode, zoneId) { ClockFormat.guideShort(clockMode) }
     val catchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
     val starPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Filled.Star)
     // Radio channel marker after the rail name (Logan 2026-11-05, Apple
@@ -859,7 +862,7 @@ private fun GridRow(
     // its 8 dp box, so only the top-right of the clock showed (Logan
     // 2026-10-02, Streamer). Each size gets its own painter.
     val stripCatchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
-    val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
+    val fmt = remember(clockMode, zoneId) { ClockFormat.guideLabel(clockMode) }
     // tvOS: a 1 pt hairline gap between cells and rows, nothing wider.
     val seam = 1f
     val padH = 8f

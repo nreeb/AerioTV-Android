@@ -197,6 +197,7 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
         }
         // Time Format: seed the process-wide clock mode and follow the pref.
         com.aeriotv.android.core.ui.ClockFormat.init(this)
+        com.aeriotv.android.core.ui.AppTimeZone.init(this)
         // Android#131: guide-keep and EPG sweep decisions follow the PROCESS
         // lifecycle, not a nav destination's.
         com.aeriotv.android.core.data.repository.EpgSweepGate.install()
