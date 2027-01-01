@@ -1,0 +1,11 @@
+before: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+before / device set to America/Winnipeg: its own clock says 09:54 (UTC-0600)
+before / Winnipeg-1: right in Winnipeg 10:55, the app shows ['9:54 AM'], minutes off [-61]
+  crashed while starting (crash 1 so far), opened again
+before / Winnipeg-2: right in Winnipeg 10:55, the app shows ['9:55 AM'], minutes off [-60]
+before / Winnipeg-3: right in Winnipeg 10:55, the app shows ['9:55 AM'], minutes off [-60]
+before / device set to America/Chicago: its own clock says 09:55 (UTC-0600)
+before / Chicago-1: right in Winnipeg 10:56, the app shows ['9:56 AM'], minutes off [-60]
+before / Chicago-2: right in Winnipeg 10:56, the app shows ['9:56 AM'], minutes off [-60]
+before / Chicago-3: right in Winnipeg 10:57, the app shows ['9:56 AM'], minutes off [-61]
+finished; crashes while starting: 1

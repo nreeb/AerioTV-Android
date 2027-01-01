@@ -4,6 +4,7 @@ import com.aeriotv.android.ui.theme.decorSecondary
 import com.aeriotv.android.ui.theme.textAccent
 import com.aeriotv.android.ui.tv.TvFocusTrace
 import com.aeriotv.android.core.ui.subtitleIsRedundant
+import com.aeriotv.android.core.ui.rememberAppZoneId
 import com.aeriotv.android.core.ui.rememberClockMode
 import com.aeriotv.android.core.ui.ClockFormat
 import android.os.Trace
@@ -672,10 +673,11 @@ private fun TimeHeader(
     val rule = if (isTv) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
     val cornerFill = if (isTv) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface
     val clockMode = rememberClockMode()
+    val zoneId = rememberAppZoneId()
     // The header reads in the same style as the clock beside it and every
     // other time in the app (ClockFormat.short): it used to have its own
     // compact lower-cased pattern, "6:00a.m." next to a "6:10 a.m." clock.
-    val fmt = remember(clockMode) { ClockFormat.short(clockMode) }
+    val fmt = remember(clockMode, zoneId) { ClockFormat.short(clockMode) }
     val broadcast = com.aeriotv.android.core.ui.LocalGuideStyle.current ==
         com.aeriotv.android.core.preferences.GuideStyle.BROADCAST
     val tickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
@@ -683,7 +685,7 @@ private fun TimeHeader(
     // and bright, half-hour labels smaller and dimmer.
     val hourStyle = labelStyle.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     val halfStyle = labelStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f), fontSize = 11.sp)
-    val zone = remember { java.util.TimeZone.getDefault() }
+    val zone = remember(zoneId) { java.util.TimeZone.getDefault() }
     // Slot labels are built once, not on every frame of a pan. Keyed on what
     // decides a label's text and size; color is given at draw time.
     val slotLabels = remember(textMeasurer, fmt, broadcast, zone) { SlotLabelCache<TextLayoutResult>() }
@@ -724,7 +726,7 @@ private fun TimeHeader(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val clock = remember(nowMs / 60_000L, clockMode) { ClockFormat.short(clockMode).format(Date(nowMs)) }
+            val clock = remember(nowMs / 60_000L, clockMode, zoneId) { ClockFormat.short(clockMode).format(Date(nowMs)) }
             Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 jumpLabel ?: clock,
@@ -875,6 +877,7 @@ private fun GridRow(
     val showSubtitles = com.aeriotv.android.core.ui.LocalShowProgramSubtitles.current
     val hiddenBadges = com.aeriotv.android.core.ui.LocalHiddenEpgBadges.current
     val clockMode = rememberClockMode()
+    val zoneId = rememberAppZoneId()
     val rail = com.aeriotv.android.core.ui.LocalGuideRailPrefs.current
     // Keep Recent Channels Live: KEPT chip in the rail band.
     val isKept = channel.id in com.aeriotv.android.feature.livetv.LocalRetainedChannelIds.current
@@ -931,8 +934,8 @@ private fun GridRow(
     // program-only match, same text as the list row. Phones and tablets only.
     val searchMatchText = if (isTv) null else com.aeriotv.android.feature.livetv.LocalGuideSearchMatches.current[channel.url]
         ?.let { com.aeriotv.android.feature.livetv.searchMatchLine(it, nowMs / 60_000L * 60_000L) }
-    val textCache = remember(state.rows, row, searchMatchText, showBadges, showSubtitles, clockMode, rail, LocalDensity.current.fontScale, subScale, textContrast, accent) { androidx.collection.MutableLongObjectMap<CellText>() }
-    val rangeCache = remember(state.rows, row, clockMode) { HashMap<Long, String>() }
+    val textCache = remember(state.rows, row, searchMatchText, showBadges, showSubtitles, clockMode, zoneId, rail, LocalDensity.current.fontScale, subScale, textContrast, accent) { androidx.collection.MutableLongObjectMap<CellText>() }
+    val rangeCache = remember(state.rows, row, clockMode, zoneId) { HashMap<Long, String>() }
     val railWidthPx = with(LocalDensity.current) { railWidth.toPx() }
     val logos = LocalLogoCache.current
     val onSurface = colors.onSurface

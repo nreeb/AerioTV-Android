@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [color-slider-focus]
+        fix: [time-zone]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4
