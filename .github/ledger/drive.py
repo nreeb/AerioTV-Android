@@ -1887,13 +1887,22 @@ def guidesave():
 
 def unchanged():
     """A list of 7894 channels from a server that says whether it changed. Turning Background Refresh off and on again makes Android run the
-    app's own background refresh at once, so no clock is moved and no night is waited for. Four with the same list, then one with a changed list."""
+    app's own background refresh within a minute, so no clock is moved and no night is waited for. Four with the same list, then one with a changed list."""
     install(); add_playlist(); time.sleep(30)
     def background(what):
         open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('General'); reach('Background Refresh', back=True)
         key('DPAD_CENTER'); time.sleep(5); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_CENTER')   # off, then on
-        end = time.time() + 180; done = []
-        while not done and time.time() < end:
+        # The open app has a player ready, and puts the refresh off for it (issue 250). So the app is left and closed as Android does it, and
+        # the refresh that was put off runs without it.
+        time.sleep(4); sh('input keyevent 3')
+        for _ in range(8):
+            time.sleep(3); sh(f'am kill {PKG}')
+            if not pid(): break
+        else: stop(f'{what}: the app did not close')
+        t0 = time.time(); done = []
+        while not done and time.time() - t0 < 180:
+            time.sleep(5); j = job() if time.time() - t0 > 35 else None   # it waits half a minute by itself
+            if j: sh(f'cmd jobscheduler run -f -n androidx.work.systemjobscheduler {PKG} {j} 2>&1 | grep -q unning || cmd jobscheduler run -f {PKG} {j}')
             time.sleep(4); done = [l for l in app_log('PlaylistRefreshWorker') if 'Background refresh OK' in l or 'EPG cache is fresh' in l or 'failed' in l or 'threw' in l]
         if not done: shot(f'unchanged-{what}-none'.replace(' ', '-')); stop(f'{what}: no background refresh ran')
         time.sleep(5); log = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; kept = [l for l in app_log('PlaylistRepo') if 'unchanged (304)' in l]
