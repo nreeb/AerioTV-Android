@@ -55,6 +55,7 @@ import com.aeriotv.android.core.ui.EpgFlagsRow
 import com.aeriotv.android.core.ui.LocalShowEpgBadges
 import com.aeriotv.android.core.ui.ProgramArtSlot
 import com.aeriotv.android.core.ui.epgFlags
+import com.aeriotv.android.core.ui.rememberAppZoneId
 import com.aeriotv.android.core.ui.rememberClockMode
 import com.aeriotv.android.core.ui.seasonEpisodeLabel
 import com.aeriotv.android.core.ui.subtitleIsRedundant
@@ -275,6 +276,7 @@ fun GuidePreviewBanner(
     }
     val colors = MaterialTheme.colorScheme
     val clockMode = rememberClockMode()
+    val zoneId = rememberAppZoneId()
     val showBadges = LocalShowEpgBadges.current
     // Appearance > "Rounded corners in Guide view" (default OFF).
     val guideRounded = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.guide
@@ -380,7 +382,7 @@ fun GuidePreviewBanner(
                 }
                 Row(Modifier.height(16.dp * ProgramArtSlot.scale), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     // An empty slot has no times of its own (EPGProgramme.isPlaceholder).
-                    val range = remember(program.startMillis, program.endMillis, program.isPlaceholder, clockMode) {
+                    val range = remember(program.startMillis, program.endMillis, program.isPlaceholder, clockMode, zoneId) {
                         if (program.isPlaceholder) "" else ClockFormat.range(program.startMillis, program.endMillis, clockMode)
                     }
                     Text(range, fontSize = 10.sp.subtext(), lineHeight = 14.sp.subtext(), fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant, maxLines = 1)

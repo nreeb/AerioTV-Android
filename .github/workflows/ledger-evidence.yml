@@ -34,7 +34,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: feedstop, ready: blackout-check, test: PinnedFeedWatchTest }
+          - { item: timezone, ready: time-zone, test: TimeZoneRulesTest }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}
@@ -136,7 +136,7 @@ jobs:
         # item: its name in run.sh; ready: its folder in docs/ready; test: its unit test, if any; avd: its emulator;
         # labels: "after" for a feature, which the parent's own build has nothing to show for.
         include:
-          - { item: feedstop, ready: blackout-check, avd: tv_api34 }
+          - { item: timezone, ready: time-zone, avd: phone_api34 }
     env:
       ITEM: ${{ matrix.item }}
       READY: ${{ matrix.ready }}

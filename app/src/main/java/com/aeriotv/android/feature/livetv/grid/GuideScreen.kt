@@ -584,7 +584,9 @@ fun GuideScreen(
         paintHoldExpired = true
     }
     val holdingForGuide = state.guidePaintPending && !paintHoldExpired
-    val rows = remember(shownChannels, state.epgByChannel, windowStartMs, windowEndMs, holdingForGuide) {
+    // Event times read from channel names depend on the zone too.
+    val zoneId = com.aeriotv.android.core.ui.rememberAppZoneId()
+    val rows = remember(shownChannels, state.epgByChannel, windowStartMs, windowEndMs, holdingForGuide, zoneId) {
         val held = grid.rows
         val roll = windowStartMs - held.windowStartMs
         if (holdingForGuide && state.epgByChannel !is GuideCatalog) {
@@ -595,6 +597,7 @@ fun GuideScreen(
             windowRoll[0] = 0L
             held
         } else if (isTv && !held.isEmpty &&
+            held.zoneId == zoneId &&
             held.catalog === (state.epgByChannel as? GuideCatalog) &&
             roll >= 0L && roll <= WINDOW_ROLL_REUSE_MAX_MS &&
             windowEndMs - held.windowEndMs == roll &&
@@ -614,7 +617,7 @@ fun GuideScreen(
                 listOf(
                     com.aeriotv.android.feature.livetv.GuideMemo.Ref(shownChannels),
                     com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.epgByChannel),
-                    windowStartMs, windowEndMs,
+                    windowStartMs, windowEndMs, zoneId,
                 ),
             ) { GuideGridRows(shownChannels, state.epgByChannel as? GuideCatalog, windowStartMs, windowEndMs) }
         }
@@ -735,7 +738,7 @@ fun GuideScreen(
         }
     }
     val jumpClockMode = com.aeriotv.android.core.ui.rememberClockMode()
-    val jumpLabel = remember(jumpTargetMs, jumpClockMode) {
+    val jumpLabel = remember(jumpTargetMs, jumpClockMode, zoneId) {
         jumpTargetMs?.let { com.aeriotv.android.core.ui.ClockFormat.dayTime(it, jumpClockMode) }
     }
     val startJump: (Long) -> Unit = { target ->
