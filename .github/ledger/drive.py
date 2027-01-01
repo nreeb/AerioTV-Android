@@ -639,6 +639,7 @@ def blackout(stops=False):
         w = menu(); shot(f'blackout-{name}-menu')
         if BUTTON not in w: say(f'{LABEL} / {name}: no {BUTTON!r} in the menu: {w}'); key('BACK'); return False
         before = len(feeds()); tap(BUTTON); return watch(name, before, 90) or ['no message']
+    def chosen(): return any(': playing Feed' in l for l in app_log('AerioTrace', '[BLACKOUT]'))
     def watch(name, before, limit):
         """Reads the message at the top until a check is over, or for [limit] seconds."""
         t0 = time.time(); seen = []
@@ -646,6 +647,7 @@ def blackout(stops=False):
             for x in words():
                 if re.match(r'Checking|The picture stands|Playing Feed|All streams|No other feed|Can.t read', x) and x not in seen: seen.append(x); shot(f'blackout-{name}-{len(seen)}')
             if seen and not seen[-1].startswith(('Check', 'The')): break
+            if chosen(): break   # the message is gone again before every reading of the screen can see it
         took = round(time.time() - t0); time.sleep(6); shot(f'blackout-{name}-end')
         say(f'{LABEL} / {name}: {took} s; messages {seen}; streams opened {feeds()[before:]}; log {[short(l)[-90:] for l in app_log("AerioTrace", "[BLACKOUT]")][-3:]}')
         return seen
@@ -665,7 +667,7 @@ def blackout(stops=False):
         player away, so a round it came into says nothing about the app: it is done again, and never counted."""
         for _ in range(5):
             ctl(8094, 'refuse?n=503&s=0'); ctl(8092, 'cut?n=3&how=closed&silent=0&left=0'); was = setups
-            play(channel); picked = any(x.startswith('Playing Feed') for x in press(name, channel) or [])
+            play(channel); press(name, channel); picked = chosen()
             if picked and setups == was:
                 if refuse: ctl(8094, f'refuse?n=503&s={refuse}')
                 ctl(8092, cut); follow(name, seconds)
