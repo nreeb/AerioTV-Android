@@ -1,0 +1,18 @@
+         1798818515.628 19823 19823 I AerioTrace: [TUNE] press ch=Channel 2
+         1798818515.629 19823 19823 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+         1798818515.630 19823 19823 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 6096 ms (learned 6096 ms)
+         1798818515.630 19823 19823 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 6096 ms on the running player
+         1798818515.631 19823 19823 I AerioTrace: [TUNE] playUrl ch=Channel 2 +2ms url-kind=live
+         1798818515.658 19823 19823 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 390ms, first attempt)
+         1798818515.822 19823 20002 I AerioTrace: [TUNE] firstByte +193ms
+         1798818515.944 19823 19823 I AerioTrace: [TUNE] open +315ms
+         1798818515.979 19823 19823 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 321ms; learning
+         1798818516.291 19823 20010 D SurfaceUtils: disconnecting from surface 0xed8ea408, reason connectToSurface(reconnect)
+         1798818516.291 19823 20010 D SurfaceUtils: connecting to surface 0xed8ea408, reason connectToSurface(reconnect)
+         1798818516.408 19823 19823 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798818516.418 19823 20010 D SurfaceUtils: disconnecting from surface 0xec64c008, reason connectToSurface(reconnect)
+         1798818516.418 19823 20010 D SurfaceUtils: connecting to surface 0xec64c008, reason connectToSurface(reconnect)
+         1798818518.663 19823 19823 I AerioTrace: [TUNE] press->firstFrame 1031ms ch=Channel 2 | playUrl=2 open=315 firstByte=193 ready=n/a frame=1031
+         1798818519.867 19823 19823 I AerioTrace: [TUNE] ready +4238ms
+         1798818531.270 19823 19823 I AerioTrace: [PERF] ch=Channel 2 stalls=0 dropped=+0(0) buffered=6101ms liveOffset=-1ms bw=4300kbps pos=11399ms render=28.3fps maxGap=3274ms procOffset=0us
+         1798818531.273 19823 19823 I AerioTrace: [FEED] 170kbps avg over 30s, worst gap 16ms without bytes

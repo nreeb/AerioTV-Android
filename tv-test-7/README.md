@@ -18,3 +18,4 @@ Pictures of this TV do not show its video, see `../tv-test-6/README.md`.
 | backsearch | 244 | done 2026-12-31 | Back from a movie closes the search 3 of 3 times on the parent, 0 of 3 with the fix; see `backsearch/README.md` |
 | moved | 237 | done 2026-12-31 | reminders follow a show moved by 30 minutes, later or earlier, with the change, and are lost on the parent; a move of 2 hours is left alone; see `moved/README.md` |
 | guidesave | 241 | done 2027-01-01 | a guide of 7,894 channels takes about 9 minutes to save at every refresh on the parent (511 to 534 s), about 30 seconds with the fix (29 to 32 s); see `guidesave/README.md` |
+| relearn | 279 | done 2027-01-01 | 40 minutes after a long stall, a short one brings the old 6.4 s start wait back on the parent, and sets 3.5 s with the fix; the next start is ready after 4.6 s against 1.8 s, one round each; see `relearn/README.md` |

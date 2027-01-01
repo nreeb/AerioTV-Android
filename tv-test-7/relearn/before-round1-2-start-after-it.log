@@ -1,0 +1,18 @@
+         1798815183.040 16592 16592 I AerioTrace: [TUNE] press ch=Channel 2
+         1798815183.041 16592 16592 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+         1798815183.041 16592 16592 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 6368 ms (learned 6368 ms)
+         1798815183.042 16592 16592 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 6368 ms on the running player
+         1798815183.042 16592 16592 I AerioTrace: [TUNE] playUrl ch=Channel 2 +2ms url-kind=live
+         1798815183.077 16592 16592 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 986ms, first attempt)
+         1798815183.263 16592 16782 I AerioTrace: [TUNE] firstByte +222ms
+         1798815183.421 16592 16592 I AerioTrace: [TUNE] open +380ms
+         1798815183.481 16592 16592 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 404ms; learning
+         1798815183.868 16592 16794 D SurfaceUtils: disconnecting from surface 0xec949808, reason connectToSurface(reconnect)
+         1798815183.868 16592 16794 D SurfaceUtils: connecting to surface 0xec949808, reason connectToSurface(reconnect)
+         1798815184.005 16592 16592 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798815184.011 16592 16794 D SurfaceUtils: disconnecting from surface 0xec94b408, reason connectToSurface(reconnect)
+         1798815184.011 16592 16794 D SurfaceUtils: connecting to surface 0xec94b408, reason connectToSurface(reconnect)
+         1798815186.241 16592 16592 I AerioTrace: [TUNE] press->firstFrame 1200ms ch=Channel 2 | playUrl=2 open=380 firstByte=222 ready=n/a frame=1200
+         1798815187.658 16592 16592 I AerioTrace: [TUNE] ready +4618ms
+         1798815198.499 16592 16592 I AerioTrace: [PERF] ch=Channel 2 stalls=0 dropped=+0(0) buffered=6419ms liveOffset=-1ms bw=4300kbps pos=10847ms render=28.0fps maxGap=3473ms procOffset=0us
+         1798815198.503 16592 16592 I AerioTrace: [FEED] 168kbps avg over 30s, worst gap 1ms without bytes

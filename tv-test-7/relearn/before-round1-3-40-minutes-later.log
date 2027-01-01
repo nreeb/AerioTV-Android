@@ -1,0 +1,17 @@
+         1798817688.356 17627 17627 I AerioTrace: [TUNE] press ch=Channel 2
+         1798817688.356 17627 17627 I AerioExoPlayer: [HOLDBACK] learned 6368ms expired (age 41m), using base 1200 ms
+         1798817688.357 17627 17627 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+         1798817688.357 17627 17627 I AerioTrace: [TUNE] playUrl ch=Channel 2 +2ms url-kind=live
+         1798817688.393 17627 17627 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 695ms, first attempt)
+         1798817688.617 17627 17944 I AerioTrace: [TUNE] firstByte +261ms
+         1798817688.789 17627 17627 I AerioTrace: [TUNE] open +433ms
+         1798817688.817 17627 17627 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 424ms; learning
+         1798817689.231 17627 17955 D SurfaceUtils: disconnecting from surface 0xecc4b408, reason connectToSurface(reconnect)
+         1798817689.231 17627 17955 D SurfaceUtils: connecting to surface 0xecc4b408, reason connectToSurface(reconnect)
+         1798817689.359 17627 17627 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798817689.367 17627 17955 D SurfaceUtils: disconnecting from surface 0xec65d008, reason connectToSurface(reconnect)
+         1798817689.367 17627 17955 D SurfaceUtils: connecting to surface 0xec65d008, reason connectToSurface(reconnect)
+         1798817689.367 17627 17627 I AerioTrace: [TUNE] ready +1012ms
+         1798817689.637 17627 17627 I AerioTrace: [TUNE] press->firstFrame 1279ms ch=Channel 2 | playUrl=2 open=433 firstByte=261 ready=1012 frame=1279
+         1798817704.129 17627 17627 I AerioTrace: [PERF] ch=Channel 2 stalls=0 dropped=+0(0) buffered=2771ms liveOffset=-1ms bw=4300kbps pos=14762ms render=30.6fps maxGap=70ms procOffset=0us
+         1798817704.134 17627 17627 I AerioTrace: [FEED] 171kbps avg over 30s, worst gap 5ms without bytes

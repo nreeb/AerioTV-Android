@@ -1,0 +1,34 @@
+         1798821076.079 21300 21300 I AerioTrace: [TUNE] press ch=Channel 2
+         1798821076.080 21300 21300 I AerioExoPlayer: [HOLDBACK] learned 6096ms expired (age 42m), using base 1200 ms
+         1798821076.081 21300 21300 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+         1798821076.083 21300 21300 I AerioTrace: [TUNE] playUrl ch=Channel 2 +4ms url-kind=live
+         1798821076.115 21300 21300 I AerioTrace: [FAILOVER] channel=Channel 2 silent-start budget 28000ms (learned 828ms, first attempt)
+         1798821076.222 21300 21480 I AerioTrace: [TUNE] firstByte +143ms
+         1798821076.309 21300 21300 I AerioTrace: [TUNE] open +230ms
+         1798821076.341 21300 21300 I AerioTrace: [FAILOVER] channel=Channel 2 firstByte in 226ms; learning
+         1798821076.512 21300 21486 D SurfaceUtils: disconnecting from surface 0xed46d408, reason connectToSurface(reconnect)
+         1798821076.512 21300 21486 D SurfaceUtils: connecting to surface 0xed46d408, reason connectToSurface(reconnect)
+         1798821076.597 21300 21486 D SurfaceUtils: disconnecting from surface 0xec90b008, reason connectToSurface(reconnect)
+         1798821076.597 21300 21486 D SurfaceUtils: connecting to surface 0xec90b008, reason connectToSurface(reconnect)
+         1798821076.604 21300 21300 I AerioTrace: [TUNE] format 640x360 ? video/avc dec=c2.amlogic.avc.decoder
+         1798821076.806 21300 21300 I AerioTrace: [TUNE] ready +727ms
+         1798821076.807 21300 21300 I AerioTrace: [TUNE] press->firstFrame 700ms ch=Channel 2 | playUrl=4 open=230 firstByte=143 ready=727 frame=700
+         1798821088.525 21300 21300 I AerioExoPlayer: [STALL] starving: buffered ahead 218ms, ingest quiet 2001ms ch=m3u:c2
+         1798821088.525 21300 21300 I AerioExoPlayer: [STALL] playback stalled: state=3 frozen=false buffered ahead 218ms, ingest quiet 2001ms ch=m3u:c2; showing Reconnecting
+         1798821088.686 21300 21300 W AerioTrace: [STALL] at +11906ms pos=11875ms buffered=58ms liveOffset=-1ms ch=Channel 2
+         1798821088.691 21300 21300 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 bursty feed (media ratio n/a, worst gap 2541 ms): start buffer 0 -> 3541 ms for the NEXT tune (learned at 1798821088691)
+         1798821088.693 21300 21300 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c2 reason=rebuffer: hold until 5820ms buffered ahead (have 55ms, worst gap 2547ms, upstream rate n/a, timeout 25000ms)
+         1798821089.491 21300 21480 W AerioTrace: [FEED] gap 3346ms without bytes
+         1798821089.526 21300 21300 I AerioExoPlayer: [STALL] fed: buffered ahead 222ms ch=m3u:c2
+         1798821089.526 21300 21300 I AerioExoPlayer: [STALL] cleared: playback advancing, buffered ahead 222ms ch=m3u:c2; hiding Reconnecting
+         1798821089.526 21300 21300 I AerioExoPlayer: [HOLDBACK] resume gate target raised 5820ms -> 7019ms ch=m3u:c2 (worst gap 3346ms)
+         1798821089.559 21300 21300 I AerioTrace: [STALL] recovered after 874ms
+         1798821094.534 21300 21300 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c2: buffered 7455ms >= target 7019ms after 5838ms
+         1798821095.537 21300 21300 I AerioTrace: [PERF] ch=Channel 2 stalls=1 dropped=+0(0) buffered=8430ms liveOffset=-1ms bw=4300kbps pos=12870ms render=30.0fps maxGap=5884ms procOffset=44736us
+         1798821095.537 21300 21300 I AerioTrace: [FEED] 207kbps avg over 30s, worst gap 3346ms without bytes
+         1798821109.360 21300 21480 W AerioTrace: [FEED] gap 3218ms without bytes
+         1798821110.551 21300 21300 I AerioTrace: [PERF] ch=Channel 2 stalls=1 dropped=+0(0) buffered=8407ms liveOffset=-1ms bw=4300kbps pos=27893ms render=30.5fps maxGap=42ms procOffset=0us
+         1798821110.551 21300 21300 I AerioTrace: [FEED] 287kbps avg over 30s, worst gap 3346ms without bytes
+         1798821125.565 21300 21300 I AerioTrace: [PERF] ch=Channel 2 stalls=1 dropped=+0(0) buffered=8432ms liveOffset=-1ms bw=4300kbps pos=42901ms render=30.5fps maxGap=42ms procOffset=0us
+         1798821125.565 21300 21300 I AerioTrace: [FEED] 286kbps avg over 30s, worst gap 3218ms without bytes
+         1798821129.323 21300 21480 W AerioTrace: [FEED] gap 3172ms without bytes

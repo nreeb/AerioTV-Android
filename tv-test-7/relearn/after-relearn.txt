@@ -1,0 +1,34 @@
+after: Chromecast HD, Android 14 (API 34), 1920x1080, root: no
+after / round1-1-long-silence: 70 s watched, stalls 1, picture standing still 7 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 1307 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+      15.2 W AerioTrace: [STALL] at +13906ms pos=13878ms buffered=55ms liveOffset=-1ms ch=Channel 2
+      15.2 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 bursty feed (media ratio n/a, worst gap 5096 ms): start buffer 0 -> 6096 ms for the NEXT tune (learned at 1798818429538)
+      15.2 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c2 reason=rebuffer: hold until 9648ms buffered ahead (have 55ms, worst gap 5099ms, upstream rate n/a, timeout 25000ms)
+      15.6 I AerioExoPlayer: [HOLDBACK] resume gate target raised 9648ms -> 10214ms ch=m3u:c2 (worst gap 5476ms)
+      16.6 I AerioExoPlayer: [HOLDBACK] resume gate target raised 10214ms -> 11715ms ch=m3u:c2 (worst gap 6477ms)
+      17.6 I AerioExoPlayer: [HOLDBACK] resume gate target raised 11715ms -> 12000ms ch=m3u:c2 (worst gap 7477ms)
+      19.3 I AerioTrace: [STALL] recovered after 4041ms
+      22.6 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c2: buffered 12150ms >= target 12000ms after 7385ms
+after / round1-2-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 1031 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 6096 ms (learned 6096 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 6096 ms on the running player
+  the home screen came in front, so the app was opened once more
+after / round1-3-40-minutes-later: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 1656 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 6096ms expired (age 41m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+after / round1-4-short-silence: 50 s watched, stalls 1, picture standing still 6 s in all, holds 1, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 700 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned 6096ms expired (age 42m), using base 1200 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 1200 ms (learned 0 ms)
+      12.6 W AerioTrace: [STALL] at +11906ms pos=11875ms buffered=58ms liveOffset=-1ms ch=Channel 2
+      12.6 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 bursty feed (media ratio n/a, worst gap 2541 ms): start buffer 0 -> 3541 ms for the NEXT tune (learned at 1798821088691)
+      12.6 I AerioExoPlayer: [HOLDBACK] resume gate armed ch=m3u:c2 reason=rebuffer: hold until 5820ms buffered ahead (have 55ms, worst gap 2547ms, upstream rate n/a, timeout 25000ms)
+      13.4 I AerioExoPlayer: [HOLDBACK] resume gate target raised 5820ms -> 7019ms ch=m3u:c2 (worst gap 3346ms)
+      13.5 I AerioTrace: [STALL] recovered after 874ms
+      18.5 I AerioExoPlayer: [HOLDBACK] resume gate released ch=m3u:c2: buffered 7455ms >= target 7019ms after 5838ms
+after / round1-5-start-after-it: 25 s watched, stalls 0, picture standing still 0 s in all, holds 0, holds skipped as too slow 0, stalls ignored as too slow 0, stream requests 1, first picture after 992 ms
+       0.0 I AerioExoPlayer: [HOLDBACK] learned value re-stamped on use
+       0.0 I AerioExoPlayer: [HOLDBACK] ch=Channel 2 start gate 3541 ms (learned 3541 ms)
+       0.0 I AerioExoPlayer: [HOLDBACK] start gate 1200 -> 3541 ms on the running player
+after / round1: learned from 9 s of silence: start buffer 0 -> 6096 ms; 40 minutes later, from 3 s: start buffer 0 -> 3541 ms; ms to the picture after the long silence, 40 minutes later, after the short silence: [1031, 1656, 992]
+finished; crashes while starting: 0
