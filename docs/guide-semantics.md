@@ -172,6 +172,13 @@ runs at background thread priority.
   player; a start and end as "6:00 - 7:00 AM", the marker once unless the two
   ends differ. 12 or 24 hours follows the app's Time Format setting, which
   defaults to the device's.
+- Times, day headings and event times read from channel names use one
+  zone, the device's unless Settings > Appearance > Time Zone names another
+  (Roku: Settings > General). The choices and the app's own rules for the places
+  whose clocks changed are the same in all three apps; the next such place is
+  added to each. ANDROID: `AppTimeZone`; time text kept in a `remember` is keyed
+  on `rememberAppZoneId()` too. APPLE: `AppTimeZone`. ROKU: a file of its own,
+  with rules for every city, because a Roku knows only its own zone.
 - A program flag (LIVE, NEW and the rest) is one chip shape in every cell
   style, the banner, the lists and the sheets.
 - No per-cell progress bar; the now-airing cell is tinted, not filled.

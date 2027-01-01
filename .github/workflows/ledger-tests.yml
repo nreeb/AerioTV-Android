@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [background-refresh-trial]
+        fix: [time-zone]
         flavor: [Github, Play]
     steps:
       - uses: actions/checkout@v4

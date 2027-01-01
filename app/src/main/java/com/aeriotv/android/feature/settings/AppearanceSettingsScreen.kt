@@ -436,6 +436,7 @@ fun AppearanceSettingsScreen(
                     }
                 }
 
+                item("time-zone") { TimeZoneSettingsSection(isTv = isTv) }
             }
         }
     }
