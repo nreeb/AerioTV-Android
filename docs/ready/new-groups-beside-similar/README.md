@@ -19,4 +19,10 @@ An option in Manage Groups, off unless chosen. The rule is `groupFamily`: the st
 The parent's full unit tests pass on the branch in both flavors, with `NewGroupPlaceTest`
 ([run 52427683770](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683770)).
 
-**Not tried:** a real device, and sync between two devices. **Other apps:** not built.
+**Not tried:** a real device, and sync between two devices. **Other apps:** Apple, below. Roku: not built.
+
+**Apple TV, 2027-01-01: works.** `ready/new-groups-beside-similar` on the Apple fork (`45722688`, on top of `ready/group-keeps-place`), Apple TV
+simulator, tvOS 26.5, two rounds ([run 53054848739](https://github.com/nreeb/AerioTV/actions/runs/53054848739)): on, off, on again and after a restart
+the new group was in the right place each time; the parent's code has it at the bottom. The first version failed 2 of 2
+([run 53024413299](https://github.com/nreeb/AerioTV/actions/runs/53024413299)): opening Manage Groups sets the saved sort mode, which counted as a change and saved the order as
+shown. Text for the issue: `comment-281-apple.md`. Not tried: a real Apple TV, an iPhone, sync between two devices.
