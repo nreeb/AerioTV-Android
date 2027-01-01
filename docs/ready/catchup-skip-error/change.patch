@@ -1,0 +1,106 @@
+diff --git a/App/PlaybackFailureCategory.swift b/App/PlaybackFailureCategory.swift
+index 050fceda..64cef0ee 100644
+--- a/App/PlaybackFailureCategory.swift
++++ b/App/PlaybackFailureCategory.swift
+@@ -59,6 +59,18 @@ struct PlaybackFailureText: Equatable, Sendable {
+ 
+ enum PlaybackFailure {
+ 
++    // MARK: - Catch-up windows
++
++    /// The reason for an archive that answered and sent nothing to play.
++    static let emptyArchive = "archive unavailable (nothing to play)"
++
++    /// Whether a catch-up window plays on after its download failed: only when
++    /// this window had something to play. The position says nothing about that.
++    /// A skip or a resume sets it to the target before the first byte.
++    static func catchupWindowPlaysOn(reason: String, windowReady: Bool) -> Bool {
++        windowReady && reason.contains("ingest failed")
++    }
++
+     // MARK: - Classification
+ 
+     /// Classifies an internal failure reason (TSHLSRemuxer / tile reason
+diff --git a/App/TSHLSRemuxer.swift b/App/TSHLSRemuxer.swift
+index dda01d9d..6dc1ae9a 100644
+--- a/App/TSHLSRemuxer.swift
++++ b/App/TSHLSRemuxer.swift
+@@ -679,9 +679,16 @@ final class TSHLSRemuxer: NSObject, @unchecked Sendable {
+                 self.closeSegment(endPTS: start + self.targetSegmentSeconds)
+             }
+             self.playlistComplete = true
++            if !self.readySignaled {
++                DispatchQueue.main.async { [weak self] in self?.onCompletedEmpty?() }
++            }
+         }
+     }
+ 
++    /// Fires on the main queue when the ingest is complete and held too little
++    /// to play, so `onReady` never comes.
++    var onCompletedEmpty: (() -> Void)?
++
+     /// Called by the tile when Dispatcharr confirmed change_stream on this
+     /// ingest's channel. The connection is kept as is; this only arms the
+     /// demux to expect a new source (an SPS change alone then counts),
+@@ -8890,8 +8897,8 @@ struct AVPlayerMultiviewTile: View {
+             // NOT playback death: finalize the playlist (ENDLIST) and
+             // keep playing the downloaded window; the EOF handler
+             // re-tunes when the playhead reaches its end. Only a death
+-            // BEFORE anything played falls through to the error path.
+-            if reason.contains("ingest failed"), progressStore.currentMs > 0 || readyLocalURL != nil {
++            // BEFORE this window played falls through to the error path.
++            if PlaybackFailure.catchupWindowPlaysOn(reason: reason, windowReady: readyLocalURL != nil) {
+                 debugLog("[AVP-CU] ingest died (\(reason)); window finalized, playback continues title=\(channelName)")
+                 mux?.markComplete()
+                 return
+@@ -8899,6 +8906,11 @@ struct AVPlayerMultiviewTile: View {
+             debugLog("[AVP-CU] remux failed (\(reason)) title=\(channelName)")
+             failOrFallback(reason)
+         }
++        mux.onCompletedEmpty = { [weak mux] in
++            guard let mux, remuxer === mux else { return }
++            debugLog("[AVP-CU] nothing to play at \(catchupBaseMs / 1000)s title=\(channelName)")
++            failOrFallback(PlaybackFailure.emptyArchive)
++        }
+         mux.onVideoParameters = { [weak mux] w, h, fps, tenBit in
+             applyDisplayCriteria(width: w, height: h, fps: fps, is10Bit: tenBit,
+                                  declaredAtSPS: mux?.videoParamsDeclaredAtSPS == true)
+diff --git a/Scripts/catchup-window-tests/main.swift b/Scripts/catchup-window-tests/main.swift
+new file mode 100644
+index 00000000..e4103637
+--- /dev/null
++++ b/Scripts/catchup-window-tests/main.swift
+@@ -0,0 +1,20 @@
++import Foundation
++
++var failures = 0
++@MainActor func check(_ ok: Bool, _ what: String) {
++    if ok { print("ok   \(what)") } else { failures += 1; print("FAIL \(what)") }
++}
++
++check(PlaybackFailure.catchupWindowPlaysOn(reason: "ingest failed: The network connection was lost.", windowReady: true),
++      "a download that broke off after the window started plays on")
++check(!PlaybackFailure.catchupWindowPlaysOn(reason: "ingest failed: HTTP 404", windowReady: false),
++      "a skip to a place without a recording is an error")
++check(!PlaybackFailure.catchupWindowPlaysOn(reason: "ingest failed: HTTP 502", windowReady: false),
++      "a skip the server failed is an error")
++check(!PlaybackFailure.catchupWindowPlaysOn(reason: "unsupported codec: mpeg-2", windowReady: true),
++      "another kind of failure is an error")
++check(PlaybackFailure.classify(PlaybackFailure.emptyArchive, isCatchup: true) == .archiveUnavailable,
++      "an empty archive has the archive's words")
++
++if failures > 0 { print("\(failures) failure(s)"); exit(1) }
++print("ALL TESTS PASSED")
+diff --git a/Scripts/catchup-window-tests/run.sh b/Scripts/catchup-window-tests/run.sh
+new file mode 100755
+index 00000000..fefa125b
+--- /dev/null
++++ b/Scripts/catchup-window-tests/run.sh
+@@ -0,0 +1,7 @@
++#!/bin/zsh
++# Pure-logic tests for a catch-up window that fails (App/PlaybackFailureCategory.swift).
++set -e
++cd "$(dirname "$0")"
++OUT=$(mktemp -d)
++xcrun swiftc -swift-version 6 -O -o "$OUT/catchup_window_tests" main.swift ../../App/PlaybackFailureCategory.swift
++"$OUT/catchup_window_tests"

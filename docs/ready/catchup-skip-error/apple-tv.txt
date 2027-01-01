@@ -1,0 +1,211 @@
+Round 1, run 53168422500 (stopped at its two-hour limit; nextpart was called resume there)
+tvOS parent1-skip-404: 236s SCREEN 1-opened: plays
+tvOS parent1-skip-404: 241s ACTED
+tvOS parent1-skip-404: 259s SCREEN 3-after-6s: Loading... | Connecting to server 
+tvOS parent1-skip-404: 291s SCREEN 4-after-26s: Loading... | Connecting to server 
+tvOS parent1-skip-404: 343s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS parent1-skip-404: 343s DONE
+tvOS parent1-skip-404: what the server saw (seconds from the start of the program that is on)
+  t=221.2 what=from now on 404
+  t=465.2 what=asks for channel=2 program=before at=0 session=s1
+  t=466.5 what=sent session=s1 of=0 to=120 open_connections=1
+  t=501.1 what=asks for channel=2 program=before at=237 session=s2
+  t=501.5 what=says 404 session=s2 at=237 open_connections=1
+tvOS parent1-skip-404: waits for ever; most connections at once 1; at the end the screen has: 343s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS fix1-skip-404: 239s SCREEN 1-opened: plays
+tvOS fix1-skip-404: 244s ACTED
+tvOS fix1-skip-404: 257s SCREEN 3-after-6s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-skip-404: 284s SCREEN 4-after-26s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-skip-404: 333s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-skip-404: 334s DONE
+tvOS fix1-skip-404: what the server saw (seconds from the start of the program that is on)
+  t=181.4 what=from now on 404
+  t=413.6 what=asks for channel=2 program=before at=0 session=s3
+  t=414.4 what=sent session=s3 of=0 to=120 open_connections=1
+  t=446.8 what=asks for channel=2 program=before at=235 session=s4
+  t=446.9 what=says 404 session=s4 at=235 open_connections=1
+tvOS fix1-skip-404: plays or says so; most connections at once 1; at the end the screen has: 333s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS parent1-skip-empty: 230s SCREEN 1-opened: plays
+tvOS parent1-skip-empty: 235s ACTED
+tvOS parent1-skip-empty: 254s SCREEN 3-after-6s: Loading... | Waiting for stream data  7 s 
+tvOS parent1-skip-empty: 288s SCREEN 4-after-26s: Loading... | Waiting for stream data  41 s 
+tvOS parent1-skip-empty: 344s SCREEN 5-after-66s: Loading... | Waiting for stream data  97 s 
+tvOS parent1-skip-empty: 345s DONE
+tvOS parent1-skip-empty: what the server saw (seconds from the start of the program that is on)
+  t=181.3 what=from now on empty
+  t=413.3 what=asks for channel=2 program=before at=0 session=s5
+  t=414.5 what=sent session=s5 of=0 to=120 open_connections=1
+  t=448.9 what=asks for channel=2 program=before at=237 session=s6
+  t=449.2 what=sends nothing session=s6 of=236 to=236 open_connections=1
+tvOS parent1-skip-empty: waits for ever; most connections at once 1; at the end the screen has: 344s SCREEN 5-after-66s: Loading... | Waiting for stream data  97 s 
+tvOS fix1-skip-empty: 209s SCREEN 1-opened: plays
+tvOS fix1-skip-empty: 214s ACTED
+tvOS fix1-skip-empty: 227s SCREEN 3-after-6s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-skip-empty: 257s SCREEN 4-after-26s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-skip-empty: 305s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-skip-empty: 306s DONE
+tvOS fix1-skip-empty: what the server saw (seconds from the start of the program that is on)
+  t=211.3 what=from now on empty
+  t=416.0 what=asks for channel=2 program=before at=0 session=s7
+  t=417.5 what=sent session=s7 of=0 to=120 open_connections=1
+  t=453.0 what=asks for channel=2 program=before at=238 session=s8
+  t=453.2 what=sends nothing session=s8 of=238 to=238 open_connections=1
+  t=453.6 what=asks for channel=2 program=before at=238 session=s9
+  t=453.7 what=sends nothing session=s9 of=238 to=238 open_connections=1
+tvOS fix1-skip-empty: plays or says so; most connections at once 1; at the end the screen has: 305s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS parent1-nextpart-404: 229s SCREEN 1-opened: plays
+tvOS parent1-nextpart-404: 271s SCREEN 2-further-on: Rewind 
+tvOS parent1-nextpart-404: 278s BACK on [Program Before, audio on]
+tvOS parent1-nextpart-404: 279s ACTED
+tvOS parent1-nextpart-404: 301s SCREEN 3-after-6s: Loading... | Connecting to server 
+tvOS parent1-nextpart-404: 336s SCREEN 4-after-26s: Loading... | Connecting to server 
+tvOS parent1-nextpart-404: 390s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS parent1-nextpart-404: 391s DONE
+tvOS parent1-nextpart-404: what the server saw (seconds from the start of the program that is on)
+  t=192.2 what=from now on 404
+  t=423.2 what=asks for channel=2 program=before at=0 session=s10
+  t=424.2 what=sent session=s10 of=0 to=120 open_connections=1
+  t=489.0 what=asks for channel=2 program=before at=119 session=s11
+  t=490.6 what=says 404 session=s11 at=119 open_connections=1
+tvOS parent1-nextpart-404: waits for ever; most connections at once 1; at the end the screen has: 390s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS fix1-nextpart-404: 235s SCREEN 1-opened: plays
+tvOS fix1-nextpart-404: 268s SCREEN 2-further-on: Rewind 
+tvOS fix1-nextpart-404: 275s BACK on [Program Before, audio on]
+tvOS fix1-nextpart-404: 275s ACTED
+tvOS fix1-nextpart-404: 290s SCREEN 3-after-6s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-nextpart-404: 319s SCREEN 4-after-26s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-nextpart-404: 371s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix1-nextpart-404: 371s DONE
+tvOS fix1-nextpart-404: what the server saw (seconds from the start of the program that is on)
+  t=212.0 what=from now on 404
+  t=453.0 what=asks for channel=2 program=before at=0 session=s12
+  t=453.9 what=sent session=s12 of=0 to=120 open_connections=1
+  t=518.7 what=asks for channel=2 program=before at=119 session=s13
+  t=519.2 what=says 404 session=s13 at=119 open_connections=1
+tvOS fix1-nextpart-404: plays or says so; most connections at once 1; at the end the screen has: 371s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS parent1-skip-502: 208s SCREEN 1-opened: plays
+tvOS parent1-skip-502: 213s ACTED
+tvOS parent1-skip-502: 231s SCREEN 3-after-6s: Loading... | Connecting to server 
+tvOS parent1-skip-502: 264s SCREEN 4-after-26s: Loading... | Connecting to server 
+tvOS parent1-skip-502: 316s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS parent1-skip-502: 317s DONE
+tvOS parent1-skip-502: what the server saw (seconds from the start of the program that is on)
+  t=237.8 what=from now on 502
+  t=459.2 what=asks for channel=2 program=before at=0 session=s14
+  t=460.1 what=sent session=s14 of=0 to=120 open_connections=1
+  t=492.3 what=asks for channel=2 program=before at=235 session=s15
+  t=492.6 what=says 502 session=s15 at=235 open_connections=1
+tvOS parent1-skip-502: waits for ever; most connections at once 1; at the end the screen has: 316s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS fix1-skip-502: 203s SCREEN 1-opened: plays
+tvOS fix1-skip-502: 207s ACTED
+tvOS fix1-skip-502: 228s SCREEN 3-after-6s: Reconnecting... | Connecting to server 
+tvOS fix1-skip-502: 258s SCREEN 4-after-26s: Reconnecting... | Connecting to server 
+tvOS fix1-skip-502: 306s SCREEN 5-after-66s: Server Busy | The server couldn't start this channel. (Error 502) Try again in a moment. 
+tvOS fix1-skip-502: 306s DONE
+tvOS fix1-skip-502: what the server saw (seconds from the start of the program that is on)
+  t=239.1 what=from now on 502
+  t=443.2 what=asks for channel=2 program=before at=0 session=s16
+  t=444.1 what=sent session=s16 of=0 to=120 open_connections=1
+  t=477.5 what=asks for channel=2 program=before at=236 session=s17
+  t=477.7 what=says 502 session=s17 at=236 open_connections=1
+  t=480.4 what=says 502 session=s17 at=236 open_connections=1
+  t=485.7 what=says 502 session=s17 at=236 open_connections=1
+  t=496.1 what=says 502 session=s17 at=236 open_connections=1
+  t=516.4 what=says 502 session=s17 at=236 open_connections=1
+  t=556.7 what=says 502 session=s17 at=236 open_connections=1
+  t=557.8 what=says 502 session=s17 at=236 open_connections=1
+  t=558.9 what=says 502 session=s17 at=236 open_connections=1
+  t=558.9 what=asks for channel=2 program=before at=236 session=s18
+  t=559.0 what=says 502 session=s18 at=236 open_connections=1
+tvOS fix1-skip-502: plays or says so; most connections at once 1; at the end the screen has: 306s SCREEN 5-after-66s: Server Busy | The server couldn't start this channel. (Error 502) Try again in a moment. 
+
+Round 2, run 53183428780
+tvOS parent2-skip-404: 221s SCREEN 1-opened: plays
+tvOS parent2-skip-404: 226s ACTED
+tvOS parent2-skip-404: 243s SCREEN 3-after-6s: Loading... | Connecting to server 
+tvOS parent2-skip-404: 273s SCREEN 4-after-26s: Loading... | Connecting to server 
+tvOS parent2-skip-404: 324s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS parent2-skip-404: 325s DONE
+tvOS parent2-skip-404: what the server saw (seconds from the start of the program that is on)
+  t=194.2 what=from now on 404
+  t=429.6 what=asks for channel=2 program=before at=0 session=s1
+  t=430.5 what=sent session=s1 of=0 to=120 open_connections=1
+  t=464.0 what=asks for channel=2 program=before at=236 session=s2
+  t=464.2 what=says 404 session=s2 at=236 open_connections=1
+tvOS parent2-skip-404: waits for ever; most connections at once 1; at the end the screen has: 324s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS fix2-skip-404: 244s SCREEN 1-opened: plays
+tvOS fix2-skip-404: 249s ACTED
+tvOS fix2-skip-404: 262s SCREEN 3-after-6s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-skip-404: 293s SCREEN 4-after-26s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-skip-404: 342s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-skip-404: 342s DONE
+tvOS fix2-skip-404: what the server saw (seconds from the start of the program that is on)
+  t=197.7 what=from now on 404
+  t=439.9 what=asks for channel=2 program=before at=0 session=s3
+  t=440.9 what=sent session=s3 of=0 to=120 open_connections=1
+  t=477.5 what=asks for channel=2 program=before at=239 session=s4
+  t=477.7 what=says 404 session=s4 at=239 open_connections=1
+tvOS fix2-skip-404: plays or says so; most connections at once 1; at the end the screen has: 342s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS parent2-skip-empty: 216s SCREEN 1-opened: plays
+tvOS parent2-skip-empty: 221s ACTED
+tvOS parent2-skip-empty: 237s SCREEN 3-after-6s: Loading... | Waiting for stream data  5 s 
+tvOS parent2-skip-empty: 273s SCREEN 4-after-26s: Loading... | Waiting for stream data  38 s 
+tvOS parent2-skip-empty: 328s SCREEN 5-after-66s: Loading... | Waiting for stream data  94 s 
+tvOS parent2-skip-empty: 328s DONE
+tvOS parent2-skip-empty: what the server saw (seconds from the start of the program that is on)
+  t=227.5 what=from now on empty
+  t=457.6 what=asks for channel=2 program=before at=0 session=s5
+  t=458.9 what=sent session=s5 of=0 to=120 open_connections=1
+  t=493.3 what=asks for channel=2 program=before at=237 session=s6
+  t=493.7 what=sends nothing session=s6 of=236 to=236 open_connections=1
+tvOS parent2-skip-empty: waits for ever; most connections at once 1; at the end the screen has: 328s SCREEN 5-after-66s: Loading... | Waiting for stream data  94 s 
+tvOS fix2-skip-empty: 224s SCREEN 1-opened: plays
+tvOS fix2-skip-empty: 229s ACTED
+tvOS fix2-skip-empty: 246s SCREEN 3-after-6s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-skip-empty: 279s SCREEN 4-after-26s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-skip-empty: 328s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-skip-empty: 329s DONE
+tvOS fix2-skip-empty: what the server saw (seconds from the start of the program that is on)
+  t=189.5 what=from now on empty
+  t=414.7 what=asks for channel=2 program=before at=0 session=s7
+  t=416.2 what=sent session=s7 of=0 to=120 open_connections=1
+  t=453.0 what=asks for channel=2 program=before at=239 session=s8
+  t=453.2 what=sends nothing session=s8 of=238 to=238 open_connections=1
+  t=453.6 what=asks for channel=2 program=before at=239 session=s9
+  t=453.9 what=sends nothing session=s9 of=238 to=238 open_connections=1
+tvOS fix2-skip-empty: plays or says so; most connections at once 1; at the end the screen has: 328s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS parent2-nextpart-404: 223s SCREEN 1-opened: plays
+tvOS parent2-nextpart-404: 271s SCREEN 2-further-on: Loading... | Connecting to server 
+tvOS parent2-nextpart-404: 272s ACTED
+tvOS parent2-nextpart-404: 292s SCREEN 3-after-6s: Loading... | Connecting to server 
+tvOS parent2-nextpart-404: 338s SCREEN 4-after-26s: Loading... | Connecting to server 
+tvOS parent2-nextpart-404: 396s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS parent2-nextpart-404: 397s DONE
+tvOS parent2-nextpart-404: what the server saw (seconds from the start of the program that is on)
+  t=203.2 what=from now on 404
+  t=417.5 what=asks for channel=2 program=before at=0 session=s10
+  t=418.6 what=sent session=s10 of=0 to=120 open_connections=1
+  t=483.9 what=asks for channel=2 program=before at=119 session=s11
+  t=484.3 what=says 404 session=s11 at=119 open_connections=1
+tvOS parent2-nextpart-404: waits for ever; most connections at once 1; at the end the screen has: 396s SCREEN 5-after-66s: Loading... | Connecting to server 
+tvOS fix2-nextpart-404: 231s SCREEN 1-opened: plays
+tvOS fix2-nextpart-404: 270s SCREEN 2-further-on: Rewind | Play 
+tvOS fix2-nextpart-404: 270s ACTED
+tvOS fix2-nextpart-404: 287s SCREEN 3-after-6s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-nextpart-404: 315s SCREEN 4-after-26s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-nextpart-404: 364s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix2-nextpart-404: 365s DONE
+tvOS fix2-nextpart-404: what the server saw (seconds from the start of the program that is on)
+  t=220.7 what=from now on 404
+  t=457.4 what=asks for channel=2 program=before at=0 session=s12
+  t=458.4 what=sent session=s12 of=0 to=120 open_connections=1
+  t=523.1 what=asks for channel=2 program=before at=119 session=s13
+  t=523.8 what=says 404 session=s13 at=119 open_connections=1
+tvOS fix2-nextpart-404: plays or says so; most connections at once 1; at the end the screen has: 364s SCREEN 5-after-66s: Not Available in the Archive | Your provider doesn't have an archive for this program. 
+tvOS fix, nextpart, then 404: 1 plays or says so
+tvOS fix, skip, then 404: 1 plays or says so
+tvOS fix, skip, then empty: 1 plays or says so
+tvOS parent, nextpart, then 404: 1 waits for ever
+tvOS parent, skip, then 404: 1 waits for ever
+tvOS parent, skip, then empty: 1 waits for ever
+AS EXPECTED
