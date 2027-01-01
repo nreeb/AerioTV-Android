@@ -2,6 +2,9 @@
 
 Android: see the row in `docs/upstream-ledger.md`. This folder holds the Apple half.
 
+**Android, Chromecast HD, Android 14, 2026-12-31** (TV test 7, `moved`): works as asked for in the issue, for later, earlier, too far and not moved.
+Evidence: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/moved. Text to post: `comment-237-tv.md`.
+
 Apple branch `ready/reminders-follow-moved` (`5428676e`), one commit with its logic test, cut from the parent's main 0b82d855.
 
 **Checked on the Apple TV simulator, 2026-12-29 (UTC), run 52445734954**, 3 rounds on each version (`apple-tv.txt`). After a refresh the reminder was

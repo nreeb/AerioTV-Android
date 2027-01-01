@@ -1,0 +1,465 @@
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/db/dao/ReminderDao.kt b/app/src/main/java/com/aeriotv/android/core/data/db/dao/ReminderDao.kt
+index d8c953d8..5d8805c0 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/db/dao/ReminderDao.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/db/dao/ReminderDao.kt
+@@ -4,6 +4,7 @@ import androidx.room.Dao
+ import androidx.room.Insert
+ import androidx.room.OnConflictStrategy
+ import androidx.room.Query
++import androidx.room.Transaction
+ import com.aeriotv.android.core.data.db.entity.ReminderEntity
+ import com.aeriotv.android.core.profiles.ProfileScope
+ import kotlinx.coroutines.flow.Flow
+@@ -67,9 +68,50 @@ interface ReminderDao {
+     @Query("UPDATE reminder SET playlistId = :playlistId WHERE reminderKey = :reminderKey AND profileScope = :scope")
+     suspend fun rehome(reminderKey: String, scope: String, playlistId: String)
+ 
++    /** [from] becomes [to] in one step. False, and nothing written, when [from] is gone. */
++    @Transaction
++    suspend fun move(from: ReminderEntity, to: ReminderEntity): Boolean {
++        if (getOnceIn(from.reminderKey, from.profileScope) == null) return false
++        deleteIn(from.reminderKey, from.profileScope)
++        upsert(to)
++        return true
++    }
++
++    /** Every playlist's stored channels with one of [names] (MovedReminders). Reads the whole table: it
++     *  runs only after a guide load, and only while a reminder is waiting. */
++    @Query("SELECT playlistId, channelId, url, name, tvgID FROM channel_snapshot WHERE name IN (:names)")
++    suspend fun channelsNamed(names: List<String>): List<ReminderChannelRow>
++
++    /** One channel's stored showings that start in [fromMillis]..[toMillis] (MovedReminders). */
++    @Query(
++        "SELECT title, startMillis, endMillis FROM epg_programme WHERE playlistId = :playlistId " +
++            "AND channelId IN (:storeKeys) AND startMillis BETWEEN :fromMillis AND :toMillis"
++    )
++    suspend fun showingsNear(
++        playlistId: String,
++        storeKeys: List<String>,
++        fromMillis: Long,
++        toMillis: Long,
++    ): List<ReminderShowing>
++
+     companion object {
+         /** SQL: the reminder's playlist is on this device (or it predates playlist ids). */
+         const val VISIBLE = "(playlistId IS NULL OR playlistId IN (SELECT id FROM playlists))"
+     }
+     suspend fun clear() = deleteScope(ProfileScope.current())
+ }
++
++/** Projection for [ReminderDao.channelsNamed]. */
++data class ReminderChannelRow(
++    val playlistId: String,
++    val channelId: String,
++    val url: String,
++    val name: String,
++    val tvgID: String,
++) {
++    /** The snapshot key is "<playlistId>@<profileId>" for a profile (ProfileScope.cacheKey). */
++    val basePlaylistId: String get() = playlistId.substringBefore('@')
++}
++
++/** Projection for [ReminderDao.showingsNear]. */
++data class ReminderShowing(val title: String, val startMillis: Long, val endMillis: Long)
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
+index 7b080def..70b96864 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/repository/PlaylistRepository.kt
+@@ -3032,6 +3032,8 @@ class PlaylistRepository @Inject constructor(
+                     "[EPG] background sweep complete: $refreshed of ${chunks.size} day(s) applied in " +
+                         "${android.os.SystemClock.elapsedRealtime() - sweepStartedAt} ms",
+                 )
++                // Only now: between two days a program can be missing from both.
++                followMovedReminders(playlistId, chunks.maxOf { it.second })
+                 // End of every sweep: drop the history that is no longer
+                 // reachable for catch-up, including the coverage rows for those
+                 // days, so the cache does not keep growing a past nothing can
+@@ -4108,6 +4110,21 @@ class PlaylistRepository @Inject constructor(
+         }.onFailure { Log.w("PlaylistRepo", "reminder restore failed", it) }
+     }
+ 
++    /** A finished guide load ([programmes]) was stored: reminders follow programs it moved. */
++    suspend fun followMovedReminders(playlistId: String, programmes: List<EPGProgramme>) =
++        withContext(Dispatchers.Default) {
++            programmes.maxOfOrNull { it.startMillis }?.let { followMovedReminders(playlistId, it) }
++        }
++
++    private suspend fun followMovedReminders(playlistId: String, loadedUntil: Long) {
++        runCatching {
++            com.aeriotv.android.feature.reminders.MovedReminders.follow(context, database.reminderDao(), playlistId, loadedUntil)
++        }.onFailure {
++            if (it is CancellationException) throw it
++            Log.w("PlaylistRepo", "reminder follow failed", it)
++        }
++    }
++
+     /**
+      * Profiles phase 2b: record the Dispatcharr user id and channel_profiles
+      * assignment this snapshot was fetched with, so a fast profile switch can
+diff --git a/app/src/main/java/com/aeriotv/android/core/data/sync/PlaylistRefreshWorker.kt b/app/src/main/java/com/aeriotv/android/core/data/sync/PlaylistRefreshWorker.kt
+index 590ef519..d5b03337 100644
+--- a/app/src/main/java/com/aeriotv/android/core/data/sync/PlaylistRefreshWorker.kt
++++ b/app/src/main/java/com/aeriotv/android/core/data/sync/PlaylistRefreshWorker.kt
+@@ -118,6 +118,7 @@ class PlaylistRefreshWorker @AssistedInject constructor(
+         val saved = runCatching { repository.saveEpgToCache(playlist.id, bridged) }
+             .onFailure { Log.w(TAG, "saveEpgToCache failed", it) }
+         if (saved.isSuccess) {
++            repository.followMovedReminders(playlist.id, bridged)
+             // GH #124 (Apple d051505 parity: the background refresh result must
+             // be SAVED and then trusted). Stamp the cache with the channel
+             // identity it was built for, over the same url-deduplicated list
+diff --git a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+index f79137b4..63dbfbec 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/playlist/PlaylistViewModel.kt
+@@ -2126,6 +2126,7 @@ class PlaylistViewModel @Inject constructor(
+                         .onFailure { Log.w(TAG, "saveEpgToCache failed", it) }
+                 }
+                 if (saved.isSuccess) {
++                    repository.followMovedReminders(playlist.id, programmes)
+                     runCatching {
+                         appPreferences.setEpgCacheEpochFor(playlist.id, EPG_CACHE_EPOCH)
+                     }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/reminders/MovedReminders.kt b/app/src/main/java/com/aeriotv/android/feature/reminders/MovedReminders.kt
+new file mode 100644
+index 00000000..ceb5cf47
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/reminders/MovedReminders.kt
+@@ -0,0 +1,137 @@
++package com.aeriotv.android.feature.reminders
++
++import android.content.Context
++import android.util.Log
++import com.aeriotv.android.core.data.M3UChannel
++import com.aeriotv.android.core.data.db.dao.ReminderChannelRow
++import com.aeriotv.android.core.data.db.dao.ReminderDao
++import com.aeriotv.android.core.data.db.dao.ReminderShowing
++import com.aeriotv.android.core.data.db.entity.ReminderEntity
++import com.aeriotv.android.core.data.db.entity.reminderKey
++import com.aeriotv.android.core.guide.guideChannelId
++import com.aeriotv.android.core.sync.SyncStamps
++import com.aeriotv.android.core.sync.dsync.DsyncLimits
++import com.aeriotv.android.core.sync.dsync.truncateUtf8
++import kotlin.math.abs
++
++/**
++ * Where a reminder goes when its program moved (docs/guide-semantics.md,
++ * section 4a; Roku has the same rule in ReminderModel.brs).
++ */
++object MovedReminders {
++    /** The furthest a program is followed from its saved start. */
++    const val REACH_MS = 60 * 60 * 1000L
++
++    /**
++     * True while [r] still has its alert to give. Later than that the alarm has
++     * gone off, and moving the reminder would alert twice.
++     */
++    fun waiting(r: ReminderEntity, now: Long): Boolean = r.startMillis - ReminderVisibility.LEAD_MS > now
++
++    /**
++     * The showing [r] should follow, or null to leave it alone: its program is
++     * still there, nothing with its title is within [REACH_MS], two showings
++     * are equally near, the nearest is over or already has a reminder
++     * ([taken]), or the guide load stopped ([loadedUntil], a start time) before
++     * the point where a nearer one could be.
++     *
++     * [channels]: the stored showings of each channel with the reminder's
++     * channel name. A reminder keeps only the name, so when several channels
++     * share it they must agree.
++     */
++    fun target(
++        r: ReminderEntity,
++        channels: List<List<ReminderShowing>>,
++        loadedUntil: Long,
++        now: Long,
++        taken: (ReminderShowing) -> Boolean,
++    ): ReminderShowing? {
++        val listed = channels.filter { it.isNotEmpty() }
++            .map { rows -> rows.filter { sameTitle(r.programTitle, it.title) } }
++        // Whole seconds: a reminder that came through sync has no milliseconds.
++        if (listed.any { rows -> rows.any { it.startMillis / 1000 == r.startMillis / 1000 } }) return null
++        val nearest = listed.map { nearest(it, r.startMillis) ?: return null }.distinctBy { it.startMillis }
++        val found = nearest.singleOrNull() ?: return null
++        val away = abs(found.startMillis - r.startMillis)
++        if (r.startMillis + away > loadedUntil) return null
++        if (found.endMillis <= now || taken(found)) return null
++        return found
++    }
++
++    /** Dispatcharr Sync shortens a reminder's title to [DsyncLimits.REMINDER_TITLE_BYTES]. */
++    private fun sameTitle(saved: String, guide: String): Boolean =
++        saved.trim() == guide.trim() || saved == truncateUtf8(guide, DsyncLimits.REMINDER_TITLE_BYTES)
++
++    /** The one showing nearest to [start], or null with none in reach or two equally near. */
++    private fun nearest(rows: List<ReminderShowing>, start: Long): ReminderShowing? {
++        val inReach = rows.filter { abs(it.startMillis - start) <= REACH_MS }
++        val away = inReach.minOfOrNull { abs(it.startMillis - start) } ?: return null
++        return inReach.filter { abs(it.startMillis - start) == away }.distinctBy { it.startMillis }.singleOrNull()
++    }
++
++    /**
++     * After a guide load for [playlistId] was stored: move every reminder
++     * whose program moved, in every profile, with its alarm. Returns how many.
++     */
++    suspend fun follow(
++        context: Context,
++        dao: ReminderDao,
++        playlistId: String,
++        loadedUntil: Long,
++        now: Long = System.currentTimeMillis(),
++    ): Int {
++        val all = dao.allVisibleScopesOnce()
++        val waiting = all.filter { (it.playlistId == playlistId || it.playlistId == null) && waiting(it, now) }
++        if (waiting.isEmpty()) return 0
++        val channels = waiting.map { it.channelName }.distinct().chunked(500)
++            .flatMap { dao.channelsNamed(it) }.groupBy { it.name }
++        val keys = all.mapTo(HashSet()) { it.profileScope to it.reminderKey }
++        var moved = 0
++        for (r in waiting) {
++            val named = channels[r.channelName].orEmpty()
++            val own = named.filter { it.basePlaylistId == playlistId }
++            // A reminder with no playlist is this one's only when no other playlist has the channel.
++            if (own.isEmpty() || (r.playlistId == null && own.size != named.size)) continue
++            val stored = own.map { it.storeKeys() }.distinct().map { store ->
++                dao.showingsNear(playlistId, store, r.startMillis - REACH_MS, r.startMillis + REACH_MS)
++            }
++            val to = target(r, stored, loadedUntil, now) {
++                (r.profileScope to reminderKey(r.channelName, it.title, it.startMillis)) in keys
++            } ?: continue
++            val key = reminderKey(r.channelName, to.title, to.startMillis)
++            val next = r.copy(
++                reminderKey = key, programTitle = to.title, startMillis = to.startMillis,
++                endMillis = to.endMillis, alarmRequestCode = key.hashCode(),
++            )
++            // False when it was cancelled while this ran.
++            if (!dao.move(r, next)) continue
++            keys -= r.profileScope to r.reminderKey
++            keys += r.profileScope to key
++            // Profiles share the alarm of one program: the last to leave cancels it.
++            if (dao.visibleAnyScope(r.reminderKey) == null) ReminderAlarms.cancel(context, r)
++            ReminderAlarms.schedule(context, next, now, own.first().channelId)
++            if (r.profileScope.isEmpty()) stamp(r.reminderKey, key)
++            moved++
++        }
++        if (moved > 0) Log.i("MovedReminders", "[REMINDER] $moved reminder(s) followed their program to a new time")
++        return moved
++    }
++
++    /**
++     * Drive sync: the old time is gone and the new one is this device's
++     * change. "settle", because this runs whichever profile is active.
++     */
++    private fun stamp(old: String, new: String) {
++        val at = SyncStamps.now()
++        SyncStamps.settleRemoved(SyncStamps.Cat.Reminders, old, at)
++        SyncStamps.settleTouched(SyncStamps.Cat.Reminders, new, at)
++        SyncStamps.clearRemoved(SyncStamps.Cat.Reminders, new)
++    }
++
++    /** Programmes are stored under the canonical id, or as the grid sent them: tvg-id or uuid. */
++    private fun ReminderChannelRow.storeKeys(): List<String> = listOf(
++        M3UChannel(id = channelId, name = name, url = url).guideChannelId().value,
++        tvgID,
++        if (channelId.startsWith("disp:")) channelId.removePrefix("disp:") else "",
++    ).filter { it.isNotBlank() }.distinct()
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/reminders/ReminderVisibility.kt b/app/src/main/java/com/aeriotv/android/feature/reminders/ReminderVisibility.kt
+index 7f3ae674..cbbe1b70 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/reminders/ReminderVisibility.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/reminders/ReminderVisibility.kt
+@@ -25,6 +25,9 @@ import com.aeriotv.android.core.data.db.entity.ReminderEntity
+  */
+ object ReminderVisibility {
+ 
++    /** How long before the start the alarm goes off. */
++    const val LEAD_MS = 5 * 60 * 1000L
++
+     /** Orphans that [channelNames] (a playlist's channels) bring back: those whose channel it has. */
+     fun comeBack(orphans: List<ReminderEntity>, channelNames: Set<String>): List<ReminderEntity> {
+         if (orphans.isEmpty() || channelNames.isEmpty()) return emptyList()
+@@ -36,7 +39,7 @@ object ReminderVisibility {
+     fun stillAhead(r: ReminderEntity, now: Long): Boolean = r.startMillis > now
+ 
+     /** When the alarm goes off: five minutes before the start, never in the past. */
+-    fun triggerAt(r: ReminderEntity, now: Long): Long = (r.startMillis - 5 * 60 * 1000L).coerceAtLeast(now + 1_000L)
++    fun triggerAt(r: ReminderEntity, now: Long): Long = (r.startMillis - LEAD_MS).coerceAtLeast(now + 1_000L)
+ 
+     private fun norm(s: String) = s.trim().lowercase()
+ }
+@@ -56,11 +59,11 @@ object ReminderAlarms {
+             putExtra(ReminderBroadcastReceiver.EXTRA_CHANNEL_ID, channelId)
+         }
+ 
+-    /** Set [r]'s alarm (replaces one already set). */
+-    fun schedule(context: Context, r: ReminderEntity, now: Long = System.currentTimeMillis()) {
++    /** Set [r]'s alarm (replaces one already set). [channelId] is what a tap on the alert tunes to. */
++    fun schedule(context: Context, r: ReminderEntity, now: Long = System.currentTimeMillis(), channelId: String = "") {
+         val mgr = context.getSystemService(AlarmManager::class.java) ?: return
+         val pi = PendingIntent.getBroadcast(
+-            context, r.alarmRequestCode, intent(context, r),
++            context, r.alarmRequestCode, intent(context, r, channelId),
+             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+         )
+         runCatching { mgr.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ReminderVisibility.triggerAt(r, now), pi) }
+diff --git a/app/src/test/java/com/aeriotv/android/feature/reminders/MovedRemindersTest.kt b/app/src/test/java/com/aeriotv/android/feature/reminders/MovedRemindersTest.kt
+new file mode 100644
+index 00000000..ab13d1e7
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/feature/reminders/MovedRemindersTest.kt
+@@ -0,0 +1,125 @@
++package com.aeriotv.android.feature.reminders
++
++import com.aeriotv.android.core.data.db.dao.ReminderShowing
++import com.aeriotv.android.core.data.db.entity.ReminderEntity
++import com.aeriotv.android.core.data.db.entity.reminderKey
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** When a reminder follows its program to a new time, and when it is left alone. */
++class MovedRemindersTest {
++    private val minute = 60_000L
++    private val start = 1_800_000_000_000L
++    private val now = start - 180 * minute
++    private val wholeGuide = start + 24 * 60 * minute
++
++    private fun reminder(at: Long = start, title: String = "Match") = ReminderEntity(
++        reminderKey = reminderKey("One", title, at), channelName = "One", programTitle = title,
++        startMillis = at, endMillis = at + 30 * minute, alarmRequestCode = 1, playlistId = "p", profileScope = "",
++    )
++
++    private fun show(title: String, offsetMinutes: Long, length: Long = 30) = ReminderShowing(
++        title, start + offsetMinutes * minute, start + (offsetMinutes + length) * minute,
++    )
++
++    private fun target(
++        vararg channels: List<ReminderShowing>,
++        r: ReminderEntity = reminder(),
++        until: Long = wholeGuide,
++        at: Long = now,
++        taken: (ReminderShowing) -> Boolean = { false },
++    ) = MovedReminders.target(r, channels.toList(), until, at, taken)
++
++    @Test
++    fun followsAProgramThatMovedLaterOrEarlier() {
++        val later = show("Match", 20)
++        assertEquals(later, target(listOf(show("News", 0), later)))
++        val earlier = show("Match", -45)
++        assertEquals(earlier, target(listOf(earlier, show("News", 0))))
++    }
++
++    @Test
++    fun aProgramStillThereIsNeverSwappedForARepeat() {
++        assertNull(target(listOf(show("Match", 0), show("Match", 30))))
++    }
++
++    @Test
++    fun aSavedTimeWithoutMillisecondsIsTheSameShowing() {
++        val r = reminder(at = start + 400)
++        assertNull(target(listOf(show("Match", 0), show("Match", 30)), r = r))
++    }
++
++    @Test
++    fun anHourIsTheLimit() {
++        assertEquals(show("Match", 60), target(listOf(show("News", 0), show("Match", 60))))
++        assertNull(target(listOf(show("News", 0), show("Match", 61))))
++    }
++
++    @Test
++    fun theNearestShowingWins() {
++        assertEquals(show("Match", 15), target(listOf(show("Match", -30), show("Match", 15), show("Match", 50))))
++    }
++
++    @Test
++    fun twoEquallyNearIsNoGuess() {
++        assertNull(target(listOf(show("Match", -30), show("Match", 30))))
++    }
++
++    @Test
++    fun oneShowingStoredUnderTwoKeysIsNotATie() {
++        assertEquals(show("Match", 30), target(listOf(show("Match", 30), show("Match", 30))))
++    }
++
++    @Test
++    fun aShowingThatHasAReminderIsNotTaken() {
++        val rows = listOf(show("Match", 10), show("Match", 40))
++        assertNull(target(rows, taken = { it == rows[0] }))
++    }
++
++    @Test
++    fun waitsWhenTheGuideStopsBeforeANearerShowingCouldBe() {
++        val rows = listOf(show("Match", -40), show("News", 0))
++        assertNull(target(rows, until = start + 39 * minute))
++        assertEquals(rows[0], target(rows, until = start + 40 * minute))
++    }
++
++    @Test
++    fun aShowingThatIsOverIsNotFollowed() {
++        assertNull(target(listOf(show("Match", -50, length = 10), show("News", 0)), at = start - 30 * minute))
++    }
++
++    @Test
++    fun anotherTitleOrNoGuideLeavesItAlone() {
++        assertNull(target(listOf(show("News", 0), show("Match Highlights", 30))))
++        assertNull(target(emptyList()))
++        assertNull(target())
++    }
++
++    @Test
++    fun aLongTitleShortenedBySyncIsStillTheSameProgram() {
++        val full = "The Championship Final, Live From The Riverside Stadium, With Studio Guests"
++        val r = reminder(title = full.take(60))
++        assertNull(target(listOf(show(full, 0), show(full, 30)), r = r))
++        assertEquals(show(full, 20), target(listOf(show("News", 0), show(full, 20)), r = r))
++        assertNull(target(listOf(show("News", 0), show("Match of the Day", 20))))
++    }
++
++    @Test
++    fun channelsWithTheSameNameMustAgree() {
++        val moved = listOf(show("News", 0), show("Match", 20))
++        assertEquals(show("Match", 20), target(moved, emptyList()))
++        assertEquals(show("Match", 20), target(moved, moved))
++        assertNull(target(moved, listOf(show("Match", 0))))
++        assertNull(target(moved, listOf(show("Match", 40))))
++        assertNull(target(moved, listOf(show("News", 0))))
++    }
++
++    @Test
++    fun aReminderWhoseAlertWasGivenStaysPut() {
++        assertTrue(MovedReminders.waiting(reminder(), start - 6 * minute))
++        assertFalse(MovedReminders.waiting(reminder(), start - 5 * minute))
++    }
++}
+diff --git a/docs/guide-semantics.md b/docs/guide-semantics.md
+index 7af4c5ac..30e9d26b 100644
+--- a/docs/guide-semantics.md
++++ b/docs/guide-semantics.md
+@@ -86,6 +86,26 @@ ANDROID replaces the ratio heuristic ("fewer than 20 % of cached keys match")
+ with a hash of the loaded canonical id set: different hash -> refetch; same
+ hash -> paint from cache and refresh on the age rule.
+ 
++## 4a. Reminders follow a program that moved
++
++After a finished guide load is stored, a reminder still waiting to alert is
++checked against the stored guide. If its program (same channel, title and
++start) is still there, nothing happens: it is never swapped for a repeat. If it
++is gone, the reminder and its alert move to the nearest showing of the same
++title on the same channel, at most one hour from the saved start.
++
++It is left alone when nothing is in reach, two showings are equally near, the
++nearest is over or already has a reminder, or the load stopped before the point
++where a nearer showing could be. A reminder that has alerted is not moved, so
++it never alerts twice.
++
++ANDROID: `MovedReminders`, for every profile, after a full load, a background
++refresh and a completed sweep; never between two sweep days, when a program can
++be missing from both. A reminder stores the channel's name, so channels sharing
++a name must agree. Apple has the same rule in its own MovedReminders, and Roku in
++its ReminderModel. A reminder whose program is gone for good does not alert on
++Roku; on Android and Apple it still alerts at the saved time.
++
+ ## 5. Parsing
+ 
+ Streaming, never whole-file. Gzip by url suffix, content type, or magic bytes.

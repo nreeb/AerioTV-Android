@@ -9,7 +9,7 @@ name: Ledger TV builds
 
 on:
   push:
-    branches: [claude/practical-carson-lkcpeg]
+    branches: [claude/practical-carson-lkcpeg, ledger/tv-test-7]
     paths: ['.github/workflows/ledger-tv-builds.yml']
   workflow_dispatch:
 
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  PARENT: 75b8ca520c8e636b4d526bee6f1990046f1e642a
+  PARENT: da8ce45f11af46bdf56bed86c905ab500d610ba6
 
 jobs:
   key:
@@ -51,7 +51,7 @@ jobs:
         with:
           name: tv-key-and-video
           path: out
-          retention-days: 14
+          retention-days: 21
 
   build:
     needs: key
@@ -63,24 +63,26 @@ jobs:
       matrix:
         # item: the check's name in drive.py; patch: the fix it is for, under docs/ready. Run them with real-tv.sh.
         include:
+          # db: the same build with the app's own files readable (run-as). Android does not use its compiled code then, so never time one.
+          # The items of TV test 6 are in run 52180945414.
           - { item: parent-main, patch: '' }
-          - { item: tv-groups, patch: group-move/change }
-          - { item: tv-order, patch: all-channels-order/change }
-          - { item: tv-stuck, patch: stuck-reconnecting/change }
-          - { item: tv-late, patch: late-first-byte/fix }
-          - { item: tv-tiles, patch: tile-late-first-byte/fix }
-          - { item: tv-startover, patch: catchup-watch-from-start/change }
-          - { item: tv-stale, patch: stale-retune/change }
-          - { item: tv-banner, patch: guide-empty-slot-time/change }
-          - { item: tv-errors, patch: plain-error-text/change }
-          - { item: tv-blackout, patch: blackout-check/change }
-          - { item: tv-hints, patch: recording-hints/change }
-          - { item: tv-season, patch: mark-season/change }
-          - { item: tv-search, patch: settings-search/change }
-          - { item: tv-jump, patch: channel-jump-back/fix }
-          - { item: tv-silentpart, patch: movie-silent-part/fix }
-          - { item: tv-sync, patch: audio-sync-per-channel/fix }
-          - { item: tv-cutoff, patch: silent-after-cut/fix }
+          - { item: parent-main-db, patch: '', db: true }
+          - { item: tv-color, patch: color-slider-focus/fix }
+          - { item: tv-gone, patch: group-keeps-place/fix }
+          - { item: tv-similar, patch: group-keeps-place/fix new-groups-beside-similar/change }
+          - { item: tv-back, patch: back-to-guide-first/fix }
+          - { item: tv-logos, patch: guide-logo-retry/fix, db: true }
+          - { item: tv-save, patch: channel-list-changed-only/fix, db: true }
+          - { item: tv-history, patch: catchup-history/change, db: true }
+          - { item: tv-watchnext, patch: series-stays-listed/change, db: true }
+          - { item: tv-backsearch, patch: search-kept-on-back/fix }
+          - { item: tv-moved, patch: reminders-follow-moved/change }
+          - { item: tv-guidesave, patch: guide-save/fix }
+          - { item: tv-relearn, patch: start-wait-expired/fix }
+          - { item: tv-unchanged, patch: m3u-unchanged-skip/fix }
+          - { item: tv-restart, patch: reminders-after-restart/fix }
+          - { item: tv-remap, patch: guide-id-save/fix, db: true }
+          - { item: tv-art, patch: artwork-page-search/fix, db: true }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,6 +111,10 @@ jobs:
           sed -i '/foojay-resolver-convention/d' settings.gradle.kts
           sed -i 's/^\( *\)applicationId = "com.aeriotv.android"/\1applicationId = "com.aeriotv.android.ledger"/' app/build.gradle.kts
           sed -i 's|<string name="app_name">AerioTV</string>|<string name="app_name">AerioTV Test</string>|' app/src/main/res/values/strings.xml
+          if [ "${{ matrix.db }}" = true ]; then
+            sed -i '/create("perf")/,/^        }/s/isDebuggable = false/isDebuggable = true/' app/build.gradle.kts
+            grep -A3 'create("perf")' app/build.gradle.kts | grep -q 'isDebuggable = true'
+          fi
           git diff HEAD | tee ../out/${{ matrix.item }}-changes.txt
           # Only the downloads are tried again, never the build.
           for n in 1 2 3; do ./gradlew --no-daemon help && break; [ $n = 3 ] || sleep $((n * 30)); done
@@ -120,4 +126,4 @@ jobs:
         with:
           name: ${{ matrix.item }}
           path: out
-          retention-days: 14
+          retention-days: 21

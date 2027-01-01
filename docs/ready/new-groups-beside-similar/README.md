@@ -19,7 +19,9 @@ An option in Manage Groups, off unless chosen. The rule is `groupFamily`: the st
 The parent's full unit tests pass on the branch in both flavors, with `NewGroupPlaceTest`
 ([run 52427683770](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683770)).
 
-**Not tried:** a real device, and sync between two devices. **Other apps:** Apple, below. Roku: not built.
+**Chromecast HD, 2026-12-31** (TV test 7, `similar`): the same, 2 of 2 each (https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/similar).
+
+**Not tried:** sync between two devices. **Other apps:** Apple, below. Roku: not built.
 
 **Apple TV, 2027-01-01: works.** `ready/new-groups-beside-similar` on the Apple fork (`45722688`, on top of `ready/group-keeps-place`), Apple TV
 simulator, tvOS 26.5, two rounds ([run 53054848739](https://github.com/nreeb/AerioTV/actions/runs/53054848739)): on, off, on again and after a restart

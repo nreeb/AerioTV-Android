@@ -20,7 +20,10 @@ In those 100 s the parent's app asked for no logo, the fix for all 7 on screen. 
 The parent's full unit tests pass on the branch in both flavors, with the test for the new class
 ([run 52427683770](https://github.com/nreeb/AerioTV-Android/actions/runs/52427683770)).
 
-**Not tried:** a real device, or a server that is slow and does not refuse. The parent's closed issue 56, "Missing Channel logos for teamarr
+**Chromecast HD, Android 14, 2026-12-31** (TV test 7, `logos`): the same as in the table above, 3 of 3 rounds on each build.
+Evidence: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/logos. Text to post: `comment-284-tv.md`.
+
+**Not tried:** a server that is slow and does not refuse. The parent's closed issue 56, "Missing Channel logos for teamarr
 channels", may be about something else; the issue text only mentions it. **Other apps:** Roku not checked.
 
 **Apple TV, 2026-12-29** ([run 52617632170](https://github.com/nreeb/AerioTV/actions/runs/52617632170)). Apple branch `ready/guide-logo-retry`, Apple TV 4K
