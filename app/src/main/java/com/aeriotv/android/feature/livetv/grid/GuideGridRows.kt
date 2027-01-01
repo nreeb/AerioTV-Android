@@ -25,6 +25,9 @@ class GuideGridRows(
     val size: Int get() = channels.size
     val isEmpty: Boolean get() = channels.isEmpty()
 
+    /** The zone event times in channel names were read in; rows made in another are not reused. */
+    val zoneId: String = java.util.TimeZone.getDefault().id
+
     private val cellCache = arrayOfNulls<List<EPGProgramme>>(channels.size)
 
     fun channel(row: Int): M3UChannel = channels[row]

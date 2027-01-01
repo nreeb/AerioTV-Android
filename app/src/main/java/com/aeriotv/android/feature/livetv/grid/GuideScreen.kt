@@ -561,6 +561,7 @@ fun GuideScreen(
             windowRoll[0] = 0L
             held
         } else if (isTv && !held.isEmpty &&
+            held.zoneId == zoneId &&
             held.catalog === (state.epgByChannel as? GuideCatalog) &&
             roll >= 0L && roll <= WINDOW_ROLL_REUSE_MAX_MS &&
             windowEndMs - held.windowEndMs == roll &&
@@ -580,7 +581,7 @@ fun GuideScreen(
                 listOf(
                     com.aeriotv.android.feature.livetv.GuideMemo.Ref(displayChannels),
                     com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.epgByChannel),
-                    windowStartMs, windowEndMs,
+                    windowStartMs, windowEndMs, zoneId,
                 ),
             ) { GuideGridRows(displayChannels, state.epgByChannel as? GuideCatalog, windowStartMs, windowEndMs) }
         }

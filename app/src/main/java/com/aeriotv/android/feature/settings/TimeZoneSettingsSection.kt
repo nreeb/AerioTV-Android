@@ -38,7 +38,8 @@ internal fun TimeZoneSettingsSection(isTv: Boolean) {
         }
     }
     val options = remember(now, zoneId, clockMode) {
-        fun timeIn(zone: TimeZone) = ClockFormat.short(clockMode).apply { timeZone = zone }.format(Date(now))
+        val format = ClockFormat.short(clockMode)
+        fun timeIn(zone: TimeZone) = format.apply { timeZone = zone }.format(Date(now))
         val byHand = (TimeZoneRules.CITIES + TimeZoneRules.FIXED).map { id ->
             SettingsPickerOption(id, TimeZoneRules.label(id), timeIn(TimeZoneRules.zoneFor(id, TimeZone.getDefault(), now)))
         }

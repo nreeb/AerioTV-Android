@@ -26,8 +26,9 @@ object TimeZoneRules {
      * Places that stopped changing their clocks, from the IANA time zone data:
      * the difference between release 2024a and 2026f for 2025 to 2028. Cuba's
      * and Moldova's changes are left out, those still have summer time.
-     * Each offset was already in use there just before its date, so showing
-     * the whole guide with it is right for its past days too.
+     * Each offset was already in use there since March 2026, as summer time, so
+     * it is right for the guide's past days too. Only the time of a recording
+     * from an earlier winter reads an hour late on a device with old rules.
      */
     private val MOVED: Map<String, Moved> = buildMap {
         val central = Moved(-5, 1_793_516_400_000L) // 2026-11-01 07:00 UTC
