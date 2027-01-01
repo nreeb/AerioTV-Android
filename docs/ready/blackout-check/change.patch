@@ -30,7 +30,7 @@ index 888e8eda..5e37729f 100644
      private fun stat(key: String): String? =
          (streamStats?.get(key) as? JsonPrimitive)?.contentOrNull
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
-index 77206071..91359729 100644
+index 77206071..d92ed2de 100644
 --- a/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/AerioExoPlayerHolder.kt
 @@ -2679,7 +2679,8 @@ class AerioExoPlayerHolder @Inject constructor(
@@ -43,14 +43,23 @@ index 77206071..91359729 100644
      }
  
      /** Developer Force HLS warm join + trough ramp (shared with Multiview tiles). */
-@@ -4119,6 +4120,7 @@ class AerioExoPlayerHolder @Inject constructor(
+@@ -4119,7 +4120,7 @@ class AerioExoPlayerHolder @Inject constructor(
          gapHops = 0
          // The direct URL stays the channel's, so Go Live, a feed end and the
          // failover hooks re-tune the right stream.
-+        com.aeriotv.android.core.playback.blackout.BlackoutPin.onPrimed(url)
-         lastPlayUrl = url
+-        lastPlayUrl = url
++        lastPlayUrl = com.aeriotv.android.core.playback.blackout.BlackoutPin.resume(channelId, url)
          lastPlayTitle = title
          lastPlaySubtitle = subtitle
+         lastPlayArtworkUri = artworkUri
+@@ -4268,6 +4269,7 @@ class AerioExoPlayerHolder @Inject constructor(
+             isTimeshifting = false
+             timeshift.get().onGoLive()
+         }
++        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
+         isCatchup = true
+         timeshiftErrorRetries = 0
+         lastGapKey = null
 @@ -4332,6 +4334,7 @@ class AerioExoPlayerHolder @Inject constructor(
          // keep the existing id.
          channelId: String? = null,
@@ -59,6 +68,72 @@ index 77206071..91359729 100644
          // Self-heal: a channel tap can land before the persistent window's
          // factory ran, or after destroy() released the instance. Swallowing
          // the call here left the screen dead until the user picked a
+@@ -4865,6 +4868,14 @@ class AerioExoPlayerHolder @Inject constructor(
+      *  and the mini's 3rd-Back dismiss. Equivalent of MPV's
+      *  command("stop"). */
+     fun stop() {
++        // Nothing may pick another feed, or this one again, for a closed player.
++        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
++        stopPipeline()
++    }
++
++    /** The stop itself. A failure that stops the player to show a card keeps the feed
++     *  the blackout check picked. */
++    private fun stopPipeline() {
+         // Every user close, cast takeover, TV leave, multiview launch and
+         // playlist switch lands here: a pending Channel Unavailable retry must
+         // never resurrect a session that was ended. Before the null-player
+@@ -5788,7 +5799,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         liveFailover.publishServerStatus(null)
+         ingestStallStatusShown = false
+         _connectionLimit.value = DispatcharrConnectionLimit.STREAM_ENDED
+-        stop()
++        stopPipeline()
+     }
+ 
+     /**
+@@ -5816,7 +5827,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         connectionLimitWasCatchup = catchup
+         liveFailover.publishServerStatus(null)
+         _connectionLimit.value = notice
+-        stop()
++        stopPipeline()
+         return true
+     }
+ 
+@@ -5856,7 +5867,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         liveFailover.resetWalk()
+         liveFailover.publishServerStatus(null)
+         _connectionLimit.value = notice
+-        stop()
++        stopPipeline()
+         return true
+     }
+ 
+@@ -5903,12 +5914,12 @@ class AerioExoPlayerHolder @Inject constructor(
+         rateLimitJob?.cancel()
+         if (rateLimitRetries >= StreamGate.MAX_AUTO_RETRIES) {
+             _connectionLimit.value = StreamGate.finalNotice(wait, rl.reason)
+-            stop()
++            stopPipeline()
+             return true
+         }
+         rateLimitRetries++
+         _connectionLimit.value = StreamGate.countdownNotice(wait, rl.reason)
+-        stop()
++        stopPipeline()
+         rateLimitJob = watchdogScope.launch {
+             var left = wait
+             while (true) {
+@@ -6081,7 +6092,7 @@ class AerioExoPlayerHolder @Inject constructor(
+         // keeps its hold across the stop, so the hold spans the whole outage.
+         retryHoldThroughStop = !wasCatchup && !sessionPaused && retryAttemptInFlight
+         try {
+-            stop()
++            stopPipeline()
+         } finally {
+             retryHoldThroughStop = false
+         }
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt b/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
 index 3e5a86ac..b41503bf 100644
 --- a/app/src/main/java/com/aeriotv/android/core/playback/LiveStreamFailover.kt
@@ -383,10 +458,10 @@ index 00000000..c6ca4249
 +}
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutPin.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutPin.kt
 new file mode 100644
-index 00000000..5ae8d56f
+index 00000000..76185056
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutPin.kt
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,73 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +/**
@@ -402,13 +477,16 @@ index 00000000..5ae8d56f
 + * So the pin has to be true exactly as long as the feed plays. A real server's log of
 + * 2026-12-31 showed it was not: a feed that ended with an error was replaced by the
 + * channel's own stream (the notice), with the pin left on, so nothing recovered that
-+ * stream either. Now a recovery keeps the feed ([recoveryUrl]), and a tune to any other
-+ * live stream ends the pin ([onPrimed]), whoever started it.
++ * stream either. Now a recovery keeps the feed ([recoveryUrl]), and a close or a tune to
++ * anything else ends the pin, whoever started it.
 + */
 +object BlackoutPin {
 +    private class Pin(val channelId: String, val feed: BlackoutFeed)
 +
 +    @Volatile private var pin: Pin? = null
++
++    /** Feeds that were playing when the viewer left their channel, for [resume]. */
++    private val left = mutableMapOf<String, BlackoutFeed>()
 +
 +    /** Call before the feed is played. */
 +    fun pin(channelId: String, feed: BlackoutFeed) {
@@ -426,10 +504,29 @@ index 00000000..5ae8d56f
 +    fun feedFor(channelId: String?): Int? =
 +        pin?.takeIf { channelId != null && it.channelId == channelId }?.feed?.id
 +
-+    /** The player is about to open [url]: another live stream than the feed ends the pin. */
++    /** The player is about to open [url]: anything else than the feed ends the pin. */
 +    fun onPrimed(url: String) {
-+        val id = BlackoutFeedUrl.streamId(url) ?: return
-+        if (id != pin?.feed?.hash) clear()
++        // Forced HLS plays the same feed from a session address of its own.
++        if (url.contains("/proxy/hls/")) return
++        val id = BlackoutFeedUrl.streamId(url)
++        left.remove("disp:$id")
++        val p = pin ?: return
++        if (id == p.feed.hash) return
++        left[p.channelId] = p.feed
++        clear()
++    }
++
++    /**
++     * The player takes over the connection that was kept for [channelId] after the viewer
++     * left it. If that was a picked feed it still is one. Returns the address to open when
++     * the kept connection ends.
++     */
++    fun resume(channelId: String, channelUrl: String): String {
++        val feed = left[channelId]
++        onPrimed(channelUrl)
++        val url = feed?.let { BlackoutFeedUrl.forHash(channelUrl, it.hash) } ?: return channelUrl
++        pin(channelId, feed)
++        return url
 +    }
 +
 +    /** The address a recovery of [channelId] should open, given the channel's own [channelUrl]. */
@@ -596,10 +693,10 @@ index 00000000..cef1d50d
 +}
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/PinnedFeedWatch.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/PinnedFeedWatch.kt
 new file mode 100644
-index 00000000..af862b2b
+index 00000000..b9303422
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/PinnedFeedWatch.kt
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,61 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +/**
@@ -622,8 +719,16 @@ index 00000000..af862b2b
 +    /** True when the picture on screen is a stopped one and says nothing about the feed. */
 +    fun standsStill(nowMs: Long): Boolean = stoppedAtMs?.let { nowMs - it >= STANDS_MS } == true
 +
-+    /** [playing] = the picture moves on, or is meant to stand still (paused, rewound). */
-+    fun observe(playing: Boolean, failed: Boolean, nowMs: Long): Action {
++    /** The minute starts again, after the other feeds were looked at. */
++    fun restart() {
++        stoppedAtMs = null
++    }
++
++    /**
++     * [playing] = the picture moves on, or is meant to stand still (paused, rewound).
++     * [canLook] = pictures can be compared now; not with the screen off.
++     */
++    fun observe(playing: Boolean, failed: Boolean, nowMs: Long, canLook: Boolean = true): Action {
 +        if (playing) {
 +            stoppedAtMs = null
 +            return Action.NONE
@@ -633,7 +738,7 @@ index 00000000..af862b2b
 +            stoppedAtMs = null
 +            return Action.BACK_TO_CHANNEL
 +        }
-+        if (!failed && stoppedFor < STALL_MS) return Action.NONE
++        if (!canLook || (!failed && stoppedFor < STALL_MS)) return Action.NONE
 +        if (triedAtMs?.let { nowMs - it < TRY_AGAIN_MS } == true) return Action.NONE
 +        triedAtMs = nowMs
 +        return Action.TRY_OTHERS
@@ -782,10 +887,10 @@ index 1de93697..fcc6f7c6 100644
              booleanPreferencesKey("player_card_show_channel_logo")
 diff --git a/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt b/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt
 new file mode 100644
-index 00000000..1b83af02
+index 00000000..985fd9df
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/feature/player/BlackoutCheck.kt
-@@ -0,0 +1,464 @@
+@@ -0,0 +1,496 @@
 +package com.aeriotv.android.feature.player
 +
 +import android.os.SystemClock
@@ -920,11 +1025,26 @@ index 00000000..1b83af02
 +        return frames
 +    }
 +
++    /** The feed this walk plays; null while it has not opened one. */
++    private var walking: BlackoutFeed? = null
++
++    /** Ends the walk when the viewer closed the player or went elsewhere meanwhile, and when
++     *  the server refused a feed for too many connections: trying more only adds to them. */
++    private fun checkStillWanted(channel: M3UChannel) {
++        val feed = walking
++        val here = if (feed != null) BlackoutPin.feedFor(channel.id) == feed.id
++        else exoHolder.currentChannelId == channel.id
++        if (!here || exoHolder.connectionLimit.value != null) throw WalkOver()
++    }
++
++    private class WalkOver : Exception()
++
 +    /** Waits until the playing source is actually showing picture. */
-+    private suspend fun awaitPicture(): Boolean {
++    private suspend fun awaitPicture(channel: M3UChannel): Boolean {
 +        delay(PRIME_GRACE_MS)
 +        val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
 +        while (SystemClock.elapsedRealtime() < deadline) {
++            checkStillWanted(channel)
 +            if (exoHolder.streamUnavailable.value) return false
 +            val ready = withContext(Dispatchers.Main.immediate) {
 +                exoHolder.player?.let {
@@ -951,6 +1071,8 @@ index 00000000..1b83af02
 +                ?: channel.url
 +            val url = BlackoutFeedUrl.forHash(source, feed.hash) ?: return false
 +            withContext(Dispatchers.Main.immediate) {
++                checkStillWanted(channel)
++                walking = feed
 +                BlackoutPin.pin(channel.id, feed)
 +                exoHolder.playUrl(
 +                    url = url,
@@ -962,7 +1084,7 @@ index 00000000..1b83af02
 +                exoHolder.currentChannelId = channel.id
 +            }
 +            Log.i(TAG, "[BLACKOUT] playing feed ${feed.id} (${feed.name}) directly")
-+            return awaitPicture()
++            return awaitPicture(channel)
 +        }
 +
 +        override fun progress(position: Int, total: Int, feed: BlackoutFeed) {
@@ -973,6 +1095,7 @@ index 00000000..1b83af02
 +    /** Back to the channel's own feed, as a normal tune would play it. */
 +    private suspend fun restoreDefault(channel: M3UChannel, meta: BlackoutPlayMeta) {
 +        withContext(Dispatchers.Main.immediate) {
++            checkStillWanted(channel)
 +            BlackoutPin.clear()
 +            exoHolder.playUrl(
 +                url = channel.url,
@@ -988,9 +1111,6 @@ index 00000000..1b83af02
 +    /** When the automatic check may act; a walk from the button tells it too. */
 +    private var watch = BlackoutAutoWatch()
 +
-+    /** The notice the last check started from, for a later look at the other feeds. */
-+    private var notice: List<LumaFrame>? = null
-+
 +    /** Watches the picked feed while [watchPinned] runs. */
 +    private var pinnedWatch = PinnedFeedWatch()
 +
@@ -998,7 +1118,7 @@ index 00000000..1b83af02
 +    suspend fun run(channel: M3UChannel, meta: BlackoutPlayMeta, picture: List<LumaFrame>? = null) {
 +        // A picked feed that stopped shows its last picture, not a notice: compare with the
 +        // notice from before, and do not rule that feed out.
-+        val earlier = notice.takeIf {
++        val earlier = notices[channel.id].takeIf {
 +            picture == null && BlackoutPin.isPinned(channel.id) &&
 +                pinnedWatch.standsStill(SystemClock.elapsedRealtime())
 +        }
@@ -1032,8 +1152,10 @@ index 00000000..1b83af02
 +                say("Can't read the picture right now. Try again in a moment.", 6_000L)
 +                return
 +            }
-+            notice = reference
 +            val startFeedId = BlackoutPin.feedFor(channel.id)
++            walking = list.firstOrNull { it.id == startFeedId }
++            checkStillWanted(channel)
++            notices[channel.id] = reference
 +            val ports = Ports(channel, meta)
 +            val result = BlackoutWalker(tracker, ports).walk(
 +                channelId = channel.id,
@@ -1067,10 +1189,16 @@ index 00000000..1b83af02
 +                }
 +                is BlackoutWalkResult.NotCheckable -> {
 +                    Log.i(TAG, "[BLACKOUT] ${channel.name}: not checkable (${result.reason})")
++                    // Nobody asked for this look, so do not stay on a feed nobody saw.
++                    if (feedStopped) list.firstOrNull { it.id == startFeedId }?.let { ports.play(it) }
 +                    say("Can't read the picture right now. Try again in a moment.", 6_000L)
 +                }
 +            }
++        } catch (_: WalkOver) {
++            Log.i(TAG, "[BLACKOUT] ${channel.name}: check ended, no longer wanted or refused")
++            say(null)
 +        } finally {
++            pinnedWatch.restart()
 +            watch.onWalkDone(found, SystemClock.elapsedRealtime())
 +            running = false
 +            BlackoutCheck.setBusy(false)
@@ -1118,21 +1246,26 @@ index 00000000..1b83af02
 +            val moved = position != lastPosition
 +            lastPosition = position
 +            // Paused, rewound or refused for too many connections: not the feed's fault.
-+            val meantToStand = !failed && (p?.playWhenReady != true || exoHolder.isTimeshifting) ||
++            val meantToStand = !exoHolder.wantsToPlay() || (!failed && exoHolder.isTimeshifting) ||
 +                exoHolder.connectionLimit.value != null
 +            val fine = pinned == null || running || meantToStand ||
 +                (!failed && moved && p?.playbackState == Player.STATE_READY)
-+            when (w.observe(fine, failed, SystemClock.elapsedRealtime())) {
++            when (w.observe(fine, failed, SystemClock.elapsedRealtime(), PlayerFrameGrabber.isReady())) {
 +                PinnedFeedWatch.Action.NONE -> Unit
 +                PinnedFeedWatch.Action.TRY_OTHERS -> {
-+                    val earlier = notice
++                    val earlier = notices[channel.id]
 +                    val others = feeds.count { it.id != pinned && !tracker.isBlackedOut(channel.id, it.id) }
 +                    Log.i(TAG, "[BLACKOUT] ${channel.name}: feed $pinned stopped, $others other feed(s) to look at")
 +                    if (earlier != null && others > 0) walk(channel, meta(), picture = earlier, feedStopped = true)
 +                }
 +                PinnedFeedWatch.Action.BACK_TO_CHANNEL -> {
 +                    Log.i(TAG, "[BLACKOUT] ${channel.name}: feed $pinned did not come back, playing the channel")
-+                    restoreDefault(channel, meta())
++                    walking = feeds.firstOrNull { it.id == pinned }
++                    try {
++                        restoreDefault(channel, meta())
++                    } catch (_: WalkOver) {
++                        continue
++                    }
 +                    say("This feed stopped. Back to the channel.", 6_000L)
 +                }
 +            }
@@ -1148,6 +1281,10 @@ index 00000000..1b83af02
 +    }
 +
 +    private companion object {
++        /** By channel id: the notice the last check started from, for a later look at the
++         *  other feeds, also after the player was closed and opened again. */
++        val notices = mutableMapOf<String, List<LumaFrame>>()
++
 +        const val TAG = "AerioTrace"
 +        const val FRAME_COUNT = 4
 +        const val FRAME_GAP_MS = 700L
@@ -1608,10 +1745,10 @@ index 00000000..25431e21
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutPinTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutPinTest.kt
 new file mode 100644
-index 00000000..db64843e
+index 00000000..57f54985
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutPinTest.kt
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,78 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +import org.junit.After
@@ -1658,6 +1795,29 @@ index 00000000..db64843e
 +        BlackoutPin.onPrimed(channel)
 +        assertFalse(BlackoutPin.isPinned("disp:uuid-1"))
 +        assertNull(BlackoutPin.feedFor("disp:uuid-1"))
++    }
++
++    @Test fun openingSomethingElseEndsThePin() {
++        BlackoutPin.pin("disp:uuid-1", feed)
++        BlackoutPin.onPrimed("http://10.0.0.5:9191/proxy/vod/movie/1")
++        assertFalse(BlackoutPin.isPinned("disp:uuid-1"))
++    }
++
++    @Test fun aKeptChannelIsStillThePickedFeed() {
++        // Away to another channel and back to the connection that was kept.
++        BlackoutPin.pin("disp:uuid-1", feed)
++        BlackoutPin.onPrimed("http://10.0.0.5:9191/proxy/ts/stream/uuid-2")
++        assertEquals(direct, BlackoutPin.resume("disp:uuid-1", channel))
++        assertEquals(7, BlackoutPin.feedFor("disp:uuid-1"))
++    }
++
++    @Test fun aNewTuneForgetsThePick() {
++        BlackoutPin.pin("disp:uuid-1", feed)
++        BlackoutPin.onPrimed(channel)
++        BlackoutPin.onPrimed("http://10.0.0.5:9191/proxy/ts/stream/uuid-2")
++        // The first tune ended the pick on the same channel, the next one left the channel itself.
++        BlackoutPin.onPrimed(channel)
++        assertEquals(channel, BlackoutPin.resume("disp:uuid-1", channel))
 +    }
 +
 +    @Test fun anAddressWithoutAStreamIdSaysNothing() {
@@ -1924,10 +2084,10 @@ index 00000000..31ca5d94
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/PinnedFeedWatchTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/PinnedFeedWatchTest.kt
 new file mode 100644
-index 00000000..189b6a1a
+index 00000000..94070d92
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/blackout/PinnedFeedWatchTest.kt
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,64 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +import com.aeriotv.android.core.playback.blackout.PinnedFeedWatch.Action
@@ -1954,6 +2114,17 @@ index 00000000..189b6a1a
 +
 +    @Test fun aLongStallLooksAtTheOthersAndThenGivesUp() =
 +        assertEquals(mapOf(20 to Action.TRY_OTHERS, 60 to Action.BACK_TO_CHANNEL), run(0, 60))
++
++    @Test fun theMinuteStartsAgainAfterALook() {
++        run(0, 20)
++        watch.restart()
++        assertEquals(mapOf(130 to Action.BACK_TO_CHANNEL), run(70, 130))
++    }
++
++    @Test fun withTheScreenOffItOnlyGoesBack() {
++        val asked = (0..60).associateWith { watch.observe(false, true, it * 1_000L, canLook = false) }
++        assertEquals(mapOf(60 to Action.BACK_TO_CHANNEL), asked.filterValues { it != Action.NONE })
++    }
 +
 +    @Test fun aStoppedPictureIsKnownAsOne() {
 +        run(0, 2)

@@ -20,8 +20,16 @@ class PinnedFeedWatch {
     /** True when the picture on screen is a stopped one and says nothing about the feed. */
     fun standsStill(nowMs: Long): Boolean = stoppedAtMs?.let { nowMs - it >= STANDS_MS } == true
 
-    /** [playing] = the picture moves on, or is meant to stand still (paused, rewound). */
-    fun observe(playing: Boolean, failed: Boolean, nowMs: Long): Action {
+    /** The minute starts again, after the other feeds were looked at. */
+    fun restart() {
+        stoppedAtMs = null
+    }
+
+    /**
+     * [playing] = the picture moves on, or is meant to stand still (paused, rewound).
+     * [canLook] = pictures can be compared now; not with the screen off.
+     */
+    fun observe(playing: Boolean, failed: Boolean, nowMs: Long, canLook: Boolean = true): Action {
         if (playing) {
             stoppedAtMs = null
             return Action.NONE
@@ -31,7 +39,7 @@ class PinnedFeedWatch {
             stoppedAtMs = null
             return Action.BACK_TO_CHANNEL
         }
-        if (!failed && stoppedFor < STALL_MS) return Action.NONE
+        if (!canLook || (!failed && stoppedFor < STALL_MS)) return Action.NONE
         if (triedAtMs?.let { nowMs - it < TRY_AGAIN_MS } == true) return Action.NONE
         triedAtMs = nowMs
         return Action.TRY_OTHERS

@@ -2136,6 +2136,7 @@ class AerioExoPlayerHolder @Inject constructor(
      *  was closed, because only a new tune cleared the notice it checks. */
     private fun endSessionFromOutside() {
         playbackSession.begin()
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
         rateLimitJob?.cancel()
         rateLimitJob = null
         _connectionLimit.value = null
@@ -4259,8 +4260,7 @@ class AerioExoPlayerHolder @Inject constructor(
         gapHops = 0
         // The direct URL stays the channel's, so Go Live, a feed end and the
         // failover hooks re-tune the right stream.
-        com.aeriotv.android.core.playback.blackout.BlackoutPin.onPrimed(url)
-        lastPlayUrl = url
+        lastPlayUrl = com.aeriotv.android.core.playback.blackout.BlackoutPin.resume(channelId, url)
         lastPlayTitle = title
         lastPlaySubtitle = subtitle
         lastPlayArtworkUri = artworkUri
@@ -4415,6 +4415,7 @@ class AerioExoPlayerHolder @Inject constructor(
             isTimeshifting = false
             timeshift.get().onGoLive()
         }
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
         isCatchup = true
         timeshiftErrorRetries = 0
         lastGapKey = null

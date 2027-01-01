@@ -46,6 +46,29 @@ class BlackoutPinTest {
         assertNull(BlackoutPin.feedFor("disp:uuid-1"))
     }
 
+    @Test fun openingSomethingElseEndsThePin() {
+        BlackoutPin.pin("disp:uuid-1", feed)
+        BlackoutPin.onPrimed("http://10.0.0.5:9191/proxy/vod/movie/1")
+        assertFalse(BlackoutPin.isPinned("disp:uuid-1"))
+    }
+
+    @Test fun aKeptChannelIsStillThePickedFeed() {
+        // Away to another channel and back to the connection that was kept.
+        BlackoutPin.pin("disp:uuid-1", feed)
+        BlackoutPin.onPrimed("http://10.0.0.5:9191/proxy/ts/stream/uuid-2")
+        assertEquals(direct, BlackoutPin.resume("disp:uuid-1", channel))
+        assertEquals(7, BlackoutPin.feedFor("disp:uuid-1"))
+    }
+
+    @Test fun aNewTuneForgetsThePick() {
+        BlackoutPin.pin("disp:uuid-1", feed)
+        BlackoutPin.onPrimed(channel)
+        BlackoutPin.onPrimed("http://10.0.0.5:9191/proxy/ts/stream/uuid-2")
+        // The first tune ended the pick on the same channel, the next one left the channel itself.
+        BlackoutPin.onPrimed(channel)
+        assertEquals(channel, BlackoutPin.resume("disp:uuid-1", channel))
+    }
+
     @Test fun anAddressWithoutAStreamIdSaysNothing() {
         // Forced HLS opens a playlist address of its own for the same feed.
         BlackoutPin.pin("disp:uuid-1", feed)

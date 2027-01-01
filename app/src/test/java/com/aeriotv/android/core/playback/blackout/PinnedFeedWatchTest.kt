@@ -25,6 +25,17 @@ class PinnedFeedWatchTest {
     @Test fun aLongStallLooksAtTheOthersAndThenGivesUp() =
         assertEquals(mapOf(20 to Action.TRY_OTHERS, 60 to Action.BACK_TO_CHANNEL), run(0, 60))
 
+    @Test fun theMinuteStartsAgainAfterALook() {
+        run(0, 20)
+        watch.restart()
+        assertEquals(mapOf(130 to Action.BACK_TO_CHANNEL), run(70, 130))
+    }
+
+    @Test fun withTheScreenOffItOnlyGoesBack() {
+        val asked = (0..60).associateWith { watch.observe(false, true, it * 1_000L, canLook = false) }
+        assertEquals(mapOf(60 to Action.BACK_TO_CHANNEL), asked.filterValues { it != Action.NONE })
+    }
+
     @Test fun aStoppedPictureIsKnownAsOne() {
         run(0, 2)
         assertFalse(watch.standsStill(2_000L))
