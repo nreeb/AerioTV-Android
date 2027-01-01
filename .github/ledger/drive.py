@@ -1898,7 +1898,7 @@ def unchanged():
     """A list of 7894 channels from a server that says whether it changed. Turning Background Refresh off and on again makes Android run the
     app's own background refresh within a minute, so no clock is moved and no night is waited for. Four with the same list, then one with a changed list."""
     install(); add_playlist(); time.sleep(30)
-    def background(what):
+    def background(what, again=True):
         open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('General'); reach('Background Refresh', back=True)
         key('DPAD_CENTER'); time.sleep(5); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_CENTER')   # off, then on
         # The open app has a player ready, and puts the refresh off for it (issue 250). So the app is left and closed as Android does it, and
@@ -1916,7 +1916,10 @@ def unchanged():
             time.sleep(4); done = [l for l in app_log('PlaylistRefreshWorker') if 'Background refresh OK' in l or 'EPG cache is fresh' in l]
         for l in app_log('PlaylistRefreshWorker'):
             if 'failed' in l or 'threw' in l or 'Exception' in l: say('    not finished the first time:', short(l))
-        if not done: shot(f'unchanged-{what}-none'.replace(' ', '-')); stop(f'{what}: no background refresh ran')
+        if not done:
+            shot(f'unchanged-{what}-none'.replace(' ', '-'))
+            if again: say(f'  {what}: no background refresh ran, so this round is done once more'); return background(what, False)   # a TV emulator's setup window can take the key presses
+            stop(f'{what}: no background refresh ran')
         time.sleep(5); log = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; kept = [l for l in app_log('PlaylistRepo') if 'unchanged (304)' in l]
         say(f'{LABEL} / {what}: list asked for {len(log)} times, answers {[e["answer"] for e in log]}, {sum(e["bytes"] for e in log)} bytes sent{"; the app says: " + short(kept[0]) if kept else ""}')
         say('   ', short(done[0]))
