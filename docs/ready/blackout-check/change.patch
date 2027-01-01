@@ -537,10 +537,10 @@ index 00000000..76185056
 +}
 diff --git a/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt
 new file mode 100644
-index 00000000..cef1d50d
+index 00000000..704526a1
 --- /dev/null
 +++ b/app/src/main/java/com/aeriotv/android/core/playback/blackout/BlackoutWalker.kt
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,152 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +/** One playable feed of a channel (a Dispatcharr stream). */
@@ -660,6 +660,8 @@ index 00000000..cef1d50d
 +                }
 +            }
 +        }
++        // Some would not play, so the next press looks at every feed again.
++        if (!requireMotion && notPlaying.isNotEmpty()) tracker.reset(channelId)
 +        return if (requireMotion) BlackoutWalkResult.NoneMoving else BlackoutWalkResult.AllBlackedOut(skipped, notPlaying)
 +    }
 +}
@@ -1829,10 +1831,10 @@ index 00000000..57f54985
 +}
 diff --git a/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt
 new file mode 100644
-index 00000000..31ca5d94
+index 00000000..acbfe9e9
 --- /dev/null
 +++ b/app/src/test/java/com/aeriotv/android/core/playback/blackout/BlackoutWalkerTest.kt
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,252 @@
 +package com.aeriotv.android.core.playback.blackout
 +
 +import kotlinx.coroutines.runBlocking
@@ -1942,8 +1944,11 @@ index 00000000..31ca5d94
 +
 +    @Test fun whenNothingElsePlaysItSaysWhichFeeds() = runBlocking {
 +        val ports = Fake(mapOf(2 to Shows.WONT_PLAY, 3 to Shows.SLATE))
-+        val result = BlackoutWalker(BlackoutFeedTracker(), ports).walk("ch", listOf(a, b, c), 1, slateRef)
++        val walker = BlackoutWalker(BlackoutFeedTracker(), ports)
++        val result = walker.walk("ch", listOf(a, b, c), 1, slateRef)
 +        assertEquals(listOf(b), (result as BlackoutWalkResult.AllBlackedOut).notPlaying)
++        walker.walk("ch", listOf(a, b, c), 1, slateRef)
++        assertEquals("a second press looks at all of them again", listOf(2, 3, 2, 3), ports.played)
 +    }
 +
 +    @Test fun walkWrapsAroundFromALaterFeed() = runBlocking {

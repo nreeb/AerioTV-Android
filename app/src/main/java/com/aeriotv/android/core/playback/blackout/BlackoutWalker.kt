@@ -117,6 +117,8 @@ class BlackoutWalker(
                 }
             }
         }
+        // Some would not play, so the next press looks at every feed again.
+        if (!requireMotion && notPlaying.isNotEmpty()) tracker.reset(channelId)
         return if (requireMotion) BlackoutWalkResult.NoneMoving else BlackoutWalkResult.AllBlackedOut(skipped, notPlaying)
     }
 }

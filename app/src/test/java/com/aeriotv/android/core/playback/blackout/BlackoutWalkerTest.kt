@@ -107,8 +107,11 @@ class BlackoutWalkerTest {
 
     @Test fun whenNothingElsePlaysItSaysWhichFeeds() = runBlocking {
         val ports = Fake(mapOf(2 to Shows.WONT_PLAY, 3 to Shows.SLATE))
-        val result = BlackoutWalker(BlackoutFeedTracker(), ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        val walker = BlackoutWalker(BlackoutFeedTracker(), ports)
+        val result = walker.walk("ch", listOf(a, b, c), 1, slateRef)
         assertEquals(listOf(b), (result as BlackoutWalkResult.AllBlackedOut).notPlaying)
+        walker.walk("ch", listOf(a, b, c), 1, slateRef)
+        assertEquals("a second press looks at all of them again", listOf(2, 3, 2, 3), ports.played)
     }
 
     @Test fun walkWrapsAroundFromALaterFeed() = runBlocking {
