@@ -28,5 +28,5 @@ not the problem.
 
 **Testing:** TESTING
 
-**Apple and Roku:** The Apple app shows times in the device's zone as well, so it needs the same setting. iOS and tvOS are updated for much
-longer, so fewer people see it there. I have not looked at Roku closely.
+**Apple and Roku:** From reading the code, both show times in the device's zone as well, so both are an hour early on a device with the old
+rules, and neither has such a setting. I have not built it for them yet. Each would be its own pull request.

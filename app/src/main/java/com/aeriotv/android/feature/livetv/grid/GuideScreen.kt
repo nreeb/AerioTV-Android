@@ -577,7 +577,7 @@ fun GuideScreen(
     // The hold below must not keep the channels off screen for good when the
     // stored guide is slow to arrive (a re-download) or never does.
     var paintHoldExpired by remember { mutableStateOf(false) }
-    LaunchedEffect(state.guidePaintPending, zoneId) {
+    LaunchedEffect(state.guidePaintPending) {
         paintHoldExpired = false
         if (!state.guidePaintPending) return@LaunchedEffect
         delay(GUIDE_PAINT_HOLD_MAX_MS)
@@ -586,7 +586,7 @@ fun GuideScreen(
     val holdingForGuide = state.guidePaintPending && !paintHoldExpired
     // Event times read from channel names depend on the zone too.
     val zoneId = com.aeriotv.android.core.ui.rememberAppZoneId()
-    val rows = remember(shownChannels, state.epgByChannel, windowStartMs, windowEndMs, holdingForGuide) {
+    val rows = remember(shownChannels, state.epgByChannel, windowStartMs, windowEndMs, holdingForGuide, zoneId) {
         val held = grid.rows
         val roll = windowStartMs - held.windowStartMs
         if (holdingForGuide && state.epgByChannel !is GuideCatalog) {
@@ -597,6 +597,7 @@ fun GuideScreen(
             windowRoll[0] = 0L
             held
         } else if (isTv && !held.isEmpty &&
+            held.zoneId == zoneId &&
             held.catalog === (state.epgByChannel as? GuideCatalog) &&
             roll >= 0L && roll <= WINDOW_ROLL_REUSE_MAX_MS &&
             windowEndMs - held.windowEndMs == roll &&
@@ -616,7 +617,7 @@ fun GuideScreen(
                 listOf(
                     com.aeriotv.android.feature.livetv.GuideMemo.Ref(shownChannels),
                     com.aeriotv.android.feature.livetv.GuideMemo.Ref(state.epgByChannel),
-                    windowStartMs, windowEndMs,
+                    windowStartMs, windowEndMs, zoneId,
                 ),
             ) { GuideGridRows(shownChannels, state.epgByChannel as? GuideCatalog, windowStartMs, windowEndMs) }
         }

@@ -175,7 +175,8 @@ runs at background thread priority.
 - ANDROID: times, day headings and event times read from channel names use one
   zone, the device's unless Settings > Appearance > Time Zone names another
   (`AppTimeZone`). Time text kept in a `remember` is keyed on
-  `rememberAppZoneId()` too. The Apple app has no such setting yet.
+  `rememberAppZoneId()` too. The Apple and Roku apps
+  show the device's zone and have no such setting yet.
 - A program flag (LIVE, NEW and the rest) is one chip shape in every cell
   style, the banner, the lists and the sheets.
 - No per-cell progress bar; the now-airing cell is tinted, not filled.
