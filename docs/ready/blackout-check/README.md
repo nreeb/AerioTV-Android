@@ -12,7 +12,7 @@ seconds. A picture that stays the same for about 20 seconds, or about a minute i
 check. It then switches only to a stream whose picture moves, else it returns to the one before. The fork owner asked for
 this on 2026-12-25.
 
-**Branch.** `ready/blackout-check`, one commit on parent main 75b8ca52, about 1,400 lines with 36 tests. The fork owner agreed on 2026-12-25 that it
+**Branch.** `ready/blackout-check`, one commit on parent main 75b8ca52, about 1,800 lines with 55 tests. The fork owner agreed on 2026-12-25 that it
 is pushed to the fork once its tests and emulator runs pass.
 
 **Left out, compared with the fork's first version (PRs 32 and 50).** EnhancedMain has this version since fork PR 125, at the
@@ -84,3 +84,41 @@ tvOS 26.5 ([run 52997446017](https://github.com/nreeb/AerioTV/actions/runs/52997
 `comment-268-apple.md`. The longest time with two streams open was 0.4 s, and nothing asked the server to switch the channel for everybody.
 In an earlier run (52978637740) the six tries by itself passed too; its six tries with the button do not count, the test pressed Right with the controls hidden.
 P143 has the same two objections as A208. Not tried: a real notice, a real Apple TV, an iPhone.
+
+## When the picked feed stops (bug 46, corrected 2027-01-01)
+
+A picked feed is played by its own address, so the server has no other stream to move it to. The first version had no answer when such a
+feed stopped. Now, on both apps: after 20 s without a picture (on Android at once when the feed failed) the check looks at the channel's other
+feeds, and after a minute without any picture the normal channel comes back with "This feed stopped. Back to the channel." A feed that will not
+start is passed over but not remembered as blacked out.
+
+**Apple TV simulator**, tvOS 26.5, 2027-01-01, old version against new, two rounds each
+([run 53159288468](https://github.com/nreeb/AerioTV/actions/runs/53159288468),
+[logs and pictures](https://github.com/nreeb/AerioTV/tree/ci-screenshots/evidence-feedstop_tv/53159288468)):
+
+| The picked feed | Old | New |
+|---|---|---|
+| Away for 30 s | opened again 2 of 2 | opened again 2 of 2 |
+| Gone for good | "Reconnecting" to the end, 2 of 2 | back to the channel, with the message, 2 of 2 |
+| Open but silent | the same feed again and again, 2 of 2 | another feed plays, 2 of 2 |
+
+Two streams were open at once for 0.4 s at most, in either version.
+
+**Android TV emulator**, Android 14, 2027-01-01, old version against new, three runs together
+([53148302450](https://github.com/nreeb/AerioTV-Android/actions/runs/53148302450),
+[53157636693](https://github.com/nreeb/AerioTV-Android/actions/runs/53157636693),
+[53165067955](https://github.com/nreeb/AerioTV-Android/actions/runs/53165067955)):
+
+| The picked feed | Old | New |
+|---|---|---|
+| Away for 30 s | back at the blackout notice after 8 to 10 s, 4 of 6 | the feed plays again, 5 of 5 |
+| Gone for good | back at the blackout notice after 9 s, 2 of 2 | looks at the other feed, then back to the channel with the message after 91 to 96 s, 3 of 3 |
+| Open but silent | "Buffering..." to the end, 3 of 3 | another feed plays, 2 of 2 |
+
+While the feed is away the new version can show "No other feed is playing either." and "Channel Unavailable" for a few seconds.
+The emulator's own setup window came over the app in some rounds. Those are not counted and were done again. The last two runs are
+marked failed: the second because the test missed a short message, the third because that window kept the player menu from opening in
+the last round of the new version. The new version crashed twice while starting in the third run. That is the parent's own crash
+(issue 245), which this branch does not touch.
+
+Limit, by reading, Android: in the mini player a dead picked feed is only tried again; the way back runs when the player is opened.

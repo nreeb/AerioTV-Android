@@ -2136,6 +2136,7 @@ class AerioExoPlayerHolder @Inject constructor(
      *  was closed, because only a new tune cleared the notice it checks. */
     private fun endSessionFromOutside() {
         playbackSession.begin()
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
         rateLimitJob?.cancel()
         rateLimitJob = null
         _connectionLimit.value = null
@@ -2787,7 +2788,8 @@ class AerioExoPlayerHolder @Inject constructor(
             tracer.recover("rebuild url rejected: belongs to another channel")
             return null
         }
-        return fresh
+        // A feed the blackout check picked stays that feed.
+        return com.aeriotv.android.core.playback.blackout.BlackoutPin.recoveryUrl(id, fresh)
     }
 
     /** Developer Force HLS warm join + trough ramp (shared with Multiview tiles). */
@@ -4258,7 +4260,7 @@ class AerioExoPlayerHolder @Inject constructor(
         gapHops = 0
         // The direct URL stays the channel's, so Go Live, a feed end and the
         // failover hooks re-tune the right stream.
-        lastPlayUrl = url
+        lastPlayUrl = com.aeriotv.android.core.playback.blackout.BlackoutPin.resume(channelId, url)
         lastPlayTitle = title
         lastPlaySubtitle = subtitle
         lastPlayArtworkUri = artworkUri
@@ -4413,6 +4415,7 @@ class AerioExoPlayerHolder @Inject constructor(
             isTimeshifting = false
             timeshift.get().onGoLive()
         }
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.clear()
         isCatchup = true
         timeshiftErrorRetries = 0
         lastGapKey = null
@@ -4500,6 +4503,7 @@ class AerioExoPlayerHolder @Inject constructor(
         // keep the existing id.
         channelId: String? = null,
     ) {
+        com.aeriotv.android.core.playback.blackout.BlackoutPin.onPrimed(url)
         // Self-heal: a channel tap can land before the persistent window's
         // factory ran, or after destroy() released the instance. Swallowing
         // the call here left the screen dead until the user picked a

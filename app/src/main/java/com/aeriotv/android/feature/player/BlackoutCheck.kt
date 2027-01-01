@@ -34,6 +34,7 @@ import com.aeriotv.android.core.playback.blackout.BlackoutWalkPorts
 import com.aeriotv.android.core.playback.blackout.BlackoutWalkResult
 import com.aeriotv.android.core.playback.blackout.BlackoutWalker
 import com.aeriotv.android.core.playback.blackout.LumaFrame
+import com.aeriotv.android.core.playback.blackout.PinnedFeedWatch
 import com.aeriotv.android.core.playback.blackout.PlayerFrameGrabber
 import com.aeriotv.android.feature.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -131,11 +132,26 @@ internal class BlackoutRunner(
         return frames
     }
 
+    /** The feed this walk plays; null while it has not opened one. */
+    private var walking: BlackoutFeed? = null
+
+    /** Ends the walk when the viewer closed the player or went elsewhere meanwhile, and when
+     *  the server refused a feed for too many connections: trying more only adds to them. */
+    private fun checkStillWanted(channel: M3UChannel) {
+        val feed = walking
+        val here = if (feed != null) BlackoutPin.feedFor(channel.id) == feed.id
+        else exoHolder.currentChannelId == channel.id
+        if (!here || exoHolder.connectionLimit.value != null) throw WalkOver()
+    }
+
+    private class WalkOver : Exception()
+
     /** Waits until the playing source is actually showing picture. */
-    private suspend fun awaitPicture(): Boolean {
+    private suspend fun awaitPicture(channel: M3UChannel): Boolean {
         delay(PRIME_GRACE_MS)
         val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
         while (SystemClock.elapsedRealtime() < deadline) {
+            checkStillWanted(channel)
             if (exoHolder.streamUnavailable.value) return false
             val ready = withContext(Dispatchers.Main.immediate) {
                 exoHolder.player?.let {
@@ -162,6 +178,9 @@ internal class BlackoutRunner(
                 ?: channel.url
             val url = BlackoutFeedUrl.forHash(source, feed.hash) ?: return false
             withContext(Dispatchers.Main.immediate) {
+                checkStillWanted(channel)
+                walking = feed
+                BlackoutPin.pin(channel.id, feed)
                 exoHolder.playUrl(
                     url = url,
                     title = meta.title,
@@ -170,10 +189,9 @@ internal class BlackoutRunner(
                     channelId = channel.id,
                 )
                 exoHolder.currentChannelId = channel.id
-                BlackoutPin.pin(channel.id, feed.id)
             }
             Log.i(TAG, "[BLACKOUT] playing feed ${feed.id} (${feed.name}) directly")
-            return awaitPicture()
+            return awaitPicture(channel)
         }
 
         override fun progress(position: Int, total: Int, feed: BlackoutFeed) {
@@ -184,6 +202,7 @@ internal class BlackoutRunner(
     /** Back to the channel's own feed, as a normal tune would play it. */
     private suspend fun restoreDefault(channel: M3UChannel, meta: BlackoutPlayMeta) {
         withContext(Dispatchers.Main.immediate) {
+            checkStillWanted(channel)
             BlackoutPin.clear()
             exoHolder.playUrl(
                 url = channel.url,
@@ -199,8 +218,26 @@ internal class BlackoutRunner(
     /** When the automatic check may act; a walk from the button tells it too. */
     private var watch = BlackoutAutoWatch()
 
+    /** Watches the picked feed while [watchPinned] runs. */
+    private var pinnedWatch = PinnedFeedWatch()
+
     /** Walks the feeds, comparing each with [picture], or with what is on screen now. */
     suspend fun run(channel: M3UChannel, meta: BlackoutPlayMeta, picture: List<LumaFrame>? = null) {
+        // A picked feed that stopped shows its last picture, not a notice: compare with the
+        // notice from before, and do not rule that feed out.
+        val earlier = notices[channel.id].takeIf {
+            picture == null && BlackoutPin.isPinned(channel.id) &&
+                pinnedWatch.standsStill(SystemClock.elapsedRealtime())
+        }
+        walk(channel, meta, picture ?: earlier, feedStopped = earlier != null)
+    }
+
+    private suspend fun walk(
+        channel: M3UChannel,
+        meta: BlackoutPlayMeta,
+        picture: List<LumaFrame>?,
+        feedStopped: Boolean,
+    ) {
         val auto = picture != null
         if (running) return
         val list = feeds
@@ -209,7 +246,13 @@ internal class BlackoutRunner(
         var found = false
         BlackoutCheck.setBusy(true)
         try {
-            say(if (auto) "The picture stands still. Checking the other feeds..." else "Checking the picture...")
+            say(
+                when {
+                    feedStopped -> "This feed stopped. Checking the other feeds..."
+                    auto -> "The picture stands still. Checking the other feeds..."
+                    else -> "Checking the picture..."
+                },
+            )
             val reference = picture ?: sampleNow()
             if (reference == null) {
                 Log.i(TAG, "[BLACKOUT] ${channel.name}: can't read the picture to compare against")
@@ -217,6 +260,9 @@ internal class BlackoutRunner(
                 return
             }
             val startFeedId = BlackoutPin.feedFor(channel.id)
+            walking = list.firstOrNull { it.id == startFeedId }
+            checkStillWanted(channel)
+            notices[channel.id] = reference
             val ports = Ports(channel, meta)
             val result = BlackoutWalker(tracker, ports).walk(
                 channelId = channel.id,
@@ -232,23 +278,34 @@ internal class BlackoutRunner(
                     say("Playing ${result.feed.name}", 5_000L)
                 }
                 is BlackoutWalkResult.AllBlackedOut -> {
-                    Log.i(TAG, "[BLACKOUT] ${channel.name}: every feed is blacked out")
+                    Log.i(TAG, "[BLACKOUT] ${channel.name}: every feed is blacked out, ${result.notPlaying.size} would not play")
                     restoreDefault(channel, meta)
-                    say("All streams are blacked out for this channel.", 10_000L)
+                    say(
+                        if (result.notPlaying.isEmpty()) "All streams are blacked out for this channel."
+                        else "No other feed will play right now. Try again in a moment.",
+                        10_000L,
+                    )
                 }
                 BlackoutWalkResult.NoneMoving -> {
                     // Never known to be a blackout: go back to the feed the viewer was on.
                     Log.i(TAG, "[BLACKOUT] ${channel.name}: no other feed is moving")
                     val start = list.firstOrNull { it.id == startFeedId }
-                    if (start == null || !ports.play(start)) restoreDefault(channel, meta)
+                    // A stopped feed gets its minute to come back, see [watchPinned].
+                    if (start == null || (!ports.play(start) && !feedStopped)) restoreDefault(channel, meta)
                     say("No other feed is playing either.", 6_000L)
                 }
                 is BlackoutWalkResult.NotCheckable -> {
                     Log.i(TAG, "[BLACKOUT] ${channel.name}: not checkable (${result.reason})")
+                    // Nobody asked for this look, so do not stay on a feed nobody saw.
+                    if (feedStopped) list.firstOrNull { it.id == startFeedId }?.let { ports.play(it) }
                     say("Can't read the picture right now. Try again in a moment.", 6_000L)
                 }
             }
+        } catch (_: WalkOver) {
+            Log.i(TAG, "[BLACKOUT] ${channel.name}: check ended, no longer wanted or refused")
+            say(null)
         } finally {
+            pinnedWatch.restart()
             watch.onWalkDone(found, SystemClock.elapsedRealtime())
             running = false
             BlackoutCheck.setBusy(false)
@@ -279,6 +336,49 @@ internal class BlackoutRunner(
         }
     }
 
+    /**
+     * While a picked feed plays: when it stops, looks at the feeds that are not known to be
+     * blacked out, and goes back to the channel when the feed does not return. See
+     * [PinnedFeedWatch]. Ends when the host cancels it.
+     */
+    suspend fun watchPinned(channel: M3UChannel, meta: () -> BlackoutPlayMeta) {
+        val w = PinnedFeedWatch().also { pinnedWatch = it }
+        var lastPosition = -1L
+        while (true) {
+            delay(1_000L)
+            val pinned = BlackoutPin.feedFor(channel.id)
+            val p = exoHolder.player
+            val failed = exoHolder.streamUnavailable.value
+            val position = p?.currentPosition ?: -1L
+            val moved = position != lastPosition
+            lastPosition = position
+            // Paused, rewound or refused for too many connections: not the feed's fault.
+            val meantToStand = !exoHolder.wantsToPlay() || (!failed && exoHolder.isTimeshifting) ||
+                exoHolder.connectionLimit.value != null
+            val fine = pinned == null || running || meantToStand ||
+                (!failed && moved && p?.playbackState == Player.STATE_READY)
+            when (w.observe(fine, failed, SystemClock.elapsedRealtime(), PlayerFrameGrabber.isReady())) {
+                PinnedFeedWatch.Action.NONE -> Unit
+                PinnedFeedWatch.Action.TRY_OTHERS -> {
+                    val earlier = notices[channel.id]
+                    val others = feeds.count { it.id != pinned && !tracker.isBlackedOut(channel.id, it.id) }
+                    Log.i(TAG, "[BLACKOUT] ${channel.name}: feed $pinned stopped, $others other feed(s) to look at")
+                    if (earlier != null && others > 0) walk(channel, meta(), picture = earlier, feedStopped = true)
+                }
+                PinnedFeedWatch.Action.BACK_TO_CHANNEL -> {
+                    Log.i(TAG, "[BLACKOUT] ${channel.name}: feed $pinned did not come back, playing the channel")
+                    walking = feeds.firstOrNull { it.id == pinned }
+                    try {
+                        restoreDefault(channel, meta())
+                    } catch (_: WalkOver) {
+                        continue
+                    }
+                    say("This feed stopped. Back to the channel.", 6_000L)
+                }
+            }
+        }
+    }
+
     /** Whether the player shows live picture now: not paused, rewound, buffering or audio only. */
     private fun showsLivePicture(): Boolean {
         val p = exoHolder.player ?: return false
@@ -288,6 +388,10 @@ internal class BlackoutRunner(
     }
 
     private companion object {
+        /** By channel id: the notice the last check started from, for a later look at the
+         *  other feeds, also after the player was closed and opened again. */
+        val notices = mutableMapOf<String, List<LumaFrame>>()
+
         const val TAG = "AerioTrace"
         const val FRAME_COUNT = 4
         const val FRAME_GAP_MS = 700L
@@ -347,12 +451,10 @@ fun BlackoutCheckHost(
         }
     }
 
-    // A different channel (or leaving the player) ends any pin and the offer.
+    // Only the offer ends here. The pin ends with the next tune, so a feed that goes on in
+    // the mini player is still known as a picked feed when the player opens again.
     DisposableEffect(channel?.id) {
-        onDispose {
-            BlackoutPin.clear()
-            BlackoutCheck.offer(null)
-        }
+        onDispose { BlackoutCheck.offer(null) }
     }
 
     // The menu button.
@@ -367,6 +469,12 @@ fun BlackoutCheckHost(
     LaunchedEffect(channel?.id, autoEnabled, offered) {
         val ch = channelNow.value ?: return@LaunchedEffect
         if (autoEnabled && offered == ch.id) runner.watch(ch) { metaFor(ch) }
+    }
+
+    // A picked feed has nobody else to move it on when it stops.
+    LaunchedEffect(channel?.id, offered) {
+        val ch = channelNow.value ?: return@LaunchedEffect
+        if (offered == ch.id) runner.watchPinned(ch) { metaFor(ch) }
     }
 
     message?.let { text ->

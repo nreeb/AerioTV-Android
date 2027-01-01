@@ -8,7 +8,8 @@ With "viewer" the account is not an admin: channel status answers 403 (/ctl/role
 from live.py on port 8092.
 With "feeds" channel 5 has a blackout notice on its first two streams and a program on the third, channel 6 the notice on
 both streams, and channel 7 two different notices, then a program. Channel 8
-has a program on both. /proxy/ts/stream/<stream hash> plays one of them.
+has a program on both, channel 9 a notice and then two programs. /proxy/ts/stream/<stream hash> plays one of them.
+/ctl/refuse?n=503&s=30 answers 502 for 30 s to whoever asks for the third stream of channel 5 by its hash, as a server whose provider refuses it.
 With "history=<days>" odd channels have catch-up through sessions, as the real server has them; the picture comes from live.py
 on port 8092, so what was asked for is in the log ("start"). /ctl/part?s=20 ends every such stream after 20 s; s=0 stops that;
 with &then=1 those that do not begin with the program, on the hour, end after 1 s.
@@ -20,7 +21,7 @@ import json,os,re,sys,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 PORT,G,SLOW,M=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); SHOWS='shows' in sys.argv; FILLER='filler' in sys.argv; FILM=next((a[9:] for a in sys.argv if a.startswith('versions=')),None); ADMIN='viewer' not in sys.argv; PAST=next((int(a[8:]) for a in sys.argv if a.startswith('history=')),0); C=next((int(a[9:]) for a in sys.argv if a.startswith('channels=')),3000 if FILLER else 20); GUIDED=next((int(a[7:]) for a in sys.argv if a.startswith('guided=')),1000); log=[]; RECS=0; T0=time.time()
-NOTICES={5:(901,901,3),6:(901,901),7:(901,902,3),8:(3,4)} if 'feeds' in sys.argv else {}
+NOTICES={5:(901,901,3),6:(901,901),7:(901,902,3),8:(3,4),9:(901,3,4)} if 'feeds' in sys.argv else {}
 def streams(i): return [{"id":i*100+k,"name":f"Feed {k}","m3u_account":1,"stream_hash":f"feed{i*100+k:060d}","stream_stats":None} for k in range(1,len(NOTICES.get(i,(i,)))+1)]
 def source(last): n=int(last); return NOTICES[n//100][n%100-1] if n//100 in NOTICES else NOTICES.get(n,(n,))[0]
 USER={"id":1,"username":"test","email":"","user_level":10 if ADMIN else 1,"first_name":"","last_name":"","custom_properties":{},"channel_profiles":[],"api_key":"testkey"}
@@ -56,7 +57,7 @@ def film(s):
             d=f.read(min(65536,left)); s.wfile.write(d); left-=len(d)
 def show(i): return {"id":i,"uuid":f"00000000-0000-4000-a000-{i:012d}","name":f"Show {i}","description":"Made-up test data.","year":2001,"rating":"5.0","genre":"Drama","tmdb_id":str(900000+i),"imdb_id":None,"logo":None,"custom_properties":{"category_id":900,"youtube_trailer":"aaaaaaaaaaa"}}
 def episode(i,se,ep): return {"id":i*1000+se*100+ep,"uuid":f"00000000-0000-4000-b000-{i*1000+se*100+ep:012d}","name":f"Story {se}-{ep}","title":f"Story {se}-{ep}","season_number":se,"episode_number":ep,"description":"Made-up test data.","duration_secs":2400,"custom_properties":None}
-LOCKED=0; PART=THEN=0; SESSIONS={}
+REFUSE={}; LOCKED=0; PART=THEN=0; SESSIONS={}
 class H(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(s,*a): pass
@@ -79,11 +80,12 @@ class H(BaseHTTPRequestHandler):
         if p=='/ctl/role': ADMIN=q['admin']=='1'; USER['user_level']=10 if ADMIN else 1; return s.r(200,{})
         if p=='/ctl/recordings': RECS=int(q['n']); return s.r(200,{})
         if p=='/ctl/limit': LOCKED=int(q['s']); return s.r(200,{})
+        if p=='/ctl/refuse': REFUSE[int(q['n'])]=time.time()+int(q['s']); return s.r(200,{})
         if p=='/ctl/part': PART=int(q['s']); THEN=int(q.get('then',PART)); return s.r(200,{})
         if p=='/ctl/extra': EXTRA=int(q['n']); return s.r(200,{})
         if p=='/ctl/renumber': GEN=int(q['n']); return s.r(200,{})
         if p=='/ctl/slow': SLOW=int(q['n']); return s.r(200,{})
-        e={'t':round(time.time()-T0,1),'path':p,'q':u.query}; log.append(e)
+        e={'t':round(time.time()-T0,1),'at':time.time(),'path':p,'q':u.query}; log.append(e)
         try:
             if p=='/api/core/version/': return s.r(200,{"version":"0.34.1","timestamp":None})
             if p=='/api/accounts/users/me/': return s.r(200,USER)
@@ -104,6 +106,7 @@ class H(BaseHTTPRequestHandler):
                 b=b'{"detail": "Too many API key attempts. Try again later."}'; e['answer']=429; s.send_response(429); s.send_header('Retry-After',str(LOCKED)); s.send_header('Content-Type','application/json'); s.send_header('Content-Length',str(len(b))); s.end_headers()
                 if s.command!='HEAD': s.wfile.write(b)
                 return
+            if p.startswith('/proxy/ts/stream/feed') and time.time()<REFUSE.get(int(p.rstrip('/')[-12:]),0): e['answer']=502; return s.r(502,{"error":"Failed to connect to the stream"})
             if p.startswith('/proxy/ts/stream/'):
                 s.send_response(302); s.send_header('Location',f"http://127.0.0.1:8092/live/{source(p.rstrip('/')[-12:])}.ts"); s.send_header('Content-Length','0'); s.end_headers(); return
             if PAST and p.startswith('/proxy/catchup/'):

@@ -87,13 +87,15 @@ def screen():
         if now_works is None: now_works = False; say('  the quick screen reader does not work here:', x[-300:])
     sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); return adb('exec-out', 'cat', '/sdcard/u.xml')
 
+setups = 0   # how many times the emulator's own setup window came over the app
 def nodes():
+    global setups
     for k in range(4):
         x = screen()
         # A TV emulator's own setup window, which can come over the app at any time. Back closes it. When the home screen
         # itself came to the front it opens it again, so then the app is brought back, as it was.
         if '"Set up Google TV"' in x and '"Cancel"' in x:
-            say('  the emulator put its own setup window on top,', 'brought the app back' if k else 'closed it')
+            setups += 1; say('  the emulator put its own setup window on top,', 'brought the app back' if k else 'closed it')
             if k: launch()
             else: key('BACK')
             time.sleep(2); continue
@@ -627,7 +629,11 @@ def status():
 
 # ---------------------------------------------------------------- a channel that shows a blackout notice (a feature)
 
-def blackout():
+def feedstop():
+    """The feed the button picked stops: for half a minute, for good, and without a word from the server."""
+    blackout(stops=True)
+
+def blackout(stops=False):
     """The player's menu on a channel whose first streams show a notice, with an account that is not an admin."""
     add_dispatcharr('sweep: generation'); time.sleep(15); BUTTON = 'Blackout detected'
     def play(n):
@@ -662,7 +668,8 @@ def blackout():
         """One press of the button; the message at the top is read until the check is over."""
         w = menu(); shot(f'blackout-{name}-menu')
         if BUTTON not in w: say(f'{LABEL} / {name}: no {BUTTON!r} in the menu: {w}'); key('BACK'); return False
-        before = len(feeds()); tap(BUTTON); watch(name, before, 90); return True
+        before = len(feeds()); tap(BUTTON); return watch(name, before, 90) or ['no message']
+    def chosen(): return any(': playing Feed' in l for l in app_log('AerioTrace', '[BLACKOUT]'))
     def watch(name, before, limit):
         """Reads the message at the top until a check is over, or for [limit] seconds."""
         t0 = time.time(); seen = []
@@ -670,8 +677,40 @@ def blackout():
             for x in words():
                 if re.match(r'Checking|The picture stands|Playing Feed|All streams|No other feed|Can.t read', x) and x not in seen: seen.append(x); shot(f'blackout-{name}-{len(seen)}')
             if seen and not seen[-1].startswith(('Check', 'The')): break
+            if chosen(): break   # the message is gone again before every reading of the screen can see it
         took = round(time.time() - t0); time.sleep(6); shot(f'blackout-{name}-end')
         say(f'{LABEL} / {name}: {took} s; messages {seen}; streams opened {feeds()[before:]}; log {[short(l)[-90:] for l in app_log("AerioTrace", "[BLACKOUT]")][-3:]}')
+        return seen
+    def follow(name, seconds):
+        """What the app asks for, second by second, after the feed stopped."""
+        t0 = time.time(); had = len(json.loads(ctl(8094, 'log'))); last = None
+        adb('logcat', '-c')
+        while time.time() - t0 < seconds:
+            e = [(f"{x['at'] - t0:.0f} s", x['path'].rstrip('/')[-3:], x.get('answer', 'ok')) for x in json.loads(ctl(8094, 'log'))[had:] if x['path'].startswith('/proxy/ts/stream/')]
+            m = [x for x in words() if re.match(r'Checking|This feed|Playing Feed|All streams|No other feed|Channel Unavailable', x)]
+            if m and m != last: say(f'   {time.time() - t0:.0f} s: {m}'); last = m
+            time.sleep(2)
+        shot(f'feedstop-{name}-end-1'); time.sleep(2); shot(f'feedstop-{name}-end-2')
+        say(f'{LABEL} / {name}: asked for {e}; log {[short(l)[-110:] for l in app_log("AerioTrace", "[BLACKOUT]")]}')
+    def stopped(name, channel, cut, seconds, refuse=0):
+        """Picks a feed with the button, stops it and follows the app. The emulator's setup window takes a press or the
+        player away, so a round it came into says nothing about the app: it is done again, and never counted."""
+        for _ in range(5):
+            ctl(8094, 'refuse?n=503&s=0'); ctl(8092, 'cut?n=3&how=closed&silent=0&left=0'); was = setups
+            play(channel); press(name, channel); picked = chosen()
+            if picked and setups == was:
+                if refuse: ctl(8094, f'refuse?n=503&s={refuse}')
+                ctl(8092, cut); follow(name, seconds)
+                if setups == was: say(f'{LABEL} / {name}: counted'); return
+            elif setups == was: stop(f'{name}: the button picked no feed')
+            say(f'{LABEL} / {name}: not counted, the setup window came into it; once more')
+        stop(f'{name}: the setup window came into every try')
+    if stops:
+        closed = 'cut?n=3&how=closed&silent=0&left=0'
+        for r in (1, 2, 3): stopped(f'away30-round{r}', 5, closed, 60, refuse=30)
+        for r in (1, 2): stopped(f'gone-round{r}', 5, closed, 110, refuse=300)
+        for r in (1, 2): stopped(f'silent-round{r}', 9, 'cut?n=3&how=quiet&silent=0&left=9', 60)
+        return
     play(5)
     if not press('channel5-round1', 5): play(3); press('channel3-one-stream', 3); stop('the button is not in the menu of a channel with three streams')
     for r in (2, 3): play(5); press(f'channel5-round{r}', 5)
@@ -2030,5 +2069,5 @@ def remap():
     say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
     if not ms: stop('no save was seen')
 
-{'timezone': timezone, 'unchanged': unchanged, 'backsearch': backsearch, 'moved': moved, 'guidesave': guidesave, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'timezone': timezone, 'feedstop': feedstop, 'unchanged': unchanged, 'backsearch': backsearch, 'moved': moved, 'guidesave': guidesave, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')
