@@ -1885,6 +1885,26 @@ def guidesave():
             if 'cache save' in l: say(f'  refresh {r}:', short(l))
     shot('guidesave-guide'); say(f'{LABEL}: saved again after Refresh, middle {sorted(got)[len(got) // 2]} ms, all {got}')
 
+def unchanged():
+    """A list of 7894 channels from a server that says whether it changed. Turning Background Refresh off and on again makes Android run the
+    app's own background refresh at once, so no clock is moved and no night is waited for. Four with the same list, then one with a changed list."""
+    install(); add_playlist(); time.sleep(30)
+    def background(what):
+        open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('General'); reach('Background Refresh', back=True)
+        key('DPAD_CENTER'); time.sleep(5); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_CENTER')   # off, then on
+        end = time.time() + 180; done = []
+        while not done and time.time() < end:
+            time.sleep(4); done = [l for l in app_log('PlaylistRefreshWorker') if 'Background refresh OK' in l or 'EPG cache is fresh' in l or 'failed' in l or 'threw' in l]
+        if not done: shot(f'unchanged-{what}-none'.replace(' ', '-')); stop(f'{what}: no background refresh ran')
+        time.sleep(5); log = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; kept = [l for l in app_log('PlaylistRepo') if 'unchanged (304)' in l]
+        say(f'{LABEL} / {what}: list asked for {len(log)} times, answers {[e["answer"] for e in log]}, {sum(e["bytes"] for e in log)} bytes sent{"; the app says: " + short(kept[0]) if kept else ""}')
+        say('   ', short(done[0]))
+        return sum(e['answer'] == 200 for e in log)
+    first = background('first background refresh'); shot('unchanged-setting')
+    same = [background(f'same list {n}') for n in (1, 2, 3, 4)]
+    ctl(8092, 'change'); new = background('changed list'); open_app('Live TV'); tab('Live TV'); time.sleep(15); shot('unchanged-list'); shown = [w for w in words() if re.match(r'Channel \d+', w)][:4]
+    say(f'{LABEL}: the same list downloaded again at {sum(n > 0 for n in same)} of 4 background refreshes; the changed list downloaded: {"yes" if new else "no"}; on screen then: {shown}')
+
 def save():
     """7800 channels, loaded again with Refresh Playlist: which rows of the stored channel list are written? A row that is written again from
     scratch gets a new number (id), so the numbers tell without a build that says it."""
@@ -1936,5 +1956,5 @@ def remap():
     say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
     if not ms: stop('no save was seen')
 
-{'backsearch': backsearch, 'moved': moved, 'guidesave': guidesave, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'unchanged': unchanged, 'backsearch': backsearch, 'moved': moved, 'guidesave': guidesave, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

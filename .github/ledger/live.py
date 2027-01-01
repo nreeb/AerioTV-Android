@@ -146,6 +146,13 @@ class H(BaseHTTPRequestHandler):
                     s.wfile.write(b[k:]+b'\n'); e['sent']=time.strftime('%H:%M:%S'); e['sent_t']=time.time()
                 except OSError: e['cut_short']=True
                 return
+            if 'etag' in sys.argv:   # as most web servers do: a copy with the same tag is not sent again
+                b=m3u(); tag='"%08x"'%zlib.crc32(b); same=s.headers.get('If-None-Match')==tag; e['answer']=304 if same else 200; e['bytes']=0 if same else len(b)
+                s.send_response(e['answer']); s.send_header('ETag',tag); s.send_header('Content-Type','text/plain')
+                if not same: s.send_header('Content-Length',str(len(b)))
+                s.end_headers()
+                if not same and s.command!='HEAD': s.wfile.write(b)
+                return
             time.sleep(delay); e['sent']=time.strftime('%H:%M:%S'); return s.r(200,m3u()) if mode!='down' else s.r(503)
         if p.startswith('/logo/'): e['answer']=503 if logos_down else 200; return s.r(503) if logos_down else s.r(200,LOGO,'image/png')
         if p=='/guide.xml': return s.r(200,guide(),'application/xml')

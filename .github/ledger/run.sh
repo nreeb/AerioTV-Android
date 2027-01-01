@@ -37,6 +37,7 @@ elif [ "$item" = logos ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" logo
 elif [ "$item" = banner ] || [ "$item" = listrow ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" gaps > "$out/server.log" 2>&1 &
 elif [ "$item" = moved ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" moves > "$out/server.log" 2>&1 &
 elif [ "$item" = guidesave ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" many > "$out/server.log" 2>&1 &
+elif [ "$item" = unchanged ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" many etag > "$out/server.log" 2>&1 &
 elif [ "$item" = late ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" "joined=$apks/joined.h264" > "$out/server.log" 2>&1 &
 elif [ "$item" = nopicture ] || [ "$item" = stuck ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" "sound=$apks/sound.ts" > "$out/server.log" 2>&1 &
 elif [ "$item" = digits ]; then "$PY" "$here/live.py" 8092 "$apks/clip.h264" numbers > "$out/server.log" 2>&1 &
