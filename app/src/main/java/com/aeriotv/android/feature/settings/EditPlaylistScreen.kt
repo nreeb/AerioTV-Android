@@ -209,8 +209,25 @@ fun EditPlaylistScreen(
     // scrolls it into view, the IME is dismissed so it cannot be covered, and
     // it clears the moment the user touches a field or re-taps Save.
     val clearSaveError = { if (saveError != null) saveError = null }
-    val canSave = url.trim().isNotEmpty() && name.trim().isNotEmpty() &&
-        !state.isLoading && !saving
+    // A running channel load must not block an edit that leaves the server
+    // address and sign-in alone (adding a Local URL is often how a load that
+    // cannot reach the main URL gets fixed).
+    val changesConnection = playlist != null && (
+        url.trim() != playlist.urlString ||
+            apiKey != shownSignIn.apiKey.orEmpty() ||
+            username != shownSignIn.username.orEmpty() ||
+            password != shownSignIn.password.orEmpty() ||
+            selectedProfileId != playlist.dispatcharrProfileId ||
+            (isDispatcharr &&
+                (dispatcharrMode == DispatcharrMode.ApiKey) != (sourceType == SourceType.DispatcharrApiKey))
+        )
+    val saveBlocker = when {
+        name.isBlank() -> "Name is required"
+        url.isBlank() -> "URL is required"
+        state.isLoading && changesConnection -> "Still loading channels. Try again in a moment."
+        else -> null
+    }
+    val canSave = saveBlocker == null && !saving
     val isTv = rememberIsTvDevice()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -805,8 +822,7 @@ fun EditPlaylistScreen(
                         running = saving,
                         subtitle = when {
                             saving -> "Checking the connection with the new details"
-                            canSave -> null
-                            else -> "Name and URL are required"
+                            else -> saveBlocker
                         },
                     )
                 }
