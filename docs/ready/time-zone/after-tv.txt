@@ -1,0 +1,19 @@
+after: AOSP TV on x86, Android 14 (API 34), 1920x1080, root: no
+after / device set to America/Winnipeg: its own clock says 09:59 (UTC-0600)
+after / Winnipeg-1: right in Winnipeg 10:59, the app shows ['10:59 AM'], minutes off [0]
+after / Winnipeg-2: right in Winnipeg 11:00, the app shows ['10:59 AM'], minutes off [-1]
+after / Winnipeg-3: right in Winnipeg 11:00, the app shows ['11:00 AM'], minutes off [0]
+after / device set to America/Chicago: its own clock says 10:00 (UTC-0600)
+after / Chicago-1: right in Winnipeg 11:01, the app shows ['10:00 AM'], minutes off [-61]
+after / Chicago-2: right in Winnipeg 11:01, the app shows ['10:01 AM'], minutes off [-60]
+after / Chicago-3: right in Winnipeg 11:01, the app shows ['10:01 AM'], minutes off [-60]
+   the remote is on 'Winnipeg 11:04 AM'
+   after the pick: ['TEXT CONTRAST', 'Text Contrast', '0%', 'Reset', 'TIME FORMAT', 'Time Format', 'System', 'TIME ZONE', 'Time Zone', 'Winnipeg', 'Live TV', 'Settings']
+after / picked-without-a-restart: right in Winnipeg 11:04, the app shows ['11:04 AM'], minutes off [0]
+after / picked-1: right in Winnipeg 11:05, the app shows ['11:05 AM'], minutes off [0]
+after / picked-2: right in Winnipeg 11:05, the app shows ['11:05 AM'], minutes off [0]
+after / picked-3: right in Winnipeg 11:06, the app shows ['11:05 AM'], minutes off [-1]
+after / device set to America/Winnipeg: its own clock says 10:06 (UTC-0600)
+after / device set to America/Chicago: its own clock says 10:06 (UTC-0600)
+after / picked-after-the-device-changed-zone: right in Winnipeg 11:06, the app shows ['11:05 AM'], minutes off [-1]
+finished; crashes while starting: 0

@@ -869,8 +869,12 @@ def timezone():
         off = [(minutes(c) - right + 720) % 1440 - 720 for c in clocks]
         shot(f'timezone-{name}')
         say(f'{LABEL} / {name}: right in Winnipeg {right // 60 % 12 or 12}:{right % 60:02d}, the app shows {clocks or seen[:25]}, minutes off {off}')
+        if not clocks: stop('no clock on screen, so nothing was compared')
+    def grid():
+        # A phone opens on the channel list, which shows the minutes left and no clock.
+        if not TV and find('Show Guide', wait=5): tap('Show Guide'); time.sleep(4)
     def guide(name):
-        open_app('Live TV'); time.sleep(12); check(name)
+        open_app('Live TV'); time.sleep(12); grid(); check(name)
     for zone in ('America/Winnipeg', 'America/Chicago'):
         device(zone)
         for n in (1, 2, 3): guide(f'{zone.split("/")[1]}-{n}')
@@ -886,7 +890,11 @@ def timezone():
             shot(f'timezone-{look.replace(" ", "-")}'); tap(look, last=True); time.sleep(2)
     time.sleep(2); shot('timezone-picked'); say(f'   after the pick: {words()[-12:]}')
     if TV: tab('Live TV')
-    else: key('BACK'); tap('Live TV', last=True)
+    else:
+        # Settings has a Live TV page too; the tab is under it, and Back shows the whole tab bar again.
+        key('BACK'); time.sleep(2); sh(f'input swipe {W//2} {H*4//10} {W//2} {H*8//10} 300'); time.sleep(2)
+        n = max((n for n in nodes() if 'Live TV' in (n['text'], n['desc'])), key=lambda n: n['y'], default=None) or stop('no Live TV tab')
+        sh(f'input tap {n["x"]} {n["y"]}'); time.sleep(3); grid()
     time.sleep(6); check('picked-without-a-restart')
     for n in (1, 2, 3): guide(f'picked-{n}')
     device('America/Winnipeg'); device('America/Chicago'); time.sleep(3); check('picked-after-the-device-changed-zone')
