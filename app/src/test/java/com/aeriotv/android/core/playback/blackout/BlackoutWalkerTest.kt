@@ -102,7 +102,13 @@ class BlackoutWalkerTest {
         val ports = Fake(mapOf(2 to Shows.WONT_PLAY, 3 to Shows.GAME))
         val result = BlackoutWalker(tracker, ports).walk("ch", listOf(a, b, c), 1, slateRef)
         assertEquals(c, (result as BlackoutWalkResult.Found).feed)
-        assertTrue(tracker.isBlackedOut("ch", 2))
+        assertFalse("not playing now is no blackout", tracker.isBlackedOut("ch", 2))
+    }
+
+    @Test fun whenNothingElsePlaysItSaysWhichFeeds() = runBlocking {
+        val ports = Fake(mapOf(2 to Shows.WONT_PLAY, 3 to Shows.SLATE))
+        val result = BlackoutWalker(BlackoutFeedTracker(), ports).walk("ch", listOf(a, b, c), 1, slateRef)
+        assertEquals(listOf(b), (result as BlackoutWalkResult.AllBlackedOut).notPlaying)
     }
 
     @Test fun walkWrapsAroundFromALaterFeed() = runBlocking {

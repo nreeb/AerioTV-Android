@@ -1271,6 +1271,9 @@ fun PlayerScreen(
                     exoHolder.isTimeshifting) return@collect
                 val newUrl = withContext(Dispatchers.IO) {
                     runCatching { onRebuildLiveUrl(uuid) }.getOrNull()
+                }?.let {
+                    // A feed the blackout check picked stays that feed on the new address.
+                    com.aeriotv.android.core.playback.blackout.BlackoutPin.recoveryUrl(ch.id, it)
                 } ?: return@collect
                 // Only re-prime when the base actually changed; a no-op flip
                 // (same host) costs nothing (mirrors iOS "primary != current" guard).

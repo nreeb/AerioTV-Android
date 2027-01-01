@@ -85,6 +85,7 @@ listener. The holder acts; a pure, unit-tested class decides. Every action logs 
 | Declared video never arrives | `AudioOnlyGraceRule`, `AudioOnlyChannelMemory` | Drop the silent track and play audio; restart as video if a picture appears |
 | A multiview tile's 503 | `TileLive503Policy` | The tile's own ladder |
 | A feed is a blackout slate | `BlackoutCheck` and `core/playback/blackout/` | Walk to another feed of the channel |
+| A feed picked by the blackout check stops | `PinnedFeedWatch`, `BlackoutPin` | Recoveries stay on that feed. After 20 s, or at once when it failed, look at the channel's other feeds; after a minute, back to the normal channel |
 
 Every rung ends somewhere a person can see: a status line (`AerioExoPlayerHolder.liveStatusText`,
 drawn by `LiveFailoverStatusOverlay`), the connection notice, or `markStreamUnavailable`, which

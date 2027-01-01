@@ -13,8 +13,11 @@ sealed interface BlackoutWalkResult {
     /** [feed] is playing real picture; the walk stopped on it. */
     data class Found(val feed: BlackoutFeed, val skipped: List<BlackoutFeed>) : BlackoutWalkResult
 
-    /** Every feed was blacked out (or would not play). */
-    data class AllBlackedOut(val skipped: List<BlackoutFeed>) : BlackoutWalkResult
+    /** Every feed was blacked out, or would not play ([notPlaying]). */
+    data class AllBlackedOut(
+        val skipped: List<BlackoutFeed>,
+        val notPlaying: List<BlackoutFeed> = emptyList(),
+    ) : BlackoutWalkResult
 
     /** The picture could not be read (no surface, capture refused). */
     data class NotCheckable(val reason: String) : BlackoutWalkResult
@@ -41,7 +44,8 @@ interface BlackoutWalkPorts {
  * The viewer pressed the button, so the playing feed is a blackout. The caller hands
  * over [reference], a frame of that screen. Each candidate is switched to, sampled,
  * and judged by [BlackoutJudge]; a blackout is marked in the [tracker] and the walk
- * moves on.
+ * moves on. A feed that will not play is passed over without a mark: on 2026-12-31 a good
+ * feed was refused for less than a minute, and a mark would have hidden it for hours.
  *
  * On a channel's normal tune only the server knows which feed plays. It is usually
  * the first, so that one is tried last instead of being ruled out.
@@ -87,10 +91,11 @@ class BlackoutWalker(
 
         val skipped = mutableListOf<BlackoutFeed>()
         current?.let { skipped += it }
+        val notPlaying = mutableListOf<BlackoutFeed>()
         for ((i, feed) in candidates.withIndex()) {
             ports.progress(i + 1, candidates.size, feed)
             if (!ports.play(feed)) {
-                tracker.markBlackedOut(channelId, feed.id)
+                notPlaying += feed
                 skipped += feed
                 continue
             }
@@ -112,7 +117,7 @@ class BlackoutWalker(
                 }
             }
         }
-        return if (requireMotion) BlackoutWalkResult.NoneMoving else BlackoutWalkResult.AllBlackedOut(skipped)
+        return if (requireMotion) BlackoutWalkResult.NoneMoving else BlackoutWalkResult.AllBlackedOut(skipped, notPlaying)
     }
 }
 
@@ -126,14 +131,20 @@ object BlackoutFeedUrl {
      * followed). Null when [channelUrl] is not a Dispatcharr proxy stream URL.
      */
     fun forHash(channelUrl: String, hash: String): String? {
-        val start = channelUrl.indexOf(MARKER)
-        if (start < 0 || hash.isBlank()) return null
+        val id = idRange(channelUrl) ?: return null
+        if (hash.isBlank()) return null
+        return channelUrl.replaceRange(id, hash)
+    }
+
+    /** The channel uuid or feed hash in a proxy stream address, or null for any other address. */
+    fun streamId(url: String): String? = idRange(url)?.let(url::substring)
+
+    private fun idRange(url: String): IntRange? {
+        val start = url.indexOf(MARKER)
+        if (start < 0) return null
         val idStart = start + MARKER.length
         var idEnd = idStart
-        while (idEnd < channelUrl.length && channelUrl[idEnd] != '/' && channelUrl[idEnd] != '?' &&
-            channelUrl[idEnd] != '#'
-        ) idEnd++
-        if (idEnd == idStart) return null
-        return channelUrl.substring(0, idStart) + hash + channelUrl.substring(idEnd)
+        while (idEnd < url.length && url[idEnd] != '/' && url[idEnd] != '?' && url[idEnd] != '#') idEnd++
+        return if (idEnd == idStart) null else idStart until idEnd
     }
 }

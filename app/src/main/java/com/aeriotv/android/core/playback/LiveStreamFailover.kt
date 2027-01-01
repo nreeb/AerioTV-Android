@@ -329,9 +329,10 @@ class LiveStreamFailover(
 
     /** [Hooks.canSwitch], except never while the blackout check has pinned this
      *  channel to one feed: the walk would change_stream the channel's shared
-     *  session under every other viewer instead of the pinned direct feed. */
+     *  session under every other viewer instead of the pinned direct feed. A
+     *  Multiview tile never plays such a feed. */
     private fun canSwitchNow(h: Hooks, id: String): Boolean =
-        !com.aeriotv.android.core.playback.blackout.BlackoutPin.isPinned(id) && h.canSwitch(id)
+        (surface != "player" || !com.aeriotv.android.core.playback.blackout.BlackoutPin.isPinned(id)) && h.canSwitch(id)
 
     /** Teardown / pipeline stop: cancel the deadline, KEEP the tried set. */
     fun disarm() {
