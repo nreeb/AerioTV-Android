@@ -1900,10 +1900,13 @@ def unchanged():
             if not pid(): break
         else: stop(f'{what}: the app did not close')
         t0 = time.time(); done = []
-        while not done and time.time() - t0 < 180:
-            time.sleep(5); j = job() if time.time() - t0 > 35 else None   # it waits half a minute by itself
+        while not done and time.time() - t0 < 300:
+            # It starts by itself after half a minute or so. Ordering it while it runs would cancel it, so only when the app is not running.
+            time.sleep(5); j = job() if time.time() - t0 > 60 and not pid() else None
             if j: sh(f'cmd jobscheduler run -f -n androidx.work.systemjobscheduler {PKG} {j} 2>&1 | grep -q unning || cmd jobscheduler run -f {PKG} {j}')
-            time.sleep(4); done = [l for l in app_log('PlaylistRefreshWorker') if 'Background refresh OK' in l or 'EPG cache is fresh' in l or 'failed' in l or 'threw' in l]
+            time.sleep(4); done = [l for l in app_log('PlaylistRefreshWorker') if 'Background refresh OK' in l or 'EPG cache is fresh' in l]
+        for l in app_log('PlaylistRefreshWorker'):
+            if 'failed' in l or 'threw' in l or 'Exception' in l: say('    not finished the first time:', short(l))
         if not done: shot(f'unchanged-{what}-none'.replace(' ', '-')); stop(f'{what}: no background refresh ran')
         time.sleep(5); log = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; kept = [l for l in app_log('PlaylistRepo') if 'unchanged (304)' in l]
         say(f'{LABEL} / {what}: list asked for {len(log)} times, answers {[e["answer"] for e in log]}, {sum(e["bytes"] for e in log)} bytes sent{"; the app says: " + short(kept[0]) if kept else ""}')
@@ -1911,8 +1914,8 @@ def unchanged():
         return sum(e['answer'] == 200 for e in log)
     first = background('first background refresh'); shot('unchanged-setting')
     same = [background(f'same list {n}') for n in (1, 2, 3, 4)]
-    ctl(8092, 'change'); new = background('changed list'); open_app('Live TV'); tab('Live TV'); time.sleep(15); shot('unchanged-list'); shown = [w for w in words() if re.match(r'Channel \d+', w)][:4]
-    say(f'{LABEL}: the same list downloaded again at {sum(n > 0 for n in same)} of 4 background refreshes; the changed list downloaded: {"yes" if new else "no"}; on screen then: {shown}')
+    ctl(8092, 'change'); new = background('changed list'); open_app('Live TV'); tab('Live TV'); time.sleep(15); shot('unchanged-list')   # its names end in v2; the guide does not tell them to a screen dump
+    say(f'{LABEL}: the same list downloaded again at {sum(n > 0 for n in same)} of 4 background refreshes; the changed list downloaded: {"yes" if new else "no"}')
 
 def save():
     """7800 channels, loaded again with Refresh Playlist: which rows of the stored channel list are written? A row that is written again from
