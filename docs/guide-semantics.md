@@ -177,7 +177,7 @@ runs at background thread priority.
   (Roku: Settings > General). The choices and the app's own rules for the places
   whose clocks changed are the same in all three apps; the next such place is
   added to each. ANDROID: `AppTimeZone`; time text kept in a `remember` is keyed
-  on `rememberAppZoneId()` too. APPLE: `AppTimeZone`. ROKU: `TimeZoneRules.brs`,
+  on `rememberAppZoneId()` too. APPLE: `AppTimeZone`. ROKU: a file of its own,
   with rules for every city, because a Roku knows only its own zone.
 - A program flag (LIVE, NEW and the rest) is one chip shape in every cell
   style, the banner, the lists and the sheets.
