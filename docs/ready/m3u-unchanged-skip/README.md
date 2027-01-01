@@ -19,3 +19,15 @@ downloaded the list again. The second commit closes that.
 **Not tried:** a real provider, a real Apple TV, an iPhone, a playlist with a guide.
 
 **EnhancedMain** of the Apple fork has the first form (its PR 60) and the second commit, unchanged (its PR 63).
+
+## Android on a real TV
+
+**Seen on the Chromecast HD, 2027-01-01** (TV test 7, https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/unchanged), 7,894 channels,
+a test server with an ETag, background refreshes with the app closed. Comment for the issue: `comment-242-tv.md`.
+
+| | Parent's main | With the fix |
+|---|---|---|
+| Same list downloaded again | 4 of 4, 856,099 bytes each | 0 of 4 |
+| Changed list shown | 1 of 1 | 1 of 1 |
+
+**Not tried:** a real provider. **EnhancedMain** of the Android fork does it the same way (its PR 116), with the same test.

@@ -23,4 +23,6 @@ The parent's full unit tests pass on the branch in both flavors, with `GroupOrde
 4K simulator, tvOS 26.5, a made-up M3U with six groups, three rounds with a new install each. The group came back at the bottom 3 of 3 times on the
 parent's code (0b82d855) and at its place 3 of 3 with the fix. Numbers: `apple-tv.txt`. Text to post: `comment-280-apple.md`.
 
-**Not tried:** a real device, an iPhone, a Dispatcharr server on Apple. **Other apps:** Roku seems to have the same fault (read, 2026-12-28), not built there.
+**Chromecast HD, 2026-12-31** (TV test 7, `gone`): the same, at the bottom 3 of 3 times on the parent, 0 of 3 with the fix (https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/gone).
+
+**Not tried:** a real Android phone, an iPhone, a Dispatcharr server on Apple. **Other apps:** Roku seems to have the same fault (read, 2026-12-28), not built there.

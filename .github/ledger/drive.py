@@ -5,6 +5,9 @@ drive.py startup both <apk-dir> <out>    cold starts counted, before-startup.apk
 drive.py cold both <apk-dir> <out>       time and main thread work of cold starts, both builds in turn (port 8094)
 drive.py learn both <apk-dir> <out>       is a start buffer learned from silences that did not stop the picture (port 8092)
 drive.py logos <label> <apk> <out>      channel logos whose server was down for a moment, on the TV emulator (port 8092)
+drive.py backsearch <label> <apk> <out> a movie search, a title, and Back, on a TV (port 8094)
+drive.py moved <label> <apk> <out>      reminders whose shows move in the next guide, on a TV (port 8092)
+drive.py guidesave <label> <apk> <out>  how long the guide of 7894 channels takes to store, on a TV (port 8092)
 drive.py relearn <label> <apk> <out>    a learned start buffer that has expired, and then a short stall (port 8092)
 drive.py gone <label> <apk> <out>       a group whose channels are gone for a while, in Manual order (port 8092)
 drive.py similar <label> <apk> <out>    a new group in Manual order, with the option off and on (port 8092)
@@ -208,6 +211,10 @@ def install():
         time.sleep(10)
     adb('logcat', '-G', '16M'); adb('logcat', '-c'); launch()
     say(f'{LABEL}: {sh("getprop ro.product.model").strip()}, Android {sh("getprop ro.build.version.release").strip()} (API {sh("getprop ro.build.version.sdk").strip()}), {W}x{H}, root: {"yes" if "uid=0" in sh("id") else "no"}')
+    if REAL:   # as in open_app: the home screen can come in front just after the app was opened, or somebody took the remote
+        time.sleep(8)
+        if not in_front(): say('  something else came in front, so the app was opened once more'); launch(); time.sleep(8)
+        if not in_front(): stop('something else is in front again, so somebody may be using the TV')
     # The TV's tab bar does not answer to touch, so there the server is added from the welcome screen.
     if TV: tap('Connect a Server', wait=60); time.sleep(2); shot('tv-server-types')
     else: tap('Skip for now', wait=60); tap('Settings', last=True); tap('Add Playlist')
@@ -406,21 +413,39 @@ def library():
 
 # ---------------------------------------------------------------- scans nobody waits for
 
-def sql(q):
-    """One query on the app's database, in the form of the sqlite3 command. The TV emulator has no such command, so
-    there the files are copied here and read; a copy taken in the middle of a write is taken again."""
+copied = [None, 0.0]   # the last good copy of the app's database, and when it was taken
+
+COPY = r'''cd databases; look() { stat -c "%n %s %y" aerio.db aerio.db-wal 2>/dev/null; }; a=$(look); rm -f ../cache/l.db-wal; mkdir -p ../cache
+cp aerio.db ../cache/l.db; cp aerio.db-wal ../cache/l.db-wal 2>/dev/null; b=$(look); [ -n "$a" ] && [ "$a" = "$b" ] && echo STILL || echo "$b"'''
+
+def take_copy(limit=300):
+    """Copies the app's database: first on the device, which takes a second or two, then here. Kept only when neither file
+    changed meanwhile, since the app may be saving. Over Wi-Fi a big one takes much longer than the pauses between saves."""
+    d = copied[0] or tempfile.mkdtemp(); end = time.time() + limit; r = 'no copy'
+    while time.time() < end:
+        got = sh(f"run-as {PKG} sh -c '{COPY}'", timeout=120)
+        if 'STILL' not in got: r = 'the app kept writing: ' + got.strip()[:150]; time.sleep(2); continue
+        for f in os.listdir(d): os.remove(f'{d}/{f}')
+        for f in ('l.db', 'l.db-wal'):
+            b = adb('exec-out', 'run-as', PKG, 'cat', f'cache/{f}', timeout=600, text=False)
+            if b.startswith((b'SQLite format 3', b'\x37\x7f\x06')): open(f'{d}/{f}', 'wb').write(b)
+        sh(f'run-as {PKG} rm -f cache/l.db cache/l.db-wal')
+        try:
+            with contextlib.closing(sqlite3.connect(f'{d}/l.db')) as c: ok = c.execute('PRAGMA quick_check').fetchone()[0]
+        except sqlite3.DatabaseError as e: ok = str(e)
+        if ok == 'ok': copied[:] = [d, time.time()]; return ''
+        r = f'the copy could not be read: {ok}'; time.sleep(2)
+    return r
+
+def sql(q, same=0):
+    """One query on the app's database, in the form of the sqlite3 command. A TV has no such command, so there the
+    files are copied here and read. [same]: a copy of at most so many seconds old will do."""
     r = adb('shell', f'run-as {PKG} sqlite3 databases/aerio.db "{q}" 2>&1', timeout=600).strip()
     if 'sqlite3: ' not in r: return r
-    for _ in range(5):
-        with tempfile.TemporaryDirectory() as d:
-            for f in ('aerio.db', 'aerio.db-wal'):
-                b = adb('exec-out', 'run-as', PKG, 'cat', f'databases/{f}', timeout=600, text=False)
-                if b.startswith((b'SQLite format 3', b'\x37\x7f\x06')): open(f'{d}/{f}', 'wb').write(b)
-            try:
-                with contextlib.closing(sqlite3.connect(f'{d}/aerio.db')) as c: return '\n'.join('|'.join('' if v is None else str(v) for v in row) for row in c.execute(q))
-            except sqlite3.DatabaseError as e: r = f'the copy could not be read: {e}'
-        time.sleep(3)
-    return r
+    if not (copied[0] and time.time() - copied[1] < same):
+        bad = take_copy()
+        if bad: return bad
+    with contextlib.closing(sqlite3.connect(f'{copied[0]}/l.db')) as c: return '\n'.join('|'.join('' if v is None else str(v) for v in row) for row in c.execute(q))
 
 def published(n, since, limit=120):
     """Device time at which the app says it shows a library of n titles, after [since]."""
@@ -488,13 +513,17 @@ def art():
 
 def uneven(name, channel, seconds, feeds='feeds'):
     """Plays a channel of live.py for [seconds] and adds up, from the app's own log, how often and how long the picture stood still."""
-    open_app('Live TV'); tap('Live TV', last=True); time.sleep(3); ctl(8092, feeds); adb('logcat', '-c')
-    if not tap(f'Channel {channel}', need=False): stop(f'no Channel {channel}')
+    open_app('Live TV')
+    if TV:   # by its number on the remote
+        time.sleep(10); ctl(8092, feeds); key('DPAD_DOWN'); typed(str(channel)); time.sleep(.7); key('DPAD_CENTER'); time.sleep(1); adb('logcat', '-c'); key('DPAD_CENTER')
+    else:
+        tap('Live TV', last=True); time.sleep(3); ctl(8092, feeds); adb('logcat', '-c')
+        if not tap(f'Channel {channel}', need=False): stop(f'no Channel {channel}')
     t0 = time.time(); shots = [40, seconds - 20]
     while time.time() - t0 < seconds:
         time.sleep(5)
         if shots and time.time() - t0 > shots[0]: shot(f'{name}-{shots.pop(0)}s')
-    raw = adb('logcat', '-d', '-v', 'epoch').splitlines()
+    raw = adb('logcat', '-d', '-v', 'epoch', *(['--pid', pid().split()[0]] if REAL else [])).splitlines()   # on a real device nothing of other apps
     log = [l for l in raw if re.search(r'\[(STALL|HOLDBACK|FEED|TUNE|RECOVER|FAILOVER|PERF)\]|econnect', l)]
     open(f'{OUT}/{LABEL}-{name}.log', 'w').write('\n'.join(log) + '\n'); open(f'{OUT}/{LABEL}-{name}.json', 'w').write(ctl(8092, 'log'))
     frozen = stood_still(log)
@@ -732,12 +761,13 @@ def history():
     of 24 programs a day; the odd channels have 14 days of catch-up, the even ones none."""
     def stored():
         t = int(time.time()) * 1000; day = 86400000   # the emulator's clock is the machine's
-        def n(w): v = sql(f'SELECT count(*) FROM epg_programme WHERE {w}'); return int(v) if v.isdigit() else stop('the database said: ' + v[:200])
+        def n(w, same=600): v = sql(f'SELECT count(*) FROM epg_programme WHERE {w}', same); return int(v) if v.isdigit() else stop('the database said: ' + v[:200])
+        past = n(f'endMillis < {t}', 0)   # a new copy, which the others share
         # How far back each channel goes, in whole days, and how many channels go that far.
-        deep = sql(f'SELECT CAST(({t} - m) / {day} AS INTEGER) AS d, count(*) FROM (SELECT min(endMillis) AS m FROM epg_programme GROUP BY channelId) GROUP BY d').split()
+        deep = sql(f'SELECT CAST(({t} - m) / {day} AS INTEGER) AS d, count(*) FROM (SELECT min(endMillis) AS m FROM epg_programme GROUP BY channelId) GROUP BY d', 600).split()
         deep = ', '.join('{1} channels {0} days'.format(*v.split('|')) for v in deep if '|' in v)
         size = sum(int(x) for x in re.findall(r'^(\d+)$', sh(f'run-as {PKG} stat -c %s databases/aerio.db databases/aerio.db-wal'), re.M))
-        return n(f'endMillis < {t}'), n(f'endMillis >= {t}'), deep, n(f'endMillis >= {t} AND startMillis > {t} + 4 * {day}'), size
+        return past, n(f'endMillis >= {t}'), deep, n(f'endMillis >= {t} AND startMillis > {t} + 4 * {day}'), size
     def settle(name, limit=600):
         t0 = time.time(); last = None; since = t0
         while time.time() - t0 < limit:
@@ -1762,11 +1792,18 @@ def relearn():
     install(); add_playlist(); told = []
     def learned(name): return [m[0] for l in open(f'{OUT}/{LABEL}-{name}.log') for m in [re.search(r'start buffer \d+ -> \d+ ms', l)] if m]
     def first(name): m = re.search(r'press->firstFrame (\d+)ms', open(f'{OUT}/{LABEL}-{name}.log').read()); return int(m[1]) if m else None
-    for r in (1, 2, 3):
+    for r in (1,) if REAL else (1, 2, 3):   # a round takes about 50 minutes where the clock is not moved
         ch = 1 + r; n = f'round{r}'
         uneven(f'{n}-1-long-silence', ch, 70, 'feeds?ahead=4&quiet=9'); a = learned(f'{n}-1-long-silence')
         if not a: stop('nothing was learned from the long silence')
-        uneven(f'{n}-2-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0'); forward(40 * 60)
+        uneven(f'{n}-2-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0')
+        if REAL:   # its clock is not moved, so this is waited for: in the guide, with a key now and then so that the TV stays on
+            open_app('Live TV'); time.sleep(10); t0 = time.time(); k = 0
+            while time.time() - t0 < 40 * 60:
+                time.sleep(120); k += 1
+                if not in_front(): stop('something else is in front, so somebody may be using the TV')
+                key('DPAD_UP' if k % 2 == 0 else 'DPAD_DOWN')
+        else: forward(40 * 60)
         uneven(f'{n}-3-40-minutes-later', ch, 25, 'feeds?ahead=2&quiet=0')
         uneven(f'{n}-4-short-silence', ch, 50, 'feeds?ahead=2&quiet=3'); b = learned(f'{n}-4-short-silence')
         uneven(f'{n}-5-start-after-it', ch, 25, 'feeds?ahead=2&quiet=0')
@@ -1848,6 +1885,139 @@ def back():
     close_mini(); tab('Movies'); time.sleep(4); shot('back-movies-afterwards'); say(f'{LABEL} / Movies afterwards: a movie is on screen: {bool(find("Movie", wait=5) or [n for n in nodes() if n["text"].startswith("Movie ")])}')
     if len(a) < 5 or len(b) < 5: stop('too few rounds count')
 
+def bar_refresh(until):
+    """The round Refresh button left of the tabs, with the remote; then waits until the made-up server was asked for [until]."""
+    for _ in range(8):
+        w, b = focused()
+        if b and b[3] < 200: break
+        key('DPAD_UP')
+    reach('Refresh channels and guide', way='DPAD_LEFT', n=12); ctl(8092, 'reset'); key('DPAD_CENTER'); asked_for(8092, until)
+
+def log_focus():
+    """What the app's own log says has the remote's focus. The screen reader sees no name on a poster."""
+    ls = [l.split(' -> ')[-1].strip() for l in app_log('AerioFocus') if '[FOCUS]' in l and ' -> ' in l]; return ls[-1] if ls else 'nothing'
+
+def backsearch():
+    """Movies, a search, one of its titles, Back: are the search and its results still there? Three titles, one after another."""
+    add_dispatcharr('sweep: generation'); time.sleep(30); kept = 0
+    for r in (1, 2, 3):
+        name = f'Movie 01-000{r}'; open_app('Movies', 8094); time.sleep(5)
+        for _ in range(3):   # a press can come too late and go one tab too far
+            tab('Movies'); time.sleep(6)
+            if find('All Movies', wait=4): break
+        else: stop('the Movies tab did not open')
+        key('DPAD_DOWN')   # goes past the row with Search and the row of groups, to the posters
+        for _ in range(4):
+            if log_focus().startswith('header:'): break
+            key('DPAD_UP')
+        for way in ('DPAD_LEFT',) * 4 + ('DPAD_RIGHT',) * 4:
+            if log_focus() == 'header:Search': break
+            key(way)
+        else: stop(f'the focus never reached Search, it is on {log_focus()}')
+        key('DPAD_CENTER'); time.sleep(4)
+        for _ in range(3):   # the field opens without always taking the typing at once
+            f = next((n for n in nodes() if 'EditText' in n['cls']), None) or stop('no search field')
+            if f['text'] == f'01-000{r}': break
+            sh(f'input tap {f["x"]} {f["y"]}'); time.sleep(2); sh('input keyevent 123 ' + '67 ' * 12); sh(f"input text '01-000{r}'"); time.sleep(3)
+        time.sleep(4)
+        if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(2)
+        def state(): w = words(); return f'01-000{r}' in w, sorted(x for x in w if re.match(r'Movie 0\d-', x))
+        a = state(); shot(f'backsearch-{r}-1-found')
+        if a != (True, [name]): stop(f'the search did not find just {name}: {a}, {words()}')
+        for _ in range(6):
+            if name in log_focus(): break
+            key('DPAD_DOWN')
+        else: stop(f'the focus never reached {name}, it is on {log_focus()}')
+        key('DPAD_CENTER'); time.sleep(6); w = words()
+        if not any(x.startswith(('Play', 'Resume')) for x in w): stop(f'the page of the movie did not open: {w}')
+        shot(f'backsearch-{r}-2-title'); key('BACK'); time.sleep(5); b = state(); shot(f'backsearch-{r}-3-back'); kept += b == a
+        say(f'{LABEL} / round {r}: found {a[1]}, opened it; Back: the search is {"still there" if b[0] else "GONE"}, {len(b[1])} titles on screen, the remote is on {log_focus()}')
+    say(f'{LABEL}: the search was kept {kept} of 3 times')
+
+def alarms():
+    """When the app's reminder alarms go off, from the system's own list."""
+    d = sh('dumpsys alarm'); return sorted({m[1] for b in re.split(r'\n\s*(?=(?:RTC|ELAPSED)\w* #|\w+ #\d+: Alarm)', d) if PKG in b[:600] and 'ReminderBroadcastReceiver' in b[:600] for m in [re.search(r'origWhen=([\d-]+ \d+:\d+)', b)] if m})
+
+def moved():
+    """Reminders on four shows. The next guide has the first 30 minutes later, the second 30 minutes earlier, the third 2 hours later and the
+    fourth where it was. When do the alarms go off before and after? A reminder goes off 5 minutes before its show."""
+    for n in (1, 2, 3, 4): ctl(8092, f'move?n={n}&m=0')
+    install(); add_playlist(guide=True)
+    def menu(n):
+        """Opens the guide anew and goes along channel [n] until the menu that a held OK opens is that of its Moving Show."""
+        open_app('Live TV'); time.sleep(15); key('DPAD_DOWN', n); seen = []
+        for _ in range(12):
+            sh('input keyevent --longpress DPAD_CENTER'); time.sleep(2); w = words(); seen.append(next((x for x in w if 'Program ' in x or 'Moving' in x), w[:3]))
+            if f'Moving Show {n}' in w and 'Cancel' in w: return w
+            if 'Cancel' in w: key('BACK'); time.sleep(1)
+            key('DPAD_RIGHT')
+        stop(f'the menu of Moving Show {n} never opened, only those of {seen}')
+    for n in (1, 2, 3, 4):
+        menu(n); old = alarms(); reach('Set Reminder', n=14); key('DPAD_CENTER'); time.sleep(3); got = alarms()
+        say(f'{LABEL} / Moving Show {n}: reminder set; alarm {[a for a in got if a not in old] or "the same time as another one"}')
+    shot('moved-1-set'); first = alarms()
+    if not first: stop('no alarm of the app is in the system list: ' + '; '.join(l.strip() for l in sh('dumpsys alarm').splitlines() if PKG in l)[:600])
+    for n, m in ((1, 30), (2, -30), (3, 120)): ctl(8092, f'move?n={n}&m={m}')
+    adb('logcat', '-c'); bar_refresh('/guide.xml'); time.sleep(45); after = alarms()
+    say(f'{LABEL}: alarms before: {first}; after the new guide: {after}')
+    for l in adb('logcat', '-d').splitlines():
+        if '[REMINDER]' in l: say('   ', short(l))
+    for n, what in ((1, '30 minutes later'), (2, '30 minutes earlier'), (3, '2 hours later'), (4, 'not moved')):
+        w = menu(n); shot(f'moved-2-menu-{n}')
+        say(f'{LABEL} / Moving Show {n}, {what}: the menu on its new place says {"Cancel Reminder, so it HAS one" if "Cancel Reminder" in w else "Set Reminder, so it has NONE" if "Set Reminder" in w else w}')
+
+def guidesave():
+    """A guide of 7894 channels, stored once and then again four times with the Refresh button. The times are the app's own."""
+    install(); add_playlist(guide=True)
+    def saves(): return [int(m[1]) for l in app_log('PlaylistRepo') for m in [re.search(r'\[EPG\] cache save: \d+ programmes in \d+ batches, (\d+) ms', l)] if m]
+    def wait(n):
+        end = time.time() + 900
+        while time.time() < end:
+            if len(saves()) >= n: return
+            time.sleep(5)
+        stop(f'save {n} never came: {[short(l) for l in app_log("PlaylistRepo")][-8:]}')
+    wait(1); time.sleep(20); a = saves(); say(f'{LABEL}: the first guide, saved in {a} ms'); open_app('Live TV'); time.sleep(40); b = saves(); say(f'{LABEL}: after a new start, saves {b} ms'); got = []
+    for r in (1, 2, 3, 4):
+        adb('logcat', '-c'); bar_refresh('/guide.xml'); wait(1); time.sleep(10); got += saves()
+        for l in app_log('PlaylistRepo'):
+            if 'cache save' in l: say(f'  refresh {r}:', short(l))
+    shot('guidesave-guide'); say(f'{LABEL}: saved again after Refresh, middle {sorted(got)[len(got) // 2]} ms, all {got}')
+
+def unchanged():
+    """A list of 7894 channels from a server that says whether it changed. Turning Background Refresh off and on again makes Android run the
+    app's own background refresh within a minute, so no clock is moved and no night is waited for. Four with the same list, then one with a changed list."""
+    install(); add_playlist(); time.sleep(30)
+    def background(what, again=True):
+        open_app('Settings'); time.sleep(4); tab('Settings'); time.sleep(3); open_page('General'); reach('Background Refresh', back=True)
+        key('DPAD_CENTER'); time.sleep(5); ctl(8092, 'reset'); adb('logcat', '-c'); key('DPAD_CENTER')   # off, then on
+        # The open app has a player ready, and puts the refresh off for it (issue 250). So the app is left and closed as Android does it, and
+        # the refresh that was put off runs without it.
+        time.sleep(4); sh('input keyevent 3')
+        for _ in range(8):
+            time.sleep(3); sh(f'am kill {PKG}')
+            if not pid(): break
+        else: stop(f'{what}: the app did not close')
+        t0 = time.time(); done = []
+        while not done and time.time() - t0 < 300:
+            # It starts by itself after half a minute or so. Ordering it while it runs would cancel it, so only when the app is not running.
+            time.sleep(5); j = job() if time.time() - t0 > 60 and not pid() else None
+            if j: sh(f'cmd jobscheduler run -f -n androidx.work.systemjobscheduler {PKG} {j} 2>&1 | grep -q unning || cmd jobscheduler run -f {PKG} {j}')
+            time.sleep(4); done = [l for l in app_log('PlaylistRefreshWorker') if 'Background refresh OK' in l or 'EPG cache is fresh' in l]
+        for l in app_log('PlaylistRefreshWorker'):
+            if 'failed' in l or 'threw' in l or 'Exception' in l: say('    not finished the first time:', short(l))
+        if not done:
+            shot(f'unchanged-{what}-none'.replace(' ', '-'))
+            if again: say(f'  {what}: no background refresh ran, so this round is done once more'); return background(what, False)   # a TV emulator's setup window can take the key presses
+            stop(f'{what}: no background refresh ran')
+        time.sleep(5); log = [e for e in json.loads(ctl(8092, 'log')) if e['path'] == '/list.m3u']; kept = [l for l in app_log('PlaylistRepo') if 'unchanged (304)' in l]
+        say(f'{LABEL} / {what}: list asked for {len(log)} times, answers {[e["answer"] for e in log]}, {sum(e["bytes"] for e in log)} bytes sent{"; the app says: " + short(kept[0]) if kept else ""}')
+        say('   ', short(done[0]))
+        return sum(e['answer'] == 200 for e in log)
+    first = background('first background refresh'); shot('unchanged-setting')
+    same = [background(f'same list {n}') for n in (1, 2, 3, 4)]
+    ctl(8092, 'change'); new = background('changed list'); open_app('Live TV'); tab('Live TV'); time.sleep(15); shot('unchanged-list')   # its names end in v2; the guide does not tell them to a screen dump
+    say(f'{LABEL}: the same list downloaded again at {sum(n > 0 for n in same)} of 4 background refreshes; the changed list downloaded: {"yes" if new else "no"}')
+
 def save():
     """7800 channels, loaded again with Refresh Playlist: which rows of the stored channel list are written? A row that is written again from
     scratch gets a new number (id), so the numbers tell without a build that says it."""
@@ -1899,5 +2069,5 @@ def remap():
     say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
     if not ms: stop('no save was seen')
 
-{'timezone': timezone, 'feedstop': feedstop, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'timezone': timezone, 'feedstop': feedstop, 'unchanged': unchanged, 'backsearch': backsearch, 'moved': moved, 'guidesave': guidesave, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

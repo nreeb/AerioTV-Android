@@ -20,5 +20,8 @@ Playlist four times. A row written from scratch gets a new number, so the number
 The parent's full unit tests pass on the branch in both flavors, with `ChannelSnapshotDiffTest`
 ([run 52451306440](https://github.com/nreeb/AerioTV-Android/actions/runs/52451306440)).
 
+**Chromecast HD, Android 14, 2026-12-31** (TV test 7, `save`): the same numbers as in the table above on both builds.
+Evidence: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/save. Text to post: `comment-283-tv.md`.
+
 **Not measured:** the time saved on a real TV. The fork owner's Sony took 4.7 s to write 7,799 channels before the fix (0.5.15-153, 2026-12-28).
 **Other apps:** not checked.

@@ -22,7 +22,10 @@ Both builds saved S1 E2 at position 0, so only the choice of what to show differ
 **The TV home screen part (second commit) is not shown.** The Watch Next row was empty on both builds, also with a half watched episode, so
 the emulator says nothing about it. It needs a real TV.
 
-**Not tried:** a real device.
+**Chromecast HD, Android 14, 2026-12-31** (TV test 7, `watchnext`): the same numbers as in the TV table above.
+Evidence: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7/watchnext. Text to post: `comment-182-tv.md`.
+
+**Not tried:** the home screen row on a real TV, and a real phone.
 
 **Other apps.** Apple issue 104, "VOD continue watching additional episodes", is open and looks related; not tried. The Top Shelf part is
 `ready/top-shelf-one-card` there, a fault of its own (`../top-shelf-one-card`). Roku: offers the next episode already (read).
