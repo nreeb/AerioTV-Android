@@ -9,6 +9,7 @@ drive.py relearn <label> <apk> <out>    a learned start buffer that has expired,
 drive.py gone <label> <apk> <out>       a group whose channels are gone for a while, in Manual order (port 8092)
 drive.py similar <label> <apk> <out>    a new group in Manual order, with the option off and on (port 8092)
 drive.py remap <label> <apk> <out>      moving through the guide after the server renumbered its programs, on the TV emulator (port 8094)
+drive.py timezone <label> <apk> <out>   times in a place whose clock rules changed, on a device with the old ones (port 8092)
 drive.py late <label> <apk> <out>       a channel whose server sends nothing for its first 20 s (port 8092)
 drive.py tiles <label> <apk> <out>      Multiview with a server that sends nothing for its first 20 s (port 8092)
 drive.py bursty both <apk-dir> <out>      live channels that go silent and catch up, and one too slow (port 8092)
@@ -848,6 +849,47 @@ def recommend():
         time.sleep(4); shot('recommend-3-applied'); say(f'{LABEL} / after {hit!r}: {words()}'); page('4-opened-again')
     else: say('   nothing was suggested')
     settings_root(); open_page('General'); shot('recommend-5-general'); say(f'{LABEL} / General: {words()}'); sh('svc wifi enable')
+
+# ---------------------------------------------------------------- times in a place whose clock rules changed
+def timezone():
+    """The time in the guide's corner against the real time in Winnipeg (UTC-5 all year since 2026-11-01), on a device whose own
+    rules are older: set to Winnipeg, then set to Chicago, as a TV is that does not offer Winnipeg. The new build then picks Winnipeg."""
+    if REAL: stop('the time zone is not changed on a real device')
+    install(); add_playlist(guide=True); sh('settings put global auto_time_zone 0')
+    def device(zone):
+        sh(f'cmd alarm set-timezone {zone}'); time.sleep(3)
+        if sh('getprop persist.sys.timezone').strip() != zone: sh(f'service call alarm 3 s16 {zone}'); time.sleep(3)
+        if sh('getprop persist.sys.timezone').strip() != zone: stop(f'the time zone is not {zone}')
+        say(f'{LABEL} / device set to {zone}: its own clock says {sh("date +%H:%M").strip()} (UTC{sh("date +%z").strip()})')
+    def minutes(t):
+        h, m, half = re.match(r'(\d+):(\d+)\s*([AP])M', t).groups(); return (int(h) % 12 + 12 * (half == 'P')) * 60 + int(m)
+    def check(name):
+        t = now(); right = (t // 60 - 300) % 1440; seen = [w.replace('\u202f', ' ') for w in words()]
+        clocks = [w for w in seen if re.fullmatch(r'\d{1,2}:\d\d [AP]M', w)]
+        off = [(minutes(c) - right + 720) % 1440 - 720 for c in clocks]
+        shot(f'timezone-{name}')
+        say(f'{LABEL} / {name}: right in Winnipeg {right // 60 % 12 or 12}:{right % 60:02d}, the app shows {clocks or seen[:25]}, minutes off {off}')
+    def guide(name):
+        open_app('Live TV'); time.sleep(12); check(name)
+    for zone in ('America/Winnipeg', 'America/Chicago'):
+        device(zone)
+        for n in (1, 2, 3): guide(f'{zone.split("/")[1]}-{n}')
+    if LABEL == 'before': return
+    open_app('Settings'); time.sleep(4); tab('Settings') if TV else tap('Settings', last=True); time.sleep(3); open_page('Appearance'); time.sleep(2)
+    if TV: reach('Time Zone', n=40, back=True); shot('timezone-row'); key('DPAD_CENTER'); time.sleep(3); shot('timezone-list'); reach('Winnipeg', n=30, back=True); shot('timezone-list-winnipeg'); say(f'   the remote is on {focused()[0]!r}'); key('DPAD_CENTER')
+    else:
+        for look in ('Time Zone', 'Winnipeg'):
+            for _ in range(20):
+                n = find(look, wait=1, last=True)
+                if n and n['y'] < H * .85: break
+                sh(f'input swipe {W//2} {H*7//10} {W//2} {H*4//10} 400'); time.sleep(1)
+            shot(f'timezone-{look.replace(" ", "-")}'); tap(look, last=True); time.sleep(2)
+    time.sleep(2); shot('timezone-picked'); say(f'   after the pick: {words()[-12:]}')
+    if TV: tab('Live TV')
+    else: key('BACK'); tap('Live TV', last=True)
+    time.sleep(6); check('picked-without-a-restart')
+    for n in (1, 2, 3): guide(f'picked-{n}')
+    device('America/Winnipeg'); device('America/Chicago'); time.sleep(3); check('picked-after-the-device-changed-zone')
 
 # ---------------------------------------------------------------- a whole season marked (a feature, so on the new build only)
 
@@ -1810,5 +1852,5 @@ def remap():
     say(f'{LABEL}: {last} programs stored; {renewed} programs found under a new number; {len(ms)} saves, {sum(ms)} ms in all, middle {ms[len(ms) // 2] if ms else None} ms, longest {ms[-1] if ms else None} ms; {left} stored rows have the new number')
     if not ms: stop('no save was seen')
 
-{'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
+{'timezone': timezone, 'art': art, 'remap': remap, 'save': save, 'back': back, 'logos': logos, 'relearn': relearn, 'gone': gone, 'similar': similar, 'color': color, 'jump': jump, 'silentpart': silentpart, 'sync': sync, 'cutoff': cutoff, 'cutslow': lambda: cutoff(True), 'tiles': tiles, 'late': late, 'learn': learn, 'startover': startover, 'listrow': listrow, 'choices': choices, 'order': order, 'stuck': stuck, 'infobar': infobar, 'history': history, 'errors': errors, 'banner': banner, 'watchnext': watchnext, 'groups': groups, 'stale': stale, 'nopicture': nopicture, 'refresh': refresh, 'library': library, 'startup': startup, 'cold': cold, 'scan': scan, 'bursty': bursty, 'rows': rows, 'reopen': reopen, 'focus': focus, 'status': status, 'blackout': blackout, 'buttons': buttons, 'filler': filler, 'digits': digits, 'search': search, 'recommend': recommend, 'season': season, 'place': place, 'hints': hints, 'nameless': nameless}[ITEM]()
 say(f'finished; crashes while starting: {crashes}')

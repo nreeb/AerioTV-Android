@@ -577,13 +577,15 @@ fun GuideScreen(
     // The hold below must not keep the channels off screen for good when the
     // stored guide is slow to arrive (a re-download) or never does.
     var paintHoldExpired by remember { mutableStateOf(false) }
-    LaunchedEffect(state.guidePaintPending) {
+    LaunchedEffect(state.guidePaintPending, zoneId) {
         paintHoldExpired = false
         if (!state.guidePaintPending) return@LaunchedEffect
         delay(GUIDE_PAINT_HOLD_MAX_MS)
         paintHoldExpired = true
     }
     val holdingForGuide = state.guidePaintPending && !paintHoldExpired
+    // Event times read from channel names depend on the zone too.
+    val zoneId = com.aeriotv.android.core.ui.rememberAppZoneId()
     val rows = remember(shownChannels, state.epgByChannel, windowStartMs, windowEndMs, holdingForGuide) {
         val held = grid.rows
         val roll = windowStartMs - held.windowStartMs
@@ -735,7 +737,7 @@ fun GuideScreen(
         }
     }
     val jumpClockMode = com.aeriotv.android.core.ui.rememberClockMode()
-    val jumpLabel = remember(jumpTargetMs, jumpClockMode) {
+    val jumpLabel = remember(jumpTargetMs, jumpClockMode, zoneId) {
         jumpTargetMs?.let { com.aeriotv.android.core.ui.ClockFormat.dayTime(it, jumpClockMode) }
     }
     val startJump: (Long) -> Unit = { target ->

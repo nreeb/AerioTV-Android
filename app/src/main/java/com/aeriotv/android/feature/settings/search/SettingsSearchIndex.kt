@@ -167,6 +167,7 @@ object SettingsSearchIndex {
         row(LOOK, "Subtext Size", "Subtext Size", "font", "small text"),
         row(LOOK, "Text Contrast", "Text Contrast", "readability", "accessibility"),
         row(LOOK, "Time Format", "Time Format", "24 hour", "12 hour", "clock"),
+        row(LOOK, "Time Zone", "Time Zone", "timezone", "clock", "hour off", "wrong time", "city", "utc"),
 
         // General
         row(GENERAL, "Startup", "Default Landing Tab", "start tab", "home", "launch"),

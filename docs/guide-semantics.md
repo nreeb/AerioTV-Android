@@ -172,6 +172,10 @@ runs at background thread priority.
   player; a start and end as "6:00 - 7:00 AM", the marker once unless the two
   ends differ. 12 or 24 hours follows the app's Time Format setting, which
   defaults to the device's.
+- ANDROID: times, day headings and event times read from channel names use one
+  zone, the device's unless Settings > Appearance > Time Zone names another
+  (`AppTimeZone`). Time text kept in a `remember` is keyed on
+  `rememberAppZoneId()` too. The Apple app has no such setting yet.
 - A program flag (LIVE, NEW and the rest) is one chip shape in every cell
   style, the banner, the lists and the sheets.
 - No per-cell progress bar; the now-airing cell is tinted, not filled.

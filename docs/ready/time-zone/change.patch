@@ -1,0 +1,478 @@
+diff --git a/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt b/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt
+index 6f34cf1b..394836df 100644
+--- a/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt
++++ b/app/src/main/java/com/aeriotv/android/AerioTVApplication.kt
+@@ -197,6 +197,7 @@ class AerioTVApplication : Application(), Configuration.Provider, SingletonImage
+         }
+         // Time Format: seed the process-wide clock mode and follow the pref.
+         com.aeriotv.android.core.ui.ClockFormat.init(this)
++        com.aeriotv.android.core.ui.AppTimeZone.init(this)
+         // Android#131: guide-keep and EPG sweep decisions follow the PROCESS
+         // lifecycle, not a nav destination's.
+         com.aeriotv.android.core.data.repository.EpgSweepGate.install()
+diff --git a/app/src/main/java/com/aeriotv/android/core/ui/AppTimeZone.kt b/app/src/main/java/com/aeriotv/android/core/ui/AppTimeZone.kt
+new file mode 100644
+index 00000000..4ed55932
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/ui/AppTimeZone.kt
+@@ -0,0 +1,69 @@
++package com.aeriotv.android.core.ui
++
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.content.IntentFilter
++import android.content.SharedPreferences
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import java.util.TimeZone
++
++/**
++ * Settings > Appearance > Time Zone, put into effect as the process's default
++ * zone. Every clock, day heading and event time read from a channel name
++ * already goes through that default, so none of them can disagree. What goes to
++ * a server is written in UTC and does not change.
++ *
++ * Kept per device and out of sync: a phone travels, the TV at home does not.
++ * SharedPreferences because it has to be read before the first guide is built.
++ */
++object AppTimeZone {
++    private const val FILE = "app_time_zone"
++    private const val KEY = "choice"
++
++    private var prefs: SharedPreferences? = null
++
++    private val _choice = MutableStateFlow(TimeZoneRules.AUTOMATIC)
++    val choice: StateFlow<String> = _choice
++
++    /** The zone in effect. A formatter keeps the zone it was made with, so a remembered one is keyed on this. */
++    private val _zoneId = MutableStateFlow(TimeZone.getDefault().id)
++    val zoneId: StateFlow<String> = _zoneId
++
++    fun init(context: Context) {
++        val store = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
++        prefs = store
++        _choice.value = store.getString(KEY, null)?.takeIf(TimeZoneRules::isKnown) ?: TimeZoneRules.AUTOMATIC
++        apply()
++        // Android puts the device's zone back into the process when it changes.
++        context.registerReceiver(
++            object : BroadcastReceiver() {
++                override fun onReceive(c: Context, intent: Intent) = apply()
++            },
++            IntentFilter(Intent.ACTION_TIMEZONE_CHANGED),
++        )
++    }
++
++    fun set(value: String) {
++        if (!TimeZoneRules.isKnown(value)) return
++        _choice.value = value
++        prefs?.edit()?.putString(KEY, value)?.apply()
++        apply()
++    }
++
++    @Synchronized
++    private fun apply() {
++        TimeZone.setDefault(null) // back to the device's own
++        val device = TimeZone.getDefault()
++        val zone = TimeZoneRules.zoneFor(_choice.value, device, System.currentTimeMillis())
++        if (zone !== device) TimeZone.setDefault(zone)
++        _zoneId.value = zone.id
++    }
++}
++
++/** The zone in effect, so remembered time text is made again when it changes. */
++@Composable
++fun rememberAppZoneId(): String = AppTimeZone.zoneId.collectAsState().value
+diff --git a/app/src/main/java/com/aeriotv/android/core/ui/TimeZoneRules.kt b/app/src/main/java/com/aeriotv/android/core/ui/TimeZoneRules.kt
+new file mode 100644
+index 00000000..9d63eef4
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/core/ui/TimeZoneRules.kt
+@@ -0,0 +1,107 @@
++package com.aeriotv.android.core.ui
++
++import java.util.TimeZone
++
++/**
++ * Which time zone the app shows times in: the device's, or the one picked in
++ * Settings > Appearance > Time Zone. Pure, for the tests; [AppTimeZone] puts
++ * the answer into effect.
++ *
++ * A device knows a zone's rules only as well as its last system update. When
++ * a place changes its clocks, a TV that gets no more updates shows every
++ * program an hour off there, and picking the same city by name would use the
++ * same old rules. [MOVED] carries what such a device is missing.
++ */
++object TimeZoneRules {
++    /** Follow the device. */
++    const val AUTOMATIC = "system"
++
++    private const val HOUR_MS = 3_600_000
++    private const val FIXED_PREFIX = "UTC"
++
++    /** A place that now keeps one offset from UTC all year, and since when. */
++    private class Moved(val offsetHours: Int, val sinceMs: Long)
++
++    /**
++     * Places that stopped changing their clocks, from the IANA time zone data:
++     * the difference between release 2024a and 2026f for 2025 to 2028. Cuba's
++     * and Moldova's changes are left out, those still have summer time.
++     * Each offset was already in use there just before its date, so showing
++     * the whole guide with it is right for its past days too.
++     */
++    private val MOVED: Map<String, Moved> = buildMap {
++        val central = Moved(-5, 1_793_516_400_000L) // 2026-11-01 07:00 UTC
++        listOf("America/Winnipeg", "America/Rainy_River", "Canada/Central").forEach { put(it, central) }
++        val mountain = Moved(-6, 1_793_520_000_000L) // 2026-11-01 08:00 UTC
++        listOf("America/Edmonton", "America/Yellowknife", "America/Inuvik", "Canada/Mountain").forEach { put(it, mountain) }
++        val pacific = Moved(-7, 1_793_523_600_000L) // 2026-11-01 09:00 UTC
++        listOf("America/Vancouver", "Canada/Pacific").forEach { put(it, pacific) }
++    }
++
++    /** The cities offered by hand, as IANA ids every supported Android knows. */
++    val CITIES: List<String> = listOf(
++        "Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "America/Vancouver",
++        "America/Phoenix", "America/Denver", "America/Edmonton", "America/Regina", "America/Mexico_City",
++        "America/Chicago", "America/Winnipeg", "America/Bogota", "America/Panama", "America/New_York",
++        "America/Toronto", "America/Halifax", "America/Puerto_Rico", "America/St_Johns",
++        "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "Europe/London", "Europe/Dublin",
++        "Europe/Lisbon", "Europe/Madrid", "Europe/Paris", "Europe/Berlin", "Europe/Rome",
++        "Europe/Amsterdam", "Europe/Stockholm", "Europe/Warsaw", "Africa/Lagos", "Africa/Cairo",
++        "Africa/Johannesburg", "Europe/Athens", "Europe/Bucharest", "Europe/Istanbul", "Europe/Moscow",
++        "Asia/Dubai", "Asia/Karachi", "Asia/Kolkata", "Asia/Dhaka", "Asia/Bangkok", "Asia/Singapore",
++        "Asia/Hong_Kong", "Asia/Manila", "Australia/Perth", "Asia/Tokyo", "Asia/Seoul",
++        "Australia/Adelaide", "Australia/Brisbane", "Australia/Sydney", "Pacific/Auckland",
++    )
++
++    /** "UTC-11" to "UTC+14", for a place whose rules neither the device nor the app knows. */
++    val FIXED: List<String> = (-11..14).map { fixedId(it) }
++
++    private fun fixedId(hours: Int) = when {
++        hours == 0 -> FIXED_PREFIX
++        hours > 0 -> "$FIXED_PREFIX+$hours"
++        else -> "$FIXED_PREFIX$hours"
++    }
++
++    fun isKnown(choice: String): Boolean = choice == AUTOMATIC || choice in CITIES || choice in FIXED
++
++    /** "Winnipeg", "St. John's", "UTC-5". */
++    fun label(choice: String): String = when (choice) {
++        AUTOMATIC -> "Automatic"
++        "America/St_Johns" -> "St. John's"
++        "America/Sao_Paulo" -> "S\u00e3o Paulo"
++        else -> choice.substringAfterLast('/').replace('_', ' ')
++    }
++
++    /**
++     * The zone to show times in. [device] is the device's own zone; [lookup]
++     * gives the device's rules for an id.
++     */
++    fun zoneFor(
++        choice: String,
++        device: TimeZone,
++        nowMs: Long,
++        lookup: (String) -> TimeZone = { TimeZone.getTimeZone(it) },
++    ): TimeZone = when (choice) {
++        in FIXED -> fixed(choice.removePrefix(FIXED_PREFIX).ifEmpty { "0" }.toInt())
++        in CITIES -> corrected(lookup(choice), nowMs)
++        else -> corrected(device, nowMs)
++    }
++
++    /** [zone] itself, unless the device's rules for it are out of date. */
++    private fun corrected(zone: TimeZone, nowMs: Long): TimeZone {
++        val moved = MOVED[zone.id] ?: return zone
++        if (nowMs < moved.sinceMs) return zone
++        // Both halves of the year: in summer old rules give the right offset
++        // today and the wrong one for a program after the clocks change.
++        val right = moved.offsetHours * HOUR_MS
++        val current = (0..12).all { zone.getOffset(moved.sinceMs + it * MONTH_MS) == right }
++        return if (current) zone else fixed(moved.offsetHours)
++    }
++
++    private const val MONTH_MS = 30L * 24 * HOUR_MS
++
++    /** "GMT-05:00": an id java.time can read too, which a made-up one is not. */
++    private fun fixed(hours: Int): TimeZone = TimeZone.getTimeZone(
++        if (hours == 0) "UTC" else String.format(java.util.Locale.US, "GMT%s%02d:00", if (hours < 0) "-" else "+", kotlin.math.abs(hours)),
++    )
++}
+diff --git a/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt b/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt
+index 1ff7e994..5c4081a9 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/dvr/DvrMediaTabContent.kt
+@@ -807,7 +807,8 @@ private fun TvDvrPage(
+     canManageDvr: Boolean = true,
+ ) {
+     val red = Color(0xFFFF4757)
+-    val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
++    val zoneId = com.aeriotv.android.core.ui.rememberAppZoneId()
++    val timeFmt = remember(zoneId) { DateFormat.getTimeInstance(DateFormat.SHORT) }
+     fun timeRange(rec: Rec): String = timeFmt.format(Date(rec.startMillis)) + " to " + timeFmt.format(Date(rec.endMillis))
+     fun durationLabel(rec: Rec): String = DvrFormat.duration(rec.endMillis - rec.startMillis)
+     // A hero action opens a ROUTE over MAIN: arm the return state so Back
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt
+index 848c970f..8818f515 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideGrid.kt
+@@ -4,6 +4,7 @@ import com.aeriotv.android.ui.theme.decorSecondary
+ import com.aeriotv.android.ui.theme.textAccent
+ import com.aeriotv.android.ui.tv.TvFocusTrace
+ import com.aeriotv.android.core.ui.subtitleIsRedundant
++import com.aeriotv.android.core.ui.rememberAppZoneId
+ import com.aeriotv.android.core.ui.rememberClockMode
+ import com.aeriotv.android.core.ui.ClockFormat
+ import android.os.Trace
+@@ -660,7 +661,8 @@ private fun TimeHeader(
+     val rule = if (isTv) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+     val cornerFill = if (isTv) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface
+     val clockMode = rememberClockMode()
+-    val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
++    val zoneId = rememberAppZoneId()
++    val fmt = remember(clockMode, zoneId) { ClockFormat.guideLabel(clockMode) }
+     Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
+         // Clock / date cell: a plain tap (or Select on TV) opens Jump To Day,
+         // and so does the long press that used to be the only way in (Roman
+@@ -694,7 +696,7 @@ private fun TimeHeader(
+                 ),
+             contentAlignment = Alignment.Center,
+         ) {
+-            val clock = remember(nowMs / 60_000L, clockMode) { ClockFormat.short(clockMode).format(Date(nowMs)) }
++            val clock = remember(nowMs / 60_000L, clockMode, zoneId) { ClockFormat.short(clockMode).format(Date(nowMs)) }
+             Row(verticalAlignment = Alignment.CenterVertically) {
+             Text(
+                 jumpLabel ?: clock,
+@@ -832,6 +834,7 @@ private fun GridRow(
+     val showSubtitles = com.aeriotv.android.core.ui.LocalShowProgramSubtitles.current
+     val hiddenBadges = com.aeriotv.android.core.ui.LocalHiddenEpgBadges.current
+     val clockMode = rememberClockMode()
++    val zoneId = rememberAppZoneId()
+     val rail = com.aeriotv.android.core.ui.LocalGuideRailPrefs.current
+     // Keep Recent Channels Live: KEPT chip in the rail band.
+     val isKept = channel.id in com.aeriotv.android.feature.livetv.LocalRetainedChannelIds.current
+@@ -846,7 +849,7 @@ private fun GridRow(
+     // Live TV > "Rounded Program Cells" (default OFF): the program cell shape
+     // has its own flag so logos and cells round independently.
+     val roundedCells = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.programCells
+-    val shortFmt = remember(clockMode) { ClockFormat.guideShort(clockMode) }
++    val shortFmt = remember(clockMode, zoneId) { ClockFormat.guideShort(clockMode) }
+     val catchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
+     val starPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Filled.Star)
+     // Radio channel marker after the rail name (Logan 2026-11-05, Apple
+@@ -859,7 +862,7 @@ private fun GridRow(
+     // its 8 dp box, so only the top-right of the clock showed (Logan
+     // 2026-10-02, Streamer). Each size gets its own painter.
+     val stripCatchupPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(androidx.compose.material.icons.Icons.Outlined.History)
+-    val fmt = remember(clockMode) { ClockFormat.guideLabel(clockMode) }
++    val fmt = remember(clockMode, zoneId) { ClockFormat.guideLabel(clockMode) }
+     // tvOS: a 1 pt hairline gap between cells and rows, nothing wider.
+     val seam = 1f
+     val padH = 8f
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuidePreviewBanner.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuidePreviewBanner.kt
+index 2962d435..6a9407ff 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuidePreviewBanner.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuidePreviewBanner.kt
+@@ -55,6 +55,7 @@ import com.aeriotv.android.core.ui.EpgFlagsRow
+ import com.aeriotv.android.core.ui.LocalShowEpgBadges
+ import com.aeriotv.android.core.ui.ProgramArtSlot
+ import com.aeriotv.android.core.ui.epgFlags
++import com.aeriotv.android.core.ui.rememberAppZoneId
+ import com.aeriotv.android.core.ui.rememberClockMode
+ import com.aeriotv.android.core.ui.seasonEpisodeLabel
+ import com.aeriotv.android.core.ui.subtitleIsRedundant
+@@ -231,7 +232,8 @@ fun GuidePreviewBanner(
+     }
+     val colors = MaterialTheme.colorScheme
+     val clockMode = rememberClockMode()
+-    val fmt = remember(clockMode) { ClockFormat.guideShort(clockMode) }
++    val zoneId = rememberAppZoneId()
++    val fmt = remember(clockMode, zoneId) { ClockFormat.guideShort(clockMode) }
+     val showBadges = LocalShowEpgBadges.current
+     // Appearance > "Rounded corners in Guide view" (default OFF).
+     val guideRounded = com.aeriotv.android.core.ui.LocalRoundedArtwork.current.guide
+diff --git a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+index 12aba3eb..0553bd5d 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/livetv/grid/GuideScreen.kt
+@@ -548,7 +548,9 @@ fun GuideScreen(
+     // phone keeps building fresh rows.
+     // Plain holder, not state: written by the rows calc, read by the install log.
+     val windowRoll = remember { LongArray(1) }
+-    val rows = remember(displayChannels, state.epgByChannel, windowStartMs, windowEndMs, state.guidePaintPending) {
++    // Event times read from channel names depend on the zone too.
++    val zoneId = com.aeriotv.android.core.ui.rememberAppZoneId()
++    val rows = remember(displayChannels, state.epgByChannel, windowStartMs, windowEndMs, state.guidePaintPending, zoneId) {
+         val held = grid.rows
+         val roll = windowStartMs - held.windowStartMs
+         if (state.guidePaintPending && state.epgByChannel !is GuideCatalog) {
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt b/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt
+index 3e979c46..e97ce179 100644
+--- a/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/AppearanceSettingsScreen.kt
+@@ -436,6 +436,7 @@ fun AppearanceSettingsScreen(
+                     }
+                 }
+ 
++                item("time-zone") { TimeZoneSettingsSection(isTv = isTv) }
+             }
+         }
+     }
+diff --git a/app/src/main/java/com/aeriotv/android/feature/settings/TimeZoneSettingsSection.kt b/app/src/main/java/com/aeriotv/android/feature/settings/TimeZoneSettingsSection.kt
+new file mode 100644
+index 00000000..ce518180
+--- /dev/null
++++ b/app/src/main/java/com/aeriotv/android/feature/settings/TimeZoneSettingsSection.kt
+@@ -0,0 +1,61 @@
++package com.aeriotv.android.feature.settings
++
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.Public
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableLongStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.aeriotv.android.core.ui.AppTimeZone
++import com.aeriotv.android.core.ui.ClockFormat
++import com.aeriotv.android.core.ui.TimeZoneRules
++import com.aeriotv.android.core.ui.rememberAppZoneId
++import com.aeriotv.android.core.ui.rememberClockMode
++import com.aeriotv.android.ui.settings.SettingsPickerOption
++import com.aeriotv.android.ui.settings.SettingsPickerRow
++import com.aeriotv.android.ui.settings.SettingsSection
++import kotlinx.coroutines.delay
++import java.util.Date
++import java.util.TimeZone
++
++/**
++ * Settings > Appearance > Time Zone. Each choice shows the time it is there
++ * now, so the right one is the one that matches the clock on the wall.
++ */
++@Composable
++internal fun TimeZoneSettingsSection(isTv: Boolean) {
++    val choice by AppTimeZone.choice.collectAsStateWithLifecycle()
++    val zoneId = rememberAppZoneId()
++    val clockMode = rememberClockMode()
++    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
++    LaunchedEffect(Unit) {
++        while (true) {
++            delay(60_000L - System.currentTimeMillis() % 60_000L)
++            now = System.currentTimeMillis()
++        }
++    }
++    val options = remember(now, zoneId, clockMode) {
++        fun timeIn(zone: TimeZone) = ClockFormat.short(clockMode).apply { timeZone = zone }.format(Date(now))
++        val byHand = (TimeZoneRules.CITIES + TimeZoneRules.FIXED).map { id ->
++            SettingsPickerOption(id, TimeZoneRules.label(id), timeIn(TimeZoneRules.zoneFor(id, TimeZone.getDefault(), now)))
++        }
++        listOf(SettingsPickerOption(TimeZoneRules.AUTOMATIC, "Automatic", "Your device's time zone")) + byHand
++    }
++    SettingsSection(
++        header = "Time Zone",
++        footer = if (isTv) null else "If program times are off, pick the city or UTC offset that shows the right time now. Applies to this device only.",
++    ) {
++        SettingsPickerRow(
++            title = "Time Zone",
++            options = options,
++            selected = choice,
++            onSelect = AppTimeZone::set,
++            leadingIcon = Icons.Filled.Public,
++            tvChoiceSheet = true,
++            footer = if (isTv) "Pick the one that shows the right time now." else null,
++        )
++    }
++}
+diff --git a/app/src/test/java/com/aeriotv/android/core/ui/TimeZoneRulesTest.kt b/app/src/test/java/com/aeriotv/android/core/ui/TimeZoneRulesTest.kt
+new file mode 100644
+index 00000000..d0dc8afc
+--- /dev/null
++++ b/app/src/test/java/com/aeriotv/android/core/ui/TimeZoneRulesTest.kt
+@@ -0,0 +1,85 @@
++package com.aeriotv.android.core.ui
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertSame
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import java.text.SimpleDateFormat
++import java.time.Instant
++import java.time.ZoneId
++import java.util.Date
++import java.util.Locale
++import java.util.SimpleTimeZone
++import java.util.TimeZone
++
++class TimeZoneRulesTest {
++    private val now = ms("2027-01-01T00:16:00Z")
++    private val game = ms("2027-01-01T01:00:00Z") // 8:00 PM in Winnipeg
++
++    private fun ms(iso: String) = Instant.parse(iso).toEpochMilli()
++    private fun at(zone: TimeZone, t: Long) =
++        SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = zone }.format(Date(t))
++
++    /** North American summer time still on, as a device without the update has it. */
++    private fun oldRules(id: String, hours: Int) =
++        SimpleTimeZone(hours * 3_600_000, id, 2, 8, -1, 7_200_000, 10, 1, -1, 7_200_000)
++
++    private val oldWinnipeg = oldRules("America/Winnipeg", -6)
++    private val chicago = oldRules("America/Chicago", -6)
++
++    @Test fun `old rules show the Winnipeg game an hour early`() =
++        assertEquals("7:00 PM", at(oldWinnipeg, game))
++
++    @Test fun `automatic corrects a device with old rules`() =
++        assertEquals("8:00 PM", at(TimeZoneRules.zoneFor("system", oldWinnipeg, now), game))
++
++    @Test fun `a device set to Chicago is left alone on automatic`() =
++        assertSame(chicago, TimeZoneRules.zoneFor("system", chicago, now))
++
++    @Test fun `Winnipeg picked by hand is right on a TV set to Chicago`() {
++        val zone = TimeZoneRules.zoneFor("America/Winnipeg", chicago, now) { oldWinnipeg }
++        assertEquals("8:00 PM", at(zone, game))
++        assertEquals("8:00 PM", at(zone, ms("2027-07-02T01:00:00Z")))
++    }
++
++    @Test fun `the correction is found in summer too, before the clocks would change`() {
++        val zone = TimeZoneRules.zoneFor("system", oldWinnipeg, ms("2027-10-31T12:00:00Z"))
++        assertEquals("8:00 PM", at(zone, ms("2027-11-10T01:00:00Z")))
++    }
++
++    @Test fun `nothing is corrected before the change`() =
++        assertSame(oldWinnipeg, TimeZoneRules.zoneFor("system", oldWinnipeg, ms("2026-10-31T12:00:00Z")))
++
++    @Test fun `a device that has the new rules keeps its own zone`() {
++        val updated = SimpleTimeZone(-5 * 3_600_000, "America/Winnipeg")
++        assertSame(updated, TimeZoneRules.zoneFor("system", updated, now))
++    }
++
++    @Test fun `Edmonton and Vancouver moved too`() {
++        assertEquals("7:00 PM", at(TimeZoneRules.zoneFor("system", oldRules("America/Edmonton", -7), now), game))
++        assertEquals("6:00 PM", at(TimeZoneRules.zoneFor("system", oldRules("America/Vancouver", -8), now), game))
++    }
++
++    @Test fun `a fixed offset needs no rules`() {
++        assertEquals("8:00 PM", at(TimeZoneRules.zoneFor("UTC-5", chicago, now), game))
++        assertEquals("1:00 AM", at(TimeZoneRules.zoneFor("UTC", chicago, now), game))
++        assertEquals("3:00 PM", at(TimeZoneRules.zoneFor("UTC+14", chicago, now), game))
++    }
++
++    @Test fun `java time reads every zone the app can set`() = TimeZoneRules.FIXED.forEach {
++        val zone = TimeZoneRules.zoneFor(it, chicago, now)
++        assertEquals(it, zone.getOffset(now), ZoneId.of(zone.id).rules.getOffset(Instant.ofEpochMilli(now)).totalSeconds * 1000)
++    }
++
++    @Test fun `every city is a real zone and has its own name`() {
++        val ids = TimeZone.getAvailableIDs().toSet()
++        assertTrue(TimeZoneRules.CITIES.filterNot { it in ids }.toString(), ids.containsAll(TimeZoneRules.CITIES))
++        val all = TimeZoneRules.CITIES + TimeZoneRules.FIXED
++        assertEquals(all.size, all.map(TimeZoneRules::label).toSet().size)
++    }
++
++    @Test fun `an unknown saved choice follows the device`() {
++        assertTrue(!TimeZoneRules.isKnown("Mars/Base"))
++        assertSame(chicago, TimeZoneRules.zoneFor("Mars/Base", chicago, now))
++    }
++}
