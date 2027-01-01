@@ -84,3 +84,24 @@ tvOS 26.5 ([run 52997446017](https://github.com/nreeb/AerioTV/actions/runs/52997
 `comment-268-apple.md`. The longest time with two streams open was 0.4 s, and nothing asked the server to switch the channel for everybody.
 In an earlier run (52978637740) the six tries by itself passed too; its six tries with the button do not count, the test pressed Right with the controls hidden.
 P143 has the same two objections as A208. Not tried: a real notice, a real Apple TV, an iPhone.
+
+## When the picked feed stops (bug 46, corrected 2027-01-01)
+
+A picked feed is played by its own address, so the server has no other stream to move it to. The first version had no answer when such a
+feed stopped. Now, on both apps: after 20 s without a picture (on Android at once when the feed failed) the check looks at the channel's other
+feeds, and after a minute without any picture the normal channel comes back with "This feed stopped. Back to the channel." A feed that will not
+start is passed over but not remembered as blacked out.
+
+**Apple TV simulator**, tvOS 26.5, 2027-01-01, old version against new, two rounds each
+([run 53159288468](https://github.com/nreeb/AerioTV/actions/runs/53159288468),
+[logs and pictures](https://github.com/nreeb/AerioTV/tree/ci-screenshots/evidence-feedstop_tv/53159288468)):
+
+| The picked feed | Old | New |
+|---|---|---|
+| Away for 30 s | opened again 2 of 2 | opened again 2 of 2 |
+| Gone for good | "Reconnecting" to the end, 2 of 2 | back to the channel, with the message, 2 of 2 |
+| Open but silent | the same feed again and again, 2 of 2 | another feed plays, 2 of 2 |
+
+Two streams were open at once for 0.4 s at most, in either version.
+
+Limit, by reading, Android: in the mini player a dead picked feed is only tried again; the way back runs when the player is opened.
