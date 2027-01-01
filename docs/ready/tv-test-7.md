@@ -1,6 +1,6 @@
 # TV test 7: the Android issues that no real TV has seen with the fix
 
-**State, 2026-12-31: groups A and B are started, on the fork owner's word, on the Chromecast HD. C, D and E each wait for a yes of their own.** The builds are on the parent's main at da8ce45f, which differs from the 75b8ca52 of TV test 6 only in its README. It comes after TV test 6 (`tv-test-6.md`).
+**State, 2027-01-01: groups A and B are finished, on the Chromecast HD. Results: https://github.com/nreeb/AerioTV-Android/tree/ledger-evidence/tv-test-7. C, D and E each wait for a yes of their own.** The builds are on the parent's main at da8ce45f, which differs from the 75b8ca52 of TV test 6 only in its README. It comes after TV test 6 (`tv-test-6.md`).
 
 Made by going through the ledger on 2026-12-30: 19 logged Android issues have no result from a real TV with the change in it. Three more were tried on a
 TV and are not settled. For several, the fault itself was first seen on the fork owner's Sony, but in their own installed build and without the fix.
