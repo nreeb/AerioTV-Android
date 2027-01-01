@@ -214,7 +214,7 @@ every ready branch, in the same or a later form. Compared again 2026-12-27, all 
 | Media servers (feature) | 238 | on EnhancedMain | on EnhancedMain | R32 open |
 | Large movie library is slow | 239 | ready | declined (P162) | not needed |
 | Bursty streams stall | 240 | ready | fix on EnhancedMain, builds for both; the behavior not tried | not needed |
-| Slow guide save | 241 | ready | not needed | not needed |
+| Slow guide save | 241 | ready, tried on the Chromecast HD 2027-01-01: each refresh takes 511 to 534 s to save on the parent, 29 to 32 s with the fix. Pack `docs/ready/guide-save` | not needed | not needed |
 | Unchanged playlist downloaded again | 242 | ready | ready, Apple TV simulator 2026-12-29: again 6 of 6 times on parent main, 0 of 6 with the fix. Result posted 2026-12-29: `docs/ready/m3u-unchanged-skip` | possible gap, small |
 | Reminders lost on restart | 243 | ready | not needed | not needed |
 | Movie search lost on Back | 244 | ready | not found there | not found there |
@@ -281,7 +281,7 @@ Later on 2026-12-31 the fork owner posted the Chromecast HD result on 278, from 
 **TV test 6 is over, 2026-12-30.** The second part, on the TV's own network: 256, 257, 258, 265, 271, 272, 274, 275, 276 and 277. The fault, or the missing feature, shows on the Chromecast HD and the change
 takes care of it in all of them but 271, which does not happen there. The fork owner posted these ten on 2026-12-31.
 
-**TV test 7, planned 2026-12-30, started 2026-12-31** (`docs/ready/tv-test-7.md`). The fork owner said yes to groups A and B, on the Chromecast HD; C, D and E wait for a yes of their own. Posted by the fork owner 2026-12-31: the results on 278 and 280 to 284. 19 logged Android issues have no result from a real TV with the change in it: 182, 237, 241 to 244, 259
+**TV test 7, planned 2026-12-30, started 2026-12-31** (`docs/ready/tv-test-7.md`). The fork owner said yes to groups A and B, on the Chromecast HD; C, D and E wait for a yes of their own. Posted by the fork owner 2026-12-31: the results on 182, 278 and 280 to 284. Done 2027-01-01: 241. Still to run: 279 and 242. At the plan, 19 logged Android issues have no result from a real TV with the change in it: 182, 237, 241 to 244, 259
 and 278 to 289. The plan runs them on the Chromecast HD, except 285, which no known steps bring about. 243 needs a reboot, 286 and 287 a logging property, 288 and 289 permission to
 install apps, and a part on the Sony is a question of its own; each waits for the fork owner's yes. Tried on a TV and not settled: 240, 245 and 271.
 
