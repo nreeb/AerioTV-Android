@@ -1,0 +1,19 @@
+after: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+after / device set to America/Winnipeg: its own clock says 14:15 (UTC-0600)
+  crashed while starting (crash 1 so far), opened again
+after / Winnipeg-1: right in Winnipeg 3:16, the app shows ['3:16 PM'], minutes off [0]
+after / Winnipeg-2: right in Winnipeg 3:17, the app shows ['3:17 PM'], minutes off [0]
+after / Winnipeg-3: right in Winnipeg 3:18, the app shows ['3:18 PM'], minutes off [0]
+after / device set to America/Chicago: its own clock says 14:18 (UTC-0600)
+after / Chicago-1: right in Winnipeg 3:19, the app shows ['2:19 PM'], minutes off [-60]
+after / Chicago-2: right in Winnipeg 3:20, the app shows ['2:20 PM'], minutes off [-60]
+after / Chicago-3: right in Winnipeg 3:21, the app shows ['2:21 PM'], minutes off [-60]
+   after the pick: ['TEXT CONTRAST', 'Text Contrast', '0%', "Makes dimmed and accent-colored text brighter in dark mode and darker in light mode. 0% keeps the theme's look, 100% uses plain white or black text. Changes apply live.", 'TIME FORMAT', 'Time Format', 'System', "System follows your device's clock setting. Applies to the Guide, program info, and recordings.", 'TIME ZONE', 'Time Zone', 'Winnipeg', 'If program times are off, pick the city or UTC offset that shows the right time now. Applies to this device only.']
+after / picked-without-a-restart: right in Winnipeg 3:23, the app shows ['3:23 PM'], minutes off [0]
+after / picked-1: right in Winnipeg 3:24, the app shows ['3:24 PM'], minutes off [0]
+after / picked-2: right in Winnipeg 3:25, the app shows ['3:25 PM'], minutes off [0]
+after / picked-3: right in Winnipeg 3:26, the app shows ['3:26 PM'], minutes off [0]
+after / device set to America/Winnipeg: its own clock says 14:26 (UTC-0600)
+after / device set to America/Chicago: its own clock says 14:26 (UTC-0600)
+after / picked-after-the-device-changed-zone: right in Winnipeg 3:26, the app shows ['3:26 PM'], minutes off [0]
+finished; crashes while starting: 1

@@ -26,8 +26,8 @@ not the problem.
 
 **Additional context:** The next place that changes its clocks needs one line in the app. I have it ready with tests if you want it.
 
-**Testing:** On a TV emulator with Android 14, which still has the old rules, set to Winnipeg: main shows an hour early, 3 of 3 starts, and the
-change shows the right time, 3 of 3. Set to Chicago, as my Chromecast is, picking Winnipeg puts the guide right at once and after 3 restarts.
+**Testing:** On a TV and a phone emulator with Android 14, which still has the old rules, set to Winnipeg: main shows an hour early, 3 of 3 starts
+on each, and the change shows the right time, 3 of 3 on each. Set to Chicago, as my Chromecast is, picking Winnipeg puts the guide right at once and after 3 restarts.
 Your unit tests and the new ones pass in both flavors. Not tried on a real device yet.
 
 **Apple and Roku:** From reading the code, both show times in the device's zone as well, so both are an hour early on a device with the old

@@ -1,0 +1,10 @@
+before: sdk_gphone64_x86_64, Android 14 (API 34), 1080x2400, root: yes
+before / device set to America/Winnipeg: its own clock says 14:02 (UTC-0600)
+before / Winnipeg-1: right in Winnipeg 3:03, the app shows ['2:03 PM'], minutes off [-60]
+before / Winnipeg-2: right in Winnipeg 3:04, the app shows ['2:04 PM'], minutes off [-60]
+before / Winnipeg-3: right in Winnipeg 3:05, the app shows ['2:05 PM'], minutes off [-60]
+before / device set to America/Chicago: its own clock says 14:05 (UTC-0600)
+before / Chicago-1: right in Winnipeg 3:06, the app shows ['2:06 PM'], minutes off [-60]
+before / Chicago-2: right in Winnipeg 3:07, the app shows ['2:07 PM'], minutes off [-60]
+before / Chicago-3: right in Winnipeg 3:08, the app shows ['2:08 PM'], minutes off [-60]
+finished; crashes while starting: 0
