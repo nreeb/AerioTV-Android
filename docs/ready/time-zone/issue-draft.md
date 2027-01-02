@@ -1,4 +1,4 @@
-<!-- Draft for the parent's feature form. Not logged. The fork owner logs it. -->
+<!-- Logged by the fork owner as issue 294, 2027-01-01. The Chromecast result came after that and goes in a comment. -->
 **Title:** [Feature]: Time Zone setting, so program times are right when the device's time zone rules are out of date
 
 **App Version:** 0.5.15 (main at 75b8ca52)
