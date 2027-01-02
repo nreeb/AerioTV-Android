@@ -1,4 +1,4 @@
-<!-- Draft for the parent's feature form. Not logged. The fork owner logs it. -->
+<!-- Logged by the fork owner as issue 294, 2027-01-01. The Chromecast result came after that and goes in a comment. -->
 **Title:** [Feature]: Time Zone setting, so program times are right when the device's time zone rules are out of date
 
 **App Version:** 0.5.15 (main at 75b8ca52)
@@ -28,7 +28,8 @@ not the problem.
 
 **Testing:** On a TV and a phone emulator with Android 14, which still has the old rules, set to Winnipeg: main shows an hour early, 3 of 3 starts
 on each, and the change shows the right time, 3 of 3 on each. Set to Chicago, as my Chromecast is, picking Winnipeg puts the guide right at once and after 3 restarts.
-Your unit tests and the new ones pass in both flavors. Not tried on a real device yet.
+Your unit tests and the new ones pass in both flavors. On my own Chromecast HD, with
+the change in my own version of the app, the game that was listed at 7:00 PM is now listed at 8:00 PM. Not tried on a real phone.
 
 **Apple and Roku:** From reading the code, both show times in the device's zone as well, so both are an hour early on a device with the old
 rules. I have built the same setting for both, with the same choices and wording. Each would be its own pull request.

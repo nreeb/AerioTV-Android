@@ -26,8 +26,12 @@ the known crash at the start of the app (parent issue 245). Its fix is a separat
 **Unit tests.** The parent's full unit tests pass on the branch in both flavors, run by GitHub for fork PR 187. The rules are compared with the IANA
 data, release 2026f.
 
-**Other apps.** Apple: built, [fork PR 71](https://github.com/nreeb/AerioTV/pull/71), `ready/time-zone` on the Apple fork. Roku: built,
+**Other apps.** Apple: [fork PR 71](https://github.com/nreeb/AerioTV/pull/71), right in the simulators ([run 53246472067](https://github.com/nreeb/AerioTV/actions/runs/53246472067), and the ready branch in
+[run 53254452131](https://github.com/nreeb/AerioTV/actions/runs/53254452131)), `ready/time-zone` on the Apple fork. Roku: built,
 [fork PR 43](https://github.com/nreeb/AerioTV-Roku/pull/43), `ready/time-zone` on the Roku fork, cut from `dev`.
 
-**Not tried:** the fork owner's Chromecast, or any real device. **Known and left alone:** recordings made before March 2026 can read an hour late on a
+**On a real device.** The fork owner's Chromecast HD, EnhancedMain, 2027-01-01: the game at 8:00 PM that was listed at 7:00 PM is now listed at 8:00 PM. Said by
+the fork owner, one look, no screenshot.
+
+**Not tried:** the ready branch itself on a real device, or a real phone. **Known and left alone:** recordings made before March 2026 can read an hour late on a
 device with the old rules.

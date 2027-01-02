@@ -17,6 +17,8 @@ one each time, because it can change.
 1. The fork owner names the item. Nothing is opened, edited or commented on a parent without that.
    A push to a fork branch behind an open parent pull request changes that pull request.
 2. The fork owner logs issues. Draft the text from the parent's own issue form.
+   Everything they have to log, post or correct goes on their "Issues to create" page (a private artifact
+   on their account), ready to copy. Update it in the same turn as the result. Set by the fork owner 2027-01-01.
 3. Reproduce the fault on the parent's unmodified code, and count the runs.
 4. A pull request, even for a bug, waits for a go-ahead in an issue or on Discord. It links that
    discussion, answers the parent's template and says what the plan is for the other app.
