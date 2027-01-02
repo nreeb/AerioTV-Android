@@ -29,5 +29,8 @@ data, release 2026f.
 **Other apps.** Apple: built, [fork PR 71](https://github.com/nreeb/AerioTV/pull/71), `ready/time-zone` on the Apple fork. Roku: built,
 [fork PR 43](https://github.com/nreeb/AerioTV-Roku/pull/43), `ready/time-zone` on the Roku fork, cut from `dev`.
 
-**Not tried:** the fork owner's Chromecast, or any real device. **Known and left alone:** recordings made before March 2026 can read an hour late on a
+**On a real device.** The fork owner's Chromecast HD, EnhancedMain, 2027-01-01: the game at 8:00 PM that was listed at 7:00 PM is now listed at 8:00 PM. Said by
+the fork owner, one look, no screenshot.
+
+**Not tried:** the ready branch itself on a real device, or a real phone. **Known and left alone:** recordings made before March 2026 can read an hour late on a
 device with the old rules.
